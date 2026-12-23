@@ -130,20 +130,31 @@ def scatter(v, f, width, rng, rounds=14, around=None):
     p = (1 - a - b)[:, None] * corner[pick, 0] + a[:, None] * corner[pick, 1] + b[:, None] * corner[pick, 2]
     ground, normal, size = cKDTree(v), normals(v, f), width(p)
     big = None if around is None or not len(around[0]) else cKDTree(around[0])
-    for _ in range(rounds):
+    if big is not None:  # Those under a large thing would only crowd its rim.
+        distance, near = big.query(p, workers=-1)
+        free = distance > 0.5 * around[1][near]
+        p, size, pick = p[free], size[free], pick[free]
+    for turn in range(rounds):
+        if turn == rounds - 4:  # Take one out of every pair that is still too close, and let the rest close up.
+            pairs = cKDTree(p).query_pairs(0.72 * size.max(), output_type="ndarray")
+            apart = np.linalg.norm(p[pairs[:, 0]] - p[pairs[:, 1]], axis=1)
+            free = np.ones(len(p), bool)
+            for i, j in pairs[apart < 0.36 * (size[pairs[:, 0]] + size[pairs[:, 1]])]:
+                free[j] &= not free[i]
+            p, size, pick = p[free], size[free], pick[free]
         distance, near = cKDTree(p).query(p, k=8, workers=-1)
         push = p[:, None] - p[near[:, 1:]]
         gap = np.maximum(distance[:, 1:, None], 1e-6)
         p = p + 0.32 * (push / gap * np.maximum(1.15 * size[:, None, None] - gap, 0)).sum(1) / 2
         if big is not None:
             distance, near = big.query(p, workers=-1)
-            clear = 0.5 * around[1][near] + 0.42 * size
+            clear = 0.5 * around[1][near] + 0.5 * size
             p += np.maximum(clear - distance, 0)[:, None] * (p - around[0][near]) / np.maximum(distance, 1e-6)[:, None]
         _, foot = ground.query(p, workers=-1)
         p -= ((p - v[foot]) * normal[foot]).sum(1, keepdims=True) * normal[foot]
     if big is not None:
         distance, near = big.query(p, workers=-1)
-        clear = distance > 0.5 * around[1][near] + 0.25 * size
+        clear = distance > 0.5 * around[1][near] + 0.3 * size
         p, size, pick = p[clear], size[clear], pick[clear]
     return p, size, pick
 
