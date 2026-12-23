@@ -1,15 +1,13 @@
-# Large files that the scripts rebuild (see README.md)
-*.blend
+# Blender's automatic backups, and what the scripts rebuild
 *.blend1
 *.blend2
-demo_skin/
 render/
+build/
 training_model/
 
-# The repository ignores .npz files elsewhere
-!tyrannosaurus_rex/walk.npz
-
-build/
+# Python and macOS
 venv/
+.venv/
 __pycache__/
 .ruff_cache/
+.DS_Store

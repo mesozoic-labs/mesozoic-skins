@@ -1,0 +1,12 @@
+# Text files keep LF line endings on every system.
+* text=auto eol=lf
+*.npz binary
+
+# Large art files go to Git LFS. Add a new type here before you commit the first file of it.
+*.blend filter=lfs diff=lfs merge=lfs -text
+*.skn filter=lfs diff=lfs merge=lfs -text
+*.png filter=lfs diff=lfs merge=lfs -text
+*.jpg filter=lfs diff=lfs merge=lfs -text
+*.tif filter=lfs diff=lfs merge=lfs -text
+*.exr filter=lfs diff=lfs merge=lfs -text
+*.psd filter=lfs diff=lfs merge=lfs -text
