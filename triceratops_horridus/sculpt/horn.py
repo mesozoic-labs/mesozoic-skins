@@ -8,6 +8,7 @@ import numpy as np
 
 import bones
 from sculptkit.field import Field
+from sculptkit.surface import step
 from spec import SPEC
 
 
@@ -167,15 +168,18 @@ def collar(h, name):
 
 
 def wrinkles(h, name):
-    """Skin bunches up behind its edge, in rings that fade and break up."""
+    """Skin bunches up behind its edge, in rings that fade and break up, and end where the skin leaves the horn."""
     c, rng, cone, turn, edge, _ = _foot(name)
+    near, far = c.get("follows", (150, 160))
     for back, width, depth in c["wrinkles"]:
         line = edge - back + _uneven(rng, turn, (2, 3, 5), 0.16 * back)
         fade = np.clip(0.65 + _uneven(rng, turn, (1, 2, 3), 0.42), 0, 1.2)
         fade[[0, -1]] = 0.5 * (fade[0] + fade[-1])
         inner, outer = cone(line, turn, -14), cone(line, turn)
         points = np.array([h.edge(p, q - p, 150) for p, q in zip(inner, outer)])
-        h.crease(points, width, depth * fade, sharp=0.25)
+        off = np.linalg.norm(points - outer, axis=1)
+        points = outer + (points - outer) * np.minimum(1, far / np.maximum(off, 1))[:, None]
+        h.crease(points, width, depth * fade * (1 - step(off, near, far)), sharp=0.25)
 
 
 def _smooth(x, y, z):

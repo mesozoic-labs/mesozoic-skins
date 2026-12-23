@@ -222,10 +222,16 @@ def outlined(stored, outline, round=0.0):
     return stored | {"distance": np.maximum(stored["distance"], edge).astype(np.float32)}
 
 
-def without(stored, outline, inset=0.0):
-    """The part of a bone that lies outside a closed outline in side view, or less than inset mm inside it."""
-    edge = _from_outline(stored, outline) + inset
-    return stored | {"distance": np.maximum(stored["distance"], -edge).astype(np.float32)}
+def ending(stored, outline, roll=0.0):
+    """Skin on a bone up to a closed outline in side view, inside which the bone wears horn.
+
+    Along the edge of the horn the skin swells by roll mm. Then it dives steeply under the horn and ends there. So the two
+    surfaces cross in a clean line.
+    """
+    edge = _from_outline(stored, outline)
+    swell = roll * np.exp(-(((edge - 8) / 15) ** 2))
+    dive = 21 * (1 - step(edge, -10, 3))
+    return stored | {"distance": np.maximum(stored["distance"] - swell + dive, -edge - 24).astype(np.float32)}
 
 
 def prism(outline, low, high, spacing=6.0):
@@ -235,12 +241,13 @@ def prism(outline, low, high, spacing=6.0):
     return empty | {"distance": np.broadcast_to(_from_outline(empty, outline), shape).astype(np.float32)}
 
 
-def sampled(field, low, high, spacing):
-    """The left half of a finished field as a stored grid."""
-    axes = [np.arange(a, b + spacing / 2, spacing) for a, b in zip((low[0], 0, low[2]), high)]
+def sampled(field, low, high, spacing, half=True):
+    """A finished field, or only its left half, as a stored grid."""
+    low = np.array([low[0], 0 if half else low[1], low[2]], float)
+    axes = [np.arange(a, b + spacing / 2, spacing) for a, b in zip(low, high)]
     grid = np.stack(np.meshgrid(*axes, indexing="ij"), -1)
     distance = field(grid.reshape(-1, 3)).reshape(grid.shape[:3]).astype(np.float32)
-    return {"distance": distance, "origin": np.array([low[0], 0, low[2]], float), "spacing": spacing, "half": True}
+    return {"distance": distance, "origin": low, "spacing": spacing, "half": half}
 
 
 def _away(distance, spacing):
@@ -252,8 +259,9 @@ def _away(distance, spacing):
 def closed(stored, reach):
     """The body with every hollow filled that a ball of radius reach cannot enter."""
     d, s, n = stored["distance"], stored["spacing"], int(reach / stored["spacing"]) + 3
-    grown = _away(np.pad(np.concatenate([d[:, :0:-1], d], 1), n, mode="edge"), s) - reach
-    return (reach - _away(-grown, s))[n:-n, n + d.shape[1] - 1 : -n, n:-n]
+    mirrored = d[:, :0:-1] if stored["half"] else d[:, :0]
+    grown = _away(np.pad(np.concatenate([mirrored, d], 1), n, mode="edge"), s) - reach
+    return (reach - _away(-grown, s))[n:-n, n + mirrored.shape[1] : -n, n:-n]
 
 
 def softened(stored, blur):

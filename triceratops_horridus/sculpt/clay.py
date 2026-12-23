@@ -1,7 +1,7 @@
 """Clay pictures of the sculpt.
 
 python clay.py MESH.npz OUT.png side hero head_side ...   views of a finished or a preview mesh
-python clay.py MESH.npz OUT.png side --bones              the same with the skeleton shining through the body
+python clay.py MESH.npz OUT.png side --bones              the skeleton inside the body, both with an outline
 python clay.py MESH.npz OUT.png sheet                     the contact sheet for a review
 python clay.py MESH.npz OUT.png details                   a second sheet with the parts that decide
 python clay.py head OUT.png head_side head_34 --voxel 7   sculpt one region of animal.REGIONS quickly and look at it
@@ -13,7 +13,8 @@ import sys
 from pathlib import Path
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw
+from scipy.ndimage import binary_dilation, binary_erosion
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools"))
 import animal
@@ -91,7 +92,8 @@ def load(path):
     return {name: (data[f"{name}_v"], data[f"{name}_f"]) for name in COLORS if f"{name}_v" in data}
 
 
-BONE = (0.58, 0.50, 0.36)
+#: The skeleton, and the body when it stands round the skeleton.
+BONE, FLESH = (0.80, 0.75, 0.62), (0.36, 0.17, 0.12)
 #: The rows of the contact sheets: the size of a cell and its views.
 SHEETS = {
     "sheet": [
@@ -104,32 +106,49 @@ SHEETS = {
         ((800, 720), ("head_front", "head_low", "nape")),
         ((800, 600), ("eye", "snout", "ear")),
         ((800, 600), ("arm_front", "arm_front_right", "leg_back")),
+        ((800, 600), ("throat", "belly", "vent")),
     ],
 }
 
 
 def _shot(path, colored, view, size, samples):
-    """One picture. The light always falls over the left shoulder of the camera."""
-    light = (np.deg2rad((44, 0, view[2] - 50 + 90)), 2.5)
+    """One picture. The light falls over the left shoulder of the camera, low or from below when the camera looks up."""
+    height = max(46 + 2 * min(view[3], 0), -50)
+    light = (np.deg2rad((90 - height, 0, view[2] - 50 + 90)), 2.5)
     studio.clay(path, colored, [view], size, samples, 1, light)
     return Image.open(path).convert("RGB")
 
 
-def shoot(path, made, views, size=(900, 560), samples=16, columns=2, bones=0.0):
-    """One picture with a view in each of its cells. bones is how strongly the skeleton shines through the body."""
-    dim = 0.45 if bones else 1.0  # Pale bones stand out against a darker body.
-    colored = {name: (*mesh, tuple(dim * c for c in COLORS[name])) for name, mesh in made.items()}
-    inside = {name: (*mesh, BONE) for name, mesh in skeleton.standing().items()} if bones else None
+def _figure(picture):
+    """Where a picture shows something, and not only the even sky behind it."""
+    return binary_erosion(binary_dilation(np.abs(picture - picture[2, 2]).max(-1) > 5))
+
+
+def _see_through(path, made, view, size, samples):
+    """The skeleton inside the body, both with an outline, and a bar of one metre."""
+    body = {name: (*mesh, FLESH if name == "hide" else COLORS[name]) for name, mesh in made.items()}
+    inside = {name: (*mesh, BONE) for name, mesh in skeleton.standing().items()}
+    flesh, bone = (np.asarray(_shot(path, meshes, view, size, samples), float) for meshes in (body, inside))
+    whole, solid = _figure(flesh), _figure(bone)
+    picture = np.full(flesh.shape, 228.0)
+    picture[whole] = 0.6 * flesh[whole] + 0.4 * np.array([222, 176, 156])
+    picture[solid] = bone[solid] * (1.13, 1.08, 0.95)
+    for shape, color in ((whole, (84, 74, 62)), (solid, (92, 62, 48))):
+        picture[binary_dilation(shape) & ~binary_erosion(shape)] = color
+    page = Image.fromarray(np.clip(picture, 0, 255).astype(np.uint8))
+    pen, (_, distance, _, _, lens), left, low = ImageDraw.Draw(page), view, size[0] // 60, size[1] - size[0] // 60
+    pen.line([(left, low), (left + 1000 * max(size) * lens / 36 / distance, low)], fill=(60, 52, 44), width=4)
+    pen.text((left, low - 30), "1 m", fill=(60, 52, 44), font_size=20)
+    return page
+
+
+def shoot(path, made, views, size=(900, 560), samples=16, columns=2, bones=False):
+    """One picture with a view in each of its cells, of the animal or of the skeleton inside it."""
+    colored = {name: (*mesh, COLORS[name]) for name, mesh in made.items()}
     shots, single = [], f"{path}.one.png"
     for view in views:
         view = VIEWS[view] if isinstance(view, str) else view
-        shot = _shot(single, colored, view, size, samples)
-        if bones:
-            behind = np.asarray(_shot(single, inside, view, size, samples), float)
-            empty = np.asarray(_shot(single, {"far away": (*_speck(), BONE)}, view, size, samples), float)
-            solid = np.clip(np.abs(behind - empty).max(-1, keepdims=True) / 14, 0, 1) * bones
-            shot = Image.fromarray((np.asarray(shot, float) * (1 - solid) + behind * solid).round().astype(np.uint8))
-        shots.append(shot)
+        shots.append((_see_through if bones else _shot)(single, made if bones else colored, view, size, samples))
     os.remove(single)
     columns = min(columns, len(shots))
     sheet = Image.new("RGB", (size[0] * columns, size[1] * -(-len(shots) // columns)))
@@ -151,15 +170,10 @@ def sheet(path, made, rows, samples=32):
     whole.save(path)
 
 
-def _speck():
-    """A triangle under the ground, for a picture of nothing."""
-    return np.array([(0.0, 0, -9e4), (1, 0, -9e4), (0, 1, -9e4)]), np.array([(0, 1, 2)])
-
-
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("mesh", help="a mesh file or the name of a region")
-    parser.add_argument("out")
+    parser.add_argument("out", type=os.path.abspath)  # Blender does not save to a bare file name.
     parser.add_argument("views", nargs="+", choices=[*VIEWS, *SHEETS], metavar="view")
     parser.add_argument("--voxel", type=float)
     parser.add_argument("--size", default="700x440")
@@ -172,4 +186,4 @@ if __name__ == "__main__":
     if args.views[0] in SHEETS:
         sheet(args.out, made, SHEETS[args.views[0]], args.samples)
     else:
-        shoot(args.out, made, args.views, size, args.samples, args.columns, bones=0.72 if args.bones else 0)
+        shoot(args.out, made, args.views, size, args.samples, args.columns, args.bones)

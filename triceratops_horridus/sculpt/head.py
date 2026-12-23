@@ -17,8 +17,8 @@ from sculptkit.field import Field
 from sculptkit.surface import step
 from spec import SPEC
 
-#: How far the skin reaches over the edge of the horn, in mm.
-STEP = 4.0
+#: How far the skin swells along the edge of the horny beak, in mm.
+ROLL = 4.0
 
 
 def _over_skull(x, y, z):
@@ -104,14 +104,14 @@ def add(h):
 
 def _forms(h, bone):
     """Skin on the bones, the soft parts that bridge their gaps, and the swellings round horns and eyes."""
-    # The skin ends in a small step at the edge of the horny beak: inside its outline there is only horn.
-    skin = bones.without(bones.covered(bone, _over_skull), horn.UPPER, STEP)
+    # The skin ends in a soft roll on the edge of the horny beak: further inside its outline there is only horn.
+    skin = bones.ending(bones.covered(bone, _over_skull), horn.UPPER, ROLL)
     h.volume(skin, 6.0, blend=46)  # It turns softly from the frill to the neck.
     _nose(h)
-    beak = bones.covered(bones.prism(horn.UPPER, (-270, -12, -180), (90, 200, 330)), lambda *_: -STEP)
-    h.volume(beak, 6.0, blend=17, cut=True)
+    beak = bones.covered(bones.prism(horn.UPPER, (-270, -12, -180), (90, 200, 330)), lambda *_: -8.0)
+    h.volume(beak, 6.0, blend=8, cut=True)
     lower = bones.softened(jaw(), lambda x, y, z: 0.8 + 0 * (x + y + z))
-    h.volume(bones.without(bones.covered(lower, _over_jaw), horn.LOWER, STEP), 6.0, blend=24)
+    h.volume(bones.ending(bones.covered(lower, _over_jaw), horn.LOWER, ROLL), 6.0, blend=24)
     _cheek(h)
     _throat(h)
     for name in horn.CONES:
@@ -141,7 +141,7 @@ def _flesh():
     fill = np.maximum(fill, share * near * (d - bones.closed(stored, reach)))
     fill = gaussian_filter(np.maximum(fill, 0), 1.0) * where
     fill -= 9 * (1 - step(fill, 0, 11))  # Where there is nothing to fill it stays below the skin.
-    return bones.without(stored | {"distance": (d - fill).astype(np.float32)}, horn.UPPER, STEP)
+    return bones.ending(stored | {"distance": (d - fill).astype(np.float32)}, horn.UPPER)
 
 
 def _nose(h):

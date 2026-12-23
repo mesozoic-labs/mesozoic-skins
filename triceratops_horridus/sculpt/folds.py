@@ -51,10 +51,11 @@ def fold(
     )
 
 
-def rings(h, rng, path, spacing, middle, span, width, depth, **more):
+def rings(h, rng, path, spacing, middle, span, width, depth, fades=None, **more):
     """Many folds along a part whose center line is path, at uneven distances and broken into pieces round the part.
 
-    spacing, width and depth are ranges in mm, middle and span angles in degrees as for fold.
+    spacing, width and depth are ranges in mm, middle and span angles in degrees as for fold. fades tells where along
+    the path in mm the folds begin to fade and where they are gone.
     """
     path = np.asarray(path, float)
     way = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(path, axis=0), axis=1))])
@@ -64,11 +65,12 @@ def rings(h, rng, path, spacing, middle, span, width, depth, **more):
         ahead = np.array([np.interp(at + 1, way, path[:, k]) for k in range(3)])
         behind = np.array([np.interp(at - 1, way, path[:, k]) for k in range(3)])
         pieces = 1 if rng.random() < 0.45 else 2
+        left = np.interp(at, fades, (1, 0)) if fades else 1.0
         for i in range(pieces):
             share = span / pieces
             place = middle + (i - (pieces - 1) / 2) * share * 0.86
             fold(
-                h, rng, center, place, share * 1.12, rng.uniform(*width), rng.uniform(*depth), slope=rng.normal(0, 0.35 * spacing[0]), axis=ahead - behind, **more
+                h, rng, center, place, share * 1.12, rng.uniform(*width), left * rng.uniform(*depth), slope=rng.normal(0, 0.35 * spacing[0]), axis=ahead - behind, **more
             )  # fmt: skip
         at += rng.uniform(*spacing)
 
@@ -77,7 +79,7 @@ def add(f):
     """The folds of the body, each side a little different. The ones above the feet are in feet.py."""
     c = SPEC["folds"]
     _relief(f)
-    low = {"front": (0, 0, -1), "sharp": 0.35}  # Round the neck and the tail angles count from below.
+    low = {"front": (0, 0, -1), "sharp": 0.35, "wave": 0.28}  # Round the neck and the tail angles count from below.
     f.tube(c["throat"]["path"], c["throat"]["radii"], blend=130)
     _webs(f, c)
     for side in (1, -1):
@@ -93,6 +95,7 @@ def add(f):
                 part["span"],
                 part["width"],
                 part["depth"],
+                part.get("fades"),
                 side=side,
                 reach=reach,
                 **low,

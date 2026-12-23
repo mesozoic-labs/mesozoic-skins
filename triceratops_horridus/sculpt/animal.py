@@ -19,15 +19,18 @@ import folds
 import head
 import horn
 import legs
+import nape
 from sculptkit import parts, surface
 from sculptkit.field import Field
 from spec import SPEC, foot_frame, head_frame
 
 LOW, HIGH = (-3120, -900, -4), (3960, 900, 2720)
 #: The finished hide starts from a grid of this size in mm. spacing() then asks for finer triangles.
-COARSE = 21.6
+COARSE = 22.0
 #: Nothing of the head lies behind this, and nothing of the neck shows in front of that.
 HEAD_FROM, NECK_TO = 2350, 2900
+#: The bend of the elbow with its folds, on the left.
+ELBOW_CROOK = 1560, 480, 880
 #: Boxes for previews, with a voxel size in mm that shows the forms there.
 REGIONS = {
     "all": (LOW, HIGH, 16.0),
@@ -55,6 +58,8 @@ def hide(grain=1.0, body_too=True, head_too=True):
         folds.add(f)
     if head_too:  # After the folds of the neck, which run on under the frill.
         head.add(head_frame().on(f))
+    if body_too and head_too:
+        nape.add(f)
     f.floor(1.0, blend=13)  # The edges of the pads stay round.
     return f
 
@@ -67,6 +72,11 @@ def spacing(points):
     size = np.where(z < 640, 17.0, size)
     size = np.where(z < 330, 12.0, size)
     size = np.where((x > 2050) & (x < 2700), 16.0, size)  # The folds of the neck.
+    size = np.where((x > 2140) & (x < 2400) & (np.abs(points[:, 1]) > 220) & (z > 1180), 12.0, size)  # And at the join.
+    size = np.where((x > -1700) & (x < -700) & (z > 1150), 16.0, size)  # The folds at the root of the tail.
+    size = np.where(x < -2600, np.where(x < -2880, 7.0, 14.0), size)  # The tip of the tail is only 3 cm thick.
+    crook = np.array(ELBOW_CROOK) - np.column_stack([x, np.abs(points[:, 1]), z])
+    size = np.where(np.linalg.norm(crook, axis=1) < 230, np.minimum(size, 16.0), size)
     size = np.where(local[:, 0] > -1700, np.where(x > 2380, 12.0, size), size)
     size = np.where(local[:, 0] > -1060, 9.0, size)
     left = np.abs(local)
@@ -144,7 +154,7 @@ def solid():
     return [(hide(4.0), LOW, HIGH), *(piece[:3] for piece in _horn_fields()), *hooves]
 
 
-def claws(low=LOW, high=HIGH, voxel=7.9):
+def claws(low=LOW, high=HIGH, voxel=9.5):
     """The hooves of all four feet in one mesh."""
     meshes = []
     for part in ("hind_foot", "hand"):

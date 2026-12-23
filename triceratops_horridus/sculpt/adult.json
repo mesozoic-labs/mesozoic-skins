@@ -84,7 +84,7 @@
       "blend": 22,
       "seed": 3,
       "wrinkles": [[15, 5.5, 3.6], [33, 7.0, 4.4], [58, 9.0, 4.0], [88, 10, 3.0], [124, 12, 2.0]],
-      "flare": [[-190, -30], [-150, 16], [-110, 15], [-70, 9], [-35, 3.0], [-8, -3]],
+      "flare": [[-190, -30], [-150, 16], [-110, 15], [-70, 9], [-35, 3.0], [-8, -4], [10, -13], [42, -18]],
       "flare_blend": 80
     },
     "base": [-812, 205, 621],
@@ -149,7 +149,7 @@
       "blend": 16,
       "seed": 5,
       "wrinkles": [[14, 4.5, 2.6], [30, 6.0, 2.2]],
-      "flare": [[-92, -22], [-70, 6], [-45, 7], [-22, 2.5], [-5, -2]],
+      "flare": [[-92, -22], [-70, 6], [-45, 7], [-22, 2.5], [-5, -3], [8, -8], [30, -11]],
       "flare_blend": 40
     },
     "hidden": 30,
@@ -182,7 +182,8 @@
       "seed": 8,
       "wrinkles": [[13, 4.5, 2.4], [28, 5.5, 1.8]],
       "flare": [[-84, -26], [-62, -4], [-42, 6], [-26, 4.5], [-13, 1.5], [-3, -2]],
-      "flare_blend": 38
+      "flare_blend": 38,
+      "follows": [30, 60]
     },
     "hidden": 22,
     "swing_in": 110,
@@ -193,7 +194,8 @@
     "sources": ["scan", "hatcher1907 (0.35 to 0.37 times the length of the skull across the tips in other skulls)"],
     "notes": [
       "swing_in and swing_down move the ends of the scanned bones",
-      "profile: x, y, z, half length fore and aft, half thickness"
+      "profile: x, y, z, half length fore and aft, half thickness",
+      "follows: how far in mm the skin may lie from the horn before its rings of wrinkles fade, and where they are gone"
     ]
   },
   "beak": {
@@ -336,6 +338,86 @@
       "The top meets the underside of the frill 0.20 to 0.25 m inside its rim"
     ]
   },
+  "nape": {
+    "box": [[2160, -660, 1130], [2840, 660, 2260]],
+    "middle": 1470,
+    "free": [[0, 100], [25, 118], [45, 152], [60, 184], [72, 192], [82, 176], [90, 148], [98, 112], [106, 88], [116, 80]],
+    "uneven": 0.05,
+    "corner": [[2585, 512, 1322], [2640, 470, 1312]],
+    "lower_border": [[2700, 448, 1320], [2790, 412, 1342]],
+    "lower_closer": 45,
+    "balls": [122, 84],
+    "rounded": [42, 20],
+    "ends": [2735, 2795],
+    "reaches": [120, 190],
+    "left": {
+      "roll": [
+        [2375, 412, 1700, 18],
+        [2417, 428, 1600, 32],
+        [2478, 436, 1512, 43],
+        [2552, 434, 1440, 47],
+        [2632, 414, 1386, 45],
+        [2710, 386, 1342, 37],
+        [2770, 358, 1300, 24]
+      ],
+      "folds": [
+        {
+          "line": [[2325, 440, 1545], [2362, 445, 1625], [2405, 445, 1710], [2445, 440, 1790], [2475, 425, 1865]],
+          "width": 21,
+          "depth": 8
+        },
+        {
+          "line": [[2405, 455, 1500], [2440, 458, 1580], [2470, 462, 1665], [2478, 468, 1750], [2470, 475, 1830]],
+          "width": 18,
+          "depth": 6
+        },
+        {
+          "line": [[2270, 330, 1850], [2345, 312, 1900], [2420, 292, 1945], [2490, 274, 1995], [2540, 258, 2050]],
+          "width": 24,
+          "depth": 5
+        }
+      ]
+    },
+    "right": {
+      "roll": [
+        [2340, 420, 1750, 16],
+        [2390, 430, 1655, 30],
+        [2450, 438, 1562, 42],
+        [2525, 437, 1478, 50],
+        [2608, 421, 1407, 49],
+        [2690, 393, 1352, 40],
+        [2760, 362, 1308, 26]
+      ],
+      "folds": [
+        {
+          "line": [[2388, 440, 1640], [2420, 442, 1715], [2450, 438, 1790], [2476, 424, 1862], [2496, 400, 1930]],
+          "width": 22,
+          "depth": 8
+        },
+        {
+          "line": [[2300, 235, 1935], [2378, 222, 1965], [2455, 208, 1995], [2520, 196, 2040], [2560, 186, 2095]],
+          "width": 23,
+          "depth": 5
+        }
+      ]
+    },
+    "throat": {"box": [[2600, -420, 940], [2840, 420, 1230]], "ball": 60, "fades": 90},
+    "basis": "chosen",
+    "confidence": "medium for the free rim, low for the skin",
+    "range": {"free rim in mm": [150, 280]},
+    "sources": [
+      "hatcher1907 p. 169 (marks of vessels up to 20 cm from the rim on the rear face of YPM 1822)",
+      "scan (rear face of the frill)"
+    ],
+    "notes": [
+      "free: for each place round the neck in degrees, 0 above and 90 at the side, how many mm of the frill stay clear of the neck; uneven: by which share this wavers; middle: the height from which these degrees count",
+      "balls: radii of the hollows above and at the side; rounded: radii of the bottom of the hollow; ends: where the filling ends before the ear; reaches: how far from the bone of the frill it fades out",
+      "corner: the end of the rim, which stays free too. lower_border: the lower edge of the frill on to the ear, where the skin may come nearer by lower_closer",
+      "box: the space in mm in which all this is worked out. The filling fades out before its rear and its lower face",
+      "throat: the corner between jaws and neck seen from below. box: where it is rounded, ball: the radius of its hollow, fades: how far from the faces of the box in mm the filling ends",
+      "roll: a loose fold of the neck that closes the hollow below, x, y, z, radius. folds: lines across the join. Left and right differ"
+    ]
+  },
   "trunk": {
     "stations": [
       [2250, 290, 1060, 1935, 1420, 2.1],
@@ -422,7 +504,10 @@
       [-2650, 905, 47, 60, 56, 2.1],
       [-2850, 878, 33, 43, 36, 2.0],
       [-2970, 871, 22, 30, 24, 2.0],
-      [-3022, 870, 12, 17, 14, 2.0]
+      [-2996, 870.5, 18, 24.5, 19.5, 2.0],
+      [-3010, 870, 13, 18, 14, 2.0],
+      [-3018, 870, 8, 11, 8.5, 2.0],
+      [-3022, 870, 3, 4, 3, 2.0]
     ],
     "basis": "estimated",
     "confidence": "medium for the length, low for the droop and the flesh",
@@ -707,8 +792,9 @@
       "spacing": [70, 130],
       "middle": 62,
       "span": 135,
-      "width": [13, 22],
-      "depth": [12, 27]
+      "width": [16, 27],
+      "depth": [12, 27],
+      "fades": [190, 350]
     },
     "throat": {
       "path": [[2790, 0, 1122], [2580, 0, 1104], [2340, 0, 1086], [2130, 0, 1044], [1930, 0, 985]],
@@ -753,8 +839,9 @@
       "spacing": [60, 150],
       "middle": 88,
       "span": 105,
-      "width": [13, 26],
-      "depth": [3, 10]
+      "width": [20, 34],
+      "depth": [3, 10],
+      "fades": [420, 900]
     },
     "knee": {
       "bend": 42,
@@ -767,7 +854,8 @@
     "sources": ["bell2022 (skin folds over scales)", "living rhinoceroses and elephants"],
     "notes": [
       "spacing, width and depth in mm, middle and span in degrees round the part",
-      "elbow and knee: bend is the direction from the joint into its bend, in degrees below level; pad a soft cushion over the outer corner; each fold is its height over the joint, the angle of its middle from the bend outward, its span, width and depth. Left and right differ"
+      "elbow and knee: bend is the direction from the joint into its bend, in degrees below level; pad a soft cushion over the outer corner; each fold is its height over the joint, the angle of its middle from the bend outward, its span, width and depth. Left and right differ",
+      "fades tells where along the path the folds begin to fade and where they are gone: under the frill on the neck, half way down on the tail"
     ]
   },
   "relief": {
