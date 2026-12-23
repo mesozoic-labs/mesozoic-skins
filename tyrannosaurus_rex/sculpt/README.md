@@ -2,7 +2,7 @@
 
 This is an adult *Tyrannosaurus rex* the size of "Sue" (FMNH PR 2081): 12.3 m long, 3.0 m high at the hips and about
 9.2 tonnes. `adult.json` holds the measurements it was built to, each with its source. The scripts shape, unwrap and
-paint the animal in `../tyrannosaurus_rex.blend`, which is too large to keep in this repository. Run them to build that
+paint the animal in `../tyrannosaurus_rex.blend`, which Git LFS stores. Run them to build that
 file, and to change the anatomy or the skin pattern everywhere at once.
 
 ```bash

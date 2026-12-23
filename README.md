@@ -3,7 +3,8 @@
 The sources of a life-size adult T. rex, built in Blender from published measurements, and the tools that make and
 export skins. The training model gets its body and its skin from this animal.
 
-This folder is laid out to become a repository of its own.
+The training model itself is in [mesozoic-labs](https://github.com/mesozoic-labs/mesozoic-labs). Some commands below
+need that repository next to this one, in a folder named `mesozoic-labs`.
 
 ## What is here
 
@@ -12,18 +13,14 @@ This folder is laid out to become a repository of its own.
 | [`tyrannosaurus_rex/sculpt/`](tyrannosaurus_rex/sculpt/) | The scripts that build the animal, with the evidence behind its anatomy |
 | `tyrannosaurus_rex/adult.xml`, `walk.npz`, `view.py` | The same animal in MuJoCo: a display model, its walk and a script to watch or film it |
 | `tools/export_skin.py` | Exports a skin from Blender to MuJoCo |
+| `tools/export_web.py` | Turns a finished animal into one small `.glb` for the website |
 | `tools/export_training_skin.py` | Turns the adult's skin into the light one that the training model wears |
 | `tools/build_starter.py` | Builds a starter `.blend` from a skeleton exported by `mesozoic-labs` |
 
-**Git ignores the large files**, about 120 MB together, because the scripts rebuild them:
+**Large files are in [Git LFS](https://git-lfs.com)**: every `.blend`, `.skn` and texture, about 110 MB. Install Git LFS and
+run `git lfs install` once before you clone. If a `.blend` is only 133 bytes long, run `git lfs pull`.
 
-| Path | Size | How to get it |
-| --- | --- | --- |
-| `tyrannosaurus_rex/tyrannosaurus_rex.blend` | 80 MB | [Build it](#build-the-large-files) |
-| `tyrannosaurus_rex/demo_skin/` | 32 MB | [Export it](#export) from the `.blend` |
-| `training_model/` | 9 MB | [Build it](#make-a-skin-for-the-training-model) from the training model |
-
-A repository for this folder should store `.blend` files and textures in [Git LFS](https://git-lfs.com).
+Git ignores `training_model/` (9 MB), which you [build](#make-a-skin-for-the-training-model) from the training model.
 
 **The adult is not the training model.** The training model is the adult at 21% scale, with fewer joints and each foot
 12 mm further out. A skin fits only the skeleton it was made on, so the adult has its own MuJoCo model. That model is
@@ -112,7 +109,8 @@ Action Editor and pick one from the list:
    into both.
 4. Return to Object Mode, save and export.
 
-Git does not keep a `.blend` in this folder, so back up any file you have painted or sculpted by hand.
+Commit the `.blend` when you have painted or sculpted it by hand. Git ignores `training_model/`, so first save a skin that
+you started there in a folder of its own.
 
 Leave the bones where they are and keep their names. They must match MuJoCo.
 
@@ -149,6 +147,52 @@ rename or remove one, change its `<skin>`, `<material>` and `<texture>` lines to
 To adjust the highlights, set the custom properties `mujoco_specular` and `mujoco_shininess` on the
 material, each from 0 to 1. The exporter saves them in `skin.json`; copy them to the `<material>` lines of `adult.xml`.
 
+## Export for the website
+
+The website can show the full skin in its 3D viewer. `tools/export_web.py` turns a finished `.blend` into one small
+`.glb` file for it.
+
+Install these once, besides Blender:
+
+1. [Node.js](https://nodejs.org) 18 or newer
+2. gltfpack, which makes the file small: `npm install --global gltfpack@1.3.0`
+
+Then run:
+
+```bash
+blender --background --python-exit-code 1 --python tools/export_web.py -- \
+    tyrannosaurus_rex/tyrannosaurus_rex.blend build/tyrannosaurus_rex.glb
+```
+
+It takes about ten seconds and does not change the `.blend`. The Python environment from
+[Build the large files](#build-the-large-files) works too:
+`venv/bin/python tools/export_web.py tyrannosaurus_rex/tyrannosaurus_rex.blend build/tyrannosaurus_rex.glb`. There,
+Blender prints two errors about Draco and MeshOptimizer. They are harmless, because gltfpack does that work.
+
+The tool prints the file's name, size, SHA-256 and dimensions. The website's list of detailed models needs them. Do not
+commit the `.glb`: attach it to a [release](https://docs.github.com/en/repositories/releasing-projects-on-github) of
+this repository.
+
+What the tool takes from the `.blend`:
+
+- every mesh in **Skin**, in the rest pose. The meshes must follow the rules under [Change a skin](#change-a-skin)
+- the picture that MuJoCo gets, so the scales and folds painted into it show without a bump map
+- `mujoco_shininess` as the shine. Higher is glossier
+
+It keeps 150,000 triangles and pictures up to 4096 pixels wide. The adult T. rex then looks like this:
+
+| Version | Options | File | Triangles | Extra memory in the browser |
+| --- | --- | --- | --- | --- |
+| Everything | `--triangles 1000000` | 4.4 MB | 508,598 | about 205 MB |
+| **Normal** | | **2.7 MB** | **149,996** | **about 175 MB** |
+| Light | `--triangles 50000 --texture 2048` | 0.7 MB | 49,996 | about 55 MB |
+
+The extra memory is what the page needed on top of the training model's small file, measured in Chromium on Linux. No
+real phone has been tested yet.
+
+Pictures matter more than triangles: close up, the light version loses the small scales but keeps its outline. One
+normal file per animal is enough. The tool stops if a file is larger than 5 MB.
+
 ## Update the skin of the training model
 
 The training model wears a light copy of the adult's skin: 37,400 triangles and a 1024 x 1024 hide texture, 2.4 MB in
@@ -156,8 +200,8 @@ all. After you change the adult, export its skin as above, then:
 
 ```bash
 venv/bin/python tools/export_training_skin.py tyrannosaurus_rex/tyrannosaurus_rex.blend \
-    ../environments/tyrannosaurus_rex/anatomical/assets/tyrannosaurus_rex_anatomical.xml \
-    ../environments/tyrannosaurus_rex/anatomical/assets/skins --textures tyrannosaurus_rex/demo_skin
+    ../mesozoic-labs/environments/tyrannosaurus_rex/anatomical/assets/tyrannosaurus_rex_anatomical.xml \
+    ../mesozoic-labs/environments/tyrannosaurus_rex/anatomical/assets/skins --textures tyrannosaurus_rex/demo_skin
 ```
 
 Then record the new skin: raise the T. rex's `visual_revision` in `configs/plant_versions.toml` and run these in the
@@ -174,12 +218,12 @@ A skin changes only the look, so trained policies keep working.
 ## Make a skin for the training model
 
 To design a different skin, start from a `.blend` of the training model. In the root of `mesozoic-labs`, with its
-[environment](https://github.com/kuds/mesozoic-labs#getting-started) active:
+[environment](https://github.com/mesozoic-labs/mesozoic-labs#getting-started) active:
 
 ```bash
 python -m environments.shared.scripts.demo_skin rig --species tyrannosaurus_rex \
-    --embodiment anatomical --output art/training_model/rig.npz
-cd art
+    --embodiment anatomical --output ../mesozoic-skins/training_model/rig.npz
+cd ../mesozoic-skins
 blender --background --factory-startup --python-exit-code 1 --python tools/build_starter.py -- \
     training_model/rig.npz training_model/starter.blend
 ```
@@ -189,7 +233,7 @@ at it from the root of `mesozoic-labs`:
 
 ```bash
 python -m environments.tyrannosaurus_rex.scripts.view_model --embodiment anatomical \
-    --skin art/training_model/demo_skin
+    --skin ../mesozoic-skins/training_model/demo_skin
 ```
 
 On macOS, use `mjpython` instead of `python` for this command.
