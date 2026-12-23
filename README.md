@@ -6,6 +6,10 @@ export skins. The training model gets its body and its skin from this animal.
 The training model itself is in [mesozoic-labs](https://github.com/mesozoic-labs/mesozoic-labs). Some commands below
 need that repository next to this one, in a folder named `mesozoic-labs`.
 
+Two more repositories belong to the project: [triceratops-robot](https://github.com/mesozoic-labs/triceratops-robot), the
+physical build of the 60 cm Triceratops, and [website](https://github.com/mesozoic-labs/website), the source of
+[mesozoiclabs.com](https://mesozoiclabs.com).
+
 ## What is here
 
 | Path | Contents |
