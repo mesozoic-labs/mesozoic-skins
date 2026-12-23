@@ -1,0 +1,46 @@
+{
+  "schema": "mesozoic.demo-skin/v1",
+  "species": "tyrannosaurus_rex",
+  "embodiment": "anatomical",
+  "skins": [
+    {
+      "name": "claws",
+      "file": "claws.skn",
+      "rgba": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "specular": 0.3,
+      "shininess": 0.45,
+      "texture": "claws.png"
+    },
+    {
+      "name": "eyes",
+      "file": "eyes.skn",
+      "rgba": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "specular": 0.9,
+      "shininess": 0.95,
+      "texture": "eyes.png"
+    },
+    {
+      "name": "hide",
+      "file": "hide.skn",
+      "rgba": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "specular": 0.1,
+      "shininess": 0.12,
+      "texture": "hide.png"
+    }
+  ]
+}
