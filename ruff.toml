@@ -1,6 +1,12 @@
 line-length = 120
 target-version = "py313"
-src = ["tools", "tyrannosaurus_rex/sculpt"]
+src = [
+    "tools",
+    "tyrannosaurus_rex/sculpt",
+    "velociraptor_mongoliensis/sculpt",
+    "triceratops_horridus/sculpt",
+    "nanaimoteuthis_haggarti/sculpt",
+]
 
 [lint]
 select = ["E", "F", "W", "I", "B"]

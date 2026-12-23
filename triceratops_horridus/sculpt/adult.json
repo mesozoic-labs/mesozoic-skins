@@ -1,0 +1,1547 @@
+{
+  "about": {
+    "animal": "adult Triceratops horridus of the size of the Smithsonian mount Hatcher (thigh bone 1.16 m), 6.8 m from beak to tail tip",
+    "units": "joints and lists called evidence are in metres, everything the sculpt uses is in millimetres, angles in degrees",
+    "frame": "origin on the ground below the midpoint between the hips; x forward, y to the left, z up; the right side is the mirror image",
+    "skull_frame": "parts of the head are given on the skull: x = 0 at the front of the beak and negative behind it, z = 0 at the line of the upper teeth. The section skull says how it is placed",
+    "foot_frames": "hands and feet are given on the ground: x = 0 at the front of the middle toe and negative behind it, y outward",
+    "pose": "standing square, mirrored left and right, mouth closed, head lowered",
+    "words": "measured: a source was opened and gives the number. estimated: scaled, computed or read off a drawing. chosen: no fossil decides it; the range is what can be defended",
+    "template": "The mount is a composite of about ten animals. The scanned skull had been enlarged by 15 percent, which is undone; the better right half is mirrored. The limb bones of the right side are used on both sides",
+    "sources": {
+      "scan": "Smithsonian Institution 3D Digitization. Triceratops horridus Marsh, 1889, Hatcher (USNM PAL 500000), CC0",
+      "hatcher1907": "Hatcher JB, Marsh OC, Lull RS 1907. The Ceratopsia. US Geological Survey Monograph 49",
+      "dempsey2025": "Dempsey M et al. 2025. New perspectives on body size and shape evolution in dinosaurs. Biological Reviews 100:1829. doi 10.1111/brv.70026",
+      "maganuco2026": "Maganuco S et al. 2026. A gigantic specimen of Triceratops prorsus. Swiss Journal of Palaeontology 145:1247-1272. doi 10.3897/sjp.145.209325",
+      "thompson_holmes2007": "Thompson S, Holmes R 2007. Forelimb stance and step cycle in Chasmosaurus irvinensis. Palaeontologia Electronica 10(1):5A",
+      "theurer2026": "Theurer B et al. 2026. Morphology and articular configuration of the ceratopsid lower hindlimb. PLOS ONE 21. doi 10.1371/journal.pone.0353362",
+      "fujiwara2009": "Fujiwara S 2009. A reevaluation of the manus structure in Triceratops. Journal of Vertebrate Paleontology 29:1136-1147 (abstract only)",
+      "hieronymus2009": "Hieronymus TL et al. 2009. The facial integument of centrosaurine ceratopsids. The Anatomical Record 292:1370-1396. doi 10.1002/ar.20985",
+      "brown2017": "Brown CM 2017. An exceptionally preserved armored dinosaur reveals the morphology and allometry of osteoderms and their horny epidermal coverings. PeerJ 5:e4066. doi 10.7717/peerj.4066",
+      "brown1917": "Brown B 1917. A complete skeleton of the horned dinosaur Monoclonius. Bulletin of the American Museum of Natural History 37:281-306",
+      "sakagami2020": "Sakagami R, Kawabe S 2020. Endocranial anatomy of the ceratopsid dinosaur Triceratops. PeerJ 8:e9888. doi 10.7717/peerj.9888",
+      "witmer2001": "Witmer LM 2001. Nostril position in dinosaurs and other vertebrates. Science 293:850-853. doi 10.1126/science.1062681",
+      "sharpe2025": "Sharpe HS et al. 2025. Skull morphology and histology indicate the presence of an unexpected buccal soft tissue structure in dinosaurs. Journal of Anatomy. doi 10.1111/joa.14242",
+      "hay1909": "Hay OP 1909. On the skull and the brain of Triceratops. Proceedings of the United States National Museum 36:95-108",
+      "bell2022": "Bell PR et al. 2022. The exquisitely preserved integument of Psittacosaurus and the scaly skin of ceratopsian dinosaurs. Communications Biology 5:809. doi 10.1038/s42003-022-03749-3"
+    }
+  },
+  "skull": {
+    "length": 1.88,
+    "length_of_scanned_skull": 1.88,
+    "nose_down": 25,
+    "condyle": [-1070, 0, 285],
+    "basis": "estimated",
+    "confidence": "high for the size, low for the tilt",
+    "range": {"length": [1.65, 1.98], "nose_down": [5, 40]},
+    "sources": [
+      "scan divided by 1.15",
+      "hatcher1907 pp. 191-192 (skull 1.88 m, neck joint)",
+      "sakagami2020 (inner ear, a weak guide)"
+    ],
+    "notes": [
+      "nose_down is the angle of the skull frame. The row of upper teeth then points 30 degrees down; 10 to 45 can be defended",
+      "condyle is the centre of the ball joint at the back of the skull"
+    ]
+  },
+  "joints": {
+    "hip": [0.0, 0.37, 2.059],
+    "knee": [0.176, 0.522, 1.152],
+    "ankle": [-0.051, 0.384, 0.41],
+    "shoulder": [1.83, 0.4, 1.267],
+    "elbow": [1.419, 0.583, 0.884],
+    "wrist": [1.565, 0.477, 0.34],
+    "head": [2.885, 0.0, 1.433],
+    "mtp3": [0.089, 0.422, 0.12],
+    "toe3_tip": [0.418, 0.488, 0.027],
+    "mcp3": [1.664, 0.545, 0.109],
+    "finger3_tip": [1.903, 0.645, 0.025],
+    "scapula_top": [1.565, 0.396, 2.155],
+    "coracoid_low": [2.094, 0.207, 1.041],
+    "jaw_joint": [2.845, 0.261, 1.11],
+    "basis": "estimated",
+    "confidence": "high for the lengths between joints, medium for the hind leg, low for the pose of the foreleg",
+    "range": {"hip height": [2.0, 2.18], "shoulder height": [0.99, 1.35], "elbow angle": [95, 125]},
+    "sources": [
+      "scan (bones at 1:1 in a chosen pose)",
+      "thompson_holmes2007 (elbow, hand below the shoulder)",
+      "theurer2026 (ankle and foot)"
+    ],
+    "notes": [
+      "Joint centres lie inside the bones: distances between them are not lengths of bones",
+      "elbow 112, knee 146 and ankle 134 degrees; scapula_top and coracoid_low mark the ends of the shoulder blade"
+    ]
+  },
+  "brow_horn": {
+    "collar": {
+      "edge": 8,
+      "length": 52,
+      "height": 6.0,
+      "tilt": 10,
+      "saddle": 13,
+      "highest": 90,
+      "uneven": 6.5,
+      "blend": 22,
+      "seed": 3,
+      "wrinkles": [[15, 5.5, 3.6], [33, 7.0, 4.4], [58, 9.0, 4.0], [88, 10, 3.0], [124, 12, 2.0]],
+      "flare": [[-190, -30], [-150, 16], [-110, 15], [-70, 9], [-35, 3.0], [-8, -3]],
+      "flare_blend": 80
+    },
+    "base": [-812, 205, 621],
+    "rise": [[0, 53], [700, 27], [910, 27]],
+    "outward": [[0, 18], [700, 7], [910, 5]],
+    "diameter": [
+      [-200, 214],
+      [-150, 214],
+      [-70, 210],
+      [0, 204],
+      [100, 177],
+      [200, 149],
+      [300, 128],
+      [400, 107],
+      [500, 87],
+      [620, 65],
+      [720, 48],
+      [820, 31],
+      [880, 23],
+      [902, 18],
+      [910, 13]
+    ],
+    "oval": [[-150, 1.22], [0, 1.18], [150, 1.1], [350, 1.05], [700, 1.0]],
+    "hidden": 46,
+    "core": [[-80, 196], [0, 189], [100, 159], [200, 131], [300, 110], [400, 87], [500, 66], [600, 47], [660, 30], [700, 12]],
+    "basis": "chosen",
+    "confidence": "high for the bony core, low for the sheath, medium for the direction",
+    "range": {"length": [805, 1150], "rise at the base": [20, 65], "distance between the tips": [500, 850]},
+    "sources": [
+      "hatcher1907 p. 191 and plates (core of USNM 2100; direction of six skulls, 18 to 64 degrees)",
+      "brown2017 (sheath 1.13 to 1.33 times the core)",
+      "hieronymus2009 (where the skin ends)"
+    ],
+    "notes": [
+      "base is the middle of the horn at the upper rim of the eye socket. rise and outward are angles in the skull frame, given at distances from there; the rise above the row of teeth is 5.35 degrees more",
+      "diameter is that of the sheath, oval its height through its width, core the diameter of the bone",
+      "The horns of the scanned skull are the flattest of all and are not used"
+    ]
+  },
+  "nose_horn": {
+    "snout_line": 412,
+    "profile": [
+      [-100, -204, -416, 68],
+      [-70, -206, -404, 66],
+      [-30, -208, -396, 64],
+      [0, -212, -386, 60],
+      [40, -217, -356, 50],
+      [80, -222, -324, 39],
+      [115, -227, -298, 29],
+      [143, -233, -277, 19],
+      [158, -240, -266, 11],
+      [165, -248, -260, 5]
+    ],
+    "collar": {
+      "edge": 16,
+      "length": 34,
+      "height": 6,
+      "tilt": 5,
+      "saddle": 8,
+      "highest": 0,
+      "uneven": 3.6,
+      "blend": 16,
+      "seed": 5,
+      "wrinkles": [[14, 4.5, 2.6], [30, 6.0, 2.2]],
+      "flare": [[-92, -22], [-70, 6], [-45, 7], [-22, 2.5], [-5, -2]],
+      "flare_blend": 40
+    },
+    "hidden": 30,
+    "basis": "estimated",
+    "confidence": "medium",
+    "range": {"height": [110, 190]},
+    "sources": ["scan (partly plaster)", "hatcher1907 pp. 168-169 (short and blunt in this species; cores 110 to 140 mm)"],
+    "notes": ["profile: height over the snout, x of the front and of the rear edge, half width"]
+  },
+  "cheek_horn": {
+    "profile": [
+      [-918, 300, 132, 70, 44],
+      [-920, 318, 92, 66, 42],
+      [-922, 330, 60, 60, 38],
+      [-925, 346, 14, 50, 32],
+      [-928, 361, -28, 34, 24],
+      [-930, 370, -54, 20, 16],
+      [-931, 375, -70, 9, 8]
+    ],
+    "bone_to": 20,
+    "collar": {
+      "edge": 96,
+      "length": 30,
+      "height": 6,
+      "tilt": 4,
+      "saddle": 4,
+      "highest": 0,
+      "uneven": 2.4,
+      "blend": 14,
+      "seed": 8,
+      "wrinkles": [[13, 4.5, 2.4], [28, 5.5, 1.8]],
+      "flare": [[-84, -26], [-62, -4], [-42, 6], [-26, 4.5], [-13, 1.5], [-3, -2]],
+      "flare_blend": 38
+    },
+    "hidden": 22,
+    "swing_in": 110,
+    "swing_down": 50,
+    "basis": "chosen",
+    "confidence": "low: the horns of the scanned skull stand wider than those of any other",
+    "range": {"width across the tips": [660, 950]},
+    "sources": ["scan", "hatcher1907 (0.35 to 0.37 times the length of the skull across the tips in other skulls)"],
+    "notes": [
+      "swing_in and swing_down move the ends of the scanned bones",
+      "profile: x, y, z, half length fore and aft, half thickness"
+    ]
+  },
+  "beak": {
+    "side": 10,
+    "front": 13,
+    "edge": [30, 17],
+    "tip": 25,
+    "basis": "chosen",
+    "confidence": "low: no horn of a beak is preserved in Triceratops",
+    "range": {"side": [3, 12], "edge": [5, 45], "tip": [10, 40]},
+    "sources": ["scan (bony beak)", "hatcher1907 p. 168 (blunt lower border in this species)"],
+    "notes": [
+      "thickness of the horn over the bone in mm: on the sides, in front, below the cutting edge of the upper beak and above that of the lower, and beyond the tip"
+    ]
+  },
+  "eye": {
+    "center": [-796, 200, 452],
+    "diameter": 85,
+    "axis": [0.22, 0.96, 0.12],
+    "opening": [62, 42],
+    "slant": 8,
+    "lid": 7,
+    "folds": [
+      [1, 11, -1.25, 1.12, 4.5, 8.0],
+      [1, 25, -1.35, 1.05, 5.0, 5.5],
+      [1, 39, -1.0, 0.7, 5.5, 3.0],
+      [-1, 12, -1.2, 1.15, 4.5, 6.0],
+      [-1, 26, -1.15, 0.95, 5.0, 4.5],
+      [-1, 41, -0.8, 0.7, 6.0, 2.5]
+    ],
+    "basis": "chosen",
+    "confidence": "medium for the place, low for the opening",
+    "range": {"diameter": [60, 105], "opening": [[45, 30], [70, 48]]},
+    "sources": ["scan (socket 150 by 130 mm)", "hieronymus2009 (thick upper rim)"],
+    "notes": ["folds: above (1) or below (-1), distance from the edge of the lid, from where to where along it, width, depth"]
+  },
+  "nostril": {
+    "center": [-165, 58, 130],
+    "opening": [75, 50],
+    "slope": 10,
+    "basis": "estimated",
+    "confidence": "medium",
+    "range": {"opening": [[55, 37], [100, 67]]},
+    "sources": ["witmer2001 (at the front of the bony nostril)", "scan"]
+  },
+  "mouth": {
+    "lip": [[-252, 108, 25], [-285, 114, 25], [-320, 119, 26], [-385, 126, 27], [-440, 130, 25], [-487, 132, 17]],
+    "jaw_narrower": 0.13,
+    "basis": "chosen",
+    "confidence": "low: no lips are preserved",
+    "sources": ["scan (rows of teeth, beak)", "sharpe2025 (band between cheek bone and jaw)"],
+    "notes": [
+      "lip is the line where the lips meet, from the beak to the corner of the mouth",
+      "The skin sinks in over the rows of teeth. There is no cow-like cheek",
+      "jaw_narrower draws the rear ends of the jaw in with the cheek horns"
+    ]
+  },
+  "ear": {
+    "place": [-1078, 250, 148],
+    "length": 38,
+    "width": 9,
+    "depth": 10,
+    "basis": "estimated",
+    "confidence": "low",
+    "range": {"length": [15, 60]},
+    "sources": ["hay1909", "scan (notch between cheek horn and frill)"],
+    "notes": ["a shallow slit without an outer ear, behind a soft fold"]
+  },
+  "flesh": {
+    "balls": [[90, 1.0], [190, 0.55]],
+    "eye": [46, 140],
+    "rim": {"center": [-650, 245, 420], "fades": [90, 205], "ball": [420, 0.75]},
+    "basis": "chosen",
+    "confidence": "low: how much of the relief of the skull shows through is not known",
+    "sources": [
+      "scan",
+      "living rhinoceroses and elephants",
+      "checked sections of the face in head_evidence (skin 8 to 25 mm over the hull of the bones)"
+    ],
+    "notes": [
+      "balls: radius in mm and share that is filled. eye: where the filling begins and is full, in mm from the middle of the eyeball",
+      "rim: more flesh in front of the bony rim of the eye socket: its middle, where it starts to fade and ends, ball and share"
+    ]
+  },
+  "frill": {
+    "view": 45,
+    "center": [-1300, 0, 350],
+    "blur": 36,
+    "edge_blur": 22,
+    "thinnest": 14,
+    "from": [40, 170],
+    "slant": 0.605,
+    "thickest": 120,
+    "over": 1.8,
+    "basis": "estimated",
+    "confidence": "high for the shape, medium for the thickness",
+    "range": {"width in metres": [1.31, 1.5]},
+    "sources": [
+      "scan divided by 1.15",
+      "maganuco2026 and hatcher1907 (thickness of the bone)",
+      "bell2022 (skin with tiny scales, not a plate of horn)"
+    ],
+    "notes": [
+      "The bone is smoothed because seams, pits and repairs do not show in a living animal. No vessel grooves in the skin",
+      "view, center, blur: how the scanned frill is smoothed; over: how far the skin rests on the bumps of the bone"
+    ]
+  },
+  "frill_edge": {
+    "lengths": [220, 290, 200, 160, 130, 150, 130, 110, 120, 100],
+    "stand": [17, 30, 32, 29, 30, 32, 30, 28, 28, 26],
+    "gap": 1,
+    "relief": [-3, 1, 2, 3, 3, 3, 3, 3, 3, 3],
+    "basis": "estimated",
+    "confidence": "medium",
+    "range": {"stand": [12, 40]},
+    "sources": ["hatcher1907 pl. XXX (19 pieces on this skull)", "scan"],
+    "notes": [
+      "lengths of the pieces from the middle of the top to the lower corner; the first lies across the midline. stand: how far bone and horn cap stand out of the rim together; relief: how far they stand out of both faces of the frill, below 0 their faces lie under its skin"
+    ]
+  },
+  "neck": {
+    "stations": [
+      [1550, 1580, 340, 520, 560, 2.1],
+      [1750, 1545, 440, 615, 625, 2.2],
+      [1950, 1505, 462, 585, 575, 2.2],
+      [2150, 1480, 432, 553, 500, 2.2],
+      [2330, 1465, 400, 535, 440, 2.2],
+      [2480, 1455, 376, 532, 410, 2.2],
+      [2590, 1450, 363, 534, 402, 2.2],
+      [2680, 1445, 354, 528, 402, 2.2],
+      [2760, 1435, 347, 470, 400, 2.2],
+      [2835, 1425, 336, 330, 392, 2.2],
+      [2925, 1415, 250, 160, 320, 2.2]
+    ],
+    "basis": "chosen",
+    "confidence": "medium for the line of the spine, low for the flesh",
+    "sources": ["scan (neck bones)", "hatcher1907 (skull joint)"],
+    "notes": [
+      "stations: x, z of the middle, half width, above, below, squareness",
+      "The top meets the underside of the frill 0.20 to 0.25 m inside its rim"
+    ]
+  },
+  "trunk": {
+    "stations": [
+      [2250, 290, 1060, 1935, 1420, 2.1],
+      [2050, 390, 915, 2036, 1370, 2.15],
+      [1850, 450, 880, 2128, 1345, 2.2],
+      [1650, 495, 860, 2236, 1340, 2.2],
+      [1450, 548, 842, 2340, 1335, 2.2],
+      [1200, 606, 815, 2440, 1330, 2.2],
+      [1000, 655, 802, 2503, 1320, 2.2],
+      [800, 692, 808, 2556, 1320, 2.2],
+      [600, 706, 836, 2594, 1340, 2.2],
+      [400, 694, 874, 2614, 1390, 2.2],
+      [200, 655, 942, 2612, 1460, 2.2],
+      [0, 592, 1035, 2580, 1550, 2.2],
+      [-200, 524, 1105, 2524, 1640, 2.2],
+      [-400, 445, 1146, 2468, 1720, 2.2],
+      [-600, 370, 1155, 2412, 1760, 2.15],
+      [-780, 295, 1186, 2312, 1780, 2.1],
+      [-920, 232, 1262, 2196, 1780, 2.1],
+      [-1070, 170, 1366, 2040, 1760, 2.05],
+      [-1230, 80, 1530, 1800, 1690, 2.0]
+    ],
+    "basis": "estimated",
+    "confidence": "high for back and hips, medium for the width, low for the belly",
+    "range": {"belly above the ground in metres": [0.75, 0.92], "width of the barrel in metres": [1.27, 1.69]},
+    "sources": [
+      "scan (spine, ribs, hips)",
+      "maganuco2026 (depth of the trunk 0.81 to 0.84 times the height of the hips)",
+      "dempsey2025 (volume)"
+    ],
+    "notes": [
+      "stations: x, half width, belly, back, height of the widest place, squareness",
+      "The trunk is deeper (1.77 m) than wide (1.45 m), as its ribs demand"
+    ]
+  },
+  "rump": {
+    "path": [
+      [-1170, 126, 1770],
+      [-980, 190, 1930],
+      [-810, 252, 2048],
+      [-620, 322, 2162],
+      [-400, 384, 2250],
+      [-180, 414, 2306],
+      [80, 400, 2356],
+      [350, 366, 2393],
+      [600, 350, 2394],
+      [850, 300, 2332],
+      [1050, 250, 2250]
+    ],
+    "sections": [
+      [40, 30, 80],
+      [96, 60, 150],
+      [142, 82, 215],
+      [184, 100, 255],
+      [210, 98, 290],
+      [226, 95, 290],
+      [212, 106, 290],
+      [184, 106, 280],
+      [178, 90, 250],
+      [125, 62, 170],
+      [50, 36, 80]
+    ],
+    "squareness": 2.0,
+    "tilt": 3,
+    "basis": "estimated",
+    "confidence": "high for the bones, medium for the flesh",
+    "sources": ["scan (ilium, pubis)"],
+    "notes": ["The plate of the hip bone with its muscles, from the tail forward: middle, then half width, above, below"]
+  },
+  "tail": {
+    "stations": [
+      [-430, 2085, 280, 200, 380, 2.1],
+      [-600, 2032, 330, 262, 470, 2.1],
+      [-780, 1970, 322, 284, 468, 2.1],
+      [-920, 1896, 280, 246, 452, 2.1],
+      [-1060, 1812, 232, 212, 436, 2.1],
+      [-1220, 1692, 194, 196, 408, 2.1],
+      [-1400, 1540, 166, 186, 318, 2.1],
+      [-1600, 1372, 140, 164, 262, 2.1],
+      [-1800, 1227, 117, 147, 210, 2.1],
+      [-2000, 1111, 97, 128, 170, 2.1],
+      [-2200, 1023, 78, 102, 134, 2.1],
+      [-2420, 953, 62, 83, 90, 2.1],
+      [-2650, 905, 47, 60, 56, 2.1],
+      [-2850, 878, 33, 43, 36, 2.0],
+      [-2970, 871, 22, 30, 24, 2.0],
+      [-3022, 870, 12, 17, 14, 2.0]
+    ],
+    "basis": "estimated",
+    "confidence": "medium for the length, low for the droop and the flesh",
+    "range": {"length in metres": [2.2, 2.8]},
+    "sources": [
+      "scan (first 25 vertebrae; the end is restored)",
+      "brown1917 (46 vertebrae in Centrosaurus)",
+      "maganuco2026 (falls 38 to 45 degrees at its base)"
+    ],
+    "notes": [
+      "stations as in neck. The line leaves the hips 24 degrees down, falls 41 degrees at most and levels out 0.87 m above the ground"
+    ]
+  },
+  "tail_tip": [-2.987, 0.87],
+  "limb_sections": {
+    "thigh": [
+      [-0.12, 0, 60, 190, 330, 270],
+      [0.08, 5, 95, 250, 345, 300],
+      [0.35, 10, 112, 218, 330, 290],
+      [0.6, 10, 92, 208, 272, 245],
+      [0.82, 8, 52, 216, 216, 212],
+      [0.98, 5, 10, 226, 186, 186],
+      [1.2, 0, 0, 140, 100, 100]
+    ],
+    "shank": [
+      [-0.32, 8, 5, 130, 100, 110],
+      [-0.06, 8, 5, 218, 176, 184],
+      [0.12, 0, 6, 217, 222, 170],
+      [0.35, 0, 28, 200, 222, 154],
+      [0.55, 0, 34, 190, 200, 128],
+      [0.75, 0, 22, 196, 176, 118],
+      [0.93, 0, 14, 206, 156, 122],
+      [1.03, 0, 12, 200, 140, 120],
+      [1.18, 0, 8, 110, 70, 60]
+    ],
+    "upper_arm": [
+      [-0.12, 0, 0, 190, 190, 190],
+      [0.1, 0, 0, 225, 240, 190],
+      [0.3, 0, 20, 228, 272, 218],
+      [0.5, 0, 38, 210, 270, 246],
+      [0.7, 0, 20, 198, 230, 206],
+      [0.9, 0, 5, 212, 168, 160],
+      [1.02, 0, 5, 206, 140, 150],
+      [1.22, 0, 5, 110, 70, 80]
+    ],
+    "forearm": [
+      [-0.42, -30, 20, 80, 110, 80],
+      [-0.18, -5, 20, 148, 225, 128],
+      [0.04, 0, 15, 170, 284, 150],
+      [0.22, 0, 5, 168, 264, 134],
+      [0.4, 0, 8, 142, 234, 116],
+      [0.6, 0, 2, 126, 206, 106],
+      [0.8, 0, -10, 127, 190, 107],
+      [0.95, 0, -6, 126, 174, 108],
+      [1.12, 0, -4, 70, 84, 56]
+    ],
+    "basis": "estimated",
+    "confidence": "medium",
+    "sources": ["scan (bones)", "checked slices of the legs in outline_evidence"],
+    "notes": [
+      "rows along a bone: share of its length, middle in front of and outside the bone's axis, half width across, behind, in front"
+    ]
+  },
+  "thigh_muscles": {
+    "grid": [
+      [[620, 395, 2262], [270, 462, 2285], [-70, 492, 2265], [-400, 455, 2180], [-740, 340, 2030]],
+      [[600, 540, 2000], [260, 612, 2005], [-40, 632, 1990], [-370, 575, 1935], [-690, 402, 1835]],
+      [[500, 600, 1715], [250, 668, 1715], [10, 678, 1695], [-260, 626, 1655], [-560, 448, 1590]],
+      [[405, 615, 1455], [250, 680, 1450], [60, 685, 1435], [-150, 625, 1395], [-370, 484, 1330]],
+      [[335, 590, 1215], [245, 660, 1200], [110, 662, 1180], [-30, 608, 1150], [-190, 502, 1095]],
+      [[270, 540, 985], [205, 590, 975], [100, 596, 960], [5, 560, 945], [-90, 502, 925]]
+    ],
+    "thickness": [
+      [70, 140, 150, 130, 70],
+      [110, 195, 205, 175, 100],
+      [120, 200, 205, 175, 100],
+      [120, 190, 195, 160, 95],
+      [100, 165, 165, 135, 80],
+      [50, 70, 70, 60, 40]
+    ],
+    "basis": "estimated",
+    "confidence": "medium",
+    "sources": ["scan (hip bone and thigh bone, where the muscles attach)"],
+    "notes": ["a sheet of muscle: grid of points down the thigh, and its thickness"]
+  },
+  "shoulder_muscles": {
+    "grid": [
+      [[1370, 240, 2196], [1500, 176, 2222], [1660, 150, 2160]],
+      [[1375, 345, 2060], [1500, 352, 2132], [1640, 352, 2090]],
+      [[1330, 420, 1850], [1520, 432, 1880], [1740, 402, 1830]],
+      [[1285, 470, 1600], [1530, 510, 1620], [1840, 455, 1580]],
+      [[1245, 525, 1350], [1520, 565, 1370], [1910, 475, 1330]],
+      [[1215, 565, 1110], [1450, 618, 1130], [1812, 580, 1050]],
+      [[1215, 590, 885], [1340, 625, 875], [1540, 605, 870]]
+    ],
+    "thickness": [[70, 80, 70], [44, 70, 62], [70, 115, 70], [90, 155, 95], [110, 182, 120], [110, 178, 135], [50, 70, 50]],
+    "basis": "estimated",
+    "confidence": "medium",
+    "sources": ["scan (shoulder blade and upper arm)"],
+    "notes": ["as thigh_muscles, from the top of the shoulder blade to the elbow"]
+  },
+  "muscles": {
+    "hamstrings": {
+      "path": [[-830, 258, 1985], [-690, 328, 1790], [-490, 414, 1535], [-290, 475, 1290], [-130, 500, 1050], [-70, 490, 880]],
+      "radii": [95, 132, 152, 142, 115, 70],
+      "blend": 140
+    },
+    "caudofemoralis": {
+      "path": [[-1540, 66, 1372], [-1200, 138, 1590], [-820, 236, 1740], [-450, 335, 1770]],
+      "radii": [52, 98, 146, 165],
+      "blend": 150
+    },
+    "neck_to_arm": {
+      "path": [[2560, 300, 1440], [2250, 385, 1370], [1980, 450, 1270], [1800, 500, 1150]],
+      "radii": [110, 140, 145, 110],
+      "blend": 150
+    },
+    "neck_to_blade": {
+      "path": [[2480, 220, 1700], [2150, 300, 1740], [1850, 342, 1840], [1580, 350, 1930]],
+      "radii": [120, 140, 125, 80],
+      "blend": 150
+    },
+    "breast": {"path": [[2010, 110, 1022], [1890, 290, 1046], [1760, 450, 1066]], "radii": [110, 135, 120], "blend": 120},
+    "triceps": {
+      "path": [[1360, 480, 1600], [1250, 565, 1260], [1200, 600, 980], [1225, 590, 800], [1310, 560, 670]],
+      "radii": [120, 138, 112, 88, 50],
+      "blend": 120
+    },
+    "knee_tendon": {
+      "path": [[430, 585, 1480], [350, 585, 1260], [290, 555, 1080], [205, 510, 900], [130, 480, 780]],
+      "radii": [110, 104, 92, 66, 40],
+      "blend": 110
+    },
+    "flank": {
+      "path": [[860, 430, 1990], [640, 470, 2080], [420, 470, 2120], [250, 450, 2150]],
+      "radii": [110, 170, 180, 120],
+      "blend": 150
+    },
+    "ischium_to_knee": {
+      "path": [[-790, 120, 1500], [-705, 176, 1320], [-540, 262, 1248], [-350, 350, 1178], [-180, 420, 1070], [-90, 445, 900]],
+      "radii": [90, 118, 118, 114, 100, 66],
+      "blend": 130
+    },
+    "withers": {
+      "path": [[1920, 180, 1985], [1720, 232, 2078], [1520, 262, 2158], [1300, 280, 2215]],
+      "radii": [60, 88, 92, 60],
+      "blend": 150
+    },
+    "above_elbow": {
+      "path": [[1600, 600, 1230], [1535, 686, 1125], [1480, 694, 1015], [1455, 674, 900], [1470, 662, 790], [1500, 612, 680]],
+      "radii": [50, 62, 62, 60, 56, 40],
+      "blend": 90
+    },
+    "basis": "chosen",
+    "confidence": "low: places follow the bones, sizes are judgement",
+    "sources": ["scan (where muscles attach)"],
+    "notes": ["cords of muscle: path, radii and how softly they flow into the body"]
+  },
+  "hind_foot": {
+    "digits": {
+      "I": {
+        "tip": [-270, -196],
+        "turn": -31,
+        "width": 102,
+        "length": 99,
+        "height": 70,
+        "rise": 0.85,
+        "blunt": 0.2,
+        "reach": 0.62
+      },
+      "II": {
+        "tip": [-87, -170],
+        "turn": -12,
+        "width": 140,
+        "length": 97,
+        "height": 92,
+        "rise": 1.0,
+        "blunt": 0.25,
+        "reach": 1.0
+      },
+      "III": {
+        "tip": [-12, -15],
+        "turn": -7,
+        "width": 146,
+        "length": 102,
+        "height": 84,
+        "rise": 1.0,
+        "blunt": 0.15,
+        "reach": 1.0
+      },
+      "IV": {
+        "tip": [-105, 181],
+        "turn": 18,
+        "width": 100,
+        "length": 83,
+        "height": 74,
+        "rise": 0.95,
+        "blunt": 0.2,
+        "reach": 1.0
+      }
+    },
+    "column": [
+      [-30, -338, 8, 222, 222, 214, 2.3],
+      [0, -338, 8, 228, 228, 220, 2.3],
+      [45, -344, 8, 238, 226, 220, 2.3],
+      [95, -364, 9, 236, 212, 198, 2.25],
+      [150, -396, 11, 228, 192, 176, 2.2],
+      [215, -430, 13, 220, 174, 150, 2.2],
+      [290, -458, 16, 212, 164, 130, 2.2],
+      [370, -482, 17, 208, 158, 118, 2.2],
+      [440, -496, 16, 205, 152, 120, 2.2],
+      [510, -514, 18, 180, 124, 98, 2.2],
+      [590, -528, 22, 104, 70, 58, 2.1]
+    ],
+    "turned_out": 15,
+    "under_joint": [-504, 15],
+    "basis": "estimated",
+    "confidence": "high for the bones, low for the pad",
+    "range": {"length on the ground": [480, 650], "width": [450, 600]},
+    "sources": ["scan (toe bones)", "theurer2026 (foot bones pressed together)"],
+    "notes": [
+      "column: height, middle x and y, half width, back, front, squareness",
+      "digits: tip of the hoof, direction in degrees outward, width, length and height of the hoof; rise and reach scale the height and the length of the flesh over the toe; blunt: 0 is a flat wedge, 1 a steep block"
+    ]
+  },
+  "hand": {
+    "digits": {
+      "I": {
+        "tip": [-307, -236],
+        "turn": -53,
+        "width": 86,
+        "length": 54,
+        "height": 94,
+        "rise": 1.2,
+        "blunt": 0.9,
+        "reach": 0.42
+      },
+      "II": {
+        "tip": [-74, -157],
+        "turn": -13,
+        "width": 100,
+        "length": 80,
+        "height": 74,
+        "rise": 0.9,
+        "blunt": 0.35,
+        "reach": 0.62
+      },
+      "III": {"tip": [-4, 2], "turn": 3, "width": 96, "length": 74, "height": 76, "rise": 0.9, "blunt": 0.35, "reach": 0.62}
+    },
+    "knobs": {
+      "IV": [[[-300, 62, 150], [-214, 98, 104], [-146, 126, 50]], [74, 66, 42]],
+      "V": [[[-392, 56, 236], [-346, 134, 152], [-304, 206, 92]], [72, 68, 42]]
+    },
+    "column": [
+      [-30, -278, -22, 176, 142, 158, 2.3, -21],
+      [0, -278, -22, 182, 150, 164, 2.3, -21],
+      [40, -282, -20, 188, 152, 160, 2.3, -21],
+      [95, -306, -16, 186, 156, 146, 2.2, -15],
+      [155, -334, -12, 178, 142, 128, 2.2, -6],
+      [220, -361, -12, 168, 130, 114, 2.2, -2],
+      [290, -383, -16, 156, 124, 106, 2.15, 0],
+      [360, -396, -14, 146, 136, 108, 2.1, 0],
+      [440, -412, 10, 132, 156, 104, 2.1, 0],
+      [560, -436, 46, 66, 86, 50, 2.0, 0]
+    ],
+    "turned_out": 24,
+    "under_joint": [-397, -17],
+    "web": [[-222, -34, 60], [128, 176, 92]],
+    "outer_edge": [[-336, 112, 124], [104, 92, 124]],
+    "basis": "chosen",
+    "confidence": "high for the bones, low for the pad",
+    "range": {"length on the ground": [270, 480], "width": [360, 490]},
+    "sources": ["scan (finger bones)", "fujiwara2009 (hooves on fingers I to III only)"],
+    "notes": [
+      "Finger IV is a bare knob that just touches the ground, V a knob held off it",
+      "column as in hind_foot, with the turn of the section as an eighth number"
+    ]
+  },
+  "folds": {
+    "neck": {
+      "path": [[2235, 0, 1450], [2330, 0, 1472], [2420, 0, 1490], [2560, 0, 1500]],
+      "spacing": [70, 130],
+      "middle": 62,
+      "span": 135,
+      "width": [13, 22],
+      "depth": [12, 27]
+    },
+    "throat": {
+      "path": [[2790, 0, 1122], [2580, 0, 1104], [2340, 0, 1086], [2130, 0, 1044], [1930, 0, 985]],
+      "radii": [36, 62, 72, 70, 44]
+    },
+    "elbow": {
+      "bend": 16,
+      "pad": [95, 46, 105],
+      "left": {
+        "pad": [1450, 710, 1020],
+        "folds": [[56, 6, 104, 20, 10], [0, 14, 92, 24, 13], [-52, 2, 80, 17, 7], [116, 196, 104, 24, 6]]
+      },
+      "right": {
+        "pad": [1470, 706, 1085],
+        "folds": [[24, 4, 112, 25, 12], [-36, 16, 86, 19, 9], [92, 186, 112, 26, 7], [160, 204, 84, 19, 5]]
+      },
+      "reach": 330
+    },
+    "arm_web": {
+      "grid": [
+        [[1020, 520, 1400], [1130, 565, 1400], [1240, 590, 1400]],
+        [[1020, 515, 1200], [1120, 560, 1200], [1220, 605, 1200]],
+        [[1010, 480, 1010], [1110, 540, 1010], [1210, 600, 1010]]
+      ],
+      "thickness": [50, 46, 34]
+    },
+    "knee_web": {
+      "grid": [
+        [[900, 575, 1430], [720, 615, 1430], [540, 635, 1430], [380, 645, 1430]],
+        [[900, 550, 1180], [720, 600, 1190], [540, 625, 1210], [370, 630, 1240]],
+        [[890, 430, 935], [720, 520, 958], [540, 583, 1004], [370, 592, 1066]]
+      ],
+      "thickness": [70, 56, 34],
+      "folds": 2,
+      "apart": [70, 150],
+      "width": [16, 28],
+      "depth": [4, 10]
+    },
+    "flank": {"behind_shoulder": [1130, 985, 860], "before_hip": [760, 640], "width": [20, 30], "depth": [5, 10]},
+    "tail": {
+      "path": [[-960, 0, 1880], [-1240, 0, 1676], [-1480, 0, 1472], [-1690, 0, 1305]],
+      "spacing": [60, 150],
+      "middle": 88,
+      "span": 105,
+      "width": [13, 26],
+      "depth": [3, 10]
+    },
+    "knee": {
+      "bend": 42,
+      "reach": 620,
+      "left": {"folds": [[104, 24, 96, 28, 8], [26, 12, 112, 32, 12], [-52, 28, 80, 24, 7]]},
+      "right": {"folds": [[58, 14, 110, 30, 11], [-16, 30, 88, 24, 8], [138, 22, 70, 26, 6]]}
+    },
+    "basis": "chosen",
+    "confidence": "low: no folds are preserved",
+    "sources": ["bell2022 (skin folds over scales)", "living rhinoceroses and elephants"],
+    "notes": [
+      "spacing, width and depth in mm, middle and span in degrees round the part",
+      "elbow and knee: bend is the direction from the joint into its bend, in degrees below level; pad a soft cushion over the outer corner; each fold is its height over the joint, the angle of its middle from the bend outward, its span, width and depth. Left and right differ"
+    ]
+  },
+  "relief": {
+    "ribs": {"width": 34, "height": 4.5},
+    "grooves": {
+      "triceps_front": [[1770, 560, 1530], [1650, 600, 1330], [1530, 640, 1150], [1440, 660, 1010]],
+      "blade_rear": [[1390, 420, 2010], [1330, 460, 1780], [1290, 520, 1540], [1230, 590, 1300]],
+      "blade_front": [[1720, 400, 1960], [1850, 440, 1700], [1960, 480, 1480], [2010, 500, 1290]],
+      "thigh_front": [[640, 560, 2230], [560, 640, 1960], [470, 680, 1660], [400, 680, 1400]],
+      "thigh_middle": [[-180, 640, 2180], [-150, 680, 1900], [-90, 700, 1600], [-20, 690, 1330], [40, 660, 1130]],
+      "thigh_rear": [[-560, 470, 1980], [-430, 560, 1690], [-290, 600, 1420], [-150, 600, 1180]],
+      "calf": [[10, 640, 1010], [-20, 620, 860], [-40, 590, 700]],
+      "forearm": [[1440, 720, 840], [1480, 660, 680], [1520, 610, 520]]
+    },
+    "width": [40, 62],
+    "depth": [7, 13],
+    "basis": "chosen",
+    "confidence": "low",
+    "sources": ["scan (ribs)"],
+    "notes": ["ribs and furrows between muscles that show faintly through the skin"]
+  },
+  "skeleton": {
+    "centra": {
+      "D14": [0.47, 2.122],
+      "D13": [0.589, 2.102],
+      "D12": [0.707, 2.079],
+      "D11": [0.824, 2.05],
+      "D10": [0.94, 2.016],
+      "D9": [1.054, 1.977],
+      "D8": [1.166, 1.934],
+      "D7": [1.277, 1.886],
+      "D6": [1.384, 1.832],
+      "D5": [1.49, 1.775],
+      "D4": [1.595, 1.715],
+      "D3": [1.7, 1.655],
+      "D2": [1.805, 1.597],
+      "D1": [1.913, 1.544],
+      "C7": [2.023, 1.5],
+      "C6": [2.135, 1.467],
+      "C5": [2.25, 1.444],
+      "C4": [2.366, 1.431],
+      "Ca1": [-0.763, 1.981],
+      "Ca2": [-0.844, 1.943],
+      "Ca3": [-0.919, 1.903],
+      "Ca4": [-0.988, 1.862],
+      "Ca5": [-1.052, 1.821],
+      "Ca6": [-1.111, 1.78],
+      "Ca7": [-1.166, 1.738],
+      "Ca8": [-1.219, 1.695],
+      "Ca9": [-1.271, 1.651],
+      "Ca10": [-1.322, 1.608],
+      "Ca11": [-1.372, 1.565],
+      "Ca12": [-1.421, 1.523],
+      "Ca13": [-1.47, 1.48],
+      "Ca14": [-1.519, 1.439],
+      "Ca15": [-1.568, 1.398],
+      "Ca16": [-1.618, 1.359],
+      "Ca17": [-1.667, 1.321],
+      "Ca18": [-1.718, 1.284],
+      "Ca19": [-1.768, 1.248],
+      "Ca20": [-1.819, 1.215],
+      "Ca21": [-1.869, 1.183],
+      "Ca22": [-1.921, 1.153],
+      "Ca23": [-1.972, 1.125],
+      "Ca24": [-2.023, 1.1],
+      "Ca25": [-2.074, 1.075],
+      "Ca26": [-2.125, 1.053],
+      "Ca27": [-2.176, 1.032],
+      "Ca28": [-2.227, 1.013],
+      "Ca29": [-2.277, 0.995],
+      "Ca30": [-2.327, 0.98],
+      "Ca31": [-2.376, 0.965],
+      "Ca32": [-2.424, 0.952],
+      "Ca33": [-2.471, 0.941],
+      "Ca34": [-2.518, 0.931],
+      "Ca35": [-2.562, 0.921],
+      "Ca36": [-2.606, 0.913],
+      "Ca37": [-2.648, 0.905],
+      "Ca38": [-2.689, 0.898],
+      "Ca39": [-2.729, 0.892],
+      "Ca40": [-2.768, 0.887],
+      "Ca41": [-2.805, 0.883],
+      "Ca42": [-2.841, 0.879],
+      "Ca43": [-2.876, 0.876],
+      "Ca44": [-2.909, 0.874],
+      "Ca45": [-2.941, 0.872],
+      "Ca46": [-2.972, 0.871]
+    },
+    "spine_tops": [
+      [-3.001, 0.883],
+      [-2.972, 0.885],
+      [-2.942, 0.887],
+      [-2.87, 0.891],
+      [-2.835, 0.895],
+      [-2.799, 0.9],
+      [-2.762, 0.905],
+      [-2.723, 0.911],
+      [-2.683, 0.919],
+      [-2.642, 0.927],
+      [-2.6, 0.936],
+      [-2.557, 0.947],
+      [-2.513, 0.958],
+      [-2.467, 0.97],
+      [-2.421, 0.984],
+      [-2.373, 0.999],
+      [-2.325, 1.015],
+      [-2.277, 1.033],
+      [-2.228, 1.053],
+      [-2.18, 1.075],
+      [-2.131, 1.098],
+      [-2.082, 1.123],
+      [-2.033, 1.149],
+      [-1.984, 1.177],
+      [-1.936, 1.207],
+      [-1.889, 1.239],
+      [-1.841, 1.273],
+      [-1.794, 1.308],
+      [-1.747, 1.346],
+      [-1.699, 1.385],
+      [-1.651, 1.425],
+      [-1.605, 1.466],
+      [-1.559, 1.508],
+      [-1.513, 1.552],
+      [-1.466, 1.597],
+      [-1.418, 1.642],
+      [-1.369, 1.687],
+      [-1.32, 1.732],
+      [-1.27, 1.778],
+      [-1.217, 1.825],
+      [-1.159, 1.871],
+      [-1.11, 1.923],
+      [-1.066, 2.04],
+      [-1.052, 1.989],
+      [-0.992, 2.09],
+      [-0.909, 2.14],
+      [-0.727, 2.319],
+      [-0.637, 2.369],
+      [-0.547, 2.408],
+      [-0.457, 2.416],
+      [-0.367, 2.41],
+      [-0.277, 2.39],
+      [-0.187, 2.441],
+      [-0.097, 2.525],
+      [-0.007, 2.543],
+      [0.083, 2.552],
+      [0.173, 2.572],
+      [0.263, 2.584],
+      [0.353, 2.382],
+      [0.476, 2.57],
+      [0.603, 2.55],
+      [0.737, 2.526],
+      [0.877, 2.496],
+      [0.985, 2.459],
+      [1.099, 2.418],
+      [1.227, 2.373],
+      [1.361, 2.321],
+      [1.491, 2.262],
+      [1.598, 2.192],
+      [1.703, 2.119],
+      [1.801, 2.048],
+      [1.998, 1.94],
+      [2.072, 1.877],
+      [2.141, 1.813],
+      [2.22, 1.769],
+      [2.306, 1.739],
+      [2.4, 1.719],
+      [2.436, 1.732]
+    ],
+    "ribs": [
+      [0.3, 0.479, 1.614, 1.518],
+      [0.4, 0.581, 1.514, 1.312],
+      [0.5, 0.588, 1.48, 1.136],
+      [0.6, 0.598, 1.559, 1.074],
+      [0.7, 0.611, 1.507, 1.03],
+      [0.8, 0.611, 1.525, 0.99],
+      [0.9, 0.591, 1.481, 0.941],
+      [1.0, 0.568, 1.674, 0.965],
+      [1.1, 0.541, 1.623, 0.96],
+      [1.2, 0.521, 1.571, 1.011],
+      [1.3, 0.496, 1.732, 1.011],
+      [1.4, 0.481, 1.67, 1.142],
+      [1.5, 0.436, 1.603, 1.297],
+      [1.6, 0.398, 1.785, 1.084],
+      [1.7, 0.349, 1.688, 1.184],
+      [1.8, 0.337, 1.538, 1.164],
+      [1.9, 0.334, 1.567, 1.276],
+      [2.0, 0.301, 1.532, 1.505]
+    ],
+    "chevron_tips": [
+      [-2.451, 0.888],
+      [-2.402, 0.893],
+      [-2.352, 0.9],
+      [-2.3, 0.909],
+      [-2.249, 0.919],
+      [-2.197, 0.931],
+      [-2.143, 0.944],
+      [-2.089, 0.96],
+      [-2.035, 0.977],
+      [-1.98, 0.995],
+      [-1.924, 1.016],
+      [-1.868, 1.039],
+      [-1.812, 1.064],
+      [-1.756, 1.091],
+      [-1.7, 1.12],
+      [-1.645, 1.151],
+      [-1.591, 1.183],
+      [-1.536, 1.216],
+      [-1.481, 1.25],
+      [-1.427, 1.286],
+      [-1.376, 1.321],
+      [-1.325, 1.357],
+      [-1.274, 1.393],
+      [-1.222, 1.429],
+      [-1.169, 1.466],
+      [-1.124, 1.507],
+      [-1.076, 1.548],
+      [-1.025, 1.585],
+      [-0.968, 1.622],
+      [-0.912, 1.661]
+    ],
+    "ribs_outside": {
+      "D4": [
+        [1.086, 0.213, 0.98],
+        [1.164, 0.324, 1.126],
+        [1.248, 0.385, 1.271],
+        [1.334, 0.417, 1.417],
+        [1.421, 0.435, 1.562],
+        [1.506, 0.425, 1.707],
+        [1.579, 0.376, 1.853]
+      ],
+      "D5": [
+        [0.928, 0.282, 0.961],
+        [1.005, 0.391, 1.108],
+        [1.089, 0.448, 1.255],
+        [1.18, 0.476, 1.402],
+        [1.264, 0.485, 1.549],
+        [1.358, 0.481, 1.696],
+        [1.434, 0.435, 1.842]
+      ],
+      "D6": [
+        [0.802, 0.422, 1.01],
+        [0.867, 0.487, 1.113],
+        [0.929, 0.514, 1.216],
+        [0.986, 0.527, 1.319],
+        [1.044, 0.529, 1.422],
+        [1.112, 0.527, 1.525],
+        [1.181, 0.517, 1.628]
+      ],
+      "D7": [
+        [0.718, 0.458, 1.05],
+        [0.779, 0.52, 1.15],
+        [0.837, 0.542, 1.25],
+        [0.889, 0.557, 1.351],
+        [0.94, 0.558, 1.451],
+        [0.998, 0.554, 1.551],
+        [1.06, 0.541, 1.651]
+      ],
+      "D8": [
+        [0.64, 0.499, 1.094],
+        [0.697, 0.557, 1.197],
+        [0.751, 0.581, 1.301],
+        [0.803, 0.591, 1.404],
+        [0.851, 0.592, 1.507],
+        [0.905, 0.583, 1.61],
+        [0.963, 0.565, 1.714]
+      ],
+      "D9": [
+        [0.573, 0.533, 1.154],
+        [0.624, 0.584, 1.254],
+        [0.673, 0.605, 1.355],
+        [0.719, 0.611, 1.456],
+        [0.762, 0.61, 1.556],
+        [0.807, 0.599, 1.657],
+        [0.86, 0.579, 1.757]
+      ],
+      "D10": [
+        [0.504, 0.522, 1.212],
+        [0.548, 0.572, 1.312],
+        [0.594, 0.592, 1.411],
+        [0.635, 0.598, 1.511],
+        [0.673, 0.597, 1.61],
+        [0.714, 0.586, 1.71],
+        [0.762, 0.567, 1.809]
+      ],
+      "D11": [
+        [0.46, 0.573, 1.332],
+        [0.485, 0.584, 1.398],
+        [0.516, 0.588, 1.465],
+        [0.544, 0.585, 1.531],
+        [0.572, 0.581, 1.597],
+        [0.6, 0.579, 1.664],
+        [0.623, 0.575, 1.73]
+      ],
+      "D12": [
+        [0.408, 0.579, 1.453],
+        [0.427, 0.581, 1.505],
+        [0.446, 0.581, 1.557],
+        [0.469, 0.579, 1.608],
+        [0.496, 0.577, 1.66],
+        [0.517, 0.575, 1.712],
+        [0.537, 0.569, 1.764]
+      ],
+      "D13": [
+        [0.358, 0.475, 1.538],
+        [0.38, 0.486, 1.636],
+        [0.413, 0.511, 1.733],
+        [0.448, 0.516, 1.83],
+        [0.471, 0.515, 1.927],
+        [0.496, 0.499, 2.024],
+        [0.51, 0.468, 2.121]
+      ]
+    },
+    "basis": "estimated",
+    "confidence": "high",
+    "sources": ["scan"],
+    "notes": ["middles of the vertebrae and lines along the outsides of the ribs, in metres"]
+  },
+  "evidence": {
+    "length": {
+      "what": "beak to tail tip, straight, head lowered",
+      "value": 6.79,
+      "range": [6.6, 7.4],
+      "unit": "m",
+      "basis": "estimated",
+      "source": "Smithsonian scan USNM PAL 500000 (CC0), tail completed after Centrosaurus AMNH 5351 (Brown 1917)"
+    },
+    "horn_length": {
+      "what": "tips of the brow horns to tail tip",
+      "value": 7.14,
+      "range": [6.6, 7.6],
+      "unit": "m",
+      "basis": "estimated",
+      "source": "as the length, with the chosen horns"
+    },
+    "tail": {
+      "what": "tail along its curve",
+      "value": 2.59,
+      "range": [2.2, 2.8],
+      "unit": "m",
+      "basis": "estimated",
+      "source": "Smithsonian scan USNM PAL 500000 (CC0); 46 vertebrae as in Centrosaurus (Brown 1917)"
+    },
+    "hip": {
+      "what": "height of the hip joint",
+      "value": 2.06,
+      "range": [2.0, 2.18],
+      "unit": "m",
+      "basis": "estimated",
+      "source": "Smithsonian scan USNM PAL 500000 (CC0), stood up; Maganuco et al. 2026"
+    },
+    "shoulder": {
+      "what": "height of the shoulder joint",
+      "value": 1.27,
+      "range": [0.99, 1.35],
+      "unit": "m",
+      "basis": "chosen",
+      "source": "Smithsonian scan USNM PAL 500000 (CC0), stood up; Thompson & Holmes 2007"
+    },
+    "back": {
+      "what": "highest point of the back",
+      "value": 2.63,
+      "range": [2.5, 2.75],
+      "unit": "m",
+      "basis": "estimated",
+      "source": "spine tops of Smithsonian scan USNM PAL 500000 (CC0) at 2.58 and 5 cm of skin"
+    },
+    "belly": {
+      "what": "lowest point of the belly",
+      "value": 0.79,
+      "range": [0.75, 0.92],
+      "unit": "m",
+      "basis": "chosen",
+      "source": "two skin outlines of Maganuco et al. 2026, at this size"
+    },
+    "barrel": {
+      "what": "greatest width of the barrel",
+      "value": 1.43,
+      "range": [1.27, 1.69],
+      "unit": "m",
+      "basis": "chosen",
+      "source": "1.22 over the ribs of the scan (1.15 to 1.45) and flesh"
+    },
+    "hips": {
+      "what": "greatest width across the thighs",
+      "value": 1.56,
+      "range": [1.45, 1.65],
+      "unit": "m",
+      "basis": "estimated",
+      "source": "Smithsonian scan USNM PAL 500000 (CC0), stood up"
+    },
+    "skull": {
+      "what": "beak to the upper side corner of the frill",
+      "value": 1.89,
+      "range": [1.65, 1.98],
+      "unit": "m",
+      "basis": "measured",
+      "source": "Hatcher, Marsh & Lull 1907 p. 191: 1.88; Smithsonian scan USNM PAL 500000 (CC0) divided by 1.15"
+    },
+    "condyle": {
+      "what": "beak to the neck joint",
+      "value": 1.13,
+      "range": [1.09, 1.14],
+      "unit": "m",
+      "basis": "measured",
+      "source": "Hatcher, Marsh & Lull 1907 p. 191: 1.10; Smithsonian scan USNM PAL 500000 (CC0) divided by 1.15"
+    },
+    "frill": {
+      "what": "greatest width of the frill",
+      "value": 1.36,
+      "range": [1.31, 1.5],
+      "unit": "m",
+      "basis": "measured",
+      "source": "Hatcher, Marsh & Lull 1907 p. 191: 1.31; Smithsonian scan USNM PAL 500000 (CC0) divided by 1.15"
+    },
+    "frill_top": {
+      "what": "top of the frill above the ground",
+      "value": 2.24,
+      "range": [2.12, 2.27],
+      "unit": "m",
+      "basis": "estimated",
+      "source": "skull above, tooth row 30 degrees beak-down (10 to 45)"
+    },
+    "cheeks": {
+      "what": "width across the cheek horns with their caps",
+      "value": 0.76,
+      "range": [0.66, 0.95],
+      "unit": "m",
+      "basis": "chosen",
+      "source": "0.35 to 0.37 of the skull length in four skulls, 0.50 in the scanned one (Hatcher, Marsh & Lull 1907)"
+    },
+    "brow_horn": {
+      "what": "brow horn above the eye socket, along its curve",
+      "value": 0.91,
+      "range": [0.805, 1.15],
+      "unit": "m",
+      "basis": "chosen",
+      "source": "bone core 0.70 (Hatcher, Marsh & Lull 1907 p. 191), sheath 1.15 to 1.5 times as long (Brown 2017)"
+    },
+    "horn_tips": {
+      "what": "distance between the tips of the brow horns",
+      "value": 0.756,
+      "range": [0.5, 0.85],
+      "unit": "m",
+      "basis": "chosen",
+      "source": "five pairs of horns (Hatcher, Marsh & Lull 1907; Osborn 1933)"
+    },
+    "nose_horn": {
+      "what": "height of the nose horn",
+      "value": 0.165,
+      "range": [0.11, 0.19],
+      "unit": "m",
+      "basis": "estimated",
+      "source": "bone cores 0.11 to 0.14 (Hatcher, Marsh & Lull 1907) and a sheath"
+    },
+    "foot_length": {
+      "what": "length of the hind foot on the ground, along the body",
+      "value": 0.548,
+      "range": [0.48, 0.65],
+      "unit": "m",
+      "basis": "estimated",
+      "source": "Smithsonian scan USNM PAL 500000 (CC0); tracks of Bell et al. 2025, 0.64 to 0.75 in soft ground"
+    },
+    "foot_width": {
+      "what": "width of the hind foot on the ground",
+      "value": 0.488,
+      "range": [0.45, 0.6],
+      "unit": "m",
+      "basis": "estimated",
+      "source": "Smithsonian scan USNM PAL 500000 (CC0); tracks of Bell et al. 2025"
+    },
+    "hand_length": {
+      "what": "length of the hand on the ground, along the body",
+      "value": 0.384,
+      "range": [0.27, 0.48],
+      "unit": "m",
+      "basis": "chosen",
+      "source": "Smithsonian scan USNM PAL 500000 (CC0); no print of a horned dinosaur could be opened"
+    },
+    "hand_width": {
+      "what": "width of the hand on the ground",
+      "value": 0.462,
+      "range": [0.36, 0.49],
+      "unit": "m",
+      "basis": "chosen",
+      "source": "Smithsonian scan USNM PAL 500000 (CC0); no print of a horned dinosaur could be opened"
+    },
+    "thigh": {
+      "what": "hip to knee, joint to joint",
+      "value": 0.936,
+      "range": [0.889, 0.992],
+      "unit": "m",
+      "basis": "estimated",
+      "source": "Smithsonian scan USNM PAL 500000 (CC0). The bones themselves are longer"
+    },
+    "shank": {
+      "what": "knee to ankle, joint to joint",
+      "value": 0.788,
+      "range": [0.749, 0.835],
+      "unit": "m",
+      "basis": "estimated",
+      "source": "Smithsonian scan USNM PAL 500000 (CC0). The bones themselves are longer"
+    },
+    "upper_arm": {
+      "what": "shoulder to elbow, joint to joint",
+      "value": 0.591,
+      "range": [0.561, 0.626],
+      "unit": "m",
+      "basis": "estimated",
+      "source": "Smithsonian scan USNM PAL 500000 (CC0). The bones themselves are longer"
+    },
+    "forearm": {
+      "what": "elbow to wrist, joint to joint",
+      "value": 0.573,
+      "range": [0.544, 0.607],
+      "unit": "m",
+      "basis": "estimated",
+      "source": "Smithsonian scan USNM PAL 500000 (CC0). The bones themselves are longer"
+    },
+    "volume": {
+      "what": "volume of the living animal",
+      "value": 5.95,
+      "range": [5.4, 8.3],
+      "unit": "m3",
+      "basis": "estimated",
+      "source": "section model of the standing skeleton; Dempsey et al. 2025"
+    },
+    "mass": {
+      "what": "mass",
+      "value": 5.8,
+      "range": [5.3, 8.3],
+      "unit": "t",
+      "basis": "estimated",
+      "source": "Dempsey et al. 2025 for this very skeleton: 5.3 to 10.0; volume above at 950 to 1000 kg/m3"
+    },
+    "com_x": {
+      "what": "center of mass in front of the hips",
+      "value": 0.83,
+      "range": [0.75, 1.05],
+      "unit": "m",
+      "basis": "estimated",
+      "source": "Dempsey et al. 2025"
+    },
+    "com_z": {
+      "what": "center of mass below the hips",
+      "value": 0.554,
+      "range": [0.4, 0.65],
+      "unit": "m",
+      "basis": "estimated",
+      "source": "Dempsey et al. 2025"
+    }
+  },
+  "outline_evidence": {
+    "about": "recommended skin of the standing animal, in metres. body: x, back, belly, half width without and with the limbs (null: no limb there)",
+    "source": "Smithsonian scan USNM PAL 500000 (CC0), stood up, with flesh; belly and thickness after Maganuco et al. 2026",
+    "basis": "estimated; the belly and the neck are chosen",
+    "body": [
+      [-3.012, 0.89, 0.856, 0.012, null],
+      [-2.95, 0.905, 0.85, 0.021, null],
+      [-2.85, 0.918, 0.85, 0.031, null],
+      [-2.7, 0.95, 0.858, 0.041, null],
+      [-2.5, 1.01, 0.876, 0.053, null],
+      [-2.25, 1.102, 0.887, 0.071, null],
+      [-2.0, 1.26, 0.935, 0.094, null],
+      [-1.75, 1.452, 1.03, 0.123, null],
+      [-1.5, 1.705, 1.14, 0.158, null],
+      [-1.25, 1.95, 1.285, 0.205, null],
+      [-1.0, 2.14, 1.385, 0.275, null],
+      [-0.8, 2.315, 1.225, 0.415, null],
+      [-0.7, 2.375, 1.16, 0.46, 0.48],
+      [-0.6, 2.428, 1.155, 0.5, 0.55],
+      [-0.4, 2.462, 1.155, 0.605, 0.68],
+      [-0.2, 2.515, 1.135, 0.64, 0.735],
+      [0, 2.59, 1.085, 0.64, 0.755],
+      [0.2, 2.625, 0.99, 0.665, 0.78],
+      [0.4, 2.615, 0.89, 0.695, 0.725],
+      [0.6, 2.6, 0.825, 0.715, null],
+      [0.8, 2.565, 0.795, 0.705, null],
+      [1.0, 2.515, 0.785, 0.665, null],
+      [1.2, 2.45, 0.8, 0.615, 0.72],
+      [1.4, 2.375, 0.83, 0.57, 0.82],
+      [1.6, 2.28, 0.865, 0.545, 0.74],
+      [1.8, 2.175, 0.885, 0.525, 0.74],
+      [2.0, 2.09, 0.91, 0.5, 0.63],
+      [2.2, 2.03, 0.985, 0.44, null],
+      [2.4, 1.99, 1.03, 0.39, null],
+      [2.6, 1.985, 1.045, 0.36, null]
+    ],
+    "legs": "horizontal cuts of the left legs: height, rear, front, inner and outer edge",
+    "hind": [
+      [1.0, -0.115, 0.33, 0.28, 0.73],
+      [0.9, -0.105, 0.295, 0.295, 0.72],
+      [0.75, -0.115, 0.225, 0.29, 0.68],
+      [0.6, -0.14, 0.155, 0.255, 0.645],
+      [0.5, -0.17, 0.115, 0.21, 0.625],
+      [0.41, -0.19, 0.09, 0.18, 0.615],
+      [0.33, -0.17, 0.105, 0.195, 0.615],
+      [0.25, -0.155, 0.13, 0.19, 0.625],
+      [0.15, -0.145, 0.24, 0.19, 0.635],
+      [0.08, -0.135, 0.435, 0.175, 0.685],
+      [0, -0.115, 0.433, 0.185, 0.673]
+    ],
+    "fore": [
+      [0.75, 1.14, 1.56, 0.41, 0.715],
+      [0.65, 1.21, 1.585, 0.425, 0.69],
+      [0.55, 1.275, 1.615, 0.4, 0.665],
+      [0.45, 1.33, 1.65, 0.36, 0.63],
+      [0.35, 1.36, 1.68, 0.345, 0.625],
+      [0.25, 1.4, 1.75, 0.295, 0.66],
+      [0.15, 1.42, 1.8, 0.29, 0.735],
+      [0.08, 1.47, 1.93, 0.28, 0.795],
+      [0, 1.535, 1.92, 0.287, 0.75]
+    ],
+    "hoof_tips": {
+      "hind": {"I": [0.23, 0.241], "II": [0.4, 0.313], "III": [0.432, 0.482], "IV": [0.291, 0.648]},
+      "hand": {"I": [1.736, 0.313], "II": [1.917, 0.481], "III": [1.911, 0.652], "IV": [1.765, 0.737], "V": [1.558, 0.746]}
+    }
+  },
+  "head_evidence": {
+    "about": "recommended skin of the head without horns, in metres of the head frame of the evidence: origin at the ball joint of the skull, X forward along the upper tooth row, Z up",
+    "source": "Smithsonian scan USNM PAL 500000 (CC0) divided by 1.15; bone and 8 to 25 mm of skin",
+    "basis": "estimated",
+    "frame": {"turn": -5.35, "origin": [-1064.7, 0, 278.0]},
+    "half_width": [
+      [0.0, 0.3, 0.216],
+      [0.0, 0.25, 0.292],
+      [0.0, 0.2, 0.341],
+      [0.0, 0.15, 0.385],
+      [0.0, 0.1, 0.395],
+      [0.0, 0.05, 0.402],
+      [0.0, 0.0, 0.408],
+      [0.0, -0.05, 0.412],
+      [0.0, -0.1, 0.412],
+      [0.1, 0.3, 0.272],
+      [0.1, 0.25, 0.285],
+      [0.1, 0.2, 0.306],
+      [0.1, 0.15, 0.331],
+      [0.1, 0.1, 0.353],
+      [0.1, 0.05, 0.357],
+      [0.1, 0.0, 0.35],
+      [0.1, -0.05, 0.345],
+      [0.1, -0.1, 0.344],
+      [0.1, -0.15, 0.34],
+      [0.1, -0.2, 0.338],
+      [0.1, -0.25, 0.34],
+      [0.1, -0.3, 0.315],
+      [0.2, 0.3, 0.298],
+      [0.2, 0.25, 0.273],
+      [0.2, 0.2, 0.266],
+      [0.2, 0.15, 0.284],
+      [0.2, 0.1, 0.314],
+      [0.2, 0.05, 0.333],
+      [0.2, 0.0, 0.346],
+      [0.2, -0.05, 0.35],
+      [0.2, -0.1, 0.349],
+      [0.2, -0.15, 0.348],
+      [0.2, -0.2, 0.347],
+      [0.2, -0.25, 0.356],
+      [0.2, -0.3, 0.328],
+      [0.2, -0.35, 0.234],
+      [0.3, 0.3, 0.25],
+      [0.3, 0.25, 0.234],
+      [0.3, 0.2, 0.237],
+      [0.3, 0.15, 0.248],
+      [0.3, 0.1, 0.28],
+      [0.3, 0.05, 0.299],
+      [0.3, 0.0, 0.318],
+      [0.3, -0.05, 0.328],
+      [0.3, -0.1, 0.271],
+      [0.3, -0.15, 0.293],
+      [0.3, -0.2, 0.283],
+      [0.3, -0.25, 0.275],
+      [0.3, -0.3, 0.265],
+      [0.3, -0.35, 0.217],
+      [0.4, 0.2, 0.131],
+      [0.4, 0.15, 0.171],
+      [0.4, 0.1, 0.194],
+      [0.4, 0.05, 0.244],
+      [0.4, 0.0, 0.273],
+      [0.4, -0.05, 0.235],
+      [0.4, -0.1, 0.22],
+      [0.4, -0.15, 0.235],
+      [0.4, -0.2, 0.199],
+      [0.4, -0.25, 0.214],
+      [0.4, -0.3, 0.211],
+      [0.4, -0.35, 0.186],
+      [0.5, 0.2, 0.075],
+      [0.5, 0.15, 0.128],
+      [0.5, 0.1, 0.15],
+      [0.5, 0.05, 0.173],
+      [0.5, 0.0, 0.208],
+      [0.5, -0.05, 0.221],
+      [0.5, -0.1, 0.196],
+      [0.5, -0.15, 0.183],
+      [0.5, -0.2, 0.164],
+      [0.5, -0.25, 0.138],
+      [0.5, -0.3, 0.151],
+      [0.5, -0.35, 0.145],
+      [0.6, 0.15, 0.115],
+      [0.6, 0.1, 0.108],
+      [0.6, 0.05, 0.123],
+      [0.6, 0.0, 0.138],
+      [0.6, -0.05, 0.177],
+      [0.6, -0.1, 0.168],
+      [0.6, -0.15, 0.15],
+      [0.6, -0.2, 0.136],
+      [0.6, -0.25, 0.114],
+      [0.6, -0.3, 0.119],
+      [0.6, -0.35, 0.118],
+      [0.7, 0.2, 0.063],
+      [0.7, 0.15, 0.064],
+      [0.7, 0.1, 0.075],
+      [0.7, 0.05, 0.087],
+      [0.7, 0.0, 0.098],
+      [0.7, -0.05, 0.11],
+      [0.7, -0.1, 0.146],
+      [0.7, -0.15, 0.127],
+      [0.7, -0.2, 0.07],
+      [0.7, -0.25, 0.099],
+      [0.7, -0.3, 0.108],
+      [0.7, -0.35, 0.093],
+      [0.8, 0.2, 0.041],
+      [0.8, 0.15, 0.049],
+      [0.8, 0.1, 0.042],
+      [0.8, 0.05, 0.052],
+      [0.8, 0.0, 0.063],
+      [0.8, -0.05, 0.074],
+      [0.8, -0.1, 0.085],
+      [0.8, -0.15, 0.119],
+      [0.8, -0.2, 0.066],
+      [0.8, -0.25, 0.128],
+      [0.8, -0.3, 0.101],
+      [0.8, -0.35, 0.064],
+      [0.9, 0.1, 0.039],
+      [0.9, 0.05, 0.028],
+      [0.9, 0.0, 0.038],
+      [0.9, -0.05, 0.05],
+      [0.9, -0.1, 0.066],
+      [0.9, -0.15, 0.099],
+      [0.9, -0.2, 0.05],
+      [0.9, -0.25, 0.085],
+      [0.9, -0.3, 0.065],
+      [0.9, -0.35, 0.028],
+      [1.0, 0.0, 0.025],
+      [1.0, -0.05, 0.029],
+      [1.0, -0.1, 0.045],
+      [1.0, -0.15, 0.066],
+      [1.0, -0.2, 0.038],
+      [1.05, -0.05, 0.017],
+      [1.05, -0.1, 0.023],
+      [1.05, -0.15, 0.03],
+      [1.05, -0.2, 0.031]
+    ],
+    "landmarks": {
+      "ball joint of the skull (centre)": [2.885, 0.0, 1.433],
+      "beak, front-most bone": [3.752, 0.0, 0.785],
+      "upper beak, lowest point of the hook": [3.666, 0.0, 0.71],
+      "lower jaw tip": [3.657, 0.0, 0.75],
+      "lower jaw, lowest point": [3.372, 0.0, 0.691],
+      "lower jaw, rear end": [2.783, 0.186, 1.127],
+      "jaw joint (axis across the head)": [2.845, 0.261, 1.11],
+      "corner of the mouth (skin)": [3.3, 0.13, 0.951],
+      "nose horn, centre of the base": [3.659, 0.0, 1.234],
+      "nose horn, tip of the sheath": [3.792, 0.0, 1.35],
+      "brow horn, tip of the bone core": [3.916, 0.357, 1.813],
+      "brow horn, tip of the sheath": [4.125, 0.379, 1.82],
+      "eye socket, centre of the rim": [3.196, 0.242, 1.481],
+      "eyeball, centre": [3.197, 0.205, 1.484],
+      "nostril, centre": [3.652, 0.047, 0.921],
+      "ear opening": [2.827, 0.38, 1.333],
+      "cheek horn, tip with horn cap": [2.913, 0.379, 1.115],
+      "frill, top at the middle": [2.677, 0.04, 2.235],
+      "frill, farthest back": [2.425, 0.578, 1.993],
+      "frill, widest": [2.405, 0.68, 1.742],
+      "frill, lower front corner": [2.625, 0.473, 1.314]
+    }
+  }
+}
