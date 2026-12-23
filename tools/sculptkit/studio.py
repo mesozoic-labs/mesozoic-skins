@@ -131,9 +131,12 @@ def skin_material(
 
 
 def plain_material(name, image, rough, coat=0.0, specular=0.5, shine=(0.3, 0.45)):
-    """A smooth surface with one picture. coat adds a clear, wet layer, as over an eye."""
+    """A smooth surface with one picture or color. coat adds a clear, wet layer, as over an eye."""
     material, _, links, shader = _principled(name)
-    links.new(texture_node(material, image, (-400, 300)).outputs[0], shader.inputs["Base Color"])
+    if isinstance(image, bpy.types.Image):
+        links.new(texture_node(material, image, (-400, 300)).outputs[0], shader.inputs["Base Color"])
+    else:
+        shader.inputs["Base Color"].default_value = (*image, 1.0)
     shader.inputs["Roughness"].default_value = rough
     shader.inputs["Coat Weight"].default_value, shader.inputs["Coat Roughness"].default_value = coat, 0.01
     shader.inputs["Specular IOR Level"].default_value = 0.0 if coat else specular  # Only the wet layer mirrors the sky.

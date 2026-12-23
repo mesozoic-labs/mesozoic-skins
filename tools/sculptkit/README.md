@@ -11,6 +11,7 @@ its own `sculpt/` folder that use this kit. Sculpting is in **millimetres at lif
 | `pattern.py` | What skin is painted with: `noise`, `wrinkles`, scales of any size mix (`scatter`, `Mosaic`, `dome`), rows of `plates`, colors |
 | `atlas.py` | Lay a mesh out flat (`unwrap`), paint it pixel by pixel (`bake`) and save the images |
 | `parts.py` | Eyes, claws and anything turned on a lathe |
+| `feathers.py` | A coat of separate feathers (`flow`, `coat`), closed blades for wings and tails (`blade`), and their barbs (`vane`). Each feather gets its own place in the image (`lay_out`, `place`) |
 | `rig.py` | Bones, skin weights (`owners`, `slab`, `weigh`), the MuJoCo display model, posing (`Reach`), and the files for Blender and MuJoCo |
 | `studio.py` | Photographs in Blender: light, materials, ground, cameras, and quick `clay` pictures while sculpting |
 | `build.py` | Put the `.blend` together, and the display model beside its skin pack |
