@@ -6,6 +6,7 @@ from pathlib import Path
 
 import numpy as np
 from scipy.signal import find_peaks
+from scipy.spatial import cKDTree
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools"))
 
@@ -13,10 +14,13 @@ import adult  # noqa: E402
 import arms  # noqa: E402
 import rigging  # noqa: E402
 import skeleton  # noqa: E402
+import suckers  # noqa: E402
 import web  # noqa: E402
 from sculptkit import surface  # noqa: E402
 
 UP, LEFT = skeleton.UP, skeleton.LEFT
+#: Where the ridges of the web are counted, in mm from the mouth.
+RINGS = 1200, 2000
 ROWS = []
 
 
@@ -92,6 +96,32 @@ def pieces_volume(v, f):
     return volume(v - middle[piece], f)
 
 
+def edges(f):
+    """Every edge of a mesh once."""
+    return np.unique(np.sort(np.vstack([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]]), 1), axis=0)
+
+
+def pierced(v, edge, other, faces, together, near=60):
+    """The edges that pass through a triangle of a mesh, looked for among the triangles nearest to their middles. together says
+    for some edges and some triangles which of them belong to each other and may touch."""
+    corners, found = other[faces], []
+    tree = cKDTree(corners.mean(1))
+    for some in np.array_split(np.arange(len(edge)), len(edge) // 20000 + 1):
+        p, q = v[edge[some, 0]], v[edge[some, 1]]
+        at = tree.query(0.5 * (p + q), k=near)[1]
+        a, b, c = (corners[at, i] for i in range(3))
+        way, one, two = (q - p)[:, None], b - a, c - a
+        cross = np.cross(way, two)
+        size_ = (one * cross).sum(-1)
+        size_ = np.where(np.abs(size_) < 1e-9, np.inf, size_)
+        off = p[:, None] - a
+        turned = np.cross(off, one)
+        u, r, t = (off * cross).sum(-1) / size_, (way * turned).sum(-1) / size_, (two * turned).sum(-1) / size_
+        hit = (u >= 0) & (r >= 0) & (u + r <= 1) & (t > 0) & (t < 1) & ~together(some, at)
+        found.append(some[hit.any(1)])
+    return np.concatenate(found)
+
+
 def body(probe):
     v, tip, eye = probe.v, skeleton.TIP, skeleton.EYE
     head = v[np.abs(v[:, 0] - eye[0]) < 60]
@@ -138,7 +168,7 @@ def fins(probe, part):
     wide = max(np.ptp((blade @ way)[np.abs(aside - a) < 25]) for a in np.arange(aside.min() + 60, aside.max() - 60, 20))
     size("width of a fin", wide / 1000, "fin", "chord")
     root = [[probe.across((720, side * y, 100), (1, 0, 0)) for y in range(528, 600, 8)] for side in (1, -1)]
-    size("root of a fin, with its blend into the body", np.min(root, 1).mean() / 1000, "fin", "root_length")
+    size("root of a fin where it is narrowest", np.min(root, 1).max() / 1000, "fin", "root_length")
     for share, place in ((0.3, (690, 842)), (0.7, (600, 1298))):
         near = left[np.linalg.norm(left[:, :2] - place, axis=1) < 45]
         want = np.interp(share, np.linspace(0, 1, 11), adult.value("fin", "thickness"))
@@ -172,6 +202,10 @@ def bundle(probe, part, far):
 def gathered(probe, part, far, inside):
     """The web: how deep it is, how thick, how it is pleated and how much of it there is."""
     v, area, lines = probe.v, 0, []
+    outer = probe.f[(part[probe.f].min(1) >= 0) & ~inside[probe.f].any(1)]
+    middle, out_ = v[outer].mean(1), far[outer].mean(1)
+    a, b, c = (v[outer[:, i]] for i in range(3))
+    each = 0.5 * np.linalg.norm(np.cross(b - a, c - a), axis=1) / 1e6
     for index, (letter, sector) in enumerate(zip(skeleton.SECTORS, web.sectors())):
         s = float(sector.rim(0.5))
         (line, at), _ = sector.lines(np.array([s]))
@@ -179,37 +213,56 @@ def gathered(probe, part, far, inside):
         gap = np.linalg.norm(v - edge, axis=1).min()
         if index in (0, 1, 2, 3, 7):
             size(f"web {letter}, mouth to edge", (s - max(gap - 8, 0)) / 1000, "web", "depth", "ABCDE".index(letter))
-        # The skin outside, from the mouth to the rim and from one arm to the next.
-        t, s = np.linspace(0, 1, 141), np.arange(0, max(sector.ends), 40.0)
-        (line, at), _ = sector.lines(s)
-        lines.append(line)
-        grid = np.array([[np.interp(t, a, c) for c in x.T] for x, a in zip(line, at)]).transpose(0, 2, 1)
-        cross = np.cross(grid[1:, 1:] - grid[:-1, :-1], grid[1:, :-1] - grid[:-1, 1:])
-        there = 0.5 * (s[1:] + s[:-1])[:, None] < sector.rim(0.5 * (t[1:] + t[:-1]))
-        area += 0.5 * (np.linalg.norm(cross, axis=2) * there).sum() / 1e6
-    row("area of the web on one side", area, 28.0, "m2", 20, 80)
-    for at in (1200, 2000):
-        ring = np.vstack([line[at // 40] for line in lines]) - skeleton.axis(at)
+        lines.append(sector.lines(np.array(RINGS, float))[0][0])
+        # The triangles outside that lie between the two arms and not beyond the rim.
+        own = part[outer[:, 0]] == index
+        plane = sector.row(out_[own])
+        t = ((middle[own] - plane.start) * plane.across).sum(1) / plane.width
+        area += each[own][(t > 0) & (t < 1) & (out_[own] < sector.rim(t) + 10)].sum()
+    # What about 21 ridges, 65 mm deep, make of the shut web. Spread wide it would be 70.
+    row("area of the shut web between the arms, on one side", area, 22.0, "m2", 20, 24)
+    for i, at in enumerate(RINGS):
+        ring = np.vstack([line[i] for line in lines]) - skeleton.axis(at)
         out = np.tile(np.linalg.norm(ring[:, 1:], axis=1), 2)
         peaks, _ = find_peaks(out, prominence=15)
         own = peaks[(peaks > len(ring) // 2) & (peaks <= len(ring) // 2 + len(ring))]
         deep = [0.5 * (out[a] + out[b]) - out[a:b].min() for a, b in zip(own[:-1], own[1:])]
         row(f"ridges round the bundle, {at / 1000} m from the mouth", len(own), 21, "", 20, 26)
         row(f"depth of the valleys there, {min(deep):.0f} to {max(deep):.0f} mm", np.mean(deep), 65, "mm", 50, 80)
-    # Straight in from the outer skin wherever it lies clear of the arms.
-    thin, normal = adult.value("web", "thickness").T, surface.normals(v, probe.f)
+    # From the outer skin to the nearest place on the inner one, wherever it lies clear of the arms. Straight in would run along
+    # the folds. Closer to the mouth the arm bases fill the web like wedges.
+    thin, inner = adult.value("web", "thickness").T, suckers.Skin(v, probe.f, inside)
     outside, everyone = (part >= 0) & ~inside, list(skeleton.arms().values())
-    for share in (0.25, 0.35, 0.5, 0.75, 0.95):
+    for share in (0.3, 0.4, 0.5, 0.75, 0.95):
         got = []
         for k, sector in enumerate(web.sectors()):
             own = np.flatnonzero(outside & (part == k) & (np.abs(far - share * sector.depth) < 60))
             for arm in (everyone[k], everyone[(k + 1) % 8]):
                 away = np.linalg.norm(v[own][:, None] - arm.point, axis=2).min(1)
                 own = own[away > 0.62 * arm.at(share * sector.depth, "tall")]
-            for i in own[:: max(len(own) // 8, 1)]:
-                got += probe.near(v[i], 250).cuts(v[i] - normal[i], -normal[i])[:1].tolist()
+            got.append(np.abs(inner.gap(v[own], k=30)[0]))
         want = np.interp(share, *thin)
-        row(f"thickness of the web at {share}", (np.median(got) + 1) / 1000, want, "m", 0.75 * want, 1.4 * want)
+        row(
+            f"thickness of the web at {share}",
+            np.median(np.concatenate(got)) / 1000,
+            want,
+            "m",
+            0.75 * want,
+            1.4 * want,
+        )
+
+
+def _bend(v, place, share=0.2):
+    """By how many degrees a thread of rings turns at most within a share of its length. place says how far along each lies."""
+    _, ring = np.unique(place.round(5), return_inverse=True)
+    middle = np.column_stack([np.bincount(ring, x) for x in v.T]) / np.bincount(ring)[:, None]
+    way = np.diff(middle, axis=0)
+    long = np.linalg.norm(way, axis=1)
+    way, long = way[long > 1e-3], long[long > 1e-3]
+    way /= long[:, None]
+    turn = np.rad2deg(np.arccos(np.clip((way[1:] * way[:-1]).sum(1), -1, 1)))
+    at = np.cumsum(long)[:-1] / long.sum()
+    return max(turn[(at >= a) & (at <= a + share)].sum() for a in at)
 
 
 def small_parts(form):
@@ -224,9 +277,21 @@ def small_parts(form):
             got.append(max(np.linalg.norm(r - np.roll(r, len(r) // 2, 0), axis=1).mean() for r in rings))
         want = adult.value("suckers", "row")[n - 1, 2]
         row(f"sucker {n}, across", np.mean(got), want, "mm", 0.93 * want, 1.07 * want)
-    count, _ = surface.pieces(form["cirri_f"], len(form["cirri_v"]))
+    v, f, place = (form[f"cirri_{n}"] for n in ("v", "f", "place"))
+    count, piece = surface.pieces(f, len(v))
     row("cirri in all", count, 16 * len(adult.value("cirri", "length")), "")
-    row("cirri that touch each other, a sucker or the skin", int(form["cirri_touching"]), 0, "", 0, 0)
+    row("cirri without room beside each other, a sucker or the skin", int(form["cirri_touching"]), 0, "", 0, 0)
+    edge = edges(f)
+    edge = edge[place[edge].min(1) > 0.06]  # Their feet stand in the skin.
+    through = [
+        pierced(v, edge, form[f"{n}_v"], form[f"{n}_f"], lambda some, at: np.zeros(at.shape, bool))
+        for n in ("hide", "suckers")
+    ]
+    through.append(pierced(v, edge, v, f, lambda some, at: piece[f[at, 0]] == piece[edge[some, 0]][:, None]))
+    bad = np.unique(piece[edge[np.concatenate(through), 0]])
+    row("cirri that pass through skin, suckers or each other", len(bad), 0, "", 0, 0)
+    sharp = max(_bend(v[piece == k], place[piece == k]) for k in range(count))
+    row("sharpest bend of a cirrus within a fifth of its length", sharp, 70, "deg", 0, 70)
     beak = form["beak_v"]
     low = beak[: int(form["beak_first"])]
     row("width of the lower jaw", np.ptp(low[:, 1]), adult.SPEC["jaws"]["width"]["value"], "mm")
@@ -238,6 +303,9 @@ def closed(v, f):
     alone = sum(n for k, n in count.items() if k != 2)
     row("edges of the skin that are not shared by two triangles", alone, 0, "", 0, 0)
     row("triangles of the skin that lie the wrong way round", len(edge) - len(np.unique(edge, axis=0)), 0, "", 0, 0)
+    edge = edges(f)
+    own = pierced(v, edge, v, f, lambda some, at: (f[at][..., None] == edge[some][:, None, None]).any((2, 3)))
+    row("places where the skin passes through itself", len(own), 0, "", 0, 0)
 
 
 def clearance(probe):
@@ -307,7 +375,7 @@ def main(out):
     wide = max(len(r[0]) for r in ROWS)
     print(f"{'':{wide}}  {'measured':>9} {'wanted':>9} {'difference':>11}")
     for name, got, want, unit, note in ROWS:
-        style = ",.0f" if unit in ("", "places", "mm") else ".3f"
+        style = ",.0f" if unit in ("", "mm", "deg") else ".3f"
         print(f"{name:{wide}}  {got:>9{style}} {want:>9{style}} {got - want:>+11{style}} {unit:6} {note}")
     print("triangles:", ", ".join(f"{n} {c:,}" for n, c in count.items()))
 

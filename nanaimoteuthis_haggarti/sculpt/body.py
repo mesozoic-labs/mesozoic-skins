@@ -187,7 +187,7 @@ def add_opening(f):
         np.column_stack([x[open_] + d * deep, y[open_], slit(0)[open_] + (slit(d) - slit(0))[open_] * deep + up * deep])
         for d, up in ((-74, -16), (-36, -5), (0, 0), (45, 4), (95, 14))
     ]
-    thick = np.array([[14.0], [20.0], [20.0], [15.0], [9.0]])
+    thick = np.array([[14.0], [20.0], [20.0], [17.0], [14.0]])
     thick = thick + (14 - thick) * (1 - deep)
     f.sheet(np.array(rows), thick, blend=22, cut=True, side=1, smooth=False)
     # Beyond the slit the edge is only a soft line in the skin, up toward the eye.

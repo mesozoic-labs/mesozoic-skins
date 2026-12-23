@@ -88,10 +88,10 @@ def _arm(name):
     middle = axis(back)
     line = middle + room[:, :1] * np.cos(turn)[:, None] * LEFT + room[:, 1:] * np.sin(turn)[:, None] * UP
 
-    # Measure it off in even steps from the mouth.
+    # Measure it off in even steps from the mouth to just beyond the tip.
     run = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(line, axis=0), axis=1))])
     run -= np.interp(0, back, run)
-    along = np.arange(-250, length + 0.5 * STEP, STEP)
+    along = np.arange(-250, length + STEP, STEP)
     even = np.stack([np.interp(along, run, line[:, i]) for i in range(3)], -1)
     center = np.stack([np.interp(along, run, middle[:, i]) for i in range(3)], -1)
     travel = _unit(np.gradient(even, axis=0))

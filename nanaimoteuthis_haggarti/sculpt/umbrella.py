@@ -9,6 +9,7 @@ half of the first arm, across the web and over half of the second arm.
 """
 
 import numpy as np
+from scipy.ndimage import gaussian_filter1d
 
 import skeleton
 import web
@@ -17,10 +18,18 @@ from skeleton import step
 #: Columns of a bay: half an arm on the outer side, half an arm on the side with the suckers, and the web.
 HALF, ACROSS = (6, 9), 36
 ROWS, TIP_ROWS = 62, 18
+#: The rows nearest to the mouth all run straight across the bundle, this far in all if they went on so to the rim, in mm.
+STRAIGHT = 4900.0
+#: Inside, the rows lie close together where the flesh between the arms gives way to folds and wide apart elsewhere in the tube,
+#: where nobody looks: their distances from the mouth, and up to where only every second of the rows outside goes on, in mm.
+INSIDE, HIDDEN = (200, 320, 440, 560, 680, 790, 880, 950, 1010, 1065, 1120, 1175, 1230, 1290, 1360), 2100.0
 #: How much the columns outside crowd together at a valley, from 0 to 1.
 CLOSE = 0.55
-#: Where the arms are crowded the web still gets this share of the columns inside.
+#: Round the mouth, where flesh fills the space between the arms, the web still gets this share of the columns inside.
 LEAST = 0.62
+#: Up to the third of these distances from the mouth the flesh gives way to the web, which is a thin sheet from there on, and
+#: between the last two its tight pleats open into broad folds, in mm.
+SHEET = 500.0, 800.0, 1000.0, 2400.0, 3000.0
 
 
 def _spread(knots, cells, close=(0, 0)):
@@ -44,8 +53,64 @@ def _pick(line, index):
 
 def _filled(points):
     """Points on round lines, moved out a little. Straight pieces between points on the line itself would cut flesh away."""
-    points[:, 1:-1] -= (points[:, :-2] - 2 * points[:, 1:-1] + points[:, 2:]) / 12
+    bend, way = points[:, :-2] - 2 * points[:, 1:-1] + points[:, 2:], points[:, 2:] - points[:, :-2]
+    along = (bend * way).sum(-1, keepdims=True) / np.maximum((way**2).sum(-1, keepdims=True), 1e-9)
+    points[:, 1:-1] -= (bend - along * way) / 12
     return points
+
+
+def _opposite(row, outer, at, inner, low, high, soft=4.0):
+    """The places on the inner lines, between low and high, that lie straight below the places at of the outer lines: where the
+    two sides of the thin sheet face each other."""
+    here, ahead, behind = (np.stack(row.flat(_pick(outer, at + i)), -1) for i in (0, 3, -3))
+    way = (ahead - behind) / np.linalg.norm(ahead - behind, axis=-1, keepdims=True)
+    down, line = np.stack([way[..., 1], -way[..., 0]], -1), np.stack(row.flat(inner), -1)
+    count, out = np.arange(inner.shape[1]), np.empty(at.shape)
+    for i in range(len(out)):
+        off = line[i] - here[i][:, None]
+        aside, deep = (off * way[i][:, None]).sum(-1), (off * down[i][:, None]).sum(-1)
+        # The line may pass there once more behind another fold. The first place counts.
+        gap = aside**2 + 0.02 * deep**2 + 1e4 * (deep < -3)
+        gap[:, (count < low[i]) | (count > high[i])] = np.inf
+        share = np.exp((gap.min(1, keepdims=True) - gap) / (2 * soft**2))
+        out[i] = (share * count).sum(1) / share.sum(1)
+    return gaussian_filter1d(out, 1.5, axis=0, mode="nearest")
+
+
+def _fold_by_fold(row, outer, knots, at, inner, marks):
+    """The places on the inner lines that belong to the places at of the outer lines in tight pleats. Every valley at the outer
+    places knots has its other side at the inner places marks and every ridge between two valleys has its own. What lies between
+    them is shared out evenly."""
+    (_, above), (_, below) = row.flat(outer), row.flat(inner)
+    out = np.empty(at.shape)
+
+    def crest(high, a, b):
+        """Its highest place, or the middle of a flat top."""
+        a, b = int(np.ceil(a)), int(b)
+        if b <= a:
+            return a
+        share = np.exp((high[a : b + 1] - high[a : b + 1].max()) / 6)
+        return a + (share * np.arange(b + 1 - a)).sum() / share.sum()
+
+    for i in range(len(out)):
+        known, wanted = [], []
+        for j in range(len(knots) - 1):
+            known += [knots[j][i], crest(above[i], knots[j][i], knots[j + 1][i])]
+            wanted += [marks[j][i], crest(below[i], marks[j][i], marks[j + 1][i])]
+        out[i] = np.interp(at[i], known + [knots[-1][i]], wanted + [marks[-1][i]])
+    return gaussian_filter1d(out, 1.5, axis=0, mode="nearest")
+
+
+def _in_order(places, low, high, least=0.3):
+    """The places of columns between low and high, moved apart where they would meet or pass each other."""
+    count = places.shape[1] + 1
+    gap = least * (high - low) / count
+    out = np.column_stack([low, places, high])
+    for j in range(1, count):
+        out[:, j] = np.maximum(out[:, j], out[:, j - 1] + gap)
+    for j in range(count - 1, 0, -1):
+        out[:, j] = np.minimum(out[:, j], out[:, j + 1] - gap)
+    return out[:, 1:-1]
 
 
 def _bay(sector, s):
@@ -66,18 +131,23 @@ def _bay(sector, s):
     outside = np.hstack([first, _spread([0 * s, knots[0]], [half], (0, CLOSE)), across, knots[-1:].T])
     outside = np.hstack([outside, _spread([knots[-1], 0 * s + last], [half], (CLOSE, 0))])
     t = np.array([np.interp(c, count, a) for c, a in zip(across, at)])
-    # Inside, the columns of the open web lie below those outside. Where it is narrow they also cover the sides of the arms.
+    # Inside, the columns of the web lie right opposite those outside, or the two sides would cut through each other in a sharp
+    # fold. Round the mouth, where there is flesh between them, they are even and also cover the sides of the arms.
+    web_, sheet = step((s - SHEET[0]) / (SHEET[1] - SHEET[0])), step((s - SHEET[1]) / (SHEET[2] - SHEET[1]))
     one, two = find(np.zeros((len(s), 1)) + (0, 1), places).T
-    more = np.maximum(LEAST * (1 - step((s - 3000) / 1000)) * last - (two - one), 0) / 2
-    one, two = (
-        np.maximum(one - more, np.minimum(one, 0.12 * last)),
-        np.minimum(two + more, np.maximum(two, 0.88 * last)),
+    more = (1 - web_) * np.maximum(LEAST * last - (two - one), 0) / 2
+    low, high = one - more, two + more
+    even, plain = _spread([low, high], [ACROSS])[:, :-1], find(t, places)
+    row, turns = sector.row(s), [one, *plain[:, cells[0] - 1 :: cells[0]].T, two]
+    pleats, open_ = (
+        _fold_by_fold(row, outer, knots, across, inner, turns),
+        _opposite(row, outer, across, inner, one, two),
     )
-    below = step((s - 2400) / 900)[:, None]
-    even = _spread([one, two], [ACROSS])[:, :-1]
-    half = HALF[1]
-    inside = np.hstack([first, _spread([0 * s, one], [half]), even + below * (find(t, places) - even), two[:, None]])
-    inside = np.hstack([inside, _spread([two, 0 * s + last], [half])])
+    facing = pleats + step((s - SHEET[3]) / (SHEET[4] - SHEET[3]))[:, None] * (open_ - pleats)
+    below = even + web_[:, None] * (plain - even) + sheet[:, None] * (facing - plain)
+    below, half = _in_order(below, low, high), HALF[1]
+    inside = np.hstack([first, _spread([0 * s, low], [half]), below, high[:, None]])
+    inside = np.hstack([inside, _spread([high, 0 * s + last], [half])])
     return *(_filled(_pick(line, at)) for line, at in ((outer, outside), (inner, inside))), t
 
 
@@ -125,7 +195,10 @@ def lay(start):
     # The rows lie closer together near the head, where the pleats begin, and toward the rim, where the web flares.
     gaps = np.interp(np.linspace(0, 1, ROWS - 1), (0, 0.06, 0.15, 0.6, 1), (0.45, 0.7, 1.15, 1.15, 0.6))
     r = np.append(0, gaps.cumsum())
-    r, q = (r / r[-1])[:, None], np.linspace(0, 1, TIP_ROWS + 1)[1:, None]
+    r, q = r / r[-1], np.linspace(0, 1, TIP_ROWS + 1)[1:, None]
+    first, hidden = ((np.array(x) - start) / STRAIGHT for x in (INSIDE, HIDDEN))
+    later = r[r > first[-1] + 0.01]
+    rows = r[:, None], np.concatenate([first, later[later < hidden][::2], later[later >= hidden]])[:, None]
     sides, runs, rims, rim_runs = ([], []), ([], []), [], []
     for k, sector in enumerate(sectors):
         s = np.arange(start - 50, max(sector.ends) + 120, 25.0)
@@ -139,7 +212,8 @@ def lay(start):
             stop = np.concatenate(
                 [one + u * (sector.ends[0] - one), rim, sector.ends[1] + u[:-1] * (two - sector.ends[1])]
             )
-            runs[side].append(start + r * (stop - start))
+            r = rows[side]
+            runs[side].append(start + r * (STRAIGHT + step((r - 0.25) / 0.5) * (stop - start - STRAIGHT)))
             sides[side].append(_down(both[side][:, : len(stop)], s, runs[side][-1]))
         across = slice(HALF[0] + 1, HALF[0] + ACROSS), slice(HALF[1] + 1, HALF[1] + ACROSS)
         edge = [0.5 * (sides[0][k][row, across[0]] + sides[1][k][row, across[1]]) for row in (-2, -1)]
@@ -159,8 +233,7 @@ def lay(start):
         return np.arange(count - np.size(run), count).reshape(np.shape(run))
 
     for side in (0, 1):
-        wide = 2 * HALF[side] + ACROSS
-        owner = np.repeat(np.arange(units), wide)[None] + np.zeros((ROWS, 1), int)
+        owner = np.repeat(np.arange(units), 2 * HALF[side] + ACROSS)[None]
         grids.append(number(np.concatenate(sides[side], 1), np.concatenate(runs[side], 1), owner, side == 1))
     f = [_faces(np.column_stack([g, g[:, 0]]), side == 1) for side, g in enumerate(grids)]
     rim_at = [number(rims[k], rim_runs[k], k, True) for k in range(units)]

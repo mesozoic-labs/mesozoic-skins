@@ -32,6 +32,8 @@ ROOM = 5.0
 PUSHES = 60
 #: How much a cirrus without room gives way each time it hangs anew.
 GIVE = 0.15
+#: The side of an arm with the suckers is nowhere this much deeper than right beside them, in mm.
+OFF = 30.0
 
 
 class Skin:
@@ -209,15 +211,17 @@ def _hanging(foot, way, bend, normal, thick, curl, long):
 def _roomy(skin, balls, foot, long, lean, up, wide):
     """How far a row of cirri should reach up and aside. Where the web stands close beside the arm, or other suckers are near,
     they lean away, and their neighbors go along with them."""
-    along, tree = np.linspace(0.25, 1, 8), cKDTree(balls[0])
+    along, tree = np.linspace(0.07, 1, 15) * long[:, None], cKDTree(balls[0])
+    # Close to the foot they need less.
+    need = np.minimum(0.3 * along, 45)
     best, chosen = np.full(len(foot), -np.inf), np.zeros((2, len(foot)))
     for more in (0, 0.15, 0.3, 0.45):
-        for less in (1, 0.75, 0.5, 0.25, 0):
-            p = foot[:, None] + (along * long[:, None])[..., None] * lean(up + more, less * wide)[:, None]
+        for less in (1, 0.75, 0.5, 0.25, 0, -0.25):
+            p = foot[:, None] + along[..., None] * lean(up + more, less * wide)[:, None]
             p = p.reshape(-1, 3)
             far, ball = tree.query(p)
-            room = np.minimum(skin.gap(p)[0], far - balls[1][ball]).reshape(len(foot), -1).min(1)
-            score = np.minimum(room, 45) - 30 * more - 14 * (1 - less)
+            room = np.minimum(skin.gap(p)[0], far - balls[1][ball]).reshape(along.shape)
+            score = 45 * np.minimum((room / need).min(1), 1) - 30 * more - 14 * (1 - less)
             better = score > best
             best[better], chosen[:, better] = score[better], ((more,), (less,))
     weight = np.array([1, 2, 3, 2, 1]) / 9
@@ -229,7 +233,7 @@ def _feet(skin, center, out, along, beside, least, thick):
     """Where a row of cirri stands: as far beside the suckers as beside says, but closer to them where the web runs in so near to
     the arm that there would be no room for a foot. Returns the places and the ways the skin faces there."""
     high = np.maximum(thick, 14)[:, None] * (0.9, 1.6, 2.6)
-    shares, room = np.linspace(1, 0, 6), []
+    shares, room, deep = np.linspace(1, 0, 6), [], []
     for share in shares:
         foot, normal = skin.hit(center + (least + share * (beside - least)), -out, center)
         way = normal + 0.6 * along
@@ -237,8 +241,11 @@ def _feet(skin, center, out, along, beside, least, thick):
         p = foot[:, None] + high[..., None] * way[:, None]
         gap = skin.gap(p.reshape(-1, 3), k=30)[0].reshape(high.shape)
         room.append((gap / high).min(1))
-    # Over flat skin that would be 0.86.
-    room = np.array(room)
+        deep.append(((center - foot) * out).sum(1))
+    # Over flat skin that would be 0.86. What lies much deeper than the skin beside the suckers is no longer the arm but a fold
+    # of the web next to it.
+    room, deep = np.array(room), np.array(deep)
+    room[deep > deep[-1] + OFF] = -1
     pick = np.where((room > 0.58).any(0), (room > 0.58).argmax(0), room.argmax(0))
     # They stand in a row, so neighbors give way together.
     share = np.pad(shares[pick], 2, mode="edge")
@@ -381,15 +388,15 @@ def _turns(line):
     return size, np.arccos(np.clip((way[1:] * way[:-1]).sum(1), -1, 1))
 
 
-def _elbow(line, thick):
-    """Whether a middle line bends like an elbow somewhere above its foot, instead of curling evenly toward its tip."""
+def _elbow(line, thick, inner=0.85, outer=1.05):
+    """Whether a middle line bends like an elbow somewhere above its foot, instead of curling evenly toward its tip. inner and
+    outer are how far it may turn within a fifth of its length in either half."""
     size, turn = _turns(line)
     at = size.cumsum()[:-1] / size.sum()
     before = np.concatenate([[0], turn.cumsum()])
-    # How far it turns within the next fifth of its length.
     within = before[np.searchsorted(at, at + 0.2, side="right")] - before[:-1]
     above = at > max(0.2, 4 * thick / size.sum())
-    return (within > np.where(at < 0.5, 0.85, 1.05))[above].any()
+    return (within > np.where(at < 0.5, inner, outer))[above].any()
 
 
 def _corners(line, pieces):
@@ -471,11 +478,16 @@ def cirri(skin, seed=11):
         lines, touch = _spread_out(skin, threads, balls)
         threads = [(t, line, *rest) for (t, _, *rest), line in zip(threads, lines)]
         size = np.array([_long(line) for line in lines])
-        bent = np.array([_corners(line, _pieces(*how)[0])[1] for line, *how in zip(lines, size, share)])
-        elbow = np.array([_elbow(line, how[4]) for line, (*_, how) in zip(lines, made)])
+        corners, bent = zip(*[_corners(line, _pieces(*how)[0]) for line, *how in zip(lines, size, share)])
+        # On the few corners of its mesh a curl looks a little sharper than it is.
+        elbow = [
+            _elbow(line, how[4]) or _elbow(_along(line, corner), how[4], 1.1, 1.15)
+            for line, corner, (*_, how) in zip(lines, corners, made)
+        ]
         # One that had too little room to bend gently hangs anew, a little shorter and straighter. It gives way a little to the
         # side it was pushed to, but only so far that it still hangs like its neighbors.
-        tight = np.flatnonzero((size > 1.1 * np.array([how[-1] for *_, how in made])) | (bent > 0.6) | elbow | touch)
+        stretched = size > 1.1 * np.array([how[-1] for *_, how in made])
+        tight = np.flatnonzero(stretched | (np.array(bent) > 0.6) | np.array(elbow) | touch)
         if not len(tight) or not left:
             break
         for i in tight:

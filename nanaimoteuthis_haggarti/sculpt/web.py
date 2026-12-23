@@ -214,14 +214,16 @@ class Sector:
         )
         return np.maximum(thick, self.edge * step(1 - (self.rim(t) - s) / 60))
 
-    def _drift(self, row, t, y):
-        """Nothing in soft tissue is ruled with a straightedge."""
+    def _drift(self, row, t, y, ends):
+        """Nothing in soft tissue is ruled with a straightedge. The drift begins where the web has left both arms, at the shares
+        ends of the way across."""
         size = 1000 * adult.curve([[0, 0], [0.25, 0.004], [0.7, 0.018], [1, 0.035]])(
             (row.s[:, None] + 120) / (self.rim(t) + 120)
         )
         spot = row.place(row.width[:, None] * t, y).reshape(-1, 3) / 420
         drift = np.stack([noise(spot, 1, 2, 31 + self.index + 7 * k).reshape(y.shape) for k in range(3)], -1)
-        return drift * (size * step(np.minimum(t, 1 - t) / 0.2))[..., None]
+        free = np.minimum(t - np.maximum(ends[:, :1], 0), np.minimum(ends[:, 1:], 1) - t)
+        return drift * (size * step(free / 0.2))[..., None]
 
     def _backs(self, row):
         """The skin over the backs of both arms, from their middle to where the web leaves them."""
@@ -273,16 +275,19 @@ class Sector:
             yield points + give[..., None] * row.across[:, None], u + give, high
 
     def _inside(self, row, outer, where):
-        """The line inside: over the suckers' side of one arm, up its flank, along the web and down the other arm."""
+        """The line inside: over the suckers' side of one arm, up its flank, along the web and down the other arm. Also the
+        shares of the way across at which the web begins and ends there."""
         at, low = self._under(row, outer, where)
         flanks = list(self._flanks(row))
-        lines, places = [], []
+        lines, places, web_ends = [], [], []
         for i in range(len(row.s)):
             ends = []
             for points, u, high in flanks:
-                # Follow the arm to where it passes into the web. Skin closes a gap too narrow for a hand.
+                # Follow the arm to where it passes into the web, from its lowest place on: an arm may be rolled so far that its
+                # suckers' side begins above the web. Skin closes a gap too narrow for a hand.
                 over = high[i] - np.interp(u[i], at[i], low[i]) + 0.05 * (high[i].max() - high[i].min())
-                k = int(np.argmax(np.append(over[1:] > 0, True))) + 1
+                first = int(high[i].argmin()) + 1
+                k = int(np.argmax(np.append(over[first:] > 0, True))) + first
                 k = min(k, len(over) - 1)
                 stop = k - 1 + np.clip(over[k - 1] / min(over[k - 1] - over[k], -1e-9), 0, 1)
                 ends.append(
@@ -296,7 +301,8 @@ class Sector:
             lines.append(np.vstack([ends[0], web, ends[1][::-1]]))
             on = np.linspace(-1, 0, 161)
             places.append(np.concatenate([on, np.linspace(0, 1, WEB)[1:-1], 1 - on[::-1]]))
-        return np.array(lines), np.array(places)
+            web_ends.append((u0, u1))
+        return np.array(lines), np.array(places), np.array(web_ends) / row.width[:, None]
 
     def lines(self, s):
         """The lines outside and inside at distances s from the mouth, from the middle of one arm to the middle of the next.
@@ -307,12 +313,12 @@ class Sector:
         t = np.linspace(0, 1, WEB)
         t = 0.5 * (t + 0.5 - 0.5 * np.cos(np.pi * t))[None]
         web = self.height(row, t)
-        drift = self._drift(row, t[:, ::8], web[:, ::8])
         one, two = self._backs(row)
         outer = np.concatenate([one[:, :-1], row.place(row.width[:, None] * t, web), two[:, -2::-1]], 1)
         on = np.linspace(-1, 0, BACK)[:-1]
         where = np.concatenate([on, t[0], 1 - on[::-1]])[None] + 0 * row.s[:, None]
-        inner, places = self._inside(row, outer, where)
+        inner, places, ends = self._inside(row, outer, where)
+        drift = self._drift(row, t[:, ::8], web[:, ::8], ends)
         s = row.s[:, None]
         small = np.minimum(1, sum(arm.at(s, "tall") for arm in self.both) / 400)
         sharp = 4 + 9.5 * step((s - 2300) / 1100)
@@ -321,7 +327,9 @@ class Sector:
             line, at, long = _even(line, at)
             # Skin runs from the arm into the web in a round corner.
             line = _soften(line, small * (base + (wide - base) * self._near(at, long, 2.2 * wide)))
-            index = np.array([np.interp(np.clip(a, 0, 1), t[0, ::8], np.arange(drift.shape[1])) for a in at])
+            # Both sides of the web drift alike, the arms stay where they are.
+            across = np.where((at > 0) & (at < 1), row.flat(line)[0] / row.width[:, None], 0)
+            index = np.array([np.interp(a, t[0, ::8], np.arange(drift.shape[1])) for a in across])
             lower = np.minimum(index.astype(int), drift.shape[1] - 2)
             part, i = (index - lower)[..., None], np.arange(len(line))[:, None]
             line = line + drift[i, lower] * (1 - part) + drift[i, lower + 1] * part

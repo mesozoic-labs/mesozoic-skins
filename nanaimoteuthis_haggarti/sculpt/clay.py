@@ -1,8 +1,9 @@
 """Quick gray pictures of the sculpt.
 
-python clay.py OUT/form.npz picture.png [view ...] [--size WxH] [--samples N] [--columns N]
+python clay.py OUT/form.npz picture.png view [view ...] [--size WxH] [--samples N] [--columns N]
 
-Without any view it makes the sheet with all sides and details. VIEWS has the names.
+VIEWS has the names of the views. In place of one there may be a whole sheet: "whole" shows the animal from all sides and the web
+between its arms, "details" everything close.
 """
 
 import argparse
@@ -20,9 +21,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools"))
 import skeleton  # noqa: E402
 from sculptkit import studio, surface  # noqa: E402
 
-#: Lamps as turned in Blender, and their power: daylight, a lamp from below, and two that shine from behind into the web.
-DAY, BELOW = ((0.75, 0.25, 0.5), 3.2), ((2.5, 0.35, 0.3), 3.4)
-INTO, STRAIGHT = ((0.15, -1.35, 0.2), 4.2), ((0.0, -1.42, 0.16), 3.6)
+#: Lamps as turned in Blender, and their power: from above on its right, on its left and behind it on its left, from below, and
+#: two that shine from behind into the web.
+DAY, LEFT, REAR = ((0.75, 0.25, 0.5), 3.2), ((0.75, 0, 2.5), 2.7), ((0.75, 0, 3.93), 3.2)
+BELOW, INTO, STRAIGHT = ((2.5, 0.35, 0.3), 3.4), ((0.15, -1.35, 0.2), 4.2), ((0.0, -1.42, 0.16), 3.6)
 
 
 def _inside(name, distance_out, distance, lens, turn=(0, 0), lamp=(0.5, 0.35), alone=True):
@@ -45,16 +47,16 @@ def _inside(name, distance_out, distance, lens, turn=(0, 0), lamp=(0.5, 0.35), a
 #: Target in mm, distance in mm, azimuth (0 = from the front, 90 = from its left, 180 = into the arms), elevation, lens, lamp
 #: and what to leave away: everything behind some x, so that light falls into the mouth, or all arms but one.
 VIEWS = {
-    "side": ((-2050, 0, -60), 14500, 90, 3, 60, DAY),
-    "right34": ((-1500, 0, -100), 15500, -42, 16, 60, DAY),
-    "left34": ((-1500, 0, -100), 15500, 42, 20, 60, DAY),
-    "front": ((0, 0, 0), 14000, 0, 4, 85, DAY),
-    "back": ((-4000, 200, 0), 13500, 180, 6, 80, INTO),
-    "back34": ((-2300, 0, -100), 15500, 140, 14, 60, DAY),
-    "top": ((-2050, 0, 0), 14500, 90, 88, 60, DAY),
-    "below": ((-2050, 0, -60), 14500, 90, -70, 60, BELOW),
-    "head_side": ((560, 0, -40), 5600, 90, 2, 70, DAY),
-    "head_34": ((620, 0, -40), 5600, 38, 12, 70, DAY),
+    "side": ((-2050, 0, -260), 14500, 90, 3, 60, LEFT),
+    "right34": ((-1600, -110, 330), 11500, -42, 16, 60, DAY),
+    "left34": ((-1740, 270, 330), 12500, 42, 20, 60, LEFT),
+    "front": ((0, 0, 120), 10900, 0, 4, 85, DAY),
+    "back": ((-4000, 200, -150), 13500, 180, 6, 80, INTO),
+    "back34": ((-2300, 0, -100), 15500, 140, 14, 60, REAR),
+    "top": ((-2050, 180, 0), 14800, 90, 88, 60, DAY),
+    "below": ((-2050, 180, -60), 14900, 90, -70, 60, BELOW),
+    "head_side": ((560, 0, -40), 5600, 90, 2, 70, LEFT),
+    "head_34": ((520, 60, -20), 5600, 40, 27, 70, LEFT),
     "head_right": ((560, 0, -40), 5600, -80, 8, 70, DAY),
     "head_top": ((560, 0, 0), 6000, 90, 80, 70, DAY),
     "mantle": ((1150, 0, -20), 4200, 28, 14, 70, DAY),
@@ -65,29 +67,62 @@ VIEWS = {
     "fin_root_front": ((760, 600, 90), 2400, 24, 10, 60, DAY),
     "fin_root_rear": ((680, 600, 90), 2400, 150, 12, 60, DAY),
     "eye": ((45, 520, 35), 1250, 84, 5, 75, DAY),
-    "pleats": ((-1500, 480, 0), 4300, 74, 12, 60, DAY),
+    "pleats": ((-1500, 480, 0), 4300, 74, 12, 60, LEFT),
     "pleats_right": ((-2300, -480, -100), 4300, -78, 16, 60, DAY),
-    "pleats_begin": ((-420, 460, 20), 2500, 72, 12, 60, DAY),
+    "pleats_begin": ((-420, 460, 20), 2500, 72, 12, 60, LEFT),
     "eye_34": ((45, 520, 35), 1250, 50, 22, 75, DAY),
     "slit": ((215, 0, -420), 1150, 100, -40, 60, BELOW),
     "slit_end": ((225, -140, -400), 620, -128, -48, 60, BELOW),
     "funnel": ((80, 0, -470), 1500, 128, -38, 70, BELOW),
     "funnel_side": ((60, 0, -470), 1700, 78, -14, 70, BELOW),
-    "crown": ((-4300, 250, -80), 8200, 172, 4, 50, INTO),
-    "crown_below": ((-3900, 0, 50), 9600, 150, -30, 50, INTO),
+    "crown": ((-4350, 150, -150), 7600, 172, 4, 50, INTO),
+    "crown_below": ((-3850, 0, 150), 8800, 150, -30, 50, INTO),
+    "web_edge": ((-4080, 250, -360), 11400, 101, 6, 60, REAR),
+    "web_sector": ((-4150, 1250, 470), 5500, 116, 30, 55, REAR),
     "mouth": ((-400, 0, 0), 1200, 178, 3, 52, STRAIGHT, {"behind": -1300}),
     "mouth_near": ((-262, 0, 0), 620, 176, 6, 60, STRAIGHT, {"behind": -760}),
     "suckers": _inside("left_3", 2900, 2300, 50, turn=(0.35, 0.45)),
-    "suckers_first": _inside("left_3", 400, 800, 60, turn=(0.5, 1.6), lamp=(0.3, 1.2)),
+    "suckers_first": _inside("left_3", 520, 560, 60, turn=(-1.1, 0.2), lamp=(-0.4, 1.0)),
     "suckers_near": _inside("left_3", 3100, 1100, 60, turn=(0.5, -0.8), lamp=(-0.3, -0.7)),
-    "feet": _inside("left_3", 2750, 640, 60, turn=(0.45, 0.9), lamp=(-0.35, 0.8)),
-    "suckers_outer": _inside("left_3", 4100, 700, 60, turn=(0.5, 0.5), lamp=(-0.3, 0.7)),
+    "feet": _inside("left_3", 2750, 700, 60, turn=(-1.2, 0.2), lamp=(-0.6, 0.8)),
+    "suckers_outer": _inside("left_3", 4100, 700, 60, turn=(-1.1, 0.3), lamp=(-0.6, 0.8)),
     "arm_tip": _inside("right_2", 5100, 2100, 50, turn=(0.5, 0.5), alone=False),
 }
-SHEET = (
-    "side", "right34", "left34", "front", "back", "top", "below", "head_side", "head_34", "mantle", "fin", "eye", "funnel",
-    "crown_below", "mouth", "mouth_near", "suckers_first", "suckers", "suckers_near", "suckers_outer", "arm_tip",
-)  # fmt: skip
+#: What stands in the corner of a picture where the name of the view would not say it plainly.
+LABELS = {
+    "side": "left side", "right34": "right front", "left34": "left front", "back34": "left rear", "top": "from above",
+    "below": "from below", "crown": "web between the arms: into the open crown from behind",
+    "crown_below": "web between the arms: into the open crown from below",
+    "web_edge": "web between the arms: scalloped edge at the arm tips", "web_sector": "web between the arms: one sector, close",
+    "head_side": "head and mantle", "head_34": "head and fins", "mantle": "mantle", "eye": "left eye", "fin": "left fin",
+    "fin_root": "root of the fin, from above", "fin_root_front": "root of the fin, from the front",
+    "fin_root_rear": "root of the fin, from behind", "pleats_begin": "pleats of the web begin behind the eye",
+    "pleats": "pleats of the web, left", "pleats_right": "pleats of the web, right", "slit": "slit of the mantle, over the funnel",
+    "funnel": "funnel, from below", "mouth": "mouth between the arm bases", "mouth_near": "lips and beak",
+    "suckers_first": "first suckers and cirri", "feet": "feet of the cirri, stalked suckers",
+    "suckers_outer": "barrel-shaped suckers farther out", "suckers": "suckers and cirri of one arm",
+    "arm_tip": "arm tip beyond the web",
+}  # fmt: skip
+#: Whole sheets: the height of each row and the views in it, which share the width evenly.
+SHEETS = {
+    "whole": (
+        (640, "side", "right34"),
+        (820, "crown", "crown_below"),
+        (680, "web_edge", "web_sector"),
+        (580, "top", "below"),
+        (480, "front", "back", "left34"),
+    ),
+    "details": (
+        (480, "head_side", "head_34", "mantle"),
+        (480, "eye", "fin", "fin_root"),
+        (480, "fin_root_front", "fin_root_rear", "slit"),
+        (480, "pleats_begin", "pleats", "pleats_right"),
+        (480, "funnel", "mouth", "mouth_near"),
+        (480, "suckers_first", "feet", "suckers_outer"),
+        (600, "suckers", "arm_tip"),
+    ),
+}
+WIDE = 2400
 COLORS = {
     "hide": (0.42, 0.38, 0.34), "suckers": (0.52, 0.45, 0.39), "cirri": (0.34, 0.2, 0.17), "eyes": (0.013, 0.015, 0.022),
     "beak": (0.05, 0.035, 0.03),
@@ -143,29 +178,48 @@ def meshes(path, arm=None, behind=None):
     return parts
 
 
-def sheet(path, form, views, size=(900, 560), samples=16, columns=2):
-    """One picture of several views, each with its own lamp. views are names or tuples as in VIEWS."""
-    single, shots = f"{path}.one.png", []
-    for view in views:
-        named = view.replace("_", " ") if isinstance(view, str) else ""
-        *view, lamp, less = (*(VIEWS[view] if named else view), {})[:7]
-        studio.clay(single, meshes(form, **less), [view], size=size, samples=samples, light=lamp)
-        with Image.open(single) as shot:
-            shots.append(shot.convert("RGB"))
-        if named:
-            ImageDraw.Draw(shots[-1]).text((12, size[1] - 34), named, (30, 32, 36), ImageFont.load_default(22))
+def picture(path, form, view, size, samples):
+    """One view with its own lamp and its name in the corner. view is a name or a tuple as in VIEWS."""
+    named = isinstance(view, str)
+    *place, lamp, less = (*(VIEWS[view] if named else view), {})[:7]
+    studio.clay(path, meshes(form, **less), [place], size=size, samples=samples, light=lamp)
+    with Image.open(path) as shot:
+        shot = shot.convert("RGB")
+    if named:
+        ImageDraw.Draw(shot).text(
+            (14, 8),
+            LABELS.get(view, view.replace("_", " ")),
+            (24, 26, 30),
+            ImageFont.load_default(26),
+            stroke_width=2,
+            stroke_fill=(172, 178, 184),
+        )
+    return shot
+
+
+def sheet(path, form, rows, wide=WIDE, samples=24):
+    """Several views in one picture. rows holds the height of each row and its views, which share the width evenly."""
+    out = Image.new("RGB", (wide, sum(high for high, *_ in rows)))
+    # Blender would look for a short path beside its own file.
+    single, top = os.path.abspath(f"{path}.one.png"), 0
+    for high, *views in rows:
+        for i, view in enumerate(views):
+            size = (wide // len(views), high)
+            out.paste(picture(single, form, view, size, samples), (i * size[0], top))
+        top += high
     os.remove(single)
-    columns = min(columns, len(shots))
-    out = Image.new("RGB", (size[0] * columns, size[1] * -(-len(shots) // columns)))
-    for i, shot in enumerate(shots):
-        out.paste(shot, (size[0] * (i % columns), size[1] * (i // columns)))
     out.save(path)
 
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("form"), p.add_argument("picture"), p.add_argument("views", nargs="*")
-    p.add_argument("--size", default="800x520"), p.add_argument("--samples", type=int, default=16)
+    p.add_argument("form"), p.add_argument("picture"), p.add_argument("views", nargs="+")
+    p.add_argument("--size", default="800x520"), p.add_argument("--samples", type=int, default=24)
     p.add_argument("--columns", type=int, default=3)
     a = p.parse_args()
-    sheet(a.picture, a.form, a.views or SHEET, tuple(map(int, a.size.split("x"))), a.samples, a.columns)
+    if a.views[0] in SHEETS:
+        sheet(a.picture, a.form, SHEETS[a.views[0]], samples=a.samples)
+    else:
+        (w, h), n = map(int, a.size.split("x")), min(a.columns, len(a.views))
+        rows = [(h, *a.views[i : i + n]) for i in range(0, len(a.views), n)]
+        sheet(a.picture, a.form, rows, w * n, a.samples)
