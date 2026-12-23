@@ -60,20 +60,21 @@ def eyeball(center, radius, axis, cornea=52, bulge=0.055, rings=48, around=96):
     """One eye that looks along axis, bulging at the cornea, and UVs with the image spread around the line of sight.
 
     In the image the distance from the middle is the angle from the line of sight, 180 degrees at its edge, and up is up.
+    The one point at the very back cannot lie all round that edge, so the last triangles behind the eye show a wrong color.
     """
     axis = np.asarray(axis, float) / np.linalg.norm(axis)
     side = np.cross([0, 0, 1], axis)
     side /= np.linalg.norm(side)
     up = np.cross(axis, side)
-    away = np.pi * np.linspace(0, 1, rings + 1)[1:] ** 1.35
+    away = np.pi * np.linspace(0, 1, rings + 1)[1:-1] ** 1.35
     turn = np.linspace(0, 2 * np.pi, around, endpoint=False)
     a, t = (g.ravel() for g in np.meshgrid(away, turn, indexing="ij"))
-    a, t = np.concatenate([[0], a]), np.concatenate([[0], t])
+    a, t = np.concatenate([[0], a, [np.pi]]), np.concatenate([[0], t, [0]])
     direction = np.cos(a)[:, None] * axis + np.sin(a)[:, None] * (np.cos(t)[:, None] * side + np.sin(t)[:, None] * up)
     swell = 1 + bulge * (1 - step(np.rad2deg(a), 0.35 * cornea, 1.25 * cornea))
     v = np.asarray(center, float) + radius * swell[:, None] * direction
     uv = 0.5 + 0.5 * (a / np.pi)[:, None] * np.column_stack([np.cos(t), np.sin(t)])
-    i, j = (g.ravel() for g in np.meshgrid(np.arange(rings - 1), np.arange(around), indexing="ij"))
+    i, j = (g.ravel() for g in np.meshgrid(np.arange(rings - 2), np.arange(around), indexing="ij"))
 
     def ring(i, j):
         return 1 + i * around + j % around
@@ -84,6 +85,7 @@ def eyeball(center, radius, axis, cornea=52, bulge=0.055, rings=48, around=96):
             np.column_stack([np.zeros(around, int), ring(0, first), ring(0, first + 1)]),
             np.column_stack([ring(i, j), ring(i + 1, j), ring(i + 1, j + 1)]),
             np.column_stack([ring(i, j), ring(i + 1, j + 1), ring(i, j + 1)]),
+            np.column_stack([ring(rings - 2, first), np.full(around, len(v) - 1), ring(rings - 2, first + 1)]),
         ]
     )
     return v, f, uv
