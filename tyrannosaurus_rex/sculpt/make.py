@@ -186,7 +186,7 @@ def make_blend(out, tools):
 
 if __name__ == "__main__":
     stage, out = sys.argv[1], Path(sys.argv[2])
-    out.mkdir(exist_ok=True)
+    out.mkdir(parents=True, exist_ok=True)
     start = time.time()
     if stage == "form":
         make_form(out)

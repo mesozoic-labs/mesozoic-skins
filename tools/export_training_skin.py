@@ -1,4 +1,4 @@
-"""Make the training model's skin from the finished adult.
+"""Make the skin of the T. rex's training model from the finished adult.
 
     python export_training_skin.py ADULT.blend TRAINING_MODEL.xml OUTPUT_FOLDER --textures DEMO_SKIN_FOLDER
 

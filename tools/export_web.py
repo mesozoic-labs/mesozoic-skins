@@ -8,6 +8,9 @@ A Python environment with bpy works too: python tools/export_web.py FILE.blend F
 It takes every mesh in the "Skin" collection in its rest pose, with the same picture and shininess that export_skin.py
 gives MuJoCo. In the .glb, one unit is one meter, Y is up, the animal faces +X, and the ground is at Y = 0.
 
+It thins out the triangles of all meshes alike. Thin layers such as feathers can get holes from that: --keep MESH leaves
+one of them as it is, and only the others get thinner.
+
 Needs gltfpack 1.3. With Node.js installed: npm install --global gltfpack@1.3.0
 """
 
@@ -113,6 +116,8 @@ def thin_others(names, triangles, packer, folder):
     kept = sum(count[name] for name in names)
     if kept >= triangles:
         raise ExportError(f"The meshes to keep have {kept:,} triangles already. Raise --triangles.")
+    if set(names) == set(copies):
+        return
     for name, copy in copies.items():
         copy.select_set(name not in names)
     raw, thin = folder / "others.glb", folder / "thin.glb"
@@ -165,10 +170,10 @@ def main():
     parser.add_argument("--gltfpack", default="gltfpack", help="Path to gltfpack, if it is not on PATH")
     parser.add_argument(
         "--keep",
-        nargs="+",
-        default=(),
+        action="append",
+        default=[],
         metavar="MESH",
-        help="Meshes that keep all triangles, like feathers in thin layers",
+        help="A mesh that keeps all its triangles. Can be given more than once",
     )
     # Blender passes script arguments after "--".
     args = parser.parse_args(sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else None)
