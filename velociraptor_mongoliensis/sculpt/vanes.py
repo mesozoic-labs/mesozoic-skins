@@ -188,6 +188,12 @@ class Coat:
         spacing = np.maximum(BARB["body"], 2.5 * pixel)
         tone, split, shaft = barbs(u, t, k.astype(np.float32), width, length, loose, r[:, :8], spacing)
         a, rho = np.abs(u) * width / 2, 1 - np.clip(inset / (0.5 * width), 0, 1)
+        # Loose feathers part into single barbs toward the edge. Between them the next feather shows, in the shade.
+        open_ = loose * step(rho, 0.45, 1.0) * step(tone, 0.02, 0.34)
+        gap = 0.70 * np.maximum(split, 0.85 * open_)
+        soft, strand = np.maximum(hair, downy), tone
+        if soft.any():
+            strand, gap = self._soft(k, u, t, inset, tone, gap, pixel)
         # Small and downy feathers melt into each other. Large closed ones show one by one.
         single = np.interp(length, [8, 40], [0.35, 1.0]).astype(np.float32) * (1 - 0.45 * step(loose, 0.6, 1.0))
 
@@ -195,8 +201,10 @@ class Coat:
         shift = (r[:, 8:11] - 0.5) * np.minimum(1.6 + 0.16 * single * length, 7)[:, None]
         where, roots, facing = spot.p + shift, self.root[k] + shift, spot.n
         if apart.any():
-            # A bar crosses its own feather, bends with the barbs, and does not run on to the next one.
-            along = np.clip(t - 0.45 * a / length, 0, 1) + (more[:, 0] - 0.5) * np.minimum(0.45, 20 / length)
+            # A bar crosses its own feather and does not run on to the next one. It bends, on each in its own way, and
+            # its edges are ragged, because no two barbs change their color at quite the same place.
+            bend = (0.10 + 0.55 * more[:, 6]) * a * (0.35 + 0.75 * np.abs(u)) - 2.6 * strand
+            along = np.clip(t - bend / length, 0, 1) + (more[:, 0] - 0.5) * np.minimum(0.45, 20 / length)
             line = self.root[k] + along[:, None] * self.shaft[k] + shift
             where, roots = mix(where, line, apart), mix(roots, self.middle[k] + shift, apart)
             facing = mix(facing, self.facing[k], apart)
@@ -232,16 +240,10 @@ class Coat:
         color = mix(color, worn, mix(fringe, self._fringe(k, u, t, inset, border, tone, rim), np.maximum(apart, small)))
         color = mix(color, TONE["shaft"], 0.42 * shaft * (1 - np.maximum(streak, center)) * (1 - 0.7 * loose))
 
-        # Loose feathers part into single barbs toward the edge. Between them the next feather shows, in the shade.
-        open_ = loose * step(rho, 0.45, 1.0) * step(tone, 0.02, 0.34)
-        gap = 0.70 * np.maximum(split, 0.85 * open_)
-        soft = np.maximum(hair, downy)
-        if soft.any():
-            tone, gap = self._soft(k, u, t, inset, tone, gap, pixel)
-        color = color * (1 + (0.20 - 0.05 * loose + 0.05 * downy + 0.10 * hair) * tone)[:, None]
+        color = color * (1 + (0.20 - 0.05 * loose + 0.05 * downy + 0.10 * hair) * strand)[:, None]
         color = mix(color, base * (0.72 - 0.20 * soft)[:, None], gap)
         # Down, in the shade of the feathers above. On pale feathers it is pale too.
-        root = 1 - step(t + 0.05 * tone, 1 - 2.2 * self.shown[k], 1 - 1.05 * self.shown[k])
+        root = 1 - step(t + 0.05 * strand, 1 - 2.2 * self.shown[k], 1 - 1.05 * self.shown[k])
         fluff = (0.76 * base + 0.16 * TONE["down"]) * (1 + 0.45 * noise(spot.p, 0.9, 2, 63))[:, None]
         color = mix(color, fluff, 0.90 * root * (1 - 0.8 * soft))
 
@@ -258,7 +260,7 @@ class Coat:
         color = color * (1 + (0.26 * downy + 0.16 * hair + 0.13 * small) * (0.6 + 0.8 * more[:, 2]) * rise)[:, None]
         color = color * (1 + (0.20 * downy + 0.14 * hair + 0.16 * small) * (more[:, 3] - 0.5))[:, None]
         self._threads(color, base, spot.p, k, t, r)
-        relief = np.minimum(1, width / 9) * (0.055 * tone + 0.17 * shaft - 0.28 * gap)
+        relief = np.minimum(1, width / 9) * (0.055 * strand + 0.17 * shaft - 0.28 * gap)
         # In the coat the gaps are soft shade. Between the coverts of the wing, which lie close, they are darker.
         least = np.where(wing, 0.50, 0.64).astype(np.float32)
         return {"color": np.clip(shaded(color, spot.open, spot.n[:, 2], least), 0.02, 0.96), "relief": relief}

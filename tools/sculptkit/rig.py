@@ -12,6 +12,7 @@ import numpy as np
 
 from .surface import Spread, step
 
+#: Frames in a second, and frames in which a joint goes through its range at that speed: half a second.
 FPS, SWEEP_FRAMES = 24, 12
 
 
@@ -345,8 +346,9 @@ class Reach:
         return best, max(misses)
 
 
-def sweep(model, along=None, together=None):
-    """Every joint in turn from rest to both limits and back. along(joint, amount from -1 to 1) moves others with it.
+def sweep(model, along=None, together=None, count=SWEEP_FRAMES):
+    """Every joint in turn from rest to both limits and back, in count frames. along(joint, amount from -1 to 1) moves
+    others with it.
 
     together names joints that move at the same time, as {label: [joint, ...]}. It keeps the sweep of an animal with many
     joints alike short, such as the arms of an octopus. A minus before a joint's name lets it go the other way. Every
@@ -362,7 +364,7 @@ def sweep(model, along=None, together=None):
         ids = [model.joint(name.removeprefix("-")).id for name in group]
         ways = np.array([-1 if name.startswith("-") else 1 for name in group])
         at, (low, high) = model.jnt_qposadr[ids], model.jnt_range[ids].T
-        for phase in np.sin(np.arange(1, SWEEP_FRAMES + 1) * 2 * np.pi / SWEEP_FRAMES):
+        for phase in np.sin(np.arange(1, count + 1) * 2 * np.pi / count):
             q = pose(model, along(label, phase) if along else {})
             q[at] += phase * ways * np.where(phase * ways > 0, high, -low)
             poses.append(q)
@@ -387,12 +389,13 @@ def write_rig(folder, model, motion, species, size, name="walk", along=None, tog
     """
     folder = Path(folder)
     np.savez_compressed(folder / f"{name}.npz", qpos=motion, times=np.arange(len(motion)) / fps)
-    poses, joints = sweep(model, along, together)
+    count = round(SWEEP_FRAMES * fps / FPS)
+    poses, joints = sweep(model, along, together, count)
     (clip_pos, clip_quat), (motion_pos, motion_quat) = frames(model, poses), frames(model, motion)
     meta = {
         "schema": "mesozoic.skin-rig/v1", "species": species, "embodiment": "anatomical", "size": size, "fps": fps,
         "bodies": names(model), "parents": (model.body_parentid[1:] - 1).tolist(),
-        "materials": [], "clip_joints": joints, "clip_frames_per_joint": SWEEP_FRAMES,
+        "materials": [], "clip_joints": joints, "clip_frames_per_joint": count,
     }  # fmt: skip
     np.savez_compressed(
         folder / "rig.npz", meta=json.dumps(meta), body_pos=clip_pos[0], body_quat=clip_quat[0],

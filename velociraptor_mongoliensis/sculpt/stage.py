@@ -85,8 +85,8 @@ def materials(folder, skin):
             specular=0.28, flesh=0.0, sheen=0.10, shine=(0.06, 0.12),
         ),
         "claws": studio.skin_material(
-            "horn", image("claws_color"), relief("claws"), float(skin["claws_depth"]), rough=(0.55, 0.38),
-            specular=0.40, flesh=0.0, shine=(0.30, 0.30),
+            "horn", image("claws_color"), relief("claws"), float(skin["claws_depth"]), rough=(0.66, 0.52),
+            specular=0.30, flesh=0.0, shine=(0.30, 0.30),
         ),
         "eyes": studio.plain_material("eye", image("eyes_color"), 0.30, coat=1.0),
     }  # fmt: skip
@@ -151,7 +151,9 @@ def ripples(x, y):
 def tracks():
     """Where the feet stand and where they stood before: places, side and how much the wind has filled the print.
 
-    The strides and the narrow track are those of the walk. Standing, the feet are farther apart.
+    The strides and the narrow track are those of the walk. The track is the distance between the third toes: the
+    middles of the prints lie farther apart, because the fourth toe stands outside the third. At rest the feet are
+    wider apart.
     """
     out = [(0.0, 0.0, 1, 0.0), (0.0, 0.0, -1, 0.0)]
     stride, inward = number("movement", "stride") / 1000, (number("movement", "track") / 2 - TOES[3][0][1]) / 1000
