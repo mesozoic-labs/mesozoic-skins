@@ -64,6 +64,15 @@ venv/bin/python $SCULPT/make.py skin $OUT --size 0.5 --only inside              
 | `make.py`, `clay.py`, `check.py`, `painted.py` | The commands above |
 | [`tools/sculptkit/`](../../tools/sculptkit/README.md) | The tools that all animals here except the T. rex share |
 
+## Open the web in Blender
+
+Eight yellow rings float outside the web of the finished `.blend`, one for each arm. In Pose Mode, select one and press
+R, then X twice, to turn it round its own axis, down to -20 degrees. It leads the root of its arm outward, and the web
+takes the other arms along.
+
+`camera_front` renders. `camera_crown` looks into the open web from behind. Each has its own lamps, which come on when
+you make it the active camera. In the viewport you see that after the next change of frame.
+
 ## Evidence
 
 **Measured** means that a source was opened and gives the number, or that it was read off a published picture with its
@@ -94,7 +103,7 @@ Most ranges in `adult.json` were worked out for this model and are not published
 | Pose | Gliding, mantle first. Arms and web trail behind as a folded tube that opens at its end | Chosen after living *Cirrothauma magna* (NOAA EX2104), *Cirrothauma murrayi* (NOAA EX1502) and *Cirroteuthis muelleri* (NOAA Hidden Ocean) |
 | Fin stroke | Both fins beat together: up for 33 percent of a stroke, hold for 16, down for 31, hold for 20. The root of a fin swings from 44 degrees below the side of the body to 47 above it, and its soft tip and rear edge follow a little later | Estimated. In a filmed *Grimpoteuthis*, one with some damage on an arm and a fin, both fins beat together: up 33 percent of the time, hold 16, down 31, hold 20 (NOAA EX1703) |
 | Swimming speed | 12 seconds for a stroke, 0.15 m/s | Chosen. Small living finned octopuses take about 3 to 9 seconds a stroke when they swim or hang in the water, up to 15 while they feed just above the seafloor, and 2 to 4 when they take off: Vecchione and Young 1997, Golikov et al. 2023, NOAA Hidden Ocean and EX1703. No measured speed of one that swims with its fins was found |
-| Body and arms in motion | The mantle points 15 degrees up and nods by 4.6 degrees in each stroke. The arms trail behind and sway by a few centimeters, and two of them slowly unroll their tips. The rim of the web billows | Tilt estimated: in the film NOAA EX1703 the body points about 15 degrees up, and the arms hold nearly still. The rest is chosen |
+| Body and arms in motion | The mantle points 15 degrees up and nods by 4.5 degrees in each stroke. The arms trail behind and sway, by about 4 cm near the head and up to 19 cm near their tips. Two of them slowly unroll, and their tips move by about half a meter. The rim of the web billows | Tilt estimated: in the film NOAA EX1703 the body points about 15 degrees up, and the arms hold nearly still. The rest is chosen |
 
 ### Where the sources disagree
 
