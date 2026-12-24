@@ -27,6 +27,8 @@ from spec import SPEC, foot_frame, head_frame
 LOW, HIGH = (-3120, -900, -4), (3960, 900, 2720)
 #: The finished hide starts from a grid of this size in mm. spacing() then asks for finer triangles.
 COARSE = 22.0
+#: The edge length of the triangles on the scalloped edge of the frill.
+RIM = 7.5
 #: Nothing of the head lies behind this, and nothing of the neck shows in front of that.
 HEAD_FROM, NECK_TO = 2350, 2900
 #: The bend of the elbow with its folds, on the left.
@@ -87,6 +89,9 @@ def spacing(points):
     for line in (face.LIP[:, [0, 2]], *horn.SEAMS):  # In side view.
         near = surface.from_segments(left[:, [0, 2]], line[:-1], line[1:])[0].min(1)
         size = np.where((near < 24) & (local[:, 0] > -560), 5.5, size)
+    near = np.flatnonzero(local[:, 0] < -1150)  # The caps of horn on the edge of the frill, and the notches between.
+    line = head.rim(head.skull())
+    size[near[surface.from_segments(left[near], line[:-1], line[1:])[0].min(1) < 42]] = RIM
     for name, cone in horn.CONES.items():  # The thin edge of the skin round each horn.
         ring = cone()(SPEC[name]["collar"]["edge"], np.linspace(0, 2 * np.pi, 33))
         near = surface.from_segments(left, ring[:-1], ring[1:])[0].min(1)
@@ -140,10 +145,10 @@ def _finer(frame, name, voxel):
 def horns(low=LOW, high=HIGH):
     """The sheaths of the horns and the beak, those of both sides in one mesh."""
     meshes = []
-    for field, a, b, middle, voxel, finer in _horn_fields():
+    for name, (field, a, b, middle, voxel, finer) in zip(horn.PIECES, _horn_fields()):
         if middle and not _touches(low, high, a, b):
             continue
-        v, f = surface.carve(field, a, b, voxel, finer)
+        v, f = horn.brow_mesh(head_frame()) if name == "brow_horn" else surface.carve(field, a, b, voxel, finer)
         meshes.append((v, f) if middle else _mirror(v, f))
     return _join(meshes) if meshes else None
 

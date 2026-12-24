@@ -21,6 +21,9 @@
       "brown1917": "Brown B 1917. A complete skeleton of the horned dinosaur Monoclonius. Bulletin of the American Museum of Natural History 37:281-306",
       "sakagami2020": "Sakagami R, Kawabe S 2020. Endocranial anatomy of the ceratopsid dinosaur Triceratops. PeerJ 8:e9888. doi 10.7717/peerj.9888",
       "witmer2001": "Witmer LM 2001. Nostril position in dinosaurs and other vertebrates. Science 293:850-853. doi 10.1126/science.1062681",
+      "greenfield2019": "Greenfield T 2019. Triceratops skin photos (blog, Incertae Sedis): casts photographed in 2018 at the Black Hills Institute",
+      "vinther2016": "Vinther J et al. 2016. 3D camouflage in an ornithischian dinosaur. Current Biology 26:2456-2462",
+      "brown2017color": "Brown CM et al. 2017. An exceptionally preserved three-dimensional armored dinosaur reveals insights into coloration and Cretaceous predator-prey dynamics. Current Biology 27:2514-2521",
       "sharpe2025": "Sharpe HS et al. 2025. Skull morphology and histology indicate the presence of an unexpected buccal soft tissue structure in dinosaurs. Journal of Anatomy. doi 10.1111/joa.14242",
       "hay1909": "Hay OP 1909. On the skull and the brain of Triceratops. Proceedings of the United States National Museum 36:95-108",
       "bell2022": "Bell PR et al. 2022. The exquisitely preserved integument of Psittacosaurus and the scaly skin of ceratopsian dinosaurs. Communications Biology 5:809. doi 10.1038/s42003-022-03749-3"
@@ -121,7 +124,8 @@
     "notes": [
       "base is the middle of the horn at the upper rim of the eye socket. rise and outward are angles in the skull frame, given at distances from there; the rise above the row of teeth is 5.35 degrees more",
       "diameter is that of the sheath, oval its height through its width, core the diameter of the bone",
-      "The horns of the scanned skull are the flattest of all and are not used"
+      "The horns of the scanned skull are the flattest of all and are not used",
+      "The worn end is a half sphere as thick as the last diameter"
     ]
   },
   "nose_horn": {
@@ -215,7 +219,7 @@
     "center": [-796, 200, 452],
     "diameter": 85,
     "axis": [0.22, 0.96, 0.12],
-    "opening": [62, 42],
+    "opening": [78, 47],
     "slant": 8,
     "lid": 7,
     "folds": [
@@ -226,11 +230,17 @@
       [-1, 26, -1.15, 0.95, 5.0, 4.5],
       [-1, 41, -0.8, 0.7, 6.0, 2.5]
     ],
+    "iris": 48,
+    "pupil": 16,
     "basis": "chosen",
     "confidence": "medium for the place, low for the opening",
-    "range": {"diameter": [60, 105], "opening": [[45, 30], [70, 48]]},
+    "range": {"diameter": [60, 105], "eye seen from the side": [[45, 30], [70, 48]]},
     "sources": ["scan (socket 150 by 130 mm)", "hieronymus2009 (thick upper rim)"],
-    "notes": ["folds: above (1) or below (-1), distance from the edge of the lid, from where to where along it, width, depth"]
+    "notes": [
+      "opening: the cut between the lids along their edges. The eye that shows in it measures 58 by 38 mm from the side",
+      "iris and pupil: diameters, axis: the direction of sight, slant: degrees the opening leans",
+      "folds: above (1) or below (-1), distance from the edge of the lid, from where to where along it, width, depth"
+    ]
   },
   "nostril": {
     "center": [-165, 58, 130],
@@ -401,7 +411,14 @@
         }
       ]
     },
-    "throat": {"box": [[2600, -420, 940], [2840, 420, 1230]], "ball": 60, "fades": 90},
+    "throat": {
+      "box": [[2440, -420, 880], [2880, 420, 1230]],
+      "balls": [170, 60],
+      "narrows": [190, 300],
+      "edge": 150,
+      "solid_from": [[2600, 1105], [2880, 980]],
+      "fades": 90
+    },
     "basis": "chosen",
     "confidence": "medium for the free rim, low for the skin",
     "range": {"free rim in mm": [150, 280]},
@@ -414,7 +431,7 @@
       "balls: radii of the hollows above and at the side; rounded: radii of the bottom of the hollow; ends: where the filling ends before the ear; reaches: how far from the bone of the frill it fades out",
       "corner: the end of the rim, which stays free too. lower_border: the lower edge of the frill on to the ear, where the skin may come nearer by lower_closer",
       "box: the space in mm in which all this is worked out. The filling fades out before its rear and its lower face",
-      "throat: the corner between jaws and neck seen from below. box: where it is rounded, ball: the radius of its hollow, fades: how far from the faces of the box in mm the filling ends",
+      "throat: the corner between jaws and neck seen from below. box: where it is rounded, balls: radii of the hollow in the middle and at the corners of the jaws, narrows: from where to where across the smaller one takes over, edge: the radius to which the edge between the corners is rounded, solid_from: x and the height above which the head counts as solid for that, fades: how far from the faces of the box in mm the filling ends",
       "roll: a loose fold of the neck that closes the hollow below, x, y, z, radius. folds: lines across the join. Left and right differ"
     ]
   },
@@ -822,11 +839,12 @@
       "thickness": [50, 46, 34]
     },
     "knee_web": {
-      "grid": [
-        [[900, 575, 1430], [720, 615, 1430], [540, 635, 1430], [380, 645, 1430]],
-        [[900, 550, 1180], [720, 600, 1190], [540, 625, 1210], [370, 630, 1240]],
-        [[890, 430, 935], [720, 520, 958], [540, 583, 1004], [370, 592, 1066]]
+      "upper": [
+        [[905, 575, 1430], [770, 606, 1430], [635, 626, 1430], [500, 640, 1430], [375, 645, 1430]],
+        [[902, 548, 1185], [765, 590, 1192], [630, 614, 1208], [495, 628, 1232], [366, 630, 1250]]
       ],
+      "left": [[900, 425, 926], [775, 492, 946], [640, 556, 1004], [500, 592, 1046], [362, 590, 1018]],
+      "right": [[905, 430, 922], [780, 500, 928], [640, 564, 966], [498, 598, 1010], [366, 594, 1006]],
       "thickness": [70, 56, 34],
       "folds": 2,
       "apart": [70, 150],
@@ -876,6 +894,243 @@
     "confidence": "low",
     "sources": ["scan (ribs)"],
     "notes": ["ribs and furrows between muscles that show faintly through the skin"]
+  },
+  "skin": {
+    "regions": {
+      "back and upper flank": {
+        "size": 56,
+        "range": [33, 79],
+        "plate": 2.2,
+        "dome": 8.5,
+        "domes": 0.6,
+        "groove": 4.5,
+        "large": 115,
+        "large_range": [95, 135],
+        "dense": 12.0,
+        "apart": 130,
+        "large_basis": "measured",
+        "basis": "measured"
+      },
+      "middle line of the back": {"size": 50, "range": [33, 70], "plate": 2.3, "dome": 6.2, "domes": 0.5, "groove": 4.5, "basis": "estimated"},
+      "lower flank": {
+        "size": 40,
+        "range": [25, 60],
+        "plate": 1.6,
+        "dome": 5.2,
+        "domes": 0.65,
+        "groove": 3.7,
+        "large": 90,
+        "large_range": [70, 115],
+        "dense": 5.3,
+        "apart": 200,
+        "large_basis": "chosen",
+        "basis": "estimated"
+      },
+      "belly": {"size": 28, "range": [14, 45], "plate": 0.6, "dome": 1.5, "domes": 0.15, "groove": 2.0, "basis": "estimated"},
+      "neck top and shoulder": {
+        "size": 45,
+        "range": [30, 65],
+        "plate": 2.5,
+        "dome": 7.3,
+        "domes": 0.6,
+        "groove": 4.8,
+        "large": 105,
+        "large_range": [90, 125],
+        "dense": 10.9,
+        "apart": 130,
+        "large_basis": "estimated",
+        "basis": "estimated"
+      },
+      "neck side": {
+        "size": 36,
+        "range": [20, 50],
+        "plate": 2.3,
+        "dome": 6.6,
+        "domes": 0.8,
+        "groove": 4.3,
+        "large": 95,
+        "large_range": [75, 115],
+        "dense": 9.9,
+        "apart": 150,
+        "large_basis": "chosen",
+        "basis": "estimated"
+      },
+      "hip": {
+        "size": 55,
+        "range": [46, 63],
+        "plate": 3.5,
+        "dome": 8.5,
+        "domes": 0.7,
+        "groove": 5.0,
+        "large": 120,
+        "large_range": [100, 135],
+        "dense": 13.3,
+        "apart": 117,
+        "large_basis": "estimated",
+        "basis": "estimated"
+      },
+      "rump and tail root": {
+        "size": 84,
+        "range": [55, 105],
+        "plate": 3.5,
+        "dome": 10.0,
+        "domes": 0.3,
+        "groove": 6.0,
+        "large": 130,
+        "large_range": [110, 145],
+        "dense": 9.1,
+        "apart": 150,
+        "large_basis": "estimated",
+        "basis": "estimated"
+      },
+      "middle of the tail": {
+        "size": 45,
+        "range": [25, 70],
+        "plate": 2.4,
+        "dome": 5.9,
+        "domes": 0.4,
+        "groove": 4.3,
+        "large": 90,
+        "large_range": [70, 110],
+        "dense": 7.1,
+        "apart": 180,
+        "large_basis": "chosen",
+        "basis": "estimated"
+      },
+      "end of the tail": {
+        "size": 22,
+        "range": [12, 35],
+        "plate": 1.2,
+        "dome": 2.5,
+        "domes": 0.4,
+        "groove": 2.1,
+        "long": 1.35,
+        "basis": "estimated"
+      },
+      "under side of the tail": {"size": 32, "range": [18, 50], "plate": 0.7, "dome": 1.6, "domes": 0.15, "groove": 2.8, "basis": "estimated"},
+      "round the vent": {"size": 45, "range": [30, 70], "plate": 1.5, "dome": 4.0, "domes": 0.8, "groove": 2.8, "basis": "estimated"},
+      "outer thigh": {
+        "size": 50,
+        "range": [35, 70],
+        "plate": 2.3,
+        "dome": 6.8,
+        "domes": 0.5,
+        "groove": 4.7,
+        "large": 110,
+        "large_range": [90, 125],
+        "dense": 7.1,
+        "apart": 180,
+        "large_basis": "chosen",
+        "basis": "estimated"
+      },
+      "web before thigh and groin": {"size": 30, "range": [15, 45], "plate": 2.5, "dome": 6.5, "domes": 1.0, "groove": 4.2, "basis": "estimated"},
+      "shin": {"size": 35, "range": [15, 45], "plate": 1.2, "dome": 3.0, "domes": 0.35, "groove": 2.8, "basis": "estimated"},
+      "knee": {"size": 25, "range": [12, 40], "plate": 1.5, "dome": 4.0, "domes": 0.7, "groove": 2.8, "basis": "estimated"},
+      "ankle": {
+        "size": 28,
+        "range": [12, 45],
+        "plate": 1.2,
+        "dome": 3.0,
+        "domes": 0.5,
+        "groove": 2.8,
+        "long": 0.67,
+        "basis": "estimated"
+      },
+      "top of the foot and toes": {"size": 15, "range": [8, 25], "plate": 0.7, "dome": 2.2, "domes": 0.5, "groove": 1.7, "basis": "estimated"},
+      "upper arm": {"size": 24, "range": [12, 40], "plate": 1.5, "dome": 4.5, "domes": 0.5, "groove": 2.8, "basis": "estimated"},
+      "forearm": {"size": 25, "range": [15, 40], "plate": 1.2, "dome": 3.0, "domes": 0.4, "groove": 2.8, "basis": "estimated"},
+      "armpit and inside of the elbow": {"size": 16, "range": [8, 32], "plate": 1.3, "dome": 3.7, "domes": 1.0, "groove": 1.9, "basis": "estimated"},
+      "back of the hand": {"size": 12, "range": [6, 20], "plate": 0.6, "dome": 1.5, "domes": 0.4, "groove": 1.5, "basis": "estimated"},
+      "sole": {"size": 7, "range": [4, 22], "plate": 0.7, "dome": 1.5, "domes": 0.9, "groove": 1.0, "basis": "estimated"},
+      "throat and lower jaw": {
+        "size": 15,
+        "range": [8, 25],
+        "plate": 0.7,
+        "dome": 2.0,
+        "domes": 0.5,
+        "groove": 1.8,
+        "long": 1.25,
+        "basis": "chosen"
+      },
+      "cheek and cheek horn base": {"size": 20, "range": [10, 35], "plate": 1.3, "dome": 3.0, "domes": 0.6, "groove": 2.0, "basis": "estimated"},
+      "snout behind the beak": {"size": 12, "range": [6, 20], "plate": 0.7, "dome": 1.5, "domes": 0.3, "groove": 1.5, "basis": "chosen"},
+      "upper rim of the eye socket": {"size": 15, "range": [8, 25], "plate": 1.2, "dome": 2.5, "domes": 0.5, "groove": 2.0, "basis": "estimated"},
+      "round the nostril": {"size": 5, "range": [2, 8], "plate": 0.5, "dome": 1.0, "domes": 0.8, "groove": 0.75, "basis": "chosen"},
+      "eyelids": {"size": 4, "range": [2, 8], "plate": 0.5, "dome": 1.0, "domes": 0.8, "groove": 0.75, "basis": "chosen"},
+      "frill, under side": {"size": 6, "range": [3, 12], "plate": 0.5, "dome": 1.3, "domes": 0.4, "groove": 0.9, "basis": "chosen"},
+      "frill, upper surface": {"size": 4, "range": [2, 10], "plate": 0.4, "dome": 0.9, "domes": 0.3, "groove": 0.6, "basis": "estimated"},
+      "frill edge": {"size": 7, "range": [4, 12], "plate": 1.0, "dome": 2.2, "domes": 0.4, "groove": 1.4, "basis": "estimated"}
+    },
+    "rows": {
+      "eye": [[20, 112, 72], [58, 118, 80], [150, 124, 78]],
+      "side": {
+        "line": [[-1000, 490], [-1135, 478], [-1270, 464], [-1405, 448], [-1540, 430]],
+        "widths": [128, 122, 116, 110, 100],
+        "gaps": [10, 40]
+      },
+      "middle": {"from": [-1120, -1580, -12], "widths": [116, 112, 108, 104, 96], "gaps": [10, 30]},
+      "snout": {"at": [-168, 0, 345], "width": 84},
+      "toes": {"width": [25, 35], "count": 4},
+      "basis": "estimated"
+    },
+    "basis": "estimated",
+    "confidence": "high for the flank, medium for the frill and the body beside it, low for the face, the belly and the limbs",
+    "sources": [
+      "bell2022 (flank of HMNS PV.1506 with 47 scales digitised; other ceratopsians and Psittacosaurus for the change from region to region)",
+      "greenfield2019 (photographs of the hip and the root of the tail of the specimen Lane)",
+      "hieronymus2009 (rows of large scales on the head)"
+    ],
+    "notes": [
+      "regions: size is the mean width of the scales in mm, range their widths; plate and dome the heights of flat and of domed scales, domes the share of domed ones; groove its width. That most scales of the flank are domed, round right up to a narrow groove, is read off the photograph of the mould of HMNS PV.1506 and off casts of the same animal",
+      "large: width of the large scales with a cone, dense how many lie on a square metre, apart the least distance between two of them",
+      "long: how much longer than wide the scales are, along the part",
+      "basis: where the size comes from; large_basis the same for the large scales",
+      "rows: larger scales in rows, estimated from the skulls of relatives. eye: angle round the eye (0 in front, 90 above), distance from its middle, width; the brow horn takes the place of one. side: behind the eye along the squamosal. middle: on the midline of the frill. snout: one between beak and nose horn. toes: over each toe of the hind foot. Next to them the ordinary scales grow to a fifth of their width, which is chosen",
+      "Small pits show on the large scale in the photograph of HMNS PV.1506. How many there are, how deep, and that ordinary scales have fainter ones, is chosen",
+      "The photograph also shows slight steps between neighbors. Single scales therefore lean a little, by about 3 degrees (one standard deviation), which is chosen",
+      "Heights of domes and plates are estimated from the shadows on the photographs. None of the sources that were opened gives a measured height"
+    ]
+  },
+  "colors": {
+    "back": [0.3, 0.25, 0.2],
+    "flank": [0.42, 0.36, 0.29],
+    "belly": [0.6, 0.54, 0.45],
+    "groove": [0.2, 0.17, 0.14],
+    "worn": [0.5, 0.44, 0.36],
+    "mask": [0.2, 0.17, 0.15],
+    "cheek": [0.36, 0.3, 0.24],
+    "frill": [0.36, 0.28, 0.22],
+    "field": [0.43, 0.275, 0.19],
+    "cap": [0.44, 0.36, 0.27],
+    "horn_root": [0.55, 0.47, 0.36],
+    "horn_middle": [0.38, 0.31, 0.24],
+    "horn_tip": [0.14, 0.12, 0.11],
+    "beak": [0.28, 0.24, 0.2],
+    "beak_edge": [0.45, 0.38, 0.28],
+    "hoof": [0.3, 0.26, 0.22],
+    "iris": [0.15, 0.098, 0.06],
+    "iris_edge": [0.07, 0.046, 0.032],
+    "black": [0.03, 0.025, 0.02],
+    "nostril": [0.16, 0.09, 0.08],
+    "dust": [0.52, 0.45, 0.36],
+    "mud": [0.42, 0.36, 0.28],
+    "uneven": 0.06,
+    "saddle": 0.13,
+    "back_reaches": [0.52, 0.9],
+    "belly_reaches": [0.05, 0.36],
+    "mud_reaches": [90, 500],
+    "fields": {"at": [-1395, 300], "reach": [250, 170], "turn": 32, "soft": 0.42},
+    "basis": "chosen",
+    "confidence": "none: nothing is known of the colors of Triceratops",
+    "sources": [
+      "vinther2016 and brown2017color (Psittacosaurus and Borealopelta: dark above, paler below)",
+      "living rhinoceroses, elephants, cattle and large reptiles"
+    ],
+    "notes": [
+      "sRGB from 0 to 1, painted without light",
+      "uneven: how much single scales differ. saddle: how much darker the irregular patches on the back are. back_reaches and belly_reaches: where the dark of the back and the pale of the belly begin and are full, 0 at the belly and 1 at the ridge of the back. mud_reaches: dried mud up to these heights in mm, full and at most",
+      "fields: the two rust patches on the frill in the skull frame: middle in x and y, half length and half width, degrees they lean outward, and how soft their edge is"
+    ]
   },
   "skeleton": {
     "centra": {

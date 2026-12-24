@@ -30,13 +30,19 @@ def add(f):
     for side, name in ((1, "left"), (-1, "right")):
         roll = np.array(c[name]["roll"], float)
         f.tube(roll[:, :3], roll[:, 3], blend=46, side=side)
-    for skin, fill in (_slot(f, c), _throat(f, c["throat"])):
-        layer = _layer(skin["distance"], fill)
-        finer = [(FINER * (n - 1) + 1) / n for n in layer.shape]
-        f.volume(zoom(layer, finer, order=3), skin["origin"], GRID / FINER, blend=3)
+    _put(f, *_slot(f, c))
+    _put(f, *_throat(f, c["throat"]))
+    _put(f, *_edge(f, c["throat"]), cut=True)
     for side, name in ((1, "left"), (-1, "right")):
         for fold in c[name]["folds"]:
             _across(f, fold, side)
+
+
+def _put(f, skin, more, cut=False):
+    """Lay on the skin what fills it, in mm at each place of a grid, or shave as much off it."""
+    layer = _layer(-skin["distance"] if cut else skin["distance"], more)
+    finer = [(FINER * (n - 1) + 1) / n for n in layer.shape]
+    f.volume(zoom(layer, finer, order=3), skin["origin"], GRID / FINER, blend=3, cut=cut)
 
 
 def _turn(y, z, middle):
@@ -75,13 +81,33 @@ def _layer(d, fill):
     return np.maximum(d - fill + 10 * step(beyond, 12, 70), -LAYER).astype(np.float32)
 
 
-def _throat(f, c):
-    """The skin on a grid, and what fills the corner between jaws and neck from below: the bed of a rolling ball."""
-    skin = bones.sampled(f, *c["box"], GRID, half=False)
-    fill = np.maximum(skin["distance"] - bones.closed(skin, c["ball"]), 0)
+def _within(skin, c):
+    """1 inside the box of the throat, falling to 0 toward its faces."""
+    out = 1.0
     for place, low, high in zip(bones.points(skin), *c["box"]):
-        fill = fill * step(place - low, 5, c["fades"]) * step(high - place, 5, c["fades"])
-    return skin, gaussian_filter(fill, 12 / GRID)
+        out = out * step(place - low, 5, c["fades"]) * step(high - place, 5, c["fades"])
+    return out
+
+
+def _throat(f, c):
+    """The skin on a grid, and what fills the corner between jaws and neck from below: the bed of a rolling ball.
+
+    The skin of the throat spans the corner in a wide bow. Out at the corners of the jaws a smaller ball keeps their form.
+    """
+    skin = bones.sampled(f, *c["box"], GRID, half=False)
+    d, share = skin["distance"], step(np.abs(bones.points(skin)[1]), *c["narrows"])
+    wide, narrow = (np.maximum(d - bones.closed(skin, reach), 0) for reach in c["balls"])
+    return skin, gaussian_filter(((1 - share) * wide + share * narrow) * _within(skin, c), 12 / GRID)
+
+
+def _edge(f, c):
+    """The skin on a grid, and what a ball rolling inside it cannot reach: the edge from one corner of the jaws to the other."""
+    skin = bones.sampled(f, *c["box"], GRID, half=False)
+    d, (x, y, z) = skin["distance"], bones.points(skin)
+    # The hollow of the closed mouth lies close above. For the ball everything from there on up is solid.
+    solid = np.minimum(d, np.interp(x, *np.array(c["solid_from"], float).T) - z).astype(np.float32)
+    over = np.maximum(-bones.closed(skin | {"distance": -solid}, c["edge"]) - d, 0)
+    return skin, gaussian_filter((1 - step(np.abs(y), *c["narrows"])) * over * _within(skin, c), 8 / GRID)
 
 
 def _slot(f, c):

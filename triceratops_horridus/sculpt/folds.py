@@ -121,18 +121,21 @@ def _relief(f):
 
 
 def _webs(f, c):
-    """Loose skin hangs from the belly to the front of the knee, and a shorter piece behind the upper arm."""
-    for name in ("arm_web", "knee_web"):
-        f.sheet(c[name]["grid"], np.array(c[name]["thickness"], float)[:, None], blend=70)
+    """Loose skin hangs from the belly to the front of the knee, and a shorter piece behind the upper arm.
+
+    The free edge of the longer one is drawn up in a bow between belly and knee, on the right less than on the left.
+    """
+    f.sheet(c["arm_web"]["grid"], np.array(c["arm_web"]["thickness"], float)[:, None], blend=70)
     web = c["knee_web"]
-    edge = np.array(web["grid"][2], float)
-    for side in (1, -1):
+    for side, name in ((1, "left"), (-1, "right")):
+        edge = np.array(web[name], float)
+        f.sheet([*web["upper"], edge], np.array(web["thickness"], float)[:, None], blend=70, side=side)
         rng = np.random.default_rng(5 + side)
         height = 0.0
         for _ in range(web["folds"]):
             height += rng.uniform(*web["apart"])
             share = np.linspace(rng.uniform(0, 0.3), rng.uniform(0.85, 1), 7)
-            line = np.column_stack([np.interp(share, np.linspace(0, 1, 4), edge[:, k]) for k in range(3)])
+            line = np.column_stack([np.interp(share, np.linspace(0, 1, len(edge)), edge[:, k]) for k in range(3)])
             line[:, 2] += height * (1.5 - share) + rng.normal(0, 7, 7)
             points = f.trace(line, (0, 1, 0), reach=900)
             fade = np.array([0, 0.4, 0.8, 1, 0.9, 0.6, 0.1])

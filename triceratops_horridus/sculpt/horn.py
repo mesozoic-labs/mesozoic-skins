@@ -238,6 +238,34 @@ def brow_horn(frame):
     return _swept(frame, "brow_horn", 12)
 
 
+def brow_mesh(frame, around=44, longest=15.0):
+    """The same brow horn as a mesh of rings along its line, ending in a round tip.
+
+    The tip is only 2 cm thick, so a grid that suits the rest of the horn would miss its form.
+    """
+    c, cone = SPEC["brow_horn"], CONES["brow_horn"]()
+    round_from = cone.at[-1] - np.interp(cone.at[-1], cone.at, cone.high)
+    at = [c["collar"]["edge"] - c["hidden"]]
+    while at[-1] < round_from - 4:  # The rings lie closer together toward the tip.
+        at.append(min(at[-1] + np.interp(at[-1], (300, round_from), (longest, 5)), round_from))
+    turn = np.linspace(0, 2 * np.pi, around, endpoint=False)
+    rings = cone(np.array(at)[:, None], turn)
+    middle, before = rings[[-1, -2]].mean(1)
+    ahead = (middle - before) / np.linalg.norm(middle - before)
+    reach = np.linalg.norm(rings[-1] - middle, axis=1).mean()
+    bend = np.deg2rad([20, 40, 60, 78])[:, None, None]
+    cap = middle + np.cos(bend) * (rings[-1] - middle) + np.sin(bend) * reach * ahead
+    rings = np.concatenate([rings, cap])
+    rows = len(rings)
+    v = np.vstack([rings.reshape(-1, 3), rings[0].mean(0), middle + reach * ahead])
+    here = np.arange(rows * around).reshape(rows, around)
+    beside = np.roll(here, -1, axis=1)
+    f = [np.stack([here[:-1], beside[:-1], here[1:]], -1), np.stack([beside[:-1], beside[1:], here[1:]], -1)]
+    root = np.stack([beside[0], here[0], np.full(around, len(v) - 2)], -1)
+    tip = np.stack([here[-1], beside[-1], np.full(around, len(v) - 1)], -1)
+    return frame(v), np.vstack([*(part.reshape(-1, 3) for part in f), root, tip])
+
+
 def nose_horn(frame):
     return _swept(frame, "nose_horn", 12, half=CONES["nose_horn"]().high.max() + 12)
 

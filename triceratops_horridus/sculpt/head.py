@@ -245,8 +245,10 @@ def rim(stored, count=60):
     return gaussian_filter1d(np.array(out), 2.0, axis=0, mode="nearest")
 
 
-def _edge_bones(h, bone):
-    """The worn edge bones of an old adult: low, long and nearly merged, each under its own cap of horn."""
+def edge_bones(bone):
+    """The edge bones of the left half of the frill from its top to its lower corner: the middle of each on the rim, the
+    directions along the rim, out of it and through the frill, and half its length.
+    """
     path = rim(bone)
     way = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(path, axis=0), axis=1))])
     c = SPEC["frill_edge"]
@@ -267,9 +269,16 @@ def _edge_bones(h, bone):
         out /= np.linalg.norm(out)
         return p, np.stack([tangent, out, np.cross(tangent, out)])
 
-    def piece(at, half, deep, thick, stand, relief, blend):
+    half = [(ends[1] if i == 0 else (ends[i + 1] - ends[i]) / 2) - c["gap"] / 2 for i in range(len(middle))]
+    return [(*place(at), h) for at, h in zip(middle, half)], [place(at) for at in ends[1:-1]]
+
+
+def _edge_bones(h, bone):
+    """The worn edge bones of an old adult: low, long and nearly merged, each under its own cap of horn."""
+    c, across = SPEC["frill_edge"], np.arange(-60, 61, 2.0)
+
+    def piece(p, axes, half, deep, thick, stand, relief, blend):
         """An ellipsoid along the rim, in the middle of the frill, that stands so far out of its edge and its faces."""
-        p, axes = place(at)
         p = p - axes[1] * (deep - stand)
         flesh = across[bones.at(bone, p + across[:, None] * axes[2]) < 8]
         p = p + np.mean((flesh[0], flesh[-1])) * axes[2]
@@ -277,9 +286,8 @@ def _edge_bones(h, bone):
         size = (half, deep, min(np.ptp(flesh) / 2, thick) + relief)
         h.ellipsoid(p, size, blend=blend, yaw=yaw, pitch=pitch, roll=roll)
 
-    across = np.arange(-60, 61, 2.0)
-    for i, at in enumerate(middle):
-        half = (ends[1] if i == 0 else (ends[i + 1] - ends[i]) / 2) - c["gap"] / 2
-        piece(at, half, 46, 27, c["stand"][i], c["relief"][i], 17)
-    for at in ends[1:-1]:  # Skin bridges the notches between them.
-        piece(at, 36, 24, 20, 8, -7, 20)
+    pieces, notches = edge_bones(bone)
+    for i, (p, axes, half) in enumerate(pieces):
+        piece(p, axes, half, 46, 27, c["stand"][i], c["relief"][i], 17)
+    for p, axes in notches:  # Skin bridges the notches between them.
+        piece(p, axes, 36, 24, 20, 8, -7, 20)

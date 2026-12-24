@@ -1,0 +1,211 @@
+"""What kind of skin covers each place of the hide: how large its scales are, how high they stand, how wide its grooves.
+
+adult.json lists the regions with their numbers. Here each gets a soft patch of its own, laid over the ones before it.
+The patches follow from the lines of the animal, never from the mesh, so they move along when the form changes.
+"""
+
+from types import SimpleNamespace
+
+import numpy as np
+
+import body
+import face
+from sculptkit import surface
+from sculptkit.field import Field
+from sculptkit.surface import step
+from spec import SPEC, head_frame, joint
+
+TABLE = SPEC["skin"]["regions"]
+NAMES = list(TABLE)
+#: What each region gives: name of the value, and how it is mixed where two regions meet. Lengths mix by their ratio.
+LENGTHS = ("size", "dome", "plate", "groove", "large", "apart")
+SHARES = {"domes": 0.0, "dense": 0.0, "long": 1.0}  # With what counts where a region gives none.
+
+
+def _window(x, low, rise, fall, high):
+    """0 outside low and high, 1 between rise and fall."""
+    return step(x, low, rise) * (1 - step(x, fall, high))
+
+
+def _profile():
+    """The lowest and the highest line of neck, trunk and tail from the side: x, z below, z above."""
+    trunk = body.TRUNK[(body.TRUNK[:, 0] > -800) & (body.TRUNK[:, 0] < 1900)][:, [0, 2, 3]]
+    neck, tail = (
+        np.column_stack([a[:, 0], a[:, 1] - a[:, 4], a[:, 1] + a[:, 3]])
+        for a in (body.NECK[body.NECK[:, 0] > 2000], body.TAIL[body.TAIL[:, 0] < -900])
+    )
+    return np.vstack([tail, trunk, neck])
+
+
+class Places:
+    """Where points of the skin lie on the animal. Both sides count as the left one."""
+
+    def __init__(self, points, normals):
+        side = np.where(points[:, 1] < 0, -1.0, 1.0)
+        self.p, self.n = points * np.column_stack([1 + 0 * side, side, 1 + 0 * side]), normals.copy()
+        self.n[:, 1] *= side
+        self.x, self.y, self.z = self.p.T
+        x, low, high = _profile().T
+        low, high = np.interp(self.x, x, low), np.interp(self.x, x, high)
+        #: 0 at the belly, 1 at the ridge of the back.
+        self.height = (self.z - low) / (high - low)
+        trunk = Field(20.0)
+        body.add(trunk)
+        #: How far outside neck, trunk and tail in mm: on the limbs and the head.
+        self.free = trunk(points)
+        frame = head_frame()
+        self.head = frame.back(self.p)
+        over = np.array((0.5, 0.5, 0.7))
+        #: Above 0 on the upper side of the frill, below 0 on its under side.
+        self.over = self.n @ frame.turn(over / np.linalg.norm(over))
+
+
+def _limbs(q):
+    """How much a place belongs to the hind leg and to the arm, free of the trunk."""
+    off = step(q.free, 15, 130)
+    below = 1 - step(q.height, -0.06, 0.02)
+    limb = np.maximum(off, below) * (1 - step(q.z, 1900, 2150))
+    return limb * (1 - step(q.x, 700, 900)), limb * _window(q.x, 900, 1100, 2150, 2300)
+
+
+def _thigh(q):
+    """The outside of the thigh between its front and its rear edge."""
+    grid = np.array(SPEC["thigh_muscles"]["grid"], float)
+    z, front, rear = grid[:, :, 2].mean(1)[::-1], grid[::-1, 0, 0], grid[::-1, -1, 0]
+    share = (q.x - np.interp(q.z, z, rear)) / (np.interp(q.z, z, front) - np.interp(q.z, z, rear))
+    return _window(share, -0.12, 0.14, 0.86, 1.12) * _window(q.z, 900, 1100, 1780, 2140) * step(q.n[:, 1], -0.25, 0.15)
+
+
+def _knee_web(q):
+    web = SPEC["folds"]["knee_web"]
+    grid = np.vstack([*web["upper"], web["left"], web["right"]]).astype(float)
+    low, high = grid.min(0), grid.max(0)
+    return (
+        _window(q.x, low[0] - 60, low[0] + 90, high[0] - 90, high[0] + 90)
+        * _window(q.z, low[2] - 90, low[2] + 20, high[2] - 130, high[2] + 60)
+        * step(q.y, 330, 470)
+    )
+
+
+def _near(points, place, inside, outside):
+    return 1 - step(np.linalg.norm(points - np.asarray(place, float), axis=1), inside, outside)
+
+
+def eye_ring(q):
+    """Distance in mm from the line of sight, for places in front of the eye."""
+    out = face.EYE_AXIS / np.linalg.norm(face.EYE_AXIS)
+    away = q.head - face.EYE
+    along = away @ out
+    return np.where(along > -20, np.linalg.norm(away - along[:, None] * out, axis=1), 1e3)
+
+
+def patches(q):
+    """The soft patch of each region, in the order in which they are laid over each other."""
+    hind, arm = _limbs(q)
+    x, y, z, height, n = q.x, q.y, q.z, q.height, q.n
+    hx, hz = q.head[:, 0], q.head[:, 2]
+    down = step(-n[:, 2], 0.45, 0.8)
+    knee, crook = joint("knee"), np.array((1560.0, 480, 880))
+    cloak = -930 - 0.36 * np.clip(560 - hz, -200, 500)  # The front border of the frill, from the horn to the ear.
+    on_head = step(hx, -1180, -1000)
+    ring, bare = eye_ring(q), _bare_frill(q)
+    return {
+        "back and upper flank": np.ones(len(x)),
+        "middle line of the back": 1 - step(y, 45, 130),
+        "lower flank": 1 - step(height, 0.20, 0.46),
+        "belly": step(-n[:, 2], 0.30, 0.78) * (1 - step(height, 0.12, 0.30)),
+        "neck top and shoulder": step(x, 1150, 1550) * step(height, 0.22, 0.45),
+        "neck side": step(x, 1760, 2120) * (1 - step(height, 0.60, 0.86)),
+        "hip": _window(x, -930, -680, -60, 240) * step(height, 0.55, 0.80),
+        "rump and tail root": _window(x, -1480, -1180, -560, -260)
+        * step(height, 0.10, 0.34)
+        * (1 - step(height, 0.62, 0.85) * step(x, -900, -650)),
+        "middle of the tail": 1 - step(x, -1430, -1090),
+        "end of the tail": 1 - step(x, -2360, -2040),
+        "under side of the tail": down * (1 - step(x, -900, -640)),
+        "round the vent": _near(np.column_stack([x, y]), (-510, 0), 110, 230) * step(-n[:, 2], 0.1, 0.5),
+        "outer thigh": _thigh(q),
+        "web before thigh and groin": np.maximum(
+            _knee_web(q), hind * step(-n[:, 1], 0.0, 0.45) * step(z, 720, 900) * (1 - step(z, 1500, 1800))
+        ),
+        "shin": hind * (1 - step(z, 800, 1010)),
+        "knee": _near(np.column_stack([x, z]), knee[[0, 2]] + (70, -50), 150, 320) * step(q.free, 10, 90),
+        "ankle": hind * (1 - step(z, 370, 580)),
+        "top of the foot and toes": hind * (1 - step(z, 170, 430)),
+        "upper arm": arm * (1 - step(z, 1180, 1430)),
+        "forearm": arm * (1 - step(z, 740, 900)),
+        "armpit and inside of the elbow": np.maximum(
+            _near(q.p, crook, 120, 270), arm * step(-n[:, 1], -0.05, 0.4) * _window(z, 740, 860, 1250, 1450)
+        ),
+        "back of the hand": arm * (1 - step(z, 190, 450)),
+        "sole": (1 - step(z, 4, 16)) * step(-n[:, 2], 0.5, 0.85),
+        "throat and lower jaw": step(x, 2540, 2790) * (1 - step(height, 0.30, 0.62)),
+        "cheek and cheek horn base": on_head * step(hz, -10, 45),
+        "snout behind the beak": step(hx, -520, -400) * step(hz, -40, 30),
+        "upper rim of the eye socket": on_head * step(hz + 0.35 * (hx + 800), 330, 440) * (1 - step(hx, -560, -430)),
+        "round the nostril": _near(q.head[:, [0, 2]], face.NOSTRIL[[0, 2]], 62, 120),
+        "eyelids": 1 - step(ring, 62, 100),
+        "frill, under side": step(-hx, 1060, 1150) * step(-q.over, -0.2, 0.2) * bare,
+        "frill, upper surface": step(cloak - hx, -90, 90) * step(q.over, -0.2, 0.2) * bare,
+        "frill edge": (1 - step(_from_rim(q), 34, 80)) * step(-hx, 1060, 1150),
+    }
+
+
+def _skull():
+    import head
+
+    return head.skull()
+
+
+def _bare_frill(q):
+    """1 where skin lies right on the bone of the frill, 0 where the flesh of the neck lies between and elsewhere."""
+    import bones
+
+    near = q.x > 2150
+    out = np.zeros(len(q.x))
+    out[near] = 1 - step(bones.at(_skull(), q.head[near]), 26, 120)
+    return out
+
+
+def _from_rim(q):
+    """Distance in mm to the edge of the bony frill."""
+    import head
+
+    line = head.rim(_skull())
+    return surface.from_segments(q.head, line[:-1], line[1:])[0].min(1)
+
+
+def shares(q):
+    """How much of each region every place has: one column per entry of NAMES, each row adding up to 1."""
+    made = patches(q)
+    if set(made) != set(NAMES):
+        raise ValueError(f"Regions without a patch or a row in adult.json: {set(made) ^ set(NAMES)}")
+    out = np.zeros((len(q.x), len(NAMES)), np.float32)
+    for name, patch in made.items():
+        out *= (1 - patch)[:, None]
+        out[:, NAMES.index(name)] += patch
+    return out
+
+
+def _way(q):
+    """The direction in which long scales run: along the jaw, along the tail, and up the legs."""
+    tail = body.TAIL[body.TAIL[:, 0] < -600]
+    slope = np.interp(q.x, tail[:, 0], np.gradient(tail[:, 1], tail[:, 0]))
+    way = np.zeros((len(q.x), 3))
+    way[:, 2] = 1
+    behind, before = q.x < -900, q.x > 2350
+    way[behind] = np.stack([np.ones(behind.sum()), 0 * slope[behind], slope[behind]], 1)
+    way[before] = head_frame().turn(np.array((1.0, 0, 0)))
+    return way / np.linalg.norm(way, axis=1, keepdims=True)
+
+
+def values(share, q):
+    """The numbers of the regions, mixed by how much of each a place has."""
+    made = SimpleNamespace(way=_way(q))
+    for name in LENGTHS:
+        setattr(
+            made, name, np.exp(share @ np.log([max(TABLE[r].get(name, 0) or TABLE[r]["size"], 0.05) for r in NAMES]))
+        )
+    for name, usual in SHARES.items():
+        setattr(made, name, share @ np.array([TABLE[r].get(name, usual) for r in NAMES]))
+    return made
