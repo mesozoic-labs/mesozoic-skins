@@ -1,7 +1,7 @@
 {
   "about": {
     "animal": "adult Triceratops horridus of the size of the Smithsonian mount Hatcher (thigh bone 1.16 m), 6.8 m from beak to tail tip",
-    "units": "joints and lists called evidence are in meters, everything the sculpt uses is in millimeters, angles in degrees",
+    "units": "joints, skeleton, tail_tip, movement and the lists called evidence are in meters, everything else is in millimeters, angles in degrees",
     "frame": "origin on the ground below the midpoint between the hips; x forward, y to the left, z up; the right side is the mirror image",
     "skull_frame": "parts of the head are given on the skull: x = 0 at the front of the beak and negative behind it, z = 0 just below the upper teeth, whose row slopes 5.35 degrees more than this frame. The section skull says how it is placed",
     "foot_frames": "hands and feet are given on the ground: x = 0 at the front of the middle toe and negative behind it, y outward",
@@ -28,14 +28,16 @@
       "hay1909": "Hay OP 1909. On the skull and the brain of Triceratops. Proceedings of the United States National Museum 36:95-108",
       "bell2022": "Bell PR et al. 2022. The exquisitely preserved integument of Psittacosaurus and the scaly skin of ceratopsian dinosaurs. Communications Biology 5:809. doi 10.1038/s42003-022-03749-3",
       "osborn1933": "Osborn HF 1933. Mounted skeleton of Triceratops elatus. American Museum Novitates 654",
-      "bell2025": "Bell PR et al. 2025. A ceratopsid-dominated tracksite from the Dinosaur Park Formation (Campanian) at Dinosaur Provincial Park, Alberta, Canada. PLOS ONE. doi 10.1371/journal.pone.0324913",
       "enriquez2025": "Enriquez NJ et al. 2025. Epidermal scale growth, allometry and function in non-avian dinosaurs and extant reptiles. Journal of Anatomy 247:250. doi 10.1111/joa.14247",
       "rcj2012": "Rapid City Journal 2013. Replica of rare triceratops skin goes on display in Hill City (news story, only its photographs and captions were used)",
       "longrich2012": "Longrich NR, Field DJ 2012. Torosaurus is not Triceratops: ontogeny in chasmosaurine ceratopsids as a case study in dinosaur taxonomy. PLoS ONE 7:e32623. doi 10.1371/journal.pone.0032623",
       "bigfoot_cast": "Bigfoot Casts. Triceratops frill with skin impression cast replica (shop page with a ruler in the photograph; the fossil is not named)",
       "bhi_replica": "Black Hills Institute. Triceratops sp. LANE Skin Impression, Display Replica, BHI #100129206 (shop page with a photograph and the size of the cast)",
       "vinther2021": "Vinther J, Nicholls R, Kelly DA 2021. A cloacal opening in a non-avian dinosaur. Current Biology 31:R182-R183. doi 10.1016/j.cub.2020.12.039 (abstract only)",
-      "herne2026": "Herne MC et al. 2026. Cranial anatomy, palaeoneurology, palaeobiology and stratigraphic age of the large-bodied ornithopod Muttaburrasaurus langdoni. PeerJ 14:e20794. doi 10.7717/peerj.20794"
+      "herne2026": "Herne MC et al. 2026. Cranial anatomy, palaeoneurology, palaeobiology and stratigraphic age of the large-bodied ornithopod Muttaburrasaurus langdoni. PeerJ 14:e20794. doi 10.7717/peerj.20794",
+      "lyson2011": "Lyson TR, Longrich NR 2011. Spatial niche partitioning in dinosaurs from the latest Cretaceous (Maastrichtian) of North America. Proceedings of the Royal Society B 278:1158-1164. doi 10.1098/rspb.2010.1444 (for the scenery)",
+      "johnson2006": "Johnson KR 2006. Paleobotany of an extraordinary pond deposit from the middle Hell Creek Formation, Harding County, South Dakota. GSA Abstracts with Programs 38(7):380 (for the scenery)",
+      "beatty2022": "Beatty W et al. 2022. Megaflora fossils from a dinosaur excavation site in the Late Cretaceous Hell Creek Formation of western North Dakota. GSA Abstracts with Programs 54(5). doi 10.1130/abs/2022AM-383445 (for the scenery)"
     }
   },
   "skull": {
@@ -78,7 +80,6 @@
     "mcp3": [1.664, 0.545, 0.109],
     "finger3_tip": [1.903, 0.645, 0.025],
     "scapula_top": [1.565, 0.396, 2.155],
-    "coracoid_low": [2.094, 0.207, 1.041],
     "jaw_joint": [2.845, 0.261, 1.11],
     "basis": "estimated",
     "confidence": "high for the lengths between joints, medium for the hind leg, low for the pose of the foreleg",
@@ -90,7 +91,7 @@
     ],
     "notes": [
       "Joint centers lie inside the bones: distances between them are not lengths of bones",
-      "elbow 112, knee 146 and ankle 134 degrees; scapula_top and coracoid_low mark the ends of the shoulder blade"
+      "elbow 112, knee 146 and ankle 134 degrees; scapula_top is the upper end of the shoulder blade"
     ]
   },
   "brow_horn": {
@@ -1042,7 +1043,7 @@
     "sources": ["scan (toe bones)", "theurer2026 (foot bones pressed together)"],
     "notes": [
       "column: height, middle x and y, half width, back, front, squareness",
-      "digits: tip of the hoof, direction in degrees outward, width, length and height of the hoof; rise and reach scale the height and the length of the flesh over the toe; blunt: 0 is a flat wedge, 1 a steep block",
+      "digits: tip of the hoof, direction in degrees outward, width, length and height of the hoof; rise and reach scale the height and the length of the flesh over the toe",
       "tops: the height of the hoof at distances behind its tip. It covers the bone of the last joint and rises steeply in front. The shape of hooves and pads is chosen",
       "turned_out: degrees the whole foot points outward; under_joint: the place on the ground below its joint; hollow: a hollow that sets the first toe off from the pad; folds: short folds in front and behind over the joint, from and to heights in mm, spacing, middle and span in degrees, width, depth, sag; heel: where the pad bulges under the load"
     ]
@@ -1731,138 +1732,6 @@
       "Ca45": [-2.941, 0.872],
       "Ca46": [-2.972, 0.871]
     },
-    "spine_tops": [
-      [-3.001, 0.883],
-      [-2.972, 0.885],
-      [-2.942, 0.887],
-      [-2.87, 0.891],
-      [-2.835, 0.895],
-      [-2.799, 0.9],
-      [-2.762, 0.905],
-      [-2.723, 0.911],
-      [-2.683, 0.919],
-      [-2.642, 0.927],
-      [-2.6, 0.936],
-      [-2.557, 0.947],
-      [-2.513, 0.958],
-      [-2.467, 0.97],
-      [-2.421, 0.984],
-      [-2.373, 0.999],
-      [-2.325, 1.015],
-      [-2.277, 1.033],
-      [-2.228, 1.053],
-      [-2.18, 1.075],
-      [-2.131, 1.098],
-      [-2.082, 1.123],
-      [-2.033, 1.149],
-      [-1.984, 1.177],
-      [-1.936, 1.207],
-      [-1.889, 1.239],
-      [-1.841, 1.273],
-      [-1.794, 1.308],
-      [-1.747, 1.346],
-      [-1.699, 1.385],
-      [-1.651, 1.425],
-      [-1.605, 1.466],
-      [-1.559, 1.508],
-      [-1.513, 1.552],
-      [-1.466, 1.597],
-      [-1.418, 1.642],
-      [-1.369, 1.687],
-      [-1.32, 1.732],
-      [-1.27, 1.778],
-      [-1.217, 1.825],
-      [-1.159, 1.871],
-      [-1.11, 1.923],
-      [-1.066, 2.04],
-      [-1.052, 1.989],
-      [-0.992, 2.09],
-      [-0.909, 2.14],
-      [-0.727, 2.319],
-      [-0.637, 2.369],
-      [-0.547, 2.408],
-      [-0.457, 2.416],
-      [-0.367, 2.41],
-      [-0.277, 2.39],
-      [-0.187, 2.441],
-      [-0.097, 2.525],
-      [-0.007, 2.543],
-      [0.083, 2.552],
-      [0.173, 2.572],
-      [0.263, 2.584],
-      [0.353, 2.382],
-      [0.476, 2.57],
-      [0.603, 2.55],
-      [0.737, 2.526],
-      [0.877, 2.496],
-      [0.985, 2.459],
-      [1.099, 2.418],
-      [1.227, 2.373],
-      [1.361, 2.321],
-      [1.491, 2.262],
-      [1.598, 2.192],
-      [1.703, 2.119],
-      [1.801, 2.048],
-      [1.998, 1.94],
-      [2.072, 1.877],
-      [2.141, 1.813],
-      [2.22, 1.769],
-      [2.306, 1.739],
-      [2.4, 1.719],
-      [2.436, 1.732]
-    ],
-    "ribs": [
-      [0.3, 0.479, 1.614, 1.518],
-      [0.4, 0.581, 1.514, 1.312],
-      [0.5, 0.588, 1.48, 1.136],
-      [0.6, 0.598, 1.559, 1.074],
-      [0.7, 0.611, 1.507, 1.03],
-      [0.8, 0.611, 1.525, 0.99],
-      [0.9, 0.591, 1.481, 0.941],
-      [1.0, 0.568, 1.674, 0.965],
-      [1.1, 0.541, 1.623, 0.96],
-      [1.2, 0.521, 1.571, 1.011],
-      [1.3, 0.496, 1.732, 1.011],
-      [1.4, 0.481, 1.67, 1.142],
-      [1.5, 0.436, 1.603, 1.297],
-      [1.6, 0.398, 1.785, 1.084],
-      [1.7, 0.349, 1.688, 1.184],
-      [1.8, 0.337, 1.538, 1.164],
-      [1.9, 0.334, 1.567, 1.276],
-      [2.0, 0.301, 1.532, 1.505]
-    ],
-    "chevron_tips": [
-      [-2.451, 0.888],
-      [-2.402, 0.893],
-      [-2.352, 0.9],
-      [-2.3, 0.909],
-      [-2.249, 0.919],
-      [-2.197, 0.931],
-      [-2.143, 0.944],
-      [-2.089, 0.96],
-      [-2.035, 0.977],
-      [-1.98, 0.995],
-      [-1.924, 1.016],
-      [-1.868, 1.039],
-      [-1.812, 1.064],
-      [-1.756, 1.091],
-      [-1.7, 1.12],
-      [-1.645, 1.151],
-      [-1.591, 1.183],
-      [-1.536, 1.216],
-      [-1.481, 1.25],
-      [-1.427, 1.286],
-      [-1.376, 1.321],
-      [-1.325, 1.357],
-      [-1.274, 1.393],
-      [-1.222, 1.429],
-      [-1.169, 1.466],
-      [-1.124, 1.507],
-      [-1.076, 1.548],
-      [-1.025, 1.585],
-      [-0.968, 1.622],
-      [-0.912, 1.661]
-    ],
     "ribs_outside": {
       "D4": [
         [1.086, 0.213, 0.98],
@@ -2016,9 +1885,9 @@
         "dempsey2025 (the densities of all other parts, in check.py)"
       ],
       "notes": [
-        "frill: kg in a cubic meter. A thin plate of bone between skin and flesh weighs less than the solid bone of the horns. check.py counts both with 2000, and so 97 kg more for the whole animal",
+        "frill: kg in a cubic meter. A thin plate of bone between skin and flesh weighs less than the solid bone of the horns, which counts as 2000 in check.py. With 2000 for the frill too the whole animal would weigh 97 kg more",
         "on_blade: flesh that lies outside the joint of the shoulder and, seen from the side, closer than this in meters to the line of the shoulder blade goes with the blade. So each blade weighs 57 kg. How much muscle moved with it is unknown",
-        "together the parts weigh 5.81 tonnes, and the center of mass lies 0.85 m ahead of the hips and 0.53 m below them"
+        "together the parts weigh 5.79 tonnes, and the center of mass lies 0.85 m ahead of the hips and 0.53 m below them"
       ]
     },
     "walk": {
@@ -2468,11 +2337,7 @@
       [0.15, 1.42, 1.8, 0.29, 0.735],
       [0.08, 1.47, 1.93, 0.28, 0.795],
       [0, 1.535, 1.92, 0.287, 0.75]
-    ],
-    "hoof_tips": {
-      "hind": {"I": [0.23, 0.241], "II": [0.4, 0.313], "III": [0.432, 0.482], "IV": [0.291, 0.648]},
-      "hand": {"I": [1.736, 0.313], "II": [1.917, 0.481], "III": [1.911, 0.652], "IV": [1.765, 0.737], "V": [1.558, 0.746]}
-    }
+    ]
   },
   "head_evidence": {
     "about": "recommended skin of the head without horns, in meters of the head frame of the evidence: origin at the ball joint of the skull, X forward along the upper tooth row, Z up",

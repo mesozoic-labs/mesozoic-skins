@@ -42,7 +42,7 @@ def facts(form, say=print):
     return lines, seen
 
 
-def prepare(form, lines, seen, say=print, head=True):
+def prepare(form, lines, seen, say=print):
     """The hide with its cones, and all that its painter needs."""
     v, f, jaw = form["hide_v"], form["hide_f"], form["hide_jaw"]
     v, f, seen, jaw = surface.keep(v, f, charts.visible(v, f, jaw), seen, jaw)
@@ -59,7 +59,7 @@ def prepare(form, lines, seen, say=print, head=True):
     skin = regions.values(share, regions.Places(v, smooth))
     say("the kinds of skin")
     ground = scales.Ground(v, f, smooth)
-    mosaic = layout.lay(ground, skin, lines, head, say=say)
+    mosaic = layout.lay(ground, skin, lines, say=say)
     say(f"{len(mosaic.kind):,} scales")
     q = regions.Places(mosaic.center, mosaic.normal)
     color = colors.pattern(q, share[mosaic.vertex], regions.NAMES, mosaic.chance, mosaic.kind, mosaic.center)
@@ -152,13 +152,13 @@ def save(folder, name, images, quality=93):
     return 65535 * STEP / 1000
 
 
-def paint(form, out, share=1.0, only=None, say=print, known=None):
+def paint(form, out, share=1.0, only=None, say=print):
     """All images, written into the folder out, and the arrays that place them on the meshes."""
     sizes = {name: int(size * share) for name, size in SIZE.items()}
     wanted = only or list(SIZE)
     made, result, folder = None, {}, out / "textures"
     if {"body", "head"} & set(wanted):
-        made = prepare(form, *(known or facts(form, say)), say)
+        made = prepare(form, *facts(form, say), say)
         parts, carry = cut(made, say), carried(made)
         result |= {"hide_v": made.v, "hide_n": made.n, "hide_jaw": made.jaw}
         for name in ("body", "head"):

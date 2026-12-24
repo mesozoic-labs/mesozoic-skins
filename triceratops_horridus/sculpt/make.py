@@ -47,7 +47,7 @@ def clock():
 def make_form(out, options):
     made, shares = animal.meshes(say=clock())
     animal.save(out / "form.npz", made, shares)
-    check.report(made, bones=options.bones)
+    check.report(made)
 
 
 def load(file):
@@ -175,10 +175,6 @@ def main():
     p.add_argument("pack", type=Path, nargs="?", help="the folder that tools/export_skin.py wrote, for the step model")
     p.add_argument("--size", type=float, default=1.0)
     p.add_argument("--only", nargs="*")
-    p.add_argument(
-        "--bones",
-        help="a file with the standing bones in full detail, for the check of the form; it is not in the repository",
-    )
     a = p.parse_args()
     a.out.mkdir(parents=True, exist_ok=True)
     STEPS[a.step](a.out, a)

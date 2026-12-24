@@ -182,6 +182,8 @@ if __name__ == "__main__":
     parser.add_argument("--columns", type=int, default=2)
     parser.add_argument("--bones", action="store_true", help="show the skeleton inside the body")
     args = parser.parse_args()
+    if {*args.views} & {*SHEETS} and (args.bones or len(args.views) > 1):
+        parser.error("a sheet stands alone and has no --bones")
     made = animal.meshes(args.mesh, args.voxel)[0] if args.mesh in animal.REGIONS else load(args.mesh)
     size = tuple(int(n) for n in args.size.split("x"))
     if args.views[0] in SHEETS:

@@ -1,0 +1,169 @@
+<!-- A display model of an adult Triceratops horridus, 6.8 m long, written by sculpt/make.py.
+     It shows the realistic skin and moves its joints. It is not a physics model: it has no gravity, contacts or motors. -->
+<mujoco model="triceratops_horridus_adult">
+  <compiler angle="degree" autolimits="true"/>
+  <option gravity="0 0 0"/>
+  <statistic center="0.6 0 1.2" extent="7.425"/>
+  <visual>
+    <global fovy="38" offwidth="1920" offheight="1080" azimuth="-125" elevation="-8"/>
+    <quality shadowsize="8192" offsamples="8"/>
+    <map znear="0.01" zfar="50" shadowclip="2"/>
+    <rgba haze="0.62 0.7 0.78 1"/>
+    <headlight ambient="0.34 0.34 0.35" diffuse="0.28 0.28 0.28" specular=".04 .04 .04"/>
+  </visual>
+  <asset>
+    <texture name="sky" type="skybox" builtin="gradient" rgb1="0.78 0.84 0.88" rgb2="0.45 0.56 0.66" width="64" height="512"/>
+    <texture name="earth" type="2d" builtin="checker" rgb1="0.4 0.36 0.3" rgb2="0.44 0.4 0.335" width="512" height="512"/>
+    <material name="earth" texture="earth" texrepeat="0.40404 0.40404" texuniform="true" specular="0" shininess="0"/>
+    <texture name="body" type="2d" colorspace="linear" file="demo_skin/body.png"/>
+    <material name="body" texture="body" rgba="1 1 1 1" specular="0.06" shininess="0.1"/>
+    <texture name="eyes" type="2d" colorspace="linear" file="demo_skin/eyes.png"/>
+    <material name="eyes" texture="eyes" rgba="1 1 1 1" specular="0.9" shininess="0.9"/>
+    <texture name="head" type="2d" colorspace="linear" file="demo_skin/head.png"/>
+    <material name="head" texture="head" rgba="1 1 1 1" specular="0.06" shininess="0.1"/>
+    <texture name="hooves" type="2d" colorspace="linear" file="demo_skin/hooves.png"/>
+    <material name="hooves" texture="hooves" rgba="1 1 1 1" specular="0.22" shininess="0.35"/>
+    <texture name="horn" type="2d" colorspace="linear" file="demo_skin/horn.png"/>
+    <material name="horn" texture="horn" rgba="1 1 1 1" specular="0.22" shininess="0.35"/>
+    <texture name="mouth" type="2d" colorspace="linear" file="demo_skin/mouth.png"/>
+    <material name="mouth" texture="mouth" rgba="1 1 1 1" specular="0.06" shininess="0.1"/>
+  </asset>
+  <worldbody>
+    <geom name="ground" type="plane" size="0 0 1" material="earth" contype="0" conaffinity="0"/>
+    <camera name="beside" pos="0.42 10.4 1.45" xyaxes="-1 0 0 0 -0.02691 0.9996" fovy="25"/>
+    <camera name="ahead" pos="12.4 3.9 1.7" xyaxes="-0.3383 0.9411 0 -0.03914 -0.01407 0.9991" fovy="14.5"/>
+    <camera name="behind" pos="-12.2 3.9 2.2" xyaxes="-0.3162 -0.9487 0 0.07667 -0.02556 0.9967" fovy="14.5"/>
+    <body name="trunk" pos="0 0 2.059">
+      <freejoint name="root"/>
+      <light name="sun" mode="track" type="directional" pos="1.2 1.8 3" dir="-.33 -.48 -.81" diffuse=".75 .70 .62" specular=".2 .2 .2" castshadow="true"/>
+      <light name="sky" mode="track" type="directional" pos="-3 -5 8" dir=".3 .5 -.8" diffuse=".16 .18 .21" specular="0 0 0" castshadow="false"/>
+      <inertial pos="0.5567 -0.0002413 -0.3477" mass="3550" diaginertia="974.1 2501 2290"/>
+      <body name="cervicals" pos="2.023 0 -0.559">
+        <joint name="cervicals_pitch" axis="0 1 0" range="-10 35" damping="1"/>
+        <joint name="cervicals_yaw" axis="0 0 1" range="-25 25" damping="1"/>
+        <inertial pos="0.3461 0.0001197 -0.04246" mass="425.1" diaginertia="47.17 56.63 52.03"/>
+        <body name="skull" pos="0.862 0 -0.067">
+          <joint name="skull_pitch" axis="0 1 0" range="-20 30" damping="1"/>
+          <joint name="skull_yaw" axis="0 0 1" range="-10 10" damping="1"/>
+          <joint name="skull_roll" axis="1 0 0" range="-20 20" damping="1"/>
+          <inertial pos="0.003806 -0.0005546 0.1099" mass="470.6" diaginertia="76.75 109.6 105.7"/>
+          <body name="dentary" pos="-0.04 0 -0.323">
+            <joint name="dentary_open" axis="0 1 0" range="0 20" damping="1"/>
+            <inertial pos="0.2535 -6.746e-05 -0.1518" mass="50.39" diaginertia="1.291 2.726 3.017"/>
+          </body>
+        </body>
+      </body>
+      <body name="caudals_1" pos="-0.763 0 -0.078">
+        <joint name="caudals_1_pitch" axis="0 1 0" range="-3.4 3.4" damping="1"/>
+        <joint name="caudals_1_yaw" axis="0 0 1" range="-10 10" damping="1"/>
+        <inertial pos="-0.2218 -0.0005213 -0.2381" mass="158.7" diaginertia="11.04 10.28 7.623"/>
+        <body name="caudals_2" pos="-0.559 0 -0.373">
+          <joint name="caudals_2_pitch" axis="0 1 0" range="-3.4 3.4" damping="1"/>
+          <joint name="caudals_2_yaw" axis="0 0 1" range="-10 10" damping="1"/>
+          <inertial pos="-0.2317 -0.000139 -0.2404" mass="69.1" diaginertia="1.973 3.815 2.638"/>
+          <body name="caudals_3" pos="-0.599 0 -0.455">
+            <joint name="caudals_3_pitch" axis="0 1 0" range="-3.4 3.4" damping="1"/>
+            <joint name="caudals_3_yaw" axis="0 0 1" range="-10 10" damping="1"/>
+            <inertial pos="-0.2819 0.0001707 -0.131" mass="20.72" diaginertia="0.1942 1.345 1.221"/>
+          </body>
+        </body>
+      </body>
+      <body name="left_scapula" pos="1.6445 0.3972 -0.1704">
+        <joint name="left_scapula_swing" axis="0 1 0" range="-10 10" damping="1"/>
+        <inertial pos="0.09839 0.1053 -0.4148" mass="56.88" diaginertia="4.407 5.124 1.36"/>
+        <body name="left_fore_upper" pos="0.1855 0.0028 -0.6216">
+          <joint name="left_fore_upper_swing" axis="0 1 0" range="-30 24" damping="1"/>
+          <joint name="left_fore_upper_spread" axis="1 0 0" range="-22 14" damping="1"/>
+          <joint name="left_fore_upper_turn" axis="0 0 1" range="-12 12" damping="1"/>
+          <inertial pos="-0.2723 0.1451 -0.258" mass="68.78" diaginertia="1.549 3.391 3.915"/>
+          <body name="left_fore_lower" pos="-0.411 0.183 -0.383">
+            <joint name="left_fore_lower_elbow" axis="0 1 0" range="-32 38" damping="1"/>
+            <inertial pos="0.001536 -0.03631 -0.2408" mass="55.05" diaginertia="2.048 2.274 1.205"/>
+            <body name="left_manus" pos="0.146 -0.106 -0.544">
+              <joint name="left_manus_wrist" axis="0 1 0" range="-30 52" damping="1"/>
+              <joint name="left_manus_tilt" axis="1 0 0" range="-10 21" damping="1"/>
+              <inertial pos="0.02589 0.006431 -0.1521" mass="26.02" diaginertia="0.4688 0.3289 0.4255"/>
+              <body name="left_fingers" pos="0.099 0.068 -0.231">
+                <joint name="left_fingers_bend" axis="0 1 0" range="-40 20" damping="1"/>
+                <inertial pos="0.06002 0.02274 -0.04808" mass="10.36" diaginertia="0.1101 0.07943 0.1546"/>
+              </body>
+            </body>
+          </body>
+        </body>
+      </body>
+      <body name="left_hind_upper" pos="0 0.37 0">
+        <joint name="left_hind_upper_swing" axis="0 1 0" range="-22 24" damping="1"/>
+        <joint name="left_hind_upper_spread" axis="1 0 0" range="-11 14" damping="1"/>
+        <joint name="left_hind_upper_turn" axis="0 0 1" range="-10 10" damping="1"/>
+        <inertial pos="0.09092 0.1985 -0.6097" mass="147.1" diaginertia="15.24 17.59 7.543"/>
+        <body name="left_hind_lower" pos="0.176 0.152 -0.907">
+          <joint name="left_hind_lower_knee" axis="0 1 0" range="-9 26" damping="1"/>
+          <inertial pos="-0.1031 -0.04957 -0.3193" mass="111.7" diaginertia="6.526 7.54 4.278"/>
+          <body name="left_pes" pos="-0.227 -0.138 -0.742">
+            <joint name="left_pes_ankle" axis="0 1 0" range="-24 16" damping="1"/>
+            <joint name="left_pes_tilt" axis="1 0 0" range="-8 12" damping="1"/>
+            <inertial pos="0.02726 0.01245 -0.1812" mass="34.34" diaginertia="0.7923 0.5904 0.566"/>
+            <body name="left_toes" pos="0.14 0.038 -0.29">
+              <joint name="left_toes_bend" axis="0 1 0" range="-40 20" damping="1"/>
+              <inertial pos="0.09225 0.01656 -0.05926" mass="16.02" diaginertia="0.2337 0.1676 0.3458"/>
+            </body>
+          </body>
+        </body>
+      </body>
+      <body name="right_scapula" pos="1.6445 -0.3972 -0.1704">
+        <joint name="right_scapula_swing" axis="0 1 0" range="-10 10" damping="1"/>
+        <inertial pos="0.09796 -0.1047 -0.4134" mass="57.46" diaginertia="4.472 5.197 1.381"/>
+        <body name="right_fore_upper" pos="0.1855 -0.0028 -0.6216">
+          <joint name="right_fore_upper_swing" axis="0 1 0" range="-30 24" damping="1"/>
+          <joint name="right_fore_upper_spread" axis="1 0 0" range="-14 22" damping="1"/>
+          <joint name="right_fore_upper_turn" axis="0 0 1" range="-12 12" damping="1"/>
+          <inertial pos="-0.272 -0.15 -0.2574" mass="67.64" diaginertia="1.499 3.275 3.737"/>
+          <body name="right_fore_lower" pos="-0.411 -0.183 -0.383">
+            <joint name="right_fore_lower_elbow" axis="0 1 0" range="-32 38" damping="1"/>
+            <inertial pos="0.001315 0.03617 -0.2409" mass="55.13" diaginertia="2.055 2.275 1.208"/>
+            <body name="right_manus" pos="0.146 0.106 -0.544">
+              <joint name="right_manus_wrist" axis="0 1 0" range="-30 52" damping="1"/>
+              <joint name="right_manus_tilt" axis="1 0 0" range="-21 10" damping="1"/>
+              <inertial pos="0.02593 -0.007206 -0.1521" mass="26.04" diaginertia="0.4697 0.3298 0.4245"/>
+              <body name="right_fingers" pos="0.099 -0.068 -0.231">
+                <joint name="right_fingers_bend" axis="0 1 0" range="-40 20" damping="1"/>
+                <inertial pos="0.06043 -0.02261 -0.04774" mass="10.35" diaginertia="0.1106 0.07876 0.1542"/>
+              </body>
+            </body>
+          </body>
+        </body>
+      </body>
+      <body name="right_hind_upper" pos="0 -0.37 0">
+        <joint name="right_hind_upper_swing" axis="0 1 0" range="-22 24" damping="1"/>
+        <joint name="right_hind_upper_spread" axis="1 0 0" range="-14 11" damping="1"/>
+        <joint name="right_hind_upper_turn" axis="0 0 1" range="-10 10" damping="1"/>
+        <inertial pos="0.08908 -0.2021 -0.6057" mass="145.4" diaginertia="14.78 17.19 7.226"/>
+        <body name="right_hind_lower" pos="0.176 -0.152 -0.907">
+          <joint name="right_hind_lower_knee" axis="0 1 0" range="-9 26" damping="1"/>
+          <inertial pos="-0.103 0.04827 -0.3196" mass="111" diaginertia="6.474 7.506 4.222"/>
+          <body name="right_pes" pos="-0.227 0.138 -0.742">
+            <joint name="right_pes_ankle" axis="0 1 0" range="-24 16" damping="1"/>
+            <joint name="right_pes_tilt" axis="1 0 0" range="-12 8" damping="1"/>
+            <inertial pos="0.02725 -0.01268 -0.1812" mass="34.19" diaginertia="0.7889 0.5866 0.5634"/>
+            <body name="right_toes" pos="0.14 -0.038 -0.29">
+              <joint name="right_toes_bend" axis="0 1 0" range="-40 20" damping="1"/>
+              <inertial pos="0.09237 -0.01575 -0.0593" mass="16" diaginertia="0.2337 0.1669 0.3452"/>
+            </body>
+          </body>
+        </body>
+      </body>
+    </body>
+  </worldbody>
+  <deformable>
+    <skin name="body" file="demo_skin/body.skn" material="body" group="1"/>
+    <skin name="eyes" file="demo_skin/eyes.skn" material="eyes" group="1"/>
+    <skin name="head" file="demo_skin/head.skn" material="head" group="1"/>
+    <skin name="hooves" file="demo_skin/hooves.skn" material="hooves" group="1"/>
+    <skin name="horn" file="demo_skin/horn.skn" material="horn" group="1"/>
+    <skin name="mouth" file="demo_skin/mouth.skn" material="mouth" group="1"/>
+  </deformable>
+  <keyframe>
+    <key name="standing" qpos="0 0 2.045 1 0 0 0 0.05236 0.087266 -0.034907 0.069813 -0.034907 0 0 -0.034907 0 -0.05236 0 -0.069813 0.02618 0.031121 6.746e-09 5.4058e-08 -0.016329 -0.040971 2.2315e-08 0 -0.10102 -1.425e-08 -2.3104e-08 0.06158 0.039435 1.0413e-07 0 -0.05236 0.003238 4.0702e-08 1.5822e-07 -0.079208 0.12833 -2.663e-07 0 0.028711 1.8866e-08 -1.0717e-08 0.044809 -0.07352 -1.3158e-07 0"/>
+    <key name="grazing" qpos="0 0 2.039 0.99953 0 0.030539 0 0.3351 -0.12217 -0.13439 -0.069813 0.10472 0.17453 0.017453 0.05236 0.017453 0.069813 0.0087266 0.087266 -0.087266 -0.073559 0.036682 -0.0036703 -0.43572 0.53538 -0.036863 0 -0.17385 -4.0595e-08 -2.9557e-08 0.087173 0.025587 2.8827e-07 0 0.05236 0.13245 -0.036751 -0.009221 -0.36913 0.1234 0.037889 0 -0.043989 3.871e-08 6.9791e-09 0.071089 -0.088187 -2.7483e-07 0"/>
+  </keyframe>
+</mujoco>

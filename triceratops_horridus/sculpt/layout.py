@@ -162,17 +162,15 @@ def _wide(skin, near, chance):
     return size * (1 + uneven * ndtri(np.clip(chance, 0.004, 0.996)))
 
 
-def lay(ground, skin, lines, head=True, rounds=3, say=print):
+def lay(ground, skin, lines, rounds=3, say=print):
     """The layout of all scales of the hide."""
     rng = np.random.default_rng(SEED)
     lines = [line for line in lines if ground.tree.query(line)[0].max() < 60]
     valley = cKDTree(np.vstack(lines)) if lines else None
 
-    set_ones = []
-    if head:
-        on_head = head_rows(ground)
-        _graded(ground, skin, on_head[0], on_head[3])
-        set_ones += [on_head, toe_rows(ground)]
+    on_head = head_rows(ground)
+    _graded(ground, skin, on_head[0], on_head[3])
+    set_ones = [on_head, toe_rows(ground)]
 
     def closed(place, width):
         """No large scale lies in a fold."""

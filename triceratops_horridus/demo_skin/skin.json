@@ -1,0 +1,85 @@
+{
+  "schema": "mesozoic.demo-skin/v1",
+  "species": "triceratops_horridus",
+  "embodiment": "anatomical",
+  "skins": [
+    {
+      "name": "body",
+      "file": "body.skn",
+      "rgba": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "specular": 0.06,
+      "shininess": 0.1,
+      "texture": "body.png"
+    },
+    {
+      "name": "eyes",
+      "file": "eyes.skn",
+      "rgba": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "specular": 0.9,
+      "shininess": 0.9,
+      "texture": "eyes.png"
+    },
+    {
+      "name": "head",
+      "file": "head.skn",
+      "rgba": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "specular": 0.06,
+      "shininess": 0.1,
+      "texture": "head.png"
+    },
+    {
+      "name": "hooves",
+      "file": "hooves.skn",
+      "rgba": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "specular": 0.22,
+      "shininess": 0.35,
+      "texture": "hooves.png"
+    },
+    {
+      "name": "horn",
+      "file": "horn.skn",
+      "rgba": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "specular": 0.22,
+      "shininess": 0.35,
+      "texture": "horn.png"
+    },
+    {
+      "name": "mouth",
+      "file": "mouth.skn",
+      "rgba": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "specular": 0.06,
+      "shininess": 0.1,
+      "texture": "mouth.png"
+    }
+  ]
+}

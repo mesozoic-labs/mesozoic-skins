@@ -104,18 +104,18 @@ def _joints(body, kind=None, mirrored=False):
 def bodies():
     """The bodies of the rig, in meters. Limits are in degrees from the standing pose. Up and forward turn about -y.
 
-    The section "movement" of adult.json holds the limits and where they come from. rigging.loaded() adds the masses.
+    The section "movement" of adult.json holds the limits and where they come from. rigging.loaded() adds the masses. It
+    needs flesh only where a part of the body holds several bones: in the trunk, the tail and each leg.
     """
     at = {name: joint(name) / 1000 for name in entries("joints")}
     centra = {name: np.array((x, 0, z)) for name, (x, z) in SPEC["skeleton"]["centra"].items()}
     jaw = at["jaw_joint"] * (1, 0, 1)
-    beak = head_frame()((-60, 0, 80)) / 1000
     opens = (("dentary_open", "y", 0, SPEC["mouth"]["opens"]),)
     made = {
         "trunk": Bone(None, (0, 0, at["hip"][2]), (), (((-0.55, 0, 1.85), (1.95, 0, 1.45), 0.70),)),
-        "cervicals": Bone("trunk", centra["C7"], _joints("cervicals"), ((centra["C7"], at["head"], 0.42),)),
-        "skull": Bone("cervicals", at["head"], _joints("skull"), ((at["head"], beak, 0.36),)),
-        "dentary": Bone("skull", jaw, opens, ((jaw, beak - (0.1, 0, 0.12), 0.16),)),
+        "cervicals": Bone("trunk", centra["C7"], _joints("cervicals")),
+        "skull": Bone("cervicals", at["head"], _joints("skull")),
+        "dentary": Bone("skull", jaw, opens),
     }
     tail = [centra["Ca1"], centra["Ca10"], centra["Ca22"], np.array((*SPEC["tail_tip"][:1], 0, SPEC["tail_tip"][1]))]
     for i in range(3):
@@ -124,9 +124,9 @@ def bodies():
     for side, sign in (("left", 1), ("right", -1)):
         p = {name: place * (1, sign, 1) for name, place in at.items()}
         # Muscles hold the blade. It glides over the ribs and turns about a place in its upper third.
-        p["blade"] = p["scapula_top"] + SPEC["movement"]["blade"]["turns_at"] * (p["shoulder"] - p["scapula_top"])
+        blade = p["scapula_top"] + SPEC["movement"]["blade"]["turns_at"] * (p["shoulder"] - p["scapula_top"])
+        made[f"{side}_scapula"] = Bone("trunk", blade, _joints(f"{side}_scapula", "scapula", sign < 0))
         limbs = [
-            ("scapula", "trunk", "blade", "shoulder", 0.20),
             ("fore_upper", "scapula", "shoulder", "elbow", 0.24),
             ("fore_lower", "fore_upper", "elbow", "wrist", 0.17),
             ("manus", "fore_lower", "wrist", "mcp3", 0.17),

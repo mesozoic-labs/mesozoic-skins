@@ -4,13 +4,14 @@ import numpy as np
 
 from sculptkit import atlas, studio
 
-NAMES = {"body": "Body", "head": "Head", "horn": "Horn", "claws": "Hooves", "mouth": "Mouth", "eyes": "Eyes"}
+#: The hooves are called claws in form.npz, in skin.npz and in the names of their images. All other names agree.
+NAMES = {"claws": "hooves"}
 
 
 def _put(name, v, f, uv, normal=None):
     """A mesh of the triangles f and only the vertices these use. normal keeps the light even across a seam."""
     used, corner = np.unique(f, return_inverse=True)
-    made = atlas.make_mesh(NAMES[name], v[used] / 1000, corner.reshape(-1, 3))
+    made = atlas.make_mesh(NAMES.get(name, name), v[used] / 1000, corner.reshape(-1, 3))
     made.data.uv_layers.new(name="UVMap").uv.foreach_set("vector", np.asarray(uv, np.float32).ravel())
     if normal is not None:
         made.data.normals_split_custom_set_from_vertices(np.asarray(normal[used], np.float32))
@@ -31,14 +32,14 @@ def materials(folder, skin):
             continue
         horny = name in ("horn", "claws")
         made[name] = studio.skin_material(
-            NAMES[name], color, image(name, "relief", "Non-Color"), float(skin[f"{name}_depth"]),
+            NAMES.get(name, name), color, image(name, "relief", "Non-Color"), float(skin[f"{name}_depth"]),
             rough=(0.0, 1.0), gloss=image(name, "rough", "Non-Color"), specular=0.48 if horny else 0.38,
             flesh=0.05 if horny else 0.07, bleed=(0.006, 0.003, 0.0016), mujoco=image(name, "mujoco"),
             shine=(0.22, 0.35) if horny else (0.06, 0.10),
         )  # fmt: skip
     if color := image("eyes", "color"):
         # The front of a living eye mirrors 2.5 percent of the light, which is a coat of 0.62.
-        made["eyes"] = studio.plain_material("Eyes", color, 0.35, coat=0.62, shine=(0.9, 0.9))
+        made["eyes"] = studio.plain_material("eyes", color, 0.35, coat=0.62, shine=(0.9, 0.9))
         studio.texture_node(made["eyes"], image("eyes", "mujoco"), (-700, 650), "MuJoCo")
         shader = next(node for node in made["eyes"].node_tree.nodes if node.type == "BSDF_PRINCIPLED")
         shader.inputs["Coat Roughness"].default_value = 0.04

@@ -2,11 +2,9 @@
 
 python check.py MESH.npz               sizes, outline, volume, mass, torn places, hooves, beak and the bones under the skin
 python check.py MESH.npz --stations    every station of the outline as well
-python check.py MESH.npz --bones FILE  the bones of the evidence in full detail too, which are too large for the repository
 """
 
 import argparse
-import json
 import sys
 from pathlib import Path
 
@@ -151,11 +149,28 @@ def places(made):
         "nose horn, tip of the sheath": horn[nose][local[nose][:, 2].argmax()],
         "cheek horn, tip with horn cap": horn[cheek][local[cheek][:, 1].argmax()],
         "frill, top at the middle": frill[frill[:, 2].argmax()],
-        "eyeball, center": head_frame()(face.EYE) / 1000,
         "ear opening": ear.mean(0),
-        "corner of the mouth (skin)": head_frame()(face.LIP[-1]) / 1000,
     }
     return [(name, np.array(known[name]), place) for name, place in found.items()]
+
+
+def planned():
+    """What adult.json alone decides: {name: value in meters} and rows of (name, evidence, place).
+
+    A fault of the mesh could not show here, so report() keeps these apart from what is measured.
+    """
+    centra = [place for name, place in SPEC["skeleton"]["centra"].items() if name.startswith("Ca")]
+    centra = np.array(centra + [SPEC["tail_tip"]])
+    centra = centra[np.argsort(centra[:, 0])]
+    span = {
+        "thigh": ("hip", "knee"), "shank": ("knee", "ankle"), "upper_arm": ("shoulder", "elbow"), "forearm": ("elbow", "wrist"),
+    }  # fmt: skip
+    found = {name: np.linalg.norm(joint(a) - joint(b)) / 1000 for name, (a, b) in span.items()}
+    found |= {name: joint(name)[2] / 1000 for name in ("hip", "shoulder")}
+    found["tail"] = np.linalg.norm(np.diff(centra, axis=0), axis=1).sum()
+    known = SPEC["head_evidence"]["landmarks"]
+    spots = {"eyeball, center": face.EYE, "corner of the mouth (skin)": face.LIP[-1]}
+    return found, [(name, np.array(known[name]), head_frame()(place) / 1000) for name, place in spots.items()]
 
 
 def _along(points, base, tip, count=14):
@@ -167,7 +182,8 @@ def _along(points, base, tip, count=14):
 
 
 def measure(made):
-    """{name: value in meters, cubic meters or tonnes} for everything in SPEC["evidence"]."""
+    """{name: value in meters, cubic meters or tonnes} for everything in SPEC["evidence"] that the mesh decides, and
+    {part: (cubic meters, tonnes)}."""
     hide, skin = made["hide"]
     local, horn = head_frame().back(hide), head_frame().back(made["horn"][0])
     snout = horn[(np.abs(horn[:, 1]) < 60) & (horn[:, 0] > -300)]
@@ -180,10 +196,6 @@ def measure(made):
     socket = np.array(SPEC["brow_horn"]["base"], float)
     brow = horn[(horn[:, 1] > 60) & (horn[:, 2] > 560)]
     tip = brow[np.linalg.norm(brow - socket, axis=1).argmax()]
-    centra = np.array(
-        [place for name, place in SPEC["skeleton"]["centra"].items() if name.startswith("Ca")] + [SPEC["tail_tip"]]
-    )
-    centra = centra[np.argsort(centra[:, 0])]
     whole = joined(made["hide"], made["mouth"]) if "mouth" in made else made["hide"]  # They enclose the body together.
     grid, inside = fill([whole, made["horn"], made["claws"]])
     cells = parts(grid, inside)
@@ -193,15 +205,9 @@ def measure(made):
     middle = sum(w @ cells[name] for name, w in each.items()) / sum(weight.values())
     foot, hand = (ground(np.vstack([hide, made["claws"][0]]), part) for part in ("hind_foot", "hand"))
     thigh = np.vstack([cut(hide, skin, 0, x) for x in np.arange(-300, 350, 50)])
-    span = {
-        "thigh": ("hip", "knee"), "shank": ("knee", "ankle"), "upper_arm": ("shoulder", "elbow"), "forearm": ("elbow", "wrist"),
-    }  # fmt: skip
     found = {
         "length": (head_frame()(snout)[:, 0].max() - hide[:, 0].min()) / 1000,
         "horn_length": (made["horn"][0][:, 0].max() - hide[:, 0].min()) / 1000,
-        "tail": np.linalg.norm(np.diff(centra, axis=0), axis=1).sum(),
-        "hip": joint("hip")[2] / 1000,
-        "shoulder": joint("shoulder")[2] / 1000,
         "back": max(p[np.abs(p[:, 1]) < 60][:, 2].max() for p in cuts) / 1000,
         "belly": min(p[np.abs(p[:, 1]) < 60][:, 2].min() for p in cuts + [cut(hide, skin, 0, 1150)]) / 1000,
         "barrel": max(np.ptp(p[:, 1]) for p in cuts[4:]) / 1000,
@@ -220,7 +226,6 @@ def measure(made):
         "com_x": middle[0] / 1000,
         "com_z": (joint("hip")[2] - middle[2]) / 1000,
     }  # fmt: skip
-    found |= {name: np.linalg.norm(joint(a) - joint(b)) / 1000 for name, (a, b) in span.items()}
     return found, {name: (len(p) * share, weight[name] / 1000) for name, p in cells.items()}
 
 
@@ -248,28 +253,13 @@ def outline(made):
     return [(name, np.array(want), np.array(have) / 1000) for name, want, have in rows]
 
 
-def _standing(file):
-    """The standing bones of the evidence in mm, in full detail, with the thumb turned as in the sculpt.
-
-    Its lower jaw is left out: there it is held a little open and farther forward. So are the sheaths of its horns, which
-    are not bones.
-    """
-    with np.load(file, allow_pickle=False) as stored:
-        v, bone, names = 1000.0 * stored["v"], stored["bone"], json.loads(str(stored["names"]))
-    out = {name: v[bone == i] for i, name in enumerate(names) if name != "mandible" and "sheath" not in name}
-    for name, step in SPEC["hand"]["thumb"].items():
-        out[name] = skeleton.turned(out[name], **step)
-    return out
-
-
-def under_skin(file=None):
+def under_skin():
     """For every bone of the left side: how deep in mm its shallowest place lies in skin, horn or hoof, and where that is.
 
     Every point of the bones counts.
     """
-    bones = _standing(file) if file else {name: v for name, (v, _) in skeleton.standing().items()}
     out = {}
-    for name, v in bones.items():
+    for name, (v, _) in skeleton.standing().items():
         v = v[v[:, 1] > -1]
         if name.endswith("_R") or not len(v):
             continue
@@ -338,21 +328,25 @@ def beak(made, angles=(0, 5, 10, 15, 20)):
     return [(angle, away(turned_jaw(local[piece == lower], angle)).min()) for angle in angles]
 
 
-def _shallowest(depth, whose):
-    depth = sorted(depth.items(), key=lambda row: row[1][0])
-    out = sum(low < 0 for _, (low, _) in depth)
-    print(f"\n{len(depth) - out} of {len(depth)} {whose} lie wholly under skin, horn or hoof. The shallowest, in mm:")
-    print(", ".join(f"{name} {low:.1f} at ({x:.0f}, {y:.0f}, {z:.0f})" for name, (low, (x, y, z)) in depth[:16]))
-
-
-def report(made, stations=False, bones=None):
-    found, cells = measure(made)
-    print(f"{'':52s}{'mesh':>8s}{'evidence':>10s}{'off by':>8s}   range")
+def _beside(found):
+    """Print each value beside the evidence."""
     for name, known in SPEC["evidence"].items():
-        have, want, (low, high) = found[name], known["value"], known["range"]
-        mark = "" if low - 0.005 <= have <= high + 0.005 else "  OUTSIDE"
-        what = f"{known['what']} ({known['unit']})"
-        print(f"{what:52s}{have:8.2f}{want:10.2f}{100 * (have / want - 1):+7.0f}%   {low:g} to {high:g}{mark}")
+        if name in found:
+            have, want, (low, high) = found[name], known["value"], known["range"]
+            mark = "" if low - 0.005 <= have <= high + 0.005 else "  OUTSIDE"
+            what = f"{known['what']} ({known['unit']})"
+            print(f"{what:52s}{have:8.2f}{want:10.2f}{100 * (have / want - 1):+7.0f}%   {low:g} to {high:g}{mark}")
+
+
+def _apart(rows):
+    for name, want, have in rows:
+        print(f"{name}: {100 * np.linalg.norm(have - want):.0f} cm from its place")
+
+
+def report(made, stations=False):
+    (found, cells), (given, spots) = measure(made), planned()
+    print(f"{'':52s}{'mesh':>8s}{'evidence':>10s}{'off by':>8s}   range")
+    _beside(found)
     print("\n" + ", ".join(f"{name} {volume:.2f} m3 / {mass:.2f} t" for name, (volume, mass) in cells.items()))
     rows = outline(made)
     for title, part, names in (
@@ -373,8 +367,7 @@ def report(made, stations=False, bones=None):
     print(
         f"half width of the head at {len(off)} places: {off.mean():+.1f} cm on average, {np.abs(off).mean():.1f} without sign; {worst}"
     )
-    for name, want, have in places(made):
-        print(f"{name}: {100 * np.linalg.norm(have - want):.0f} cm from its place")
+    _apart(places(made))
     if stations:
         for x in np.unique(width[:, 0]):
             print(f"head X {x:4.2f}", "  ".join(f"Z{z:+.2f} {b:.2f}/{a:.2f}" for _, z, a, b in width[width[:, 0] == x]))
@@ -389,9 +382,13 @@ def report(made, stations=False, bones=None):
     print(f"share of the hooves in sight, higher than 20 mm: {', '.join(f'{n} {100 * s:.0f}%' for n, s in free)}{low}")
     gaps = ", ".join(f"{gap:.1f} mm apart at {angle}" for angle, gap in beak(made))
     print(f"beak while the mouth opens: {gaps} degrees")
-    _shallowest(under_skin(), "bones")
-    if bones:
-        _shallowest(under_skin(bones), "bones of the evidence in full detail")
+    depth = sorted(under_skin().items(), key=lambda row: row[1][0])
+    out = sum(low < 0 for _, (low, _) in depth)
+    print(f"\n{len(depth) - out} of {len(depth)} bones lie wholly under skin, horn or hoof. The shallowest, in mm:")
+    print(", ".join(f"{name} {low:.1f} at ({x:.0f}, {y:.0f}, {z:.0f})" for name, (low, (x, y, z)) in depth[:16]))
+    print(f"\n{'Set in adult.json, not measured on the mesh:':52s}{'set':>8s}{'evidence':>10s}{'off by':>8s}   range")
+    _beside(given)
+    _apart(spots)
 
 
 def _widest(off):
@@ -402,6 +399,5 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("mesh")
     parser.add_argument("--stations", action="store_true")
-    parser.add_argument("--bones", metavar="FILE")
     args = parser.parse_args()
-    report(clay.load(args.mesh), args.stations, args.bones)
+    report(clay.load(args.mesh), args.stations)

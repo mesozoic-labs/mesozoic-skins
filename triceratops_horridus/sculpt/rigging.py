@@ -184,8 +184,8 @@ def loaded(made, bones):
     """The same bones with the weight of the flesh round them, measured in the finished skin. made is in meters.
 
     The skin is filled with small cells. Each goes to the nearest bone of its part of the body and weighs as much as in
-    check.py, which adds them up for the whole animal: the trunk holds lungs and guts, and the horns are bone. Only the
-    frill weighs less than there, because it is thin bone between skin and flesh.
+    check.py, which adds them up for the whole animal: the trunk holds lungs and guts, the horns are bone, and the frill
+    is thin bone between skin and flesh.
     """
     c, names = SPEC["movement"]["masses"], list(bones)
     whole = joined(made["hide"], made["mouth"])  # They enclose the body together.
@@ -197,7 +197,7 @@ def loaded(made, bones):
     }
     cells = []
     for part, p in check.parts(*check.fill(meshes, CELL)).items():
-        density, local, p = check.DENSITY[part], head_frame().back(p), p / 1000
+        density, local, p = check.density(part, p), head_frame().back(p), p / 1000
         if part in near:
             owner = rig.owners(p, {name: bones[name] for name in near[part]})[0]
             owner = np.array([names.index(name) for name in near[part]])[owner]
@@ -210,9 +210,7 @@ def loaded(made, bones):
             on = (_from_blade(p) < c["on_blade"]) & (np.abs(p[:, 1]) > bones["left_fore_upper"].at[1])
             sides = [names.index(f"{side}_scapula") for side in ("left", "right")]
             owner = np.where(on, np.where(p[:, 1] > 0, *sides), owner)
-        if part == "frill and horns":
-            density = np.where((local[:, 0] < -1130) | (np.abs(local[:, 1]) > 430), c["frill"], density)
-        cells.append(np.column_stack([owner, p, np.broadcast_to(density * (CELL / 1000) ** 3, len(p))]))
+        cells.append(np.column_stack([owner, p, density * (CELL / 1000) ** 3]))
     owner, *places, mass = np.vstack(cells).T
     out, places = {}, np.array(places)
     for i, (name, bone) in enumerate(bones.items()):
