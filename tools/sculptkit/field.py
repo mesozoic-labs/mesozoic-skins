@@ -1,8 +1,8 @@
 """Sculpt with distances: simple shapes blend into one field, and the skin is where that field is zero.
 
-Lengths are millimetres at life size: +x forward, +y the animal's left, +z up, the ground at z = 0. Shapes apply in the
-order they are added. Each is mirrored to the other side unless side=1 (left only) or side=-1 (right only) is given.
-Negative is inside.
+Lengths are millimeters at life size: +x forward, +y the animal's left, +z up, the ground at z = 0. Shapes apply in the
+order they are added. Each is mirrored to the other side unless side=1 (left only) or side=-1 (right only) is given. Only
+a volume stays as it is unless side=0 is given. Negative is inside.
 """
 
 import numpy as np
@@ -11,12 +11,12 @@ from scipy.interpolate import PchipInterpolator, RectBivariateSpline, splev, spl
 
 ELLIPSOID, TUBE, SWEEP, LOFT, SHEET, VOLUME, BUMP, CREASE, FLOOR = range(9)
 # Columns of a shape's row.
-KIND, BLEND, CENTER, REACH, ADD, FRAME, RADII, START, COUNT, VALUE, ONLY, PAIR, GRID, ORIGIN = (
-    0, 1, 2, 5, 6, 7, 16, 19, 20, 21, 22, 23, 24, 28,
+KIND, BLEND, CENTER, REACH, ADD, START, COUNT, VALUE, ONLY, PAIR, GRID, ORIGIN = (
+    0, 1, 2, 5, 6, 19, 20, 21, 22, 23, 24, 28,
 )  # fmt: skip
 # For shapes along a path or sheet: the farthest their skin gets from it, and how slowly their distance can grow.
 THICK, SLOPE = 24, 25
-_WIDTH, _POOL, _BLOCK, _RUN = 32, 10, 32, 16
+_WIDTH, _POOL, _BLOCK, _RUN = 32, 11, 32, 16
 
 
 @njit(cache=True, fastmath=True)
@@ -223,7 +223,7 @@ def _block(block, ops, pool, grids, corners, triangles, runs, d, near):
                     c = 4 if up > 0 else 5
                     tall = pool[at, c] + part * (pool[at + 1, c] - pool[at, c])
                     e = _squared(side, up, wide, tall, pool[at, 6] + part * (pool[at + 1, 6] - pool[at, 6]))
-                    # Past an end the gap to it counts too. Just inside an end, that end is the nearest side.
+                    # Past an end the gap to it counts too, and inside the way to the nearer end.
                     size = np.sqrt(
                         (pool[at + 1, 0] - pool[at, 0]) ** 2
                         + (pool[at + 1, 1] - pool[at, 1]) ** 2
@@ -231,10 +231,9 @@ def _block(block, ops, pool, grids, corners, triangles, runs, d, near):
                     )
                     if (at == first and part <= 0) or (at == first + count - 2 and part >= 1):
                         e = np.sqrt(max(e, 0.0) ** 2 + along * along)
-                    elif at == first:
-                        e = max(e, -part * size)
-                    if at == first + count - 2 and part < 1:
-                        e = max(e, -(1 - part) * size)
+                    else:
+                        run = pool[at, 10] + part * size
+                        e = max(e, -run, run - pool[first + count - 1, 10])
                 elif kind == LOFT:
                     # Upright sections, evenly spaced: x, center z, half width, half height up and down, squareness.
                     x0, x1 = pool[first, 0], pool[first + count - 1, 0]
@@ -419,7 +418,8 @@ class Field:
         mirror = np.abs(path[:, 1]).max() > 1e-6
         row = self._row(SWEEP, blend, center, reach, not cut, side, mirror)
         row[THICK], row[SLOPE] = size.max(), 1
-        row[19:21] = self._pool(np.column_stack([path, values]))
+        run = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(path, axis=0), axis=1))])
+        row[19:21] = self._pool(np.column_stack([path, values, run]))
         return self
 
     def loft(self, sections, blend=20.0):
@@ -485,7 +485,10 @@ class Field:
         return self
 
     def volume(self, distance, origin, spacing, grow=0.0, blend=20.0, cut=False, side=1):
-        """A stored distance grid in mm, such as a scanned bone. grow adds that much flesh all round."""
+        """A stored distance grid in mm, such as a scanned bone. grow adds that much flesh all round.
+
+        It is not mirrored unless side=0 is given, because a scan mostly holds both sides already.
+        """
         distance = np.asarray(distance, np.float32)
         shape = np.array(distance.shape)
         origin = np.asarray(origin, float)
@@ -507,7 +510,8 @@ class Field:
     def crease(self, points, width, depth, side=0, sharp=0.0):
         """A groove along a path, with a width and depth at each point. A negative depth raises a ridge.
 
-        sharp from 0 to 1 turns the round bottom of the groove into a pointed one.
+        sharp from 0 to 1 turns the round bottom of the groove into a pointed one. Only a groove that is much shallower
+        than wide gets its full depth.
         """
         points = np.asarray(points, float)
         both = np.column_stack([np.broadcast_to(width, len(points)), np.broadcast_to(depth, len(points))])
@@ -577,7 +581,8 @@ class Field:
         for fine in (False, True):
             inside = self((points[:, None] + t[..., None] * direction[:, None]).reshape(-1, 3)).reshape(t.shape) < 0
             if not inside.any(1).all():
-                raise ValueError(f"No surface along {direction[0]} from {points[~inside.any(1)][0]}")
+                missed = np.flatnonzero(~inside.any(1))[0]
+                raise ValueError(f"No surface along {direction[missed]} from {points[missed]}")
             first = np.take_along_axis(t, inside.argmax(1)[:, None], 1)
             if not fine:
                 t = first + np.linspace(coarse, 0, 41)
