@@ -23,6 +23,17 @@ Each bone lists the flesh that moves with it, as cylinders. `owners` gives every
 nearest. `slab` marks the skin around each joint as free, and `weigh` lets those parts share the movement of their
 neighbors, evenly over the surface and never through the air. A leg cannot pull at the belly it only comes close to.
 
+## Joints, cameras and surroundings
+
+A joint is a hinge in degrees, or with `"slide"` as its fifth entry a slide in meters. `sweep` shows every joint at both
+limits. With many joints alike, name groups that move together, and put a minus before a joint that has to go the other
+way, such as its mirror image.
+
+A camera on a bone hides how the animal sways, because it sways along. A camera given to `write_model` through `world`
+stands beside the animal, and the viewer moves it on evenly while a motion plays. If the surroundings look the same again
+after the way of one loop, pass `repeats=True` to `viewer.run`. Then the motion starts over in the same place, and nobody
+sees it.
+
 ## What the exporters expect
 
 `tools/export_skin.py` and `tools/export_web.py` take every mesh in the "Skin" collection. Each needs one material whose

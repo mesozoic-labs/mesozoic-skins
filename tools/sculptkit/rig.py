@@ -17,7 +17,8 @@ FPS, SWEEP_FRAMES = 24, 12
 
 @dataclass
 class Bone:
-    """One body of the model. joints are (name, axis, low, high) in degrees, axis is "x", "y", "z" or a vector.
+    """One body of the model. joints are (name, axis, low, high) in degrees, axis is "x", "y", "z" or a vector. With a fifth
+    entry, "slide", a joint moves along its axis instead, from low to high in meters.
 
     flesh holds cylinders (start, end, radius) that fill the skin that moves with this bone. mass is in kg, middle is the
     center of that mass from the joint and size the box it fills. They only matter to someone who adds physics.
@@ -158,6 +159,8 @@ def write_model(
     keys=(),
     fovy=38,
     shadow=3,
+    world=(),
+    assets=(),
 ):
     """Save the display model.
 
@@ -166,6 +169,8 @@ def write_model(
     of its skin.json and keys the named poses as (name, qpos). fovy is the angle of view from top to bottom, in degrees,
     of the free camera and of every camera that gives none. shadow is how far from the center the light still casts
     shadows, in extents. A larger one makes their edges coarser. If it is too small, dark dots appear on the ground.
+    world and assets are more lines of XML for <worldbody> and <asset>. A camera that stands in the world travels beside
+    the animal when the viewer shows a motion, so evenly that one sees the animal sway.
     """
     (center, extent), out = frame, []
     say = out.append
@@ -202,9 +207,12 @@ def write_model(
         say(
             f'    <material name="{e["name"]}" {image}rgba="{_numbers(e["rgba"])}" specular="{e["specular"]:.3g}" shininess="{e["shininess"]:.3g}"/>\n'
         )
+    out.extend(f"    {text}\n" for text in assets)
     say("  </asset>\n  <worldbody>\n")
     if look["ground"]:
         say('    <geom name="ground" type="plane" size="0 0 1" material="earth" contype="0" conaffinity="0"/>\n')
+
+    out.extend(f"    {text}\n" for text in world)
 
     def add(name, depth):
         bone, pad = bones[name], "  " * depth
@@ -215,9 +223,12 @@ def write_model(
             out.extend(f"{pad}  <light {text}/>\n" for text in look["lights"])
             view = f' fovy="{fovy:g}"'
             out.extend(f"{pad}  <camera {text}{'' if 'fovy=' in text else view}/>\n" for text in cameras)
-        for joint, axis, least, most in bone.joints:
+        for joint, axis, least, most, *kind in bone.joints:
             axis = _LETTER[axis] if isinstance(axis, str) else np.asarray(axis, float) / np.linalg.norm(axis)
-            say(f'{pad}  <joint name="{joint}" axis="{_numbers(axis)}" range="{least:g} {most:g}" damping="1"/>\n')
+            kind = f'type="{kind[0]}" ' if kind else ""
+            say(
+                f'{pad}  <joint name="{joint}" {kind}axis="{_numbers(axis)}" range="{least:g} {most:g}" damping="1"/>\n'
+            )
         a, b, c = np.square(bone.size)
         inertia = bone.mass / 12 * np.array([b + c, a + c, a + b])
         say(
@@ -258,7 +269,8 @@ def names(model):
 
 
 def pose(model, turns=None, at=None, turned=None, start=None):
-    """Joint positions with some hinges set in radians, and the root placed and turned (a 3 x 3 rotation)."""
+    """Joint positions with some hinges set in radians and slides in meters, and the root placed and turned (a 3 x 3
+    rotation)."""
     q = np.array(model.qpos0 if start is None else start)
     if at is not None:
         q[:3] = at
@@ -337,19 +349,22 @@ def sweep(model, along=None, together=None):
     """Every joint in turn from rest to both limits and back. along(joint, amount from -1 to 1) moves others with it.
 
     together names joints that move at the same time, as {label: [joint, ...]}. It keeps the sweep of an animal with many
-    joints alike short, such as the arms of an octopus. Every hinge has to be in it.
+    joints alike short, such as the arms of an octopus. A minus before a joint's name lets it go the other way. Every
+    joint has to be in it.
     """
-    hinges = [model.joint(j).name for j in np.flatnonzero(model.jnt_type == mujoco.mjtJoint.mjJNT_HINGE)]
-    together = {name: [name] for name in hinges} if together is None else together
-    if missing := set(hinges).symmetric_difference(name for group in together.values() for name in group):
-        raise ValueError(f"The groups of the sweep do not fit the hinges of the model: {', '.join(sorted(missing))}")
+    joints = [model.joint(j).name for j in np.flatnonzero(model.jnt_type != mujoco.mjtJoint.mjJNT_FREE)]
+    together = {name: [name] for name in joints} if together is None else together
+    grouped = [name.removeprefix("-") for group in together.values() for name in group]
+    if missing := set(joints).symmetric_difference(grouped):
+        raise ValueError(f"The groups of the sweep do not fit the joints of the model: {', '.join(sorted(missing))}")
     poses = [model.qpos0.copy()]
     for label, group in together.items():
-        ids = [model.joint(name).id for name in group]
+        ids = [model.joint(name.removeprefix("-")).id for name in group]
+        ways = np.array([-1 if name.startswith("-") else 1 for name in group])
         at, (low, high) = model.jnt_qposadr[ids], model.jnt_range[ids].T
         for phase in np.sin(np.arange(1, SWEEP_FRAMES + 1) * 2 * np.pi / SWEEP_FRAMES):
             q = pose(model, along(label, phase) if along else {})
-            q[at] += phase * (high if phase > 0 else -low)
+            q[at] += phase * ways * np.where(phase * ways > 0, high, -low)
             poses.append(q)
     return np.array(poses), list(together)
 

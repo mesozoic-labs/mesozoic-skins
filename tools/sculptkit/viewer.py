@@ -11,23 +11,49 @@ import mujoco
 import numpy as np
 
 
-def watch(model, poses, fps, body, distance):
+def _onward(poses):
+    """The way of one loop in meters: from the first pose to the last and one more step, the mean of the first and last."""
+    if len(poses) < 2:
+        return np.zeros(3)
+    return poses[-1][:3] - poses[0][:3] + (poses[1][:3] - poses[0][:3] + poses[-1][:3] - poses[-2][:3]) / 2
+
+
+def _beside(model):
+    """A function that moves the cameras that stand in the world by a way. So they travel evenly beside the animal, and
+    one sees it sway."""
+    free, at = model.cam_bodyid == 0, model.cam_pos.copy()
+
+    def move(way):
+        model.cam_pos[free] = at[free] + way
+
+    return move
+
+
+def watch(model, poses, fps, body, distance, repeats):
     import mujoco.viewer
 
-    data = mujoco.MjData(model)
-    # Keep moving on when the recorded motion starts over: its way and one more step, the mean of its first and last.
-    onward = np.zeros(3)
-    if len(poses) > 1:
-        onward = poses[-1][:3] - poses[0][:3] + (poses[1][:3] - poses[0][:3] + poses[-1][:3] - poses[-2][:3]) / 2
+    data, way, move, before = mujoco.MjData(model), _onward(poses), _beside(model), 0
+
+    def traveled(count):
+        """How far the cameras have come after so many pictures."""
+        return way * (count % len(poses) if repeats else count) / len(poses)
+
+    data.qpos[:] = poses[0]
+    mujoco.mj_kinematics(model, data)
     with mujoco.viewer.launch_passive(model, data, show_left_ui=False, show_right_ui=False) as window:
-        window.cam.type, window.cam.trackbodyid = mujoco.mjtCamera.mjCAMERA_TRACKING, model.body(body).id
-        window.cam.distance = distance
+        window.cam.lookat[:], window.cam.distance = data.body(body).xpos, distance
         start = time.monotonic()
         while window.is_running():
-            rounds, frame = divmod(int((time.monotonic() - start) * fps), len(poses))
+            now = int((time.monotonic() - start) * fps)
+            rounds, frame = divmod(now, len(poses))
             data.qpos[:] = poses[frame]
-            data.qpos[:3] += rounds * onward
+            # Keep moving on when the recorded motion starts over.
+            data.qpos[:3] += 0 if repeats else rounds * way
+            move(traveled(now))
             mujoco.mj_forward(model, data)
+            with window.lock():
+                window.cam.lookat[:] += traveled(now) - traveled(before)
+            before = now
             window.sync()
             time.sleep(0.5 / max(fps, 24))
 
@@ -36,19 +62,33 @@ def film(model, poses, fps, path, camera, size):
     import imageio.v2 as imageio
 
     width, height = size
-    data = mujoco.MjData(model)
+    data, way, move = mujoco.MjData(model), _onward(poses), _beside(model)
     options = {"fps": fps, "quality": 8, "macro_block_size": 2} if path.suffix != ".png" else {}
     with mujoco.Renderer(model, height, width) as renderer, imageio.get_writer(path, **options) as writer:
-        for pose in poses:
+        for i, pose in enumerate(poses):
             data.qpos[:] = pose
+            move(way * i / len(poses))
             mujoco.mj_forward(model, data)
             renderer.update_scene(data, camera=camera)
             writer.append_data(renderer.render())
     print(f"Wrote {path}")
 
 
-def run(folder, doc, motion="walk.npz", still="standing", body="pelvis", distance=3.0, cameras=("beside", "ahead")):
-    """The command line. still names the keyframe to hold, body the one that the window follows from a distance in m."""
+def run(
+    folder,
+    doc,
+    motion="walk.npz",
+    still="standing",
+    body="pelvis",
+    distance=3.0,
+    cameras=("beside", "ahead"),
+    repeats=False,
+):
+    """The command line. still names the keyframe to hold, body the one that the window looks at from a distance in m.
+
+    repeats says that the surroundings look the same again after the way of one loop, so that it can start over unseen.
+    Otherwise the animal moves on and on.
+    """
     folder = Path(folder)
     parser = argparse.ArgumentParser(description=doc, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--still", action="store_true", help="Hold one pose instead of moving")
@@ -69,4 +109,4 @@ def run(folder, doc, motion="walk.npz", still="standing", body="pelvis", distanc
     if args.film:
         film(model, poses, fps, args.film, args.camera, args.size)
     else:
-        watch(model, poses, fps, body, distance)
+        watch(model, poses, fps, body, distance, repeats)
