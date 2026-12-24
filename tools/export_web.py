@@ -37,28 +37,22 @@ WEBP_QUALITY = 80
 
 
 def thinner(share):
-    """Options of gltfpack: keep this share of the triangles, but move the surface by at most 0.1% of its size."""
-    return "-si", str(share), "-se", "0.001", *(("-slb",) if meet() else ())
+    """Options of gltfpack: keep this share of the triangles, but move the surface by at most 0.1% of its size.
 
-
-def meet():
-    """Whether one skin is cut into several meshes, so that open edges of two of them lie on each other.
-
-    Then gltfpack has to leave all open edges as they are, or gaps would open there. Feathers are open meshes too, and
-    nearly all edge: they could not get thinner that way.
+    Open edges stay as they are, because another mesh may begin there, as that of the mouth does in the hide. Feathers
+    are nearly all edge and could not get thinner that way.
     """
-    ends = []
-    for copy in bpy.context.scene.objects:
-        mesh = copy.data
-        places, edges = np.empty(3 * len(mesh.vertices), np.float32), np.empty(2 * len(mesh.edges), np.int32)
-        used = np.empty(len(mesh.loops), np.int32)
-        mesh.vertices.foreach_get("co", places)
-        mesh.edges.foreach_get("vertices", edges)
-        mesh.loops.foreach_get("edge_index", used)
-        single = np.bincount(used, minlength=len(mesh.edges)) == 1
-        ends.append(np.unique(places.reshape(-1, 3)[edges.reshape(-1, 2)[single].ravel()].round(6), axis=0))
-    ends = np.vstack(ends)
-    return len(np.unique(ends, axis=0)) < len(ends)
+    whole = all(copy.data.materials[0].use_backface_culling for copy in bpy.context.scene.objects)
+    return "-si", str(share), "-se", "0.001", *(("-slb",) if whole else ())
+
+
+def leaves(mesh):
+    """Whether a mesh is a heap of thin leaves such as feathers: most of its corners lie at open edges."""
+    ends, used = np.empty(2 * len(mesh.edges), np.int32), np.empty(len(mesh.loops), np.int32)
+    mesh.edges.foreach_get("vertices", ends)
+    mesh.loops.foreach_get("edge_index", used)
+    single = np.bincount(used, minlength=len(mesh.edges)) == 1
+    return len(np.unique(ends.reshape(-1, 2)[single])) > len(mesh.vertices) / 2
 
 
 def web_material(name, entry, image, width):
@@ -98,6 +92,8 @@ def web_copies(width):
             mesh.uv_layers.remove(mesh.uv_layers[layer])
         mesh.materials.clear()
         mesh.materials.append(web_material(f"web_{source.name}", entry, image, width))
+        # Leaves are seen from both sides. Of other meshes the inside would only shine through at their rims.
+        mesh.materials[0].use_backface_culling = not leaves(mesh)
         copies.append(bpy.data.objects.new(f"web_{source.name}", mesh))
     corners = []
     for copy in copies:
