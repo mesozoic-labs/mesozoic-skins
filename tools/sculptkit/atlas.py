@@ -1,4 +1,4 @@
-"""Lay a mesh out flat and paint it pixel by pixel. Sculpts are in millimetres, finished meshes in metres."""
+"""Lay a mesh out flat and paint it pixel by pixel. Sculpts are in millimeters, finished meshes in meters."""
 
 from pathlib import Path
 from types import SimpleNamespace
@@ -74,7 +74,7 @@ def straighten(f, label, count, rounds=12):
 
 
 def unwrap(v, f, label, density=None, margin=0.002, least=0.4):
-    """Per-corner UVs, shape (triangles, 3, 2), for a surface in metres cut into charts by a label per triangle.
+    """Per-corner UVs, shape (triangles, 3, 2), for a surface in meters cut into charts by a label per triangle.
 
     density gives some triangles more pixels than others. least is the share of the image that must end up used.
     """
@@ -174,7 +174,7 @@ def _slopes(v, f, uv, size):
 def bake(
     v, f, uv, size, painter, normal, carry=None, openness=None, light=(0.35, 0.0, 0.94), depth=0.55, chunk=2_000_000
 ):
-    """Paint a mesh into square images. Lengths, and so the relief, are in millimetres.
+    """Paint a mesh into square images. Lengths, and so the relief, are in millimeters.
 
     painter(spot) gets arrays with one row per pixel: spot.p is the place on the surface and spot.n its normal, and each
     entry of carry, an array with one row per vertex, comes along under its own name. It returns a dict with "color"
@@ -233,7 +233,7 @@ def as_bytes(image):
 def save_images(folder, name, images):
     """Write NAME_color.png, NAME_relief.png (16-bit), NAME_mujoco.png and any extra channels.
 
-    Returns how much height in metres black to white spans in the relief.
+    Returns how much height in meters black to white spans in the relief.
     """
     folder = Path(folder)
     folder.mkdir(parents=True, exist_ok=True)

@@ -152,7 +152,8 @@ def write_model(
 
     note is a sentence for the reader. frame is the center and extent that the free camera starts from. cameras are
     attributes of <camera>, placed on the first bone. pack is the skin pack's folder beside the model, skins the entries
-    of its skin.json and keys the named poses as (name, qpos).
+    of its skin.json and keys the named poses as (name, qpos). fovy is the angle of view from top to bottom, in degrees,
+    of the free camera and of every camera that gives none.
     """
     (center, extent), out = frame, []
     say = out.append
@@ -200,7 +201,8 @@ def write_model(
         if bone.parent is None:
             say(f'{pad}  <freejoint name="root"/>\n')
             out.extend(f"{pad}  <light {text}/>\n" for text in look["lights"])
-            out.extend(f"{pad}  <camera {text}/>\n" for text in cameras)
+            view = f' fovy="{fovy:g}"'
+            out.extend(f"{pad}  <camera {text}{'' if 'fovy=' in text else view}/>\n" for text in cameras)
         for joint, axis, least, most in bone.joints:
             axis = _LETTER[axis] if isinstance(axis, str) else np.asarray(axis, float) / np.linalg.norm(axis)
             say(f'{pad}  <joint name="{joint}" axis="{_numbers(axis)}" range="{least:g} {most:g}" damping="1"/>\n')
