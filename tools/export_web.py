@@ -8,6 +8,9 @@ A Python environment with bpy works too: python tools/export_web.py FILE.blend F
 It takes every mesh in the "Skin" collection in its rest pose, with the same picture and shininess that export_skin.py
 gives MuJoCo. In the .glb, one unit is one meter, Y is up, the animal faces +X, and the ground is at Y = 0.
 
+It thins out the triangles of all meshes alike. Thin layers such as feathers can get holes from that: --keep MESH leaves
+one of them as it is, and only the others get thinner.
+
 Needs gltfpack 1.3. With Node.js installed: npm install --global gltfpack@1.3.0
 """
 
@@ -25,12 +28,32 @@ import bpy
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # Blender does not look for modules beside a script.
-from export_skin import ExportError, find_meshes, find_rig, read_material, used_material  # noqa: E402
+from export_skin import ExportError, find_meshes, find_rig, read_material, used_material
 
-#: The website's budget for one animal. The defaults below stay well under it.
+#: The tool stops if a file gets larger than this. With the defaults below, only the Velociraptor's does.
 MAX_BYTES = 5_000_000
 TRIANGLES, TEXTURE = 150_000, 4096
 WEBP_QUALITY = 80
+
+
+def thinner(share, copies):
+    """Options of gltfpack for these meshes: keep this share of the triangles, but move the surface by at most 0.1% of
+    its size.
+
+    Open edges stay as they are, because another mesh may begin there, as that of the mouth does in the hide. Feathers
+    are nearly all edge and could not get thinner that way. So with a coat among the meshes, the edges of all may move.
+    """
+    whole = all(copy.data.materials[0].use_backface_culling for copy in copies)
+    return "-si", str(share), "-se", "0.001", *(("-slb",) if whole else ())
+
+
+def leaves(mesh):
+    """Whether a mesh is a heap of thin leaves such as feathers: most of its corners lie at open edges."""
+    ends, used = np.empty(2 * len(mesh.edges), np.int32), np.empty(len(mesh.loops), np.int32)
+    mesh.edges.foreach_get("vertices", ends)
+    mesh.loops.foreach_get("edge_index", used)
+    single = np.bincount(used, minlength=len(mesh.edges)) == 1
+    return len(np.unique(ends.reshape(-1, 2)[single])) > len(mesh.vertices) / 2
 
 
 def web_material(name, entry, image, width):
@@ -70,6 +93,8 @@ def web_copies(width):
             mesh.uv_layers.remove(mesh.uv_layers[layer])
         mesh.materials.clear()
         mesh.materials.append(web_material(f"web_{source.name}", entry, image, width))
+        # Leaves are seen from both sides. Of other meshes the inside would only shine through at their rims.
+        mesh.materials[0].use_backface_culling = not leaves(mesh)
         copies.append(bpy.data.objects.new(f"web_{source.name}", mesh))
     corners = []
     for copy in copies:
@@ -86,7 +111,47 @@ def web_copies(width):
     return count, dict(zip(("length", "width", "height"), (round(float(x), 3) for x in high - low), strict=True))
 
 
-def export(blend, output, triangles, width, gltfpack):
+def save(path, **options):
+    """Save the copies as a .glb file. options go to Blender's exporter."""
+    options |= {"export_format": "GLB", "use_active_scene": True, "export_yup": True, "export_animations": False}
+    bpy.ops.export_scene.gltf(filepath=str(path), **options)
+
+
+def pack(packer, source, target, *options):
+    subprocess.run([packer, "-i", source, "-o", target, *options], check=True)
+
+
+def thin_others(names, triangles, packer, folder):
+    """Thin out all meshes but these, so that together they have about this many triangles.
+
+    gltfpack treats every mesh of a file alike. So the others make a detour through a file of their own.
+    """
+    copies = {copy.name.removeprefix("web_"): copy for copy in bpy.context.scene.objects}
+    if unknown := set(names) - set(copies):
+        raise ExportError(f"There is no mesh {', '.join(sorted(unknown))}. There are {', '.join(sorted(copies))}")
+    count = {name: sum(len(polygon.vertices) - 2 for polygon in copy.data.polygons) for name, copy in copies.items()}
+    kept = sum(count[name] for name in names)
+    if kept >= triangles:
+        raise ExportError(f"The meshes to keep have {kept:,} triangles already. Raise --triangles.")
+    if set(names) == set(copies):
+        return
+    for name, copy in copies.items():
+        copy.select_set(name not in names)
+    raw, thin = folder / "others.glb", folder / "thin.glb"
+    save(raw, use_selection=True, export_materials="NONE")
+    share = min(1, (triangles - kept) / (sum(count.values()) - kept))
+    others = [copy for name, copy in copies.items() if name not in names]
+    pack(packer, raw, thin, *thinner(share, others), "-noq", "-kn", "-kv")
+    bpy.ops.import_scene.gltf(filepath=str(thin))
+    for found in bpy.context.selected_objects:
+        copy = copies[found.name.removeprefix("web_").rsplit(".", 1)[0]]
+        found.data.materials.clear()
+        found.data.materials.append(copy.data.materials[0])
+        copy.data = found.data
+        bpy.data.objects.remove(found)
+
+
+def export(blend, output, triangles, width, gltfpack, keep=()):
     packer = shutil.which(gltfpack)
     if packer is None:
         raise ExportError("gltfpack is missing. Install Node.js, then run: npm install --global gltfpack@1.3.0")
@@ -97,19 +162,12 @@ def export(blend, output, triangles, width, gltfpack):
     before, size = web_copies(width)
     with tempfile.TemporaryDirectory() as folder:
         raw, packed = Path(folder) / "raw.glb", Path(folder) / "packed.glb"
-        bpy.ops.export_scene.gltf(
-            filepath=str(raw),
-            export_format="GLB",
-            use_active_scene=True,
-            export_yup=True,
-            export_animations=False,
-            export_image_format="WEBP",
-            export_image_quality=WEBP_QUALITY,
-        )
-        # Thin out the triangles, but move the surface by at most 0.1% of its size. Then compress what is left.
-        keep = ["-si", str(min(1, triangles / before)), "-se", "0.001"]
-        precision = ["-vp", "16", "-vt", "14"]
-        subprocess.run([packer, "-i", raw, "-o", packed, *keep, *precision, "-cc", "-ce", "ext"], check=True)
+        if keep:
+            thin_others(keep, triangles, packer, Path(folder))
+        save(raw, export_image_format="WEBP", export_image_quality=WEBP_QUALITY)
+        # Thin out the triangles, unless that is done. Then compress what is left.
+        options = thinner(1 if keep else min(1, triangles / before), bpy.context.scene.objects)
+        pack(packer, raw, packed, *options, "-vp", "16", "-vt", "14", "-cc", "-ce", "ext")
         data = packed.read_bytes()
     if len(data) > MAX_BYTES:
         raise ExportError(f"The file has {len(data):,} bytes, more than {MAX_BYTES:,}. Lower --triangles or --texture.")
@@ -117,7 +175,7 @@ def export(blend, output, triangles, width, gltfpack):
     output.write_bytes(data)
     gltf = json.loads(data[20 : 20 + struct.unpack_from("<I", data, 12)[0]])
     faces = sum(gltf["accessors"][part["indices"]]["count"] for mesh in gltf["meshes"] for part in mesh["primitives"])
-    print(f"Wrote {output}: {faces // 3:,} of {before:,} triangles. For the website's list of models:")
+    print(f"Wrote {output}: {faces // 3:,} of {before:,} triangles. For the website:")
     facts = {"file": output.name, "size": len(data), "sha256": hashlib.sha256(data).hexdigest(), "meters": size}
     print(json.dumps(facts, indent=2))
 
@@ -129,10 +187,17 @@ def main():
     parser.add_argument("--triangles", type=int, default=TRIANGLES, help=f"Triangles to keep (default: {TRIANGLES:,})")
     parser.add_argument("--texture", type=int, default=TEXTURE, help=f"Widest picture in pixels (default: {TEXTURE})")
     parser.add_argument("--gltfpack", default="gltfpack", help="Path to gltfpack, if it is not on PATH")
+    parser.add_argument(
+        "--keep",
+        action="append",
+        default=[],
+        metavar="MESH",
+        help="A mesh that keeps all its triangles. Can be given more than once",
+    )
     # Blender passes script arguments after "--".
     args = parser.parse_args(sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else None)
     try:
-        export(args.blend, args.output, args.triangles, args.texture, args.gltfpack)
+        export(args.blend, args.output, args.triangles, args.texture, args.gltfpack, args.keep)
     except ExportError as error:
         print(f"Error: {error}", file=sys.stderr)
         sys.exit(1)

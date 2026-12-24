@@ -181,12 +181,12 @@ def make_blend(out, tools):
     bpy.context.view_layer.objects.active = armature  # So that the Action Editor shows its animations.
     armature.select_set(True)
     bpy.context.scene.view_layers[0].update()
-    bpy.ops.wm.save_as_mainfile(filepath=str((out / "animal.blend").resolve()), compress=True)
+    build_starter.save(out / "animal.blend")
 
 
 if __name__ == "__main__":
     stage, out = sys.argv[1], Path(sys.argv[2])
-    out.mkdir(exist_ok=True)
+    out.mkdir(parents=True, exist_ok=True)
     start = time.time()
     if stage == "form":
         make_form(out)

@@ -1,34 +1,50 @@
 # Mesozoic art
 
-The sources of a life-size adult T. rex, built in Blender from published measurements, and the tools that make and
-export skins. The training model gets its body and its skin from this animal.
+The sources of four life-size animals, built in Blender from published measurements, and the tools that make and
+export their skins.
 
-The training model itself is in [mesozoic-labs](https://github.com/mesozoic-labs/mesozoic-labs). Some commands below
+| Animal | Size | What the size rests on |
+| --- | --- | --- |
+| [*Tyrannosaurus rex*](tyrannosaurus_rex/sculpt/) | 12.3 m long, about 9.2 tonnes | One adult, "Sue" |
+| [*Triceratops horridus*](triceratops_horridus/sculpt/) | 6.8 m long, about 5.8 tonnes | A skeleton put together from about ten animals, "Hatcher" |
+| [*Velociraptor mongoliensis*](velociraptor_mongoliensis/sculpt/) | 1.7 m long with its tail feathers, about 14.6 kg | Mostly one grown animal, IGM 100/986 |
+| [*Nanaimoteuthis haggarti*](nanaimoteuthis_haggarti/sculpt/), a finned octopus | 8 m long with its arms stretched out, about 3.6 tonnes | A choice: only lower jaws are known, and estimates run from 6.6 to 18.6 m |
+
+Each guide says what was measured, what was estimated and what was chosen.
+
+The training models are in [mesozoic-labs](https://github.com/mesozoic-labs/mesozoic-labs). Some commands below
 need that repository next to this one, in a folder named `mesozoic-labs`.
 
-Two more repositories belong to the project: [triceratops-robot](https://github.com/mesozoic-labs/triceratops-robot), the
-physical build of the 60 cm Triceratops, and [website](https://github.com/mesozoic-labs/website), the source of
+Two more repositories belong to the project: [triceratops-robot](https://github.com/mesozoic-labs/triceratops-robot),
+the physical build of the 60 cm Triceratops, and [website](https://github.com/mesozoic-labs/website), the source of
 [mesozoiclabs.com](https://mesozoiclabs.com).
 
 ## What is here
 
+Every animal has a folder of its own, laid out the same way. `ANIMAL` below stands for its name.
+
 | Path | Contents |
 | --- | --- |
-| [`tyrannosaurus_rex/sculpt/`](tyrannosaurus_rex/sculpt/) | The scripts that build the animal, with the evidence behind its anatomy |
-| `tyrannosaurus_rex/adult.xml`, `walk.npz`, `view.py` | The same animal in MuJoCo: a display model, its walk and a script to watch or film it |
+| `ANIMAL/ANIMAL.blend` | The finished animal: skin, skeleton, movements, light and cameras |
+| `ANIMAL/sculpt/` | The scripts that build it, with the evidence behind its anatomy |
+| `ANIMAL/adult.xml`, `walk.npz` or `swim.npz`, `view.py` | The same animal in MuJoCo: a display model, its movement and a script to watch or film it |
+| `ANIMAL/demo_skin/` | Its skin, exported for MuJoCo |
+| [`tools/sculptkit/`](tools/sculptkit/) | The sculpting tools that every animal except the T. rex shares |
 | `tools/export_skin.py` | Exports a skin from Blender to MuJoCo |
 | `tools/export_web.py` | Turns a finished animal into one small `.glb` for the website |
-| `tools/export_training_skin.py` | Turns the adult's skin into the light one that the training model wears |
+| `tools/export_training_skin.py` | Turns the adult T. rex's skin into the light one that its training model wears |
 | `tools/build_starter.py` | Builds a starter `.blend` from a skeleton exported by `mesozoic-labs` |
 
-**Large files are in [Git LFS](https://git-lfs.com)**: every `.blend`, `.skn` and texture, about 110 MB. Install Git LFS and
-run `git lfs install` once before you clone. If a `.blend` is only 133 bytes long, run `git lfs pull`.
+**Large files are in [Git LFS](https://git-lfs.com)**: every `.blend`, `.skn` and texture, about 545 MB. Install Git
+LFS and run `git lfs install` once before you clone. If a `.blend` is only 133 bytes long, run `git lfs pull`. To get
+the large files of one animal only, clone with `GIT_LFS_SKIP_SMUDGE=1` set and then run, for example,
+`git lfs pull --include "velociraptor_mongoliensis/**"`.
 
-Git ignores `training_model/` (9 MB), which you [build](#make-a-skin-for-the-training-model) from the training model.
+Git ignores `training_model/` (up to 11 MB), which you [build](#make-a-skin-for-a-training-model) from a training model.
 
-**The adult is not the training model.** The training model is the adult at 21% scale, with fewer joints and each foot
-12 mm further out. A skin fits only the skeleton it was made on, so the adult has its own MuJoCo model. That model is
-for looking at: it has no gravity, contacts or motors, and no trained policy can drive it.
+**These animals are not the training models.** A skin fits only the skeleton it was made on, so each animal has its own
+MuJoCo model. That model is for looking at: it has no gravity, contacts or motors, and no trained policy can drive it.
+The T. rex's training model is its adult at 21% scale, with fewer joints and each foot 12 mm further out.
 
 ## Set up
 
@@ -36,85 +52,103 @@ Install [Blender](https://www.blender.org/download/) 5.2 LTS or newer. The comma
 call `blender`. If your system does not find it, use the full path: on macOS
 `/Applications/Blender.app/Contents/MacOS/Blender`, on Windows the path to `blender.exe`.
 
+Most commands need to know which animal you mean. In a terminal on macOS or Linux, set it once:
+
+```bash
+ANIMAL=triceratops_horridus
+```
+
 ## Build the large files
 
 ```bash
 python3.13 -m venv venv
 venv/bin/pip install bpy==5.2.6 mujoco==3.10.0 numpy numba scipy scikit-image pillow
-for step in form rig skin blend; do venv/bin/python tyrannosaurus_rex/sculpt/make.py $step build; done
-cp build/animal.blend tyrannosaurus_rex/tyrannosaurus_rex.blend
+for step in form rig skin blend; do venv/bin/python $ANIMAL/sculpt/make.py $step build/$ANIMAL; done
+cp build/$ANIMAL/animal.blend $ANIMAL/$ANIMAL.blend
 ```
 
-This takes about five minutes on four cores. The [sculpt guide](tyrannosaurus_rex/sculpt/README.md) explains each step.
-Then [export](#export) the skin, so that MuJoCo can show it.
+Each animal's guide explains its steps. On four cores they take:
 
-## Watch the adult in MuJoCo
+| Animal | Time | Memory |
+| --- | --- | --- |
+| *Tyrannosaurus rex* | about 6 minutes | up to 2.5 GB |
+| *Triceratops horridus* | about 15 minutes | up to 4.3 GB |
+| *Velociraptor mongoliensis* | about 8 minutes | up to 3.3 GB |
+| *Nanaimoteuthis haggarti* | about 9 minutes | up to 2.5 GB |
+
+A rebuilt animal can differ from the file here by a few triangles, too little to see. Then [export](#export) the skin,
+so that MuJoCo can show it.
+
+## Watch an animal in MuJoCo
 
 In a Python environment with `mujoco`, `imageio` and `imageio-ffmpeg`, such as the one for `mesozoic-labs` with its
 `viz` extra (`pip install -e ".[viz]"` in the root of that repository):
 
 ```bash
-cd tyrannosaurus_rex
-python view.py                          # walk in a window
-python view.py --film walk.mp4          # save the walk as a video
-python view.py --film pose.png --still  # save a picture of it standing
+python $ANIMAL/view.py                          # move in a window
+python $ANIMAL/view.py --film film.mp4          # save the movement as a video
+python $ANIMAL/view.py --film pose.png --still  # save a picture of it at rest
 ```
 
-On macOS, open the window with `mjpython view.py`. Add `--camera ahead` to film from the front. Close-ups of the face
-look cleaner without shadows: press S in the window to turn them off.
+On macOS, open the window with `mjpython $ANIMAL/view.py`. On Linux without a screen, set `MUJOCO_GL=egl` to film.
+`python $ANIMAL/view.py --help` lists the cameras: add `--camera ahead` to film from the front. All animals but the
+T. rex also have named poses, which the help lists too: add a name after `--still`. Close-ups of a face look cleaner
+without shadows: press S in the window to turn them off.
 
-The walk is animated, not simulated. Its speed, stride and foot placement come from studies of T. rex and of
-tyrannosaur tracks. The sway of the body and tail is drawn by eye.
+The movements are animated, not simulated. Each guide says where its speed, stride and timing come from, and what was
+drawn by eye.
 
-## Render the adult in Blender
+## Render an animal in Blender
 
-Open `tyrannosaurus_rex.blend` and press F12. The scene is lit, and the Stage collection renders even while its eye
-icon is off. Two cameras follow the walking animal: `camera_whole`, which renders, and `camera_face`. To switch, show
-the Stage collection, select the other camera and choose View > Cameras > Set Active Object as Camera.
+Open its `.blend` and press F12. The scene is lit, and the Stage collection renders even while its eye icon is off.
+Two cameras follow the moving animal, and one of them renders. To switch, show the Stage collection, select the other
+one and choose View > Cameras > Set Active Object as Camera.
 
 It uses Cycles on the CPU, where one picture takes several minutes. If you have a supported graphics card, turn it on
 under Preferences > System and choose GPU Compute in the Render properties. For a quick look, lower the samples or the
 resolution there.
 
-The adult and the starter are organized the same way:
+Every `.blend` is organized the same way, the starter included:
 
 | Collection | Contents |
 | --- | --- |
-| Rig | The MuJoCo skeleton, one bone per body |
+| Rig | The MuJoCo skeleton, one bone per body. The octopus has 16 more: eight [handles](nanaimoteuthis_haggarti/sculpt/README.md#open-the-web-in-blender) that open its web, and a hidden helper for each arm |
 | Skin | The skin, weighted to the bones, unwrapped and textured. Everything here is exported |
 | Reference | A locked copy that the exporter can take missing bone weights from |
-| Stage | Adult only: ground, trees, sun and cameras |
+| Stage | Finished animals only: surroundings, light and cameras |
 
 Reference and Stage are hidden while you work. Click the eye icon in the Outliner to show them.
 
-The adult's rig has two animations. To switch, click the skeleton, open the Animation workspace, change Dope Sheet to
-Action Editor and pick one from the list:
+The rig of a finished animal has two animations, that of a starter only the first. To switch, click the skeleton, open
+the Animation workspace, change Dope Sheet to Action Editor and pick one from the list:
 
 - `range_of_motion` moves each joint through its range, with markers that name the joint. Use it to check how a
-  sculpt deforms at the hips, knees and neck. It is active when you open the file.
-- `recorded_motion` is the walk. Set the end frame to 204 to play it. Render > Render Animation saves the frames in a
-  `render` folder beside the file. Without a graphics card, all 204 can take a day or more.
+  sculpt deforms. It is active when you open the file.
+- `recorded_motion` is the walk or the swim. Set the end frame to its last one to play it: 204 for the T. rex and the
+  Triceratops, 336 for the Velociraptor, 576 for the octopus. Render > Render Animation saves the frames in a `render`
+  folder beside the file. Without a graphics card, all of them can take a day or more.
 
 ## Change a skin
 
 1. Choose `range_of_motion` and go to frame 1, where the skeleton is at rest.
 2. **Sculpt.** Both ways keep the bone weights and the UV map:
-   - Adult: sculpt the mesh directly, with Dyntopo off and without Remesh. The hide already has 200,000 vertices, and
-     a Multires modifier on it runs out of memory on a 16 GB computer.
+   - Finished animal: sculpt its meshes directly, with Dyntopo off and without Remesh. The large ones already have up to
+     366,000 vertices, and a Multires modifier on one of them runs out of memory on a 16 GB computer.
    - Starter: add a Multires modifier to a mesh in **Skin**, move it above the Armature modifier and set its
      *Quality* to 2, which needs half the memory. Save, press Subdivide two or three times and sculpt. The export
-     uses the modifier's *Level Viewport*.
+     uses the modifier's *Levels Viewport*.
 3. **Paint.** Use Texture Paint mode. Each mesh already has an image connected to **Base Color**.
    MuJoCo's renderer ignores normal and roughness maps, so paint wrinkles and scales into the color.
    Save the image, or pack it with Image > Pack, before you close Blender.
 
-   The adult's hide has two color images. Blender renders `hide_color`, with the scales added as bumps. MuJoCo gets
-   `hide_mujoco`, in the node named `MuJoCo`, which has the shading of scales and folds painted in. Paint a change
-   into both.
+   Some meshes have two color images: the hide of the T. rex, every mesh of the Triceratops, and the eyes of the
+   Velociraptor and the octopus. Blender renders the one connected to Base Color, with the fine relief added as bumps.
+   MuJoCo and the website get the one in the node named `MuJoCo`, which has the shading of scales and folds painted
+   in, and in the eyes a spot of light. Paint a change into both.
 4. Return to Object Mode, save and export.
 
-Commit the `.blend` when you have painted or sculpted it by hand. Git ignores `training_model/`, so first save a skin that
-you started there in a folder of its own.
+Commit the `.blend` when you have painted or sculpted it by hand. Git ignores `training_model/`, so first save a skin
+that you started there in a folder of its own.
 
 Leave the bones where they are and keep their names. They must match MuJoCo.
 
@@ -141,40 +175,51 @@ writes a `demo_skin` folder beside the `.blend`, or shows what to fix. To copy m
 `FILL_WEIGHTS = True` at the top of the script. From a terminal, where `--fill-weights` does the same:
 
 ```bash
-blender tyrannosaurus_rex/tyrannosaurus_rex.blend --background --python-exit-code 1 \
-    --python tools/export_skin.py -- --output tyrannosaurus_rex/demo_skin
+blender $ANIMAL/$ANIMAL.blend --background --python-exit-code 1 \
+    --python tools/export_skin.py -- --output $ANIMAL/demo_skin
 ```
 
-`adult.xml` picks up the new skin the next time you run `view.py`. It lists the three meshes by name, so if you add,
-rename or remove one, change its `<skin>`, `<material>` and `<texture>` lines too.
+`adult.xml` picks up the new skin the next time you run `view.py`. It lists the meshes by name, so if you add, rename or
+remove one, change its `<skin>`, `<material>` and `<texture>` lines too.
 
 To adjust the highlights, set the custom properties `mujoco_specular` and `mujoco_shininess` on the
 material, each from 0 to 1. The exporter saves them in `skin.json`; copy them to the `<material>` lines of `adult.xml`.
 
-## Export for the website
+## Show an animal on the website
 
-The website can show the full skin in its 3D viewer. `tools/export_web.py` turns a finished `.blend` into one small
-`.glb` file for it.
+The website has two places for these animals:
+
+- Its page [Play](https://mesozoiclabs.com/play) takes an animal straight from its folder here: `adult.xml`, `walk.npz`
+  and `demo_skin/`. The website's
+  [README](https://github.com/mesozoic-labs/website#add-an-animal-or-a-robot-to-play) says how. The T. rex is there
+  already. The Triceratops and the Velociraptor work too, if you add `--texture 1024` for the Velociraptor to keep its
+  file under the page's limit. Play is made for animals that walk, so the octopus does not fit in.
+- The 3D viewer on every animal's own page still loads the lighter training models. The files for it are described next.
+
+### Export for the 3D viewer
+
+`tools/export_web.py` turns a finished `.blend` into one small `.glb` file with the full skin.
 
 Install these once, besides Blender:
 
 1. [Node.js](https://nodejs.org) 18 or newer
 2. gltfpack, which makes the file small: `npm install --global gltfpack@1.3.0`
 
-Then run:
+Then run this, with the options for your animal from the table below. Without them, the Velociraptor's file gets too
+large and the tool stops:
 
 ```bash
 blender --background --python-exit-code 1 --python tools/export_web.py -- \
-    tyrannosaurus_rex/tyrannosaurus_rex.blend build/tyrannosaurus_rex.glb
+    $ANIMAL/$ANIMAL.blend build/$ANIMAL.glb
 ```
 
-It takes about ten seconds and does not change the `.blend`. The Python environment from
+It takes less than a minute and does not change the `.blend`. The Python environment from
 [Build the large files](#build-the-large-files) works too:
-`venv/bin/python tools/export_web.py tyrannosaurus_rex/tyrannosaurus_rex.blend build/tyrannosaurus_rex.glb`. There,
-Blender prints two errors about Draco and MeshOptimizer. They are harmless, because gltfpack does that work.
+`venv/bin/python tools/export_web.py $ANIMAL/$ANIMAL.blend build/$ANIMAL.glb`. There, Blender prints two errors about
+Draco and MeshOptimizer. They are harmless, because gltfpack does that work.
 
-The tool prints the file's name, size, SHA-256 and dimensions. The website's list of detailed models needs them. Do not
-commit the `.glb`: attach it to a [release](https://docs.github.com/en/repositories/releasing-projects-on-github) of
+The tool prints the file's name, size, SHA-256 and dimensions. The viewer will need them once it shows these files. Do
+not commit the `.glb`: attach it to a [release](https://docs.github.com/en/repositories/releasing-projects-on-github) of
 this repository.
 
 What the tool takes from the `.blend`:
@@ -182,8 +227,20 @@ What the tool takes from the `.blend`:
 - every mesh in **Skin**, in the rest pose. The meshes must follow the rules under [Change a skin](#change-a-skin)
 - the picture that MuJoCo gets, so the scales and folds painted into it show without a bump map
 - `mujoco_shininess` as the shine. Higher is glossier
+- the front of each triangle, as in MuJoCo. Only meshes of thin leaves, such as a coat of feathers, show from both sides
 
-It keeps 150,000 triangles and pictures up to 4096 pixels wide. The adult T. rex then looks like this:
+It aims at 150,000 triangles and pictures up to 4096 pixels wide, unless you choose more or fewer with `--triangles` and
+`--texture`. `--keep NAME` spares a mesh from thinning. The flight feathers of the Velociraptor need that: thinned,
+their layers cut through each other. These options give a good file for each animal:
+
+| Animal | Options | File | Triangles |
+| --- | --- | --- | --- |
+| *Tyrannosaurus rex* | none | 2.7 MB | 149,996 |
+| *Triceratops horridus* | `--texture 3072` | 2.5 MB | 149,994 |
+| *Velociraptor mongoliensis* | `--texture 2560 --keep quills --triangles 260000` | 4.4 MB | 259,982 |
+| *Nanaimoteuthis haggarti* | `--texture 2048` | 1.5 MB | 179,338 |
+
+For the T. rex, more or less looks like this:
 
 | Version | Options | File | Triangles | Extra memory in the browser |
 | --- | --- | --- | --- | --- |
@@ -191,16 +248,18 @@ It keeps 150,000 triangles and pictures up to 4096 pixels wide. The adult T. rex
 | **Normal** | | **2.7 MB** | **149,996** | **about 175 MB** |
 | Light | `--triangles 50000 --texture 2048` | 0.7 MB | 49,996 | about 55 MB |
 
-The extra memory is what the page needed on top of the training model's small file, measured in Chromium on Linux. No
-real phone has been tested yet.
+The extra memory is what a test page needed on top of the training model's small file, measured in Chromium on Linux.
+No real phone has been tested yet.
 
 Pictures matter more than triangles: close up, the light version loses the small scales but keeps its outline. One
 normal file per animal is enough. The tool stops if a file is larger than 5 MB.
 
-## Update the skin of the training model
+## Update the skin of the T. rex's training model
 
-The training model wears a light copy of the adult's skin: 37,400 triangles and a 1024 x 1024 hide texture, 2.4 MB in
-all. After you change the adult, export its skin as above, then:
+The T. rex's training model wears a light copy of the adult's skin: 37,400 triangles and a 1024 x 1024 hide texture,
+2.4 MB in all. The training models of the other three animals wear simpler skins that scripts in `mesozoic-labs` draw on
+their own skeletons, so a change here does not reach them. After you change the adult T. rex, export its skin as above,
+then:
 
 ```bash
 venv/bin/python tools/export_training_skin.py tyrannosaurus_rex/tyrannosaurus_rex.blend \
@@ -219,28 +278,34 @@ python -m environments.shared.harnesses.digest_snapshot --block-optional-backend
 
 A skin changes only the look, so trained policies keep working.
 
-## Make a skin for the training model
+## Make a skin for a training model
 
-To design a different skin, start from a `.blend` of the training model. In the root of `mesozoic-labs`, with its
-[environment](https://github.com/mesozoic-labs/mesozoic-labs#getting-started) active:
+To design a different skin, start from a `.blend` of the training model. The commands work for every animal in the
+`environments` folder of `mesozoic-labs` except the *Compsognathus*, which has no skin. In the root of that repository,
+with its [environment](https://github.com/mesozoic-labs/mesozoic-labs#getting-started) active:
 
 ```bash
-python -m environments.shared.scripts.demo_skin rig --species tyrannosaurus_rex \
+python -m environments.shared.scripts.demo_skin rig --species $ANIMAL \
     --embodiment anatomical --output ../mesozoic-skins/training_model/rig.npz
 cd ../mesozoic-skins
 blender --background --factory-startup --python-exit-code 1 --python tools/build_starter.py -- \
     training_model/rig.npz training_model/starter.blend
 ```
 
-Change `training_model/starter.blend` as described above, [export](#export) it to `training_model/demo_skin` and look
-at it from the root of `mesozoic-labs`:
+Change `training_model/starter.blend` as described above, [export](#export) it to `training_model/demo_skin` and take a
+picture of it from the root of `mesozoic-labs`:
+
+```bash
+python -m environments.shared.scripts.demo_skin render --species $ANIMAL --embodiment anatomical \
+    --skin ../mesozoic-skins/training_model/demo_skin --output still.png
+```
+
+For the T. rex, you can also turn it in a window. On macOS, use `mjpython` instead of `python` for this command:
 
 ```bash
 python -m environments.tyrannosaurus_rex.scripts.view_model --embodiment anatomical \
     --skin ../mesozoic-skins/training_model/demo_skin
 ```
-
-On macOS, use `mjpython` instead of `python` for this command.
 
 If the training model's skeleton changes, MuJoCo refuses the old skin and names the bodies that moved. Export
 the skeleton again, build a starter under a new name and move your meshes over:
@@ -249,5 +314,3 @@ the skeleton again, build a starter under a new name and move your meshes over:
 2. Use File > Append to bring in your meshes from the old `.blend`. Their old rig comes along as `rig.001`.
 3. In the Outliner, right-click `rig.001`, choose *ID Data > Remap Users* and pick `rig`. `rig.001` then disappears.
    If you append the meshes one at a time, do this for each extra rig.
-
-The same commands make a starter for any other species that has a skin.

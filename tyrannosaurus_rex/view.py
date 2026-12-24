@@ -48,7 +48,8 @@ def watch(model, poses, fps):
 def film(model, poses, fps, path, camera, size):
     import imageio.v2 as imageio
 
-    width, height = size
+    # MuJoCo refuses pictures that are larger than the model allows, which is 1920 x 1080.
+    width, height = model.vis.global_.offwidth, model.vis.global_.offheight = size
     data = mujoco.MjData(model)
     options = {"fps": fps, "quality": 8, "macro_block_size": 2} if path.suffix != ".png" else {}
     with mujoco.Renderer(model, height, width) as renderer, imageio.get_writer(path, **options) as writer:

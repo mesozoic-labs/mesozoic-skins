@@ -1,6 +1,7 @@
 # Blender's automatic backups, and what the scripts rebuild
 *.blend1
 *.blend2
+*.glb
 render/
 build/
 training_model/

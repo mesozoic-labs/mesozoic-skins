@@ -1,0 +1,98 @@
+{
+  "schema": "mesozoic.demo-skin/v1",
+  "species": "nanaimoteuthis_haggarti",
+  "embodiment": "anatomical",
+  "skins": [
+    {
+      "name": "beak",
+      "file": "beak.skn",
+      "rgba": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "specular": 0.35,
+      "shininess": 0.45,
+      "texture": "beak.png"
+    },
+    {
+      "name": "body",
+      "file": "body.skn",
+      "rgba": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "specular": 0.03,
+      "shininess": 0.08,
+      "texture": "body.png"
+    },
+    {
+      "name": "cirri",
+      "file": "cirri.skn",
+      "rgba": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "specular": 0.04,
+      "shininess": 0.12,
+      "texture": "cirri.png"
+    },
+    {
+      "name": "eyes",
+      "file": "eyes.skn",
+      "rgba": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "specular": 0.6,
+      "shininess": 0.9,
+      "texture": "eyes.png"
+    },
+    {
+      "name": "inside",
+      "file": "inside.skn",
+      "rgba": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "specular": 0.03,
+      "shininess": 0.08,
+      "texture": "inside.png"
+    },
+    {
+      "name": "outside",
+      "file": "outside.skn",
+      "rgba": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "specular": 0.03,
+      "shininess": 0.08,
+      "texture": "outside.png"
+    },
+    {
+      "name": "suckers",
+      "file": "suckers.skn",
+      "rgba": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "specular": 0.04,
+      "shininess": 0.12,
+      "texture": "suckers.png"
+    }
+  ]
+}

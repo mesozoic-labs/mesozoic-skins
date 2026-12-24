@@ -192,9 +192,18 @@ def animate(meta, rig, armature):
     key_poses("range_of_motion", meta, rig, armature, rig["clip_pos"], rig["clip_quat"])
     for i, joint in enumerate(meta["clip_joints"]):
         scene.timeline_markers.new(joint, frame=1 + i * meta["clip_frames_per_joint"])
-    scene.render.fps = FPS
+    scene.render.fps = meta.get("fps", FPS)
     scene.frame_start, scene.frame_end = 1, len(rig["clip_pos"])
     scene.frame_set(1)
+
+
+def save(path):
+    """Save the open file. Blender's file browsers start in the home folder of whoever builds it, so they forget that first."""
+    for space in (space for screen in bpy.data.screens for area in screen.areas for space in area.spaces):
+        if space.type == "FILE_BROWSER" and space.params:
+            space.params.directory = b"/" * 1023  # Fill the whole field, or the end of the old path stays in the file.
+            space.params.directory = b"//"
+    bpy.ops.wm.save_as_mainfile(filepath=str(Path(path).resolve()), compress=True)
 
 
 def build(source, output):
@@ -229,7 +238,7 @@ def build(source, output):
     bpy.context.view_layer.objects.active = armature  # So that the Action Editor shows its animations.
     armature.select_set(True)
     output.parent.mkdir(parents=True, exist_ok=True)
-    bpy.ops.wm.save_as_mainfile(filepath=str(output.resolve()), compress=True)
+    save(output)
     print(f"Wrote {output}: {len(meta['bodies'])} bones, {len(meta['materials'])} meshes, {scene.frame_end} frames")
 
 
