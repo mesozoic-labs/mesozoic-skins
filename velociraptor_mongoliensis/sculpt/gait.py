@@ -12,7 +12,7 @@ import mujoco
 import numpy as np
 from scipy.interpolate import CubicSpline, PchipInterpolator
 
-from adult import FOOT, TOES, number
+from adult import FOOT, SPEC, TOES, number
 from sculptkit import rig
 from skeleton import TOE_BONES
 
@@ -21,6 +21,7 @@ CARRY = (3, 4)  # Only these toes stand on the ground.
 LEG = ("hip_pitch", "hip_roll", "hip_yaw", "knee", "ankle", "ankle_roll")
 NECK = [f"{part}_{way}" for part in ("neck", "neck_2", "neck_3") for way in ("pitch", "yaw")]
 NECK += ["head_pitch", "head_yaw", "head_roll"]
+PAIRED = ("shoulder", "elbow", "wrist", "thumb", "fingers")
 
 
 def _movement(name):
@@ -37,6 +38,21 @@ def _ease(x):
     """From 0 to 1 while x goes from 0 to 1, starting and ending gently."""
     x = np.clip(x, 0, 1)
     return x**3 * (10 - 15 * x + 6 * x * x)
+
+
+def _looks(t):
+    """How far the looks aside turn each joint, as {joint: degrees}.
+
+    Every joint starts at its own time and takes its own time to turn. So a look begins with the head and runs down the
+    neck into trunk and tail.
+    """
+    out = {}
+    for look in SPEC["movement"]["looks"]["value"]:
+        for joint, (size, late, ease) in look["turns"].items():
+            begun = _ease((t - look["from"] - late) / ease)
+            over = _ease((t - look["to"] - late) / (ease * look["back"]))
+            out[joint] = out.get(joint, 0.0) + size * begun * (1 - over)
+    return out
 
 
 def _turned(p, degrees):
@@ -237,24 +253,22 @@ class Walk:
 
     def _hips(self, t):
         """Height and turn of the pelvis: z, yaw, pitch, roll."""
-        z, *turns = (_waves(_movement("pelvis")[k], t) for k in ("height", "yaw", "pitch", "roll"))
-        return z / 1000, *turns
+        turns = _movement("pelvis")
+        return _waves(_movement("hip_height"), t) / 1000, *(_waves(turns[k], t) for k in ("yaw", "pitch", "roll"))
 
     def _upper(self, t):
         """Trunk, tail and wings, as {joint: degrees}. The right wing does what the left did half a stride before."""
-        out = {}
+        out, looks = {}, _looks(t)
         for name, rows in _movement("sway").items():
-            paired = name.startswith(("shoulder", "elbow", "wrist"))
-            for joint, late in ((f"l_{name}", 0), (f"r_{name}", 0.5)) if paired else ((name, 0),):
-                out[joint] = _waves(rows, t - late)
+            sides = ((f"l_{name}", 0), (f"r_{name}", 0.5)) if name.startswith(PAIRED) else ((name, 0),)
+            for joint, late in sides:
+                out[joint] = _waves(rows, t - late) + looks.get(joint, 0.0)
         return _with_quills(out)
 
     def _look(self, t):
-        """How the neck would hold the head over a still body, as {joint: degrees}: one glance aside in each loop."""
-        glance = _movement("glance")
-        look = _ease((t - glance["from"]) / glance["ease"]) * (1 - _ease((t - glance["to"]) / glance["ease"]))
-        nod = {name: _waves(rows, t) for name, rows in _movement("nod").items()}
-        return {name: nod.get(name, 0.0) + look * glance["turns"].get(name, 0.0) for name in NECK}
+        """How the neck would hold the head over a still body, as {joint: degrees}."""
+        slow, looks = _movement("nod"), _looks(t)
+        return {name: _waves(slow.get(name, ()), t) + looks.get(name, 0.0) for name in NECK}
 
     def _goal(self):
         """Where the ground should push: along the toes of the standing foot, then across to the one that has landed."""
@@ -266,8 +280,8 @@ class Walk:
             side, other = "lr" if step % 2 == 0 else "rl"
             for row, (_, ahead, aside) in enumerate(rows):
                 on, k = (side, step // 2) if row else (other, step // 2 - (side == "l"))
-                sideways = (TOES[3][0][1] + aside) * (1 if on == "l" else -1)
-                places.append(self._print(on, k)[0][:2] + np.array([ahead, sideways]) / 1000)
+                sideways, (at, yaw) = (TOES[3][0][1] + aside) * (1 if on == "l" else -1), self._print(on, k)
+                places.append((at + rig.turn("z", yaw) @ np.array([ahead, sideways, 0]) / 1000)[:2])
             out[i] = [np.interp(now - step / 2, rows[:, 0], column) for column in np.transpose(places)]
         # Nothing in it may be sudden, so it is smoothed over a little more than a frame.
         rest = out - np.outer(t, self.travel[:2]) / self.strides
@@ -300,24 +314,31 @@ class Walk:
             way = CubicSpline(times, np.vstack([y[2], between, y[-3]]), bc_type=((1, slopes[0]), (1, slopes[1])))
             air = np.arange(off + 1, down)
             poses[np.ix_(air % self.count, columns)] = way(air)
+        # In the air the fourth toe closes up with the third. The second one follows the third a little all the time.
+        follow, share = _movement("toes_follow"), (self.time - late / self.frames) % 1
+        shut = np.sin(np.pi * np.clip((share - follow["from"]) / (follow["to"] - follow["from"]), 0, 1)) ** 2
+        second, third, fourth = (
+            self.model.joint(f"{side}_{name}").qposadr[0] for name in ("toe_d2_joint", "toe_d3_joint", "toe_d4_spread")
+        )
+        poses[:, fourth] = np.deg2rad(follow["fourth"]) * shut
+        poses[:, second] = follow["second"] * poses[:, third]
 
     def _head(self, poses, path):
         """Hold the head still in space while the body moves under it. path is where the hips are on the whole."""
         m, data, hold = self.model, mujoco.MjData(self.model), _movement("head")
         skull, axes, q = m.body("skull").id, np.eye(3)[[0, 2]], m.qpos0
         columns = [m.joint(name).qposadr[0] for name in NECK]
-        level = np.mean([self._hips(t)[0] for t in self.time[: self.frames]])
+        level = np.mean([self._hips(t)[0] for t in self.time])
         for i, t in enumerate(self.time):
             still = _radians(self._look(t))
             data.qpos[:] = rig.pose(m, still, (*path[i], level))
             mujoco.mj_kinematics(m, data)
             place, turned = data.xpos[skull].copy(), data.xmat[skull].reshape(3, 3).copy()
-            place[0] -= hold["pause"] * self.stride / (4 * np.pi) * np.sin(4 * np.pi * (t - 0.125))
+            place[0] -= hold["pause"] * self.stride / (4 * np.pi) * np.sin(4 * np.pi * (t - hold["phase"]))
             place[2] += hold["follows"] * (self._hips(t)[0] - level)
-            goal = [("skull", axis, turned @ axis, 0.3) for axis in axes]
-            poses[i, columns] = q[columns]
-            rest = [still[name] for name in NECK]
-            q, _ = self.neck(poses[i], [("skull", np.zeros(3), place, 1.0)], goal, rest=rest, stay=0.04, good=1e-6)
+            goals = [("skull", np.zeros(3), place, 1.0)], [("skull", axis, turned @ axis, 0.3) for axis in axes]
+            poses[i, columns], rest = q[columns], [still[name] for name in NECK]
+            q, _ = self.neck(poses[i], *goals, rest=rest, stay=hold["stay"], good=1e-6)
             poses[i] = q
 
     def _poses(self, path):
@@ -338,7 +359,7 @@ class Walk:
         # A body on legs behaves nearly like a pendulum that stands on its head. This is how far it has to go for each
         # wave of the push. What is faster than 14 a second stays as it is.
         w = 2 * np.pi * np.fft.rfftfreq(self.count, 1 / self.fps)
-        high = _waves(_movement("pelvis")["height"][:1], 0) / 1000
+        high = _waves(_movement("hip_height")[:1], 0) / 1000
         stiff = 1 + (np.sin(w / self.fps) * self.fps) ** 2 * high / GRAVITY
         stiff = stiff * np.exp((w / (2 * np.pi * 14)) ** 4)
         even = np.outer(self.time, self.travel[:2]) / self.strides

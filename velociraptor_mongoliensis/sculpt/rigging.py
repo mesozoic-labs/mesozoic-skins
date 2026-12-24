@@ -7,8 +7,10 @@ the coat bend a little with the skin.
 
 import numpy as np
 
-from adult import FINGERS, FOOT, FOREARM, HAND, JOINTS, SHANK, THIGH, TOES, UPPER_ARM, along
+import legs
+from adult import FINGERS, FOOT, FOREARM, HAND, JOINTS, SHANK, THIGH, TOES, UPPER_ARM, along, number
 from sculptkit import surface
+from sculptkit.field import Field
 from sculptkit.surface import from_segments, step
 from skeleton import TOE_BONES
 
@@ -96,8 +98,8 @@ def _ankle(q):
 
 
 def _leg(q):
-    """How much a place on the left leg, or on the flank and belly around it, follows the leg, and the part of that
-    which belongs to the shank and what hangs on it."""
+    """How much a place on the left leg, or on the flank and belly around it, follows the leg, the part of that which
+    belongs to the shank and what hangs on it, and how much of the place the arm must leave alone."""
     line = np.array([JOINTS["hip"], JOINTS["knee"], JOINTS["ankle"]]) * (1, 0, 1)
     away = from_segments(q * (1, 0, 1), line[:-1], line[1:])[0].min(1)
     p = q - JOINTS["hip"]
@@ -105,15 +107,21 @@ def _leg(q):
     # The skin of flank and belly takes up the swing of the thigh, over a wider stretch the farther it is from the hip.
     reach = np.where(front > 0, np.interp(down, [0, 140], [55, 115]), np.interp(down, [0, 140], [60, 100]))
     own = step(down, -55, 60) * (1 - step(away - 30, 0, reach)) * step(q[:, 1], 0, 40)
-    # Between the legs it reaches farther down, because there one leg pulls it forward and the other one back.
-    own = np.maximum(own, 1 - step(q[:, 2], 270 - 45 * (1 - step(q[:, 1], 30, 60)), 312))
+    # Between the legs it reaches farther down, because there one leg pulls it forward and the other one back. On the
+    # midline it belongs to neither.
+    low = 1 - step(q[:, 2], 270 - 45 * (1 - step(q[:, 1], 30, 60)), 312)
+    own = np.maximum(own, low * step(q[:, 1], 0, 20))
+    # The flank ahead of the hip stays with the trunk, or a tuft of its feathers would rise above the upper arm and open
+    # a dark slit whenever the leg swings forward. The arm gets half of what the leg gives up: these feathers lie on it.
+    free = step(q[:, 2], 300, 390) * step(q[:, 0], -30, 10)
     # Behind the knee the calf and the thigh share a wide stretch of skin. In front it is short, and the skin of the
     # belly there belongs to the thigh.
     k = q - JOINTS["knee"]
     before = step(k[:, 0], -22, 22)
     way = np.array([[0.158, -0.987]]) * (1 - before[:, None]) + np.array([[-0.57, -0.82]]) * before[:, None]
     half = 40 * (1 - before) + 19 * before
-    return own, step(k[:, 0] * way[:, 0] + k[:, 2] * way[:, 1], -half, half)
+    shin = step(k[:, 0] * way[:, 0] + k[:, 2] * way[:, 1], -half, half)
+    return own * (1 - free), shin, own * (1 - free / 2)
 
 
 def _shoulder(q):
@@ -135,10 +143,10 @@ def _sides(p):
 def body(p, bones):
     """The coat of the body and what lies under it: spine, legs down to the ankle, shoulders."""
     q, sides = _sides(p)
-    leg, shin = _leg(q)
+    leg, shin, kept = _leg(q)
     foot = _ankle(q)
     far, on = _shoulder(q)
-    arm = far * on * (1 - leg)
+    arm = far * on * (1 - kept)
     out = {name: share * (1 - leg - arm) for name, share in _spine(p, bones).items()}
     for side, here in sides:
         out |= {f"{side}_thigh": leg * (1 - shin) * here, f"{side}_tibia": leg * shin * (1 - foot) * here}
@@ -159,7 +167,9 @@ def arm(p, bones):
     """Forearm and hand with their small feathers, and the skin that spans the bent elbow."""
     q, sides = _sides(p)
     fore = _turn(q, JOINTS["elbow"], UPPER_ARM.a - UPPER_ARM.b, FOREARM.b - FOREARM.a, 0.36, 6)
-    fore = np.where(FOREARM.share(q) > 0.9, 1.0, fore)
+    # Toward the wrist everything belongs to the forearm, also the rim of the skin that spans the elbow. A sudden change
+    # there would tear a ledge out of the rim when the wing opens.
+    fore = np.maximum(fore, step(FOREARM.share(q), 0.6, 1.05))
     hand = fore * _turn(q, JOINTS["wrist"], FOREARM.a - FOREARM.b, HAND.along * 100, 0.5, 8)
     one, two, three = (HAND(FINGERS[k]) for k in (1, 2, 3))
     first = _near(q, [(one[1:], 6.5), (two, 7.5), (three, 7.5)], 2.5)[0]
@@ -201,16 +211,24 @@ def fan(p, bones):
     return out
 
 
+def _flesh(p, toe):
+    """How far places lie outside the flesh of one toe."""
+    field = Field(grain=1.0)
+    legs.flesh(field, toe)
+    return field(p)
+
+
 def foot(p, bones):
     """The bare foot from above the ankle down."""
     q, sides = _sides(p)
     shaft = [FOOT(0.0), FOOT(0.5), FOOT(0.93)]
     lines = [(shaft, (13, 12)), (TOES[1], 5), (TOES[3], (10.5, 9, 8.5, 7)), (TOES[4], (9.5, 8, 7.5, 7, 6))]
     near = _near(q, lines, 2.2)
-    # The second toe is folded against the front of the foot. Only a narrow cleft divides them, so the border is sharp.
+    # The second toe is folded against the front of the foot, so the border around it is sharp. Beside the third toe it
+    # runs halfway between the flesh of both, where a narrow cleft divides them.
     second = [TOES[2][0] - 60 * FOOT.axis, TOES[2][0]]
-    others = np.minimum(np.min([_away(q, *line) for line in lines], 0), _away(q, second, 6))
-    two = 1 / (1 + np.exp((_away(q, TOES[2], (7.5, 7.5, 7)) - others) / 1.2))
+    others = [_away(q, *lines[i]) for i in (0, 1, 3)] + [_away(q, second, 6), _flesh(q, 3)]
+    two = 1 / (1 + np.exp((_flesh(q, 2) - np.min(others, 0)) / 1.2))
     near *= 1 - two
     inner, outer, horn = np.diff(TOES[2], axis=0)
     claw = _fold(q, TOES[2][2], -outer, horn, (-26, 26), (165, 265), 8)
@@ -297,14 +315,15 @@ def _give(p, tract):
     """How far each feather bends with the skin under it, from 0 (stiff) to 1 (as if painted on), by its middle.
 
     Where the skin between belly and thigh slopes one way while the bones turn the other way, stiff ones would stand off
-    like open shutters and show the plain body. The skin inside the folded elbow opens to three times its length, so
-    the feathers there have to go along, those on the front rim of the wing half as far. On the outer side of the elbow
-    they would crumple, so they stay stiff.
+    like open shutters and show the plain body in every step. Fully soft ones would open a hole ahead of a thigh that is
+    drawn far back. The skin inside the folded elbow opens to three times its length, so the feathers there have to go
+    along, those on the front rim of the wing nearly as far. On the outer side of the elbow they would crumple, so they
+    stay stiff.
     """
     q, _ = _sides(p)
     elbow = _past(q, JOINTS["elbow"], -UPPER_ARM.axis, FOREARM.axis, 0, 15)
     wrist = _past(q, JOINTS["wrist"], -FOREARM.axis, HAND.along, 0, 15)
-    return np.select([tract == "body", tract == "arm"], [np.full(len(p), 0.5), elbow * (0.5 + 0.5 * wrist)], 0.0)
+    return np.select([tract == "body", tract == "arm"], [np.full(len(p), 0.75), elbow * (0.75 + 0.25 * wrist)], 0.0)
 
 
 def plumage(form, bones):
@@ -334,7 +353,9 @@ def plumage(form, bones):
 def quills(form, bones):
     v, owner, far = form["quills_v"], form["quills_owner"], form["quills_uv"][:, 1]
     count = owner.max() + 1
-    at_root = far <= np.minimum.reduceat(far, np.flatnonzero(np.diff(owner, prepend=-1)))[owner] + 1e-3
+    lowest = np.full(count, np.inf)
+    np.minimum.at(lowest, owner, far)
+    at_root = far <= lowest[owner] + 1e-3
     root = np.array([v[at_root & (owner == k)].mean(0) for k in range(count)])
     out = table(body(root, bones), bones)
     wing = root[:, 0] > 0
@@ -366,11 +387,24 @@ def together(bones):
     return out
 
 
+def beside(joint, amount):
+    """What else moves when the tour of all joints turns one of them, by an amount from -1 to 1: {joint: radians}.
+
+    The folded wing lies against the thigh. It opens a little when the thigh swings back or outward, or the thigh would
+    pass through its feathers.
+    """
+    side, _, name = joint.partition("_")
+    if name not in ("hip_pitch", "hip_roll", "hip_yaw") or amount <= 0:
+        return {}
+    return {f"{side}_shoulder_roll": np.deg2rad(10) * amount, f"{side}_shoulder_yaw": -np.deg2rad(10) * amount}
+
+
 def masses(bones):
     """What each bone carries: mass in kg, its center from the joint and the box with the same inertia, both in mm.
 
-    The finished flesh is weighed in small cubes, each for the bone that it lies on. Paired bones come without the
-    letter of their side, for the left one.
+    The finished flesh is weighed in small cubes, each for the bone that it lies on. An upper arm carries only what lies
+    within its own thickness: the flesh of shoulder and breast around it belongs to the chest. Paired bones come without
+    the letter of their side, for the left one.
     """
     import animal
     import check
@@ -378,7 +412,11 @@ def masses(bones):
     owner, places, mass = check.weigh(animal.form())
     right = np.array([name.startswith("r_") for name in owner])
     places = np.where(right[:, None], places * (1, -1, 1), places)
-    owner = np.array([name.removeprefix("l_").removeprefix("r_") for name in owner])
+    owner = np.array([name.removeprefix("l_").removeprefix("r_") for name in owner], object)
+    share, (at, deep, wide) = UPPER_ARM.share(places), number("flesh", "upper_arm").T
+    ahead, aside = ((places - UPPER_ARM.a) @ way for way in (UPPER_ARM.front, UPPER_ARM.out))
+    slim = np.hypot(2 * ahead / np.interp(share, at, deep), 2 * aside / np.interp(share, at, wide)) < 1
+    owner[(owner == "arm") & ~slim] = "chest"
     out = {}
     for name in dict.fromkeys(bone.removeprefix("l_").removeprefix("r_") for bone in bones):
         mine, sides = owner == name, 1 + (name not in bones)

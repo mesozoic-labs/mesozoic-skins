@@ -33,6 +33,11 @@ TRIANGLES, TEXTURE = 150_000, 4096
 WEBP_QUALITY = 80
 
 
+def thinner(share):
+    """Options of gltfpack: keep this share of the triangles, but move the surface by at most 0.1% of its size."""
+    return "-si", str(share), "-se", "0.001"
+
+
 def web_material(name, entry, image, width):
     """A material that every browser can draw: one picture or color, and one number for the shine."""
     material = bpy.data.materials.new(name)
@@ -86,7 +91,43 @@ def web_copies(width):
     return count, dict(zip(("length", "width", "height"), (round(float(x), 3) for x in high - low), strict=True))
 
 
-def export(blend, output, triangles, width, gltfpack):
+def save(path, **options):
+    """Save the copies as a .glb file. options go to Blender's exporter."""
+    options |= {"export_format": "GLB", "use_active_scene": True, "export_yup": True, "export_animations": False}
+    bpy.ops.export_scene.gltf(filepath=str(path), **options)
+
+
+def pack(packer, source, target, *options):
+    subprocess.run([packer, "-i", source, "-o", target, *options], check=True)
+
+
+def thin_others(names, triangles, packer, folder):
+    """Thin out all meshes but these, so that together they have about this many triangles.
+
+    gltfpack treats every mesh of a file alike. So the others make a detour through a file of their own.
+    """
+    copies = {copy.name.removeprefix("web_"): copy for copy in bpy.context.scene.objects}
+    if unknown := set(names) - set(copies):
+        raise ExportError(f"There is no mesh {', '.join(sorted(unknown))}. There are {', '.join(sorted(copies))}")
+    count = {name: sum(len(polygon.vertices) - 2 for polygon in copy.data.polygons) for name, copy in copies.items()}
+    kept = sum(count[name] for name in names)
+    if kept >= triangles:
+        raise ExportError(f"The meshes to keep have {kept:,} triangles already. Raise --triangles.")
+    for name, copy in copies.items():
+        copy.select_set(name not in names)
+    raw, thin = folder / "others.glb", folder / "thin.glb"
+    save(raw, use_selection=True, export_materials="NONE")
+    pack(packer, raw, thin, *thinner(min(1, (triangles - kept) / (sum(count.values()) - kept))), "-noq", "-kn", "-kv")
+    bpy.ops.import_scene.gltf(filepath=str(thin))
+    for found in bpy.context.selected_objects:
+        copy = copies[found.name.removeprefix("web_").rsplit(".", 1)[0]]
+        found.data.materials.clear()
+        found.data.materials.append(copy.data.materials[0])
+        copy.data = found.data
+        bpy.data.objects.remove(found)
+
+
+def export(blend, output, triangles, width, gltfpack, keep=()):
     packer = shutil.which(gltfpack)
     if packer is None:
         raise ExportError("gltfpack is missing. Install Node.js, then run: npm install --global gltfpack@1.3.0")
@@ -97,19 +138,12 @@ def export(blend, output, triangles, width, gltfpack):
     before, size = web_copies(width)
     with tempfile.TemporaryDirectory() as folder:
         raw, packed = Path(folder) / "raw.glb", Path(folder) / "packed.glb"
-        bpy.ops.export_scene.gltf(
-            filepath=str(raw),
-            export_format="GLB",
-            use_active_scene=True,
-            export_yup=True,
-            export_animations=False,
-            export_image_format="WEBP",
-            export_image_quality=WEBP_QUALITY,
-        )
-        # Thin out the triangles, but move the surface by at most 0.1% of its size. Then compress what is left.
-        keep = ["-si", str(min(1, triangles / before)), "-se", "0.001"]
-        precision = ["-vp", "16", "-vt", "14"]
-        subprocess.run([packer, "-i", raw, "-o", packed, *keep, *precision, "-cc", "-ce", "ext"], check=True)
+        if keep:
+            thin_others(keep, triangles, packer, Path(folder))
+        save(raw, export_image_format="WEBP", export_image_quality=WEBP_QUALITY)
+        # Thin out the triangles, unless that is done. Then compress what is left.
+        share = 1 if keep else min(1, triangles / before)
+        pack(packer, raw, packed, *thinner(share), "-vp", "16", "-vt", "14", "-cc", "-ce", "ext")
         data = packed.read_bytes()
     if len(data) > MAX_BYTES:
         raise ExportError(f"The file has {len(data):,} bytes, more than {MAX_BYTES:,}. Lower --triangles or --texture.")
@@ -129,10 +163,17 @@ def main():
     parser.add_argument("--triangles", type=int, default=TRIANGLES, help=f"Triangles to keep (default: {TRIANGLES:,})")
     parser.add_argument("--texture", type=int, default=TEXTURE, help=f"Widest picture in pixels (default: {TEXTURE})")
     parser.add_argument("--gltfpack", default="gltfpack", help="Path to gltfpack, if it is not on PATH")
+    parser.add_argument(
+        "--keep",
+        nargs="+",
+        default=(),
+        metavar="MESH",
+        help="Meshes that keep all triangles, like feathers in thin layers",
+    )
     # Blender passes script arguments after "--".
     args = parser.parse_args(sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else None)
     try:
-        export(args.blend, args.output, args.triangles, args.texture, args.gltfpack)
+        export(args.blend, args.output, args.triangles, args.texture, args.gltfpack, args.keep)
     except ExportError as error:
         print(f"Error: {error}", file=sys.stderr)
         sys.exit(1)

@@ -1,7 +1,8 @@
 """The rig's skeleton: where every joint lies, how far it turns, and which flesh moves with it. In meters.
 
-Bodies that the training model in mesozoic-labs also has keep its names. The chest, the two upper joints of the neck,
-the outer parts of the toes, the thumb and the fingers are extra.
+Bodies that the training model in mesozoic-labs also has keep its names, and most of their joints lie in the same
+places. Three in the tail lie 25 to 38 mm farther forward here, and the feet stand 40 mm closer together. The chest, the
+two upper joints of the neck, the outer parts of the toes, the thumb and the fingers are extra.
 """
 
 import sys
