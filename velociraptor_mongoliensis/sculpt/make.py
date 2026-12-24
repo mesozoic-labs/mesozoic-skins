@@ -90,7 +90,7 @@ def make_blend(out, _):
     import rigging
     import skeleton
     import stage
-    from sculptkit import build, studio
+    from sculptkit import build, studio, tracks
 
     say, form, skin, bones = clock(), load(out / "form.npz"), load(out / "skin.npz"), skeleton.bodies()
     weights = rigging.weights(form, bones)
@@ -104,7 +104,8 @@ def make_blend(out, _):
             part.uv_layers.new(name="barbs").uv.foreach_set("vector", place.ravel())
     say("skins")
     studio.cycles()
-    stage.ground()
+    ground = stage.ground()
+    tracks.tread(ground, armature, meta, table, ("l_toe_d3", "r_toe_d3"), stage.press, stage.walked, yields=0.03)
     stage.light()
     anchor = studio.follow(armature, "pelvis")
     for name in ("camera_face", "camera_whole"):

@@ -64,20 +64,26 @@ def tread(ground, armature, meta, table, feet, press, before=None, yields=None):
     landings(). press(x, y, z, step) gets places of the ground, in meters, and a Step. It returns how high the ground
     lies there after that step, and how damp it is, from 0 to 1, which only counts if the mesh has an attribute "wet".
 
-    before(x, y, z) returns the same. It changes the ground once, for the whole walk, before the first step. yields is
-    how far the animal goes while the ground gives way under a foot, in meters.
+    before(places, steps) gets where the points of the ground lie at rest, x, y and z in each row, and all Steps. It
+    returns where they lie in the walk before anything steps on them. So the ground can be level there, and have more
+    points where the feet come down. yields is how far the animal goes, in meters, while the ground gives way to a foot.
     """
     data, steps, count = ground.data, landings(meta, table, feet), len(ground.data.vertices)
-    place, wet, damps = np.empty(3 * count), np.ones(count), "wet" in data.attributes
-    data.vertices.foreach_get("co", place)
+    rest, wet, damps = np.empty(3 * count), np.ones(count), "wet" in data.attributes
+    data.vertices.foreach_get("co", rest)
     if damps:
         data.attributes["wet"].data.foreach_get("value", wet)
-    x, y, z = place.reshape(-1, 3).T.copy()
+    places = rest.reshape(-1, 3).copy()
+    if before:
+        places = before(places, steps)
+        moves = (places.ravel() - rest).astype(np.float32)
+        data.attributes.new("moves", "FLOAT_VECTOR", "POINT").data.foreach_set("vector", moves)
+    x, y, z = places.T
     # Each layer has one change at most for every place: when it comes, how far the ground rises and how damp it gets.
     layers, used = [], np.zeros(count, int)
-    for step in ([None] if before else []) + steps:
-        way, (high, damp) = (step.way, press(x, y, z, step)) if step else (NOWHERE / 2, before(x, y, z))
-        change = np.column_stack([np.full(count, way), high - z, np.maximum(damp - wet, 0)])
+    for step in steps:
+        high, damp = press(x, y, z, step)
+        change = np.column_stack([np.full(count, step.way), high - z, np.maximum(damp - wet, 0)])
         hit = np.flatnonzero((np.abs(change[:, 1]) > 1e-4) | (change[:, 2] > 0.01))
         for i in range(used[hit].max(initial=-1) + 1):
             if i == len(layers):
@@ -92,7 +98,7 @@ def tread(ground, armature, meta, table, feet, press, before=None, yields=None):
     armature.id_properties_ui("way").update(
         description="How far the walk has come, in meters. The ground shows the prints up to there"
     )
-    tree = _nodes(len(layers), GOES * _way(meta, table)[2] if yields is None else yields, damps)
+    tree = _nodes(len(layers), GOES * _way(meta, table)[2] if yields is None else yields, damps, bool(before))
     ground.modifiers.new("prints", "NODES").node_group = tree
     driver = tree.nodes["way"].outputs[0].driver_add("default_value").driver
     driver.type = "SUM"  # Of one number. This needs no script, which Blender may forbid.
@@ -112,7 +118,7 @@ def key_way(meta, table):
         curve.update()
 
 
-def _nodes(layers, yields, damps):
+def _nodes(layers, yields, damps, moves):
     """Raise, lower and wet the ground by what each step does to it, once the way has come far enough."""
     tree = bpy.data.node_groups.new("prints", "GeometryNodeTree")
     for side in ("INPUT", "OUTPUT"):
@@ -143,5 +149,9 @@ def _nodes(layers, yields, damps):
     if damps:
         ground = node("GeometryNodeStoreNamedAttribute", ground, None, "wet", wet)[0]
     offset = node("ShaderNodeCombineXYZ", 0.0, 0.0, up)[0]
+    if moves:
+        walks = node("ShaderNodeMath", way, NOWHERE / 2, operation="GREATER_THAN")[0]
+        moved = node("GeometryNodeInputNamedAttribute", "moves", data_type="FLOAT_VECTOR")[0]
+        offset = node("ShaderNodeVectorMath", moved, walks, offset, operation="MULTIPLY_ADD")[0]
     node("NodeGroupOutput", node("GeometryNodeSetPosition", ground, None, None, offset)[0])
     return tree

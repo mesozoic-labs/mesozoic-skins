@@ -22,6 +22,10 @@ DUNE_WIND, WIND = np.array([0.94, -0.342]), np.array([0.45, 0.893])
 HAZE = (0.74, 0.62, 0.52)
 #: Where the haze begins, how many meters it takes to thicken, and how bright it is.
 AIR = (14.0, 260.0, 0.62)
+#: The mean height of the sand around the animal. Its feet press it down to about 0.
+LEVEL = 0.0037
+#: How much farther the ground is rippled and level while the animal walks, in meters.
+AHEAD = 2.4
 
 
 def feather_material(name, color, barbs, uv="barbs", rough=0.72):
@@ -164,13 +168,14 @@ def tracks():
     return out
 
 
-def prints(x, y):
+def prints(x, y, where=None):
     """The marks of the feet: how deep they are pressed in and how far the sand is pushed up beside them, in meters.
 
-    Two toes and the round pad behind them leave a mark. The second toe, held up, only touches with its root.
+    Two toes and the round pad behind them leave a mark. The second toe, held up, only touches with its root. where are
+    other prints than those of tracks().
     """
     deep, clear = np.zeros(len(x)), np.ones(len(x))
-    for px, py, side, filled in tracks():
+    for px, py, side, filled in tracks() if where is None else where:
         near = np.flatnonzero((np.abs(x - px - 0.10) < 0.20) & (np.abs(y - py - 0.05 * side) < 0.14))
         q = np.column_stack([x[near] - px, (y[near] - py) * side]) * 1000
         away = np.full(len(near), 1e3)
@@ -200,11 +205,51 @@ def lines(fine, near, reach, rough=0.015, count=62):
     return np.concatenate([low[::-1], b, a, c, high])
 
 
-def height(x, y):
-    """The ground everywhere. Where the animal stands it is about 0."""
-    pressed, clear = prints(x, y)
-    shown = 1 - step(np.hypot(np.maximum(np.abs(x - 1.0) - 3.0, 0), np.maximum(np.abs(y) - 0.9, 0)), 0.2, 1.2)
-    return dunes(x, y) + shown * (0.0092 * clear * (ripples(x, y) - 0.40)) + 0.0037 * shown + pressed
+def _wide(x, y, ahead=0.0):
+    """Where the grid is too wide for ripples: from 0 around the animal to 1. ahead is how much farther it goes."""
+    beyond = np.abs(x - 1.0 - ahead / 2) - 3.0 - ahead / 2
+    return step(np.hypot(np.maximum(beyond, 0), np.maximum(np.abs(y) - 0.9, 0)), 0.2, 1.2)
+
+
+def height(x, y, where=None, ahead=0.0):
+    """The ground everywhere. Where the animal stands it is about 0. where and ahead are as in prints() and _wide()."""
+    pressed, clear = prints(x, y, where)
+    shown, land = 1 - _wide(x, y, ahead), dunes(x, y)
+    if ahead:  # The way is level. Beside it the ground stays as it is, with the things that lie on it.
+        land *= step(np.hypot(x - np.clip(x, 0, 4 + ahead), y), 0.25, 1.05)
+    return land + shown * (0.0092 * clear * (ripples(x, y) - 0.40)) + LEVEL * shown + pressed
+
+
+def walked(places, steps):
+    """Where the points of the ground lie while the animal walks, from where they lie at rest. For tracks.tread().
+
+    The lines of the grid move ahead with the animal and stand close together where its feet come down. The prints of
+    the animal at rest are gone, and those of the steps before the walk are there instead.
+    """
+    x, line = np.unique(places[:, 0], return_inverse=True)
+    stride = number("movement", "stride") / 1000
+    older = [(s.shift[0] - k * stride, s.shift[1], _side(s), 0.2 + 0.14 * k) for k in (1, 2, 3) for s in steps[:2]]
+    # A print lies 0.02 to 0.21 m ahead of its place. There the lines are 7 mm apart, and 24 mm between two prints.
+    near, on = (x > -2.2) & (x < 4), np.linspace(-2.2, 4 + AHEAD, 8600)
+    away = np.min([np.abs(on - at - 0.114) for at, *_ in [*(s.shift for s in steps), *older]], axis=0)
+    much = np.cumsum(1 + 2.4 * (1 - step(away, 0.085, 0.125)))
+    x = np.where(x < 4, x, x + AHEAD * (150 - x) / 146)  # Less and less toward the horizon at 150 m.
+    x[near] = np.interp(np.linspace(much[0], much[-1], near.sum() + 2)[1:-1], much, on)
+    x, y = x[line], places[:, 1]
+    return np.column_stack([x, y, height(x, y, older, AHEAD)])
+
+
+def press(x, y, z, made):
+    """How high the ground z lies after a step of the walk. For tracks.tread(). A print turns with the third toe."""
+    root = made.shift + TOES[3][0][:2] / 1000 * (1, _side(made))
+    c, s = np.cos(made.turn), np.sin(made.turn)
+    x, y = ((np.column_stack([x, y]) - root) @ ((c, -s), (s, c)) + root).T
+    deep, clear = prints(x, y, [(*made.shift, _side(made), 0.0)])
+    return LEVEL + (z - LEVEL) * clear + deep, 0.0
+
+
+def _side(made):
+    return 1 if made.foot.startswith("l_") else -1
 
 
 def sand():
@@ -313,7 +358,7 @@ def tube(rng, material):
 
 
 def ground(seed=8):
-    """The dunes with everything that lies and grows on them."""
+    """The dunes with everything that lies and grows on them. Returns the ground alone."""
     rng = np.random.default_rng(seed)
     x, y = lines((-2.62, 0.24, 0.0042), (-3.0, 4.0), 150.0), lines((-0.125, 0.125, 0.0042), (-0.95, 0.95), 150.0)
     gx, gy = (a.ravel() for a in np.meshgrid(x, y, indexing="ij"))
@@ -322,9 +367,8 @@ def ground(seed=8):
     mesh = studio.shape(
         "ground", np.column_stack([gx, gy, height(gx, gy)]), np.column_stack([i, i + m, i + m + 1, i + 1]), sand()
     )
-    far = step(np.hypot(np.maximum(np.abs(gx - 1.0) - 3.0, 0), np.maximum(np.abs(gy) - 0.9, 0)), 0.2, 1.2)
-    mesh.attributes.new("far", "FLOAT", "POINT").data.foreach_set("value", far.astype(np.float32))
-    studio.put(mesh, (0, 0, 0))
+    mesh.attributes.new("far", "FLOAT", "POINT").data.foreach_set("value", _wide(gx, gy).astype(np.float32))
+    alone = studio.put(mesh, (0, 0, 0))
 
     def level(x, y):
         return height(np.atleast_1d(np.float64(x)), np.atleast_1d(np.float64(y)))[0]
@@ -338,21 +382,26 @@ def ground(seed=8):
         if abs(py) < 1.5 and -3 < px < 6 or _flat(np.array([px]), np.array([py]), 9.0, 2, 31)[0] < -0.02:
             continue
         size = rng.uniform(0.30, 0.85)
-        studio.put(
+        made = studio.put(
             kinds[rng.integers(4)], (px, py, level(px, py) - 0.02), (size, size, 0.72 * size), rng.uniform(0, 6.3)
         )
+        if 0 < px < 8 and 0 < py < 3:  # A camera comes by here during the walk.
+            bpy.data.objects.remove(made)
     tubes = [tube(rng, chalk) for _ in range(3)]
     for px, py in studio.ring(rng, 46, 0.45, 7, 1.2):
         if abs(py) < 0.22 and px < 0.4:
             continue
         size = rng.uniform(0.03, 0.10)
-        studio.put(
+        made = studio.put(
             tubes[rng.integers(3)],
             (px, py, level(px, py) + 0.012 * size),
             size,
             rng.uniform(0, 6.3),
             rng.normal(0, 0.12, 2),
         )
+        if 0 < px < 6 and abs(py) < 0.10:  # The feet come down here during the walk.
+            bpy.data.objects.remove(made)
+    return alone
 
 
 def light():
