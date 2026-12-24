@@ -368,19 +368,22 @@ def ahead():
     return _camera("ahead", AHEAD, ' mode="track"')
 
 
-def snow(views):
+def snow(views, share=1.0, sizes=None):
     """Marine snow, small still flakes in the water that show how the animal travels: the corners, in meters, and the
     triangles of a cloud that is exactly as long as the way of one loop. It stands in the water several times in a row,
     so nobody sees when the loop starts over.
 
     views are cameras like those above that travel with the animal. In front of them the flakes stand close together,
-    elsewhere a few are enough. None drifts into the arms or right past a lens, and none ever looks larger than a dot."""
+    elsewhere a few are enough. None drifts into the arms or right past a lens, and none ever looks larger than a dot.
+
+    share leaves out some of them. sizes are the smallest and the largest share of its distance from the nearest camera
+    that a flake measures."""
     (many, near, thin), (least, most, dot) = _number("snow"), _number("snow_size")
     (arms, lens), way = _number("snow_clear"), loop_way()
     rng, stand = np.random.default_rng(7), np.array([place for place, *_ in views], float)
     low, high = np.minimum(stand.min(0) - 1.4, -6.3), np.maximum(stand.max(0) + 1.4, 6.3)
     low[0], high[0] = 0, way
-    at = rng.uniform(low, high, (round(many * np.prod(high - low)), 3))
+    at = rng.uniform(low, high, (round(share * many * np.prod(high - low)), 3))
     aside, along = np.hypot(at[:, 1], at[:, 2] + 0.3), np.linspace(-near, near, 81)
     seen, past = np.zeros(len(at), bool), np.full(len(at), np.inf)
     for view in views:
@@ -394,7 +397,7 @@ def snow(views):
         seen |= ((deep < near) & (wide < 0.64 * deep) & (tall < 0.36 * deep)).any(1)
     kept = (aside > arms) & (past > lens) & (seen | ((aside < 5.5) & (rng.random(len(at)) < thin / many)))
     at, past = at[kept], past[kept]
-    size = np.minimum(rng.uniform(least, most, len(at)), dot * past) / 2
+    size = np.clip(rng.uniform(least, most, len(at)), *np.multiply.outer(sizes or (0, dot), past)) / 2
     # A flake is a crumb with eight faces, no two alike.
     corners = np.array([[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]])
     faces = np.array([[0, 2, 4], [2, 1, 4], [1, 3, 4], [3, 0, 4], [2, 0, 5], [1, 2, 5], [3, 1, 5], [0, 3, 5]])
@@ -406,7 +409,9 @@ def snow(views):
 
 def flakes():
     """The marine snow of the display model: lines of XML for the assets and for the world."""
-    (v, f), way, fine = snow([*CAMERAS.values(), AHEAD, WINDOW]), loop_way(), 10000
+    # MuJoCo lets dots flicker that are smaller than a pixel. So it gets fewer flakes and larger ones.
+    share, *sizes = _number("snow_drawn")
+    (v, f), way, fine = snow([*CAMERAS.values(), AHEAD, WINDOW], share, sizes), loop_way(), 10000
     points, faces = (" ".join(map(str, table.ravel().astype(int))) for table in (np.rint(v * fine), f))
     mesh = f'<mesh name="flakes" inertia="shell" scale="{1 / fine:g} {1 / fine:g} {1 / fine:g}" vertex="{points}" face="{faces}"/>'
     paint = '<material name="flakes" rgba=".62 .67 .65 1" emission=".5" specular="0"/>'

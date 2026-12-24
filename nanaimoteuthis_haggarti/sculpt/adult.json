@@ -1260,6 +1260,13 @@
    "confidence": "high",
    "source": "in the loop the tips of the arms reach 2.62 m from the line along which the animal swims",
    "note": "meters. How far from that line and from every camera the flakes stay"
+  },
+  "snow_drawn": {
+   "value": [0.2, 0.0018, 0.0022],
+   "basis": "chosen",
+   "confidence": "high",
+   "source": "in a film from MuJoCo a flake smaller than a pixel flickers",
+   "note": "for the display model only: the share of the flakes that it shows, and the smallest and the largest share of its distance from the nearest camera that one of them measures"
   }
  },
  "pose": {
