@@ -184,7 +184,7 @@
    "basis": "estimated",
    "confidence": "medium",
    "source": "the last third to half stands free, ziegler2021 and voss_pearcy1990",
-   "note": "share of its length"
+   "note": "share of its length; evidence only, no script reads it"
   }
  },
  "fin": {
@@ -216,11 +216,11 @@
    "note": "greatest width across the blade. Along the body the swept fin takes up 0.80"
   },
   "root_length": {
-   "value": 0.52,
-   "range": [0.35, 0.6],
+   "value": 0.6,
+   "range": [0.35, 0.65],
    "basis": "estimated",
    "confidence": "medium",
-   "source": "where the outline meets the side of the body, 0.27 of mantle length"
+   "source": "the outline meets the side of the body over 0.52, 0.27 of mantle length. The skin that runs softly from the body into both edges adds 0.08"
   },
   "root_back": {
    "value": 1.18,
@@ -267,7 +267,7 @@
    "basis": "estimated",
    "confidence": "medium",
    "source": "how far the fin cartilage reaches: 0.47 to 0.75 in three living species",
-   "note": "share of fin length"
+   "note": "share of fin length; evidence only, no script reads it. It is kept for the motion"
   }
  },
  "arms": {
@@ -345,6 +345,14 @@
    "source": "so thin that the folded web fits between the closed arms. The web of Cirrothauma magna is called thin",
    "note": "share of web depth, thickness"
   },
+  "area_shut": {
+   "value": 20.9,
+   "range": [20, 24],
+   "basis": "estimated",
+   "confidence": "low",
+   "source": "as sculpted: this is what about 21 ridges, 65 mm deep, make of the web when it is shut",
+   "note": "square metres between the arms, one side. Spread wide it would be 70"
+  },
   "rim": {
    "value": 0.01,
    "basis": "chosen",
@@ -356,7 +364,8 @@
    "value": null,
    "basis": "chosen",
    "confidence": "low",
-   "source": "present in the family of Cirrothauma, absent in Grimpoteuthis and Cirroctopus (vecchione_young1997). It folds away when the arms are drawn together, so it is left out"
+   "source": "present in the family of Cirrothauma, absent in Grimpoteuthis and Cirroctopus (vecchione_young1997). It folds away when the arms are drawn together, so it is left out",
+   "note": "evidence only, no script reads it"
   }
  },
  "suckers": {
@@ -395,7 +404,7 @@
    "basis": "estimated",
    "confidence": "low",
    "source": "0.061 to 0.078 by three ways of enlarging Cirrothauma magna",
-   "note": "outer diameter"
+   "note": "outer diameter; evidence only, no script reads it, suckers.py reads the row below"
   },
   "kinds": {
    "value": {"short cylinder": [1, 5], "stalked dish": [6, 29], "barrel": [30, 73]},
@@ -409,7 +418,7 @@
    "basis": "estimated",
    "confidence": "medium",
    "source": "the same",
-   "note": "in sucker diameters: length of the stalk, its thickness, width of the opening. A barrel is 0.83 high"
+   "note": "in sucker diameters: length of the stalk, its thickness, width of the opening. A barrel is 0.83 high; evidence only, no script reads it, the profiles in suckers.py are drawn after it"
   }
  },
  "cirri": {
@@ -447,7 +456,7 @@
    "basis": "estimated",
    "confidence": "medium",
    "source": "one long cirrus drawn in guerra1998",
-   "note": "how one curls: along and sideways as shares of its length, thickness as a share of that at the root"
+   "note": "how one curls: along and sideways as shares of its length, thickness as a share of that at the root; evidence only, no script reads it, suckers.py follows it by eye"
   }
  },
  "mouth": {
@@ -478,37 +487,66 @@
  },
  "jaws": {
   "units": "millimetres. Origin at the worn point of the lower jaw; x away from the arms, toward the mantle tip; y up in life",
-  "lower_outer_plate": {
+  "lower_hood_line": {
    "value": [
     [0.0, 0.0], [0.2, -0.7], [0.7, -1.4], [2.0, -1.8], [4.0, -2.8], [6.0, -3.6], [9.4, -4.9], [12.8, -6.0],
     [16.1, -6.8], [19.5, -7.3], [22.9, -8.3], [26.3, -9.2], [29.7, -9.9], [33.0, -10.4], [35.7, -10.6],
     [38.4, -11.3], [40.5, -11.7], [42.5, -11.8], [45.2, -11.6], [47.9, -11.3], [51.3, -10.7], [54.0, -10.1],
     [56.7, -9.3], [59.4, -8.2], [61.4, -7.5], [64.1, -7.1], [66.8, -6.6], [69.5, -6.0], [72.2, -5.1], [74.2, -4.3],
-    [76.9, -3.3], [78.3, -2.9], [72.9, 8.9], [65.5, 20.4], [56.7, 30.5], [46.5, 39.3], [37.1, 47.4], [29.0, 54.9],
-    [23.6, 61.6], [20.9, 69.7], [19.5, 76.5], [18.9, 80.7], [18.9, 80.7], [14.8, 81.9], [10.7, 83.0], [6.7, 83.4],
-    [2.6, 83.4], [-1.4, 83.0], [-5.5, 81.9], [-8.8, 80.2], [-11.6, 77.8], [-13.3, 75.1], [-14.1, 72.1],
-    [-14.1, 68.7], [-13.2, 65.3], [-11.6, 62.6], [-9.7, 60.7], [-9.7, 60.7], [-8.2, 59.0], [-6.3, 57.0],
-    [-4.1, 54.4], [-1.9, 51.6], [-0.3, 49.5], [2.2, 47.6], [3.5, 45.5], [4.7, 43.2], [5.5, 41.3], [6.0, 39.6],
-    [6.5, 37.1], [7.2, 34.2], [7.8, 30.9], [8.2, 27.8], [8.5, 24.8], [8.6, 22.4], [8.5, 20.4], [8.6, 18.0],
-    [8.7, 15.7], [8.8, 13.7], [8.6, 11.8], [8.1, 9.8], [7.4, 8.1], [6.5, 6.7], [5.2, 5.4], [3.5, 4.0], [1.8, 2.9],
-    [0.7, 2.0], [0.1, 1.0], [0.0, 0.0]
+    [76.9, -3.3], [80.3, -2.3], [83.7, -0.8], [86.4, 0.4]
    ],
    "basis": "measured",
    "confidence": "high",
-   "source": "KMNH IvP 902,001 from the side, digitized from ikegami2026 Fig. 1B with the wing as its authors restored it"
+   "source": "the largest known jaw, KMNH IvP 902,001, from the side, digitized from ikegami2026 Fig. 1B: the outer curve of its hood from the worn point back, and the start of the crest behind it"
   },
-  "lower_inner_plate": {
+  "lower_biting_edge": {
    "value": [
-    [56.7, -9.3], [59.4, -8.2], [61.4, -7.5], [64.1, -7.1], [66.8, -6.6], [69.5, -6.0], [72.2, -5.1], [74.2, -4.3],
-    [76.9, -3.3], [80.3, -2.3], [83.7, -0.8], [86.4, 0.4], [86.4, 0.4], [87.9, 0.1], [89.4, -0.1], [90.5, 0.6],
-    [90.9, 2.2], [90.7, 4.9], [90.1, 7.9], [88.4, 10.9], [87.8, 14.3], [87.8, 14.5], [91.9, 17.4], [95.2, 19.5],
-    [100.6, 23.4], [106.0, 27.4], [109.4, 30.2], [111.9, 32.6], [117.5, 39.0], [123.2, 46.4], [128.1, 52.5],
-    [132.5, 59.1], [131.5, 63.0], [130.2, 67.7], [127.8, 74.4], [125.0, 81.2], [124.0, 82.6], [122.9, 83.2],
-    [120.2, 83.0], [116.5, 82.6], [110.6, 81.3], [100.6, 79.2], [93.8, 78.0], [87.1, 77.2], [80.3, 76.7]
+    [0.0, 0.0], [0.1, 1.0], [0.7, 2.0], [1.8, 2.9], [3.5, 4.0], [5.2, 5.4], [6.5, 6.7], [7.4, 8.1], [8.1, 9.8],
+    [8.6, 11.8], [8.8, 13.7], [8.7, 15.7], [8.6, 18.0], [8.5, 20.4], [8.6, 22.4], [8.5, 24.8], [8.2, 27.8],
+    [7.8, 30.9], [7.2, 34.2], [6.5, 37.1], [6.0, 39.6], [5.5, 41.3], [4.7, 43.2], [3.5, 45.5], [2.2, 47.6],
+    [-0.3, 49.5], [-1.9, 51.6], [-4.1, 54.4], [-6.3, 57.0], [-8.2, 59.0], [-9.7, 60.7]
    ],
    "basis": "measured",
+   "confidence": "high",
+   "source": "the same view: its biting edge from the worn point to the place where the wing is broken off"
+  },
+  "lower_crest": {
+   "value": [
+    [86.4, 0.4], [87.9, 0.1], [89.4, -0.1], [90.5, 0.6], [90.9, 2.2], [90.7, 4.9], [90.1, 7.9], [88.4, 10.9],
+    [87.8, 14.3]
+   ],
+   "basis": "measured",
+   "confidence": "high",
+   "source": "the same view: the rear end of its crest"
+  },
+  "lower_wing": {
+   "value": [
+    [-9.7, 60.7], [-11.6, 62.6], [-13.2, 65.3], [-14.1, 68.7], [-14.1, 72.1], [-13.3, 75.1], [-11.6, 77.8],
+    [-8.8, 80.2], [-5.5, 81.9], [-1.4, 83.0], [2.6, 83.4], [6.7, 83.4], [10.7, 83.0], [14.8, 81.9], [18.9, 80.7]
+   ],
+   "basis": "estimated",
    "confidence": "medium",
-   "source": "the same jaw; the rear is the authors' restoration"
+   "source": "not on the fossil: the tip of the wing beyond its broken edge, as the authors of ikegami2026 restored it in Fig. 1B"
+  },
+  "lower_hood_rear": {
+   "value": [
+    [78.3, -2.9], [72.9, 8.9], [65.5, 20.4], [56.7, 30.5], [46.5, 39.3], [37.1, 47.4], [29.0, 54.9], [23.6, 61.6],
+    [20.9, 69.7], [19.5, 76.5], [18.9, 80.7]
+   ],
+   "basis": "estimated",
+   "confidence": "medium",
+   "source": "the rear edge of the outer plate, drawn along a ridge in the same photograph; the fossil is broken in front of it"
+  },
+  "lower_side_wall": {
+   "value": [
+    [87.8, 14.5], [91.9, 17.4], [95.2, 19.5], [100.6, 23.4], [106.0, 27.4], [109.4, 30.2], [111.9, 32.6],
+    [117.5, 39.0], [123.2, 46.4], [128.1, 52.5], [132.5, 59.1], [131.5, 63.0], [130.2, 67.7], [127.8, 74.4],
+    [125.0, 81.2], [124.0, 82.6], [122.9, 83.2], [120.2, 83.0], [116.5, 82.6], [110.6, 81.3], [100.6, 79.2],
+    [93.8, 78.0], [87.1, 77.2], [80.3, 76.7]
+   ],
+   "basis": "estimated",
+   "confidence": "medium",
+   "source": "not on the fossil: the side wall behind the crest, as the authors of ikegami2026 restored it in Fig. 1B"
   },
   "lower_front": {
    "value": [
@@ -535,7 +573,7 @@
    "basis": "measured",
    "confidence": "high",
    "source": "its biting edge in the same view",
-   "note": "across, up"
+   "note": "across, up; evidence only, no script reads it, the edge is built from the side view"
   },
   "lower_hood": {
    "value": [
@@ -546,16 +584,28 @@
    ],
    "basis": "measured",
    "confidence": "high",
-   "source": "its hood seen from below, ikegami2026 Fig. 3",
-   "note": "back from the point, sideways"
+   "source": "its hood seen from below, ikegami2026 Fig. 3: one half",
+   "note": "back from the point, sideways. Only check.py uses it"
+  },
+  "lower_hood_left": {
+   "value": [
+    [0.7, -2.8], [2.5, -5.4], [4.6, -7.4], [6.8, -9.1], [8.8, -11.1], [9.9, -13.8], [10.6, -16.7], [10.9, -22.3],
+    [11.0, -27.9], [12.4, -31.3], [14.9, -34.4], [16.9, -37.2], [19.6, -40.4], [22.4, -43.2], [25.9, -44.9],
+    [30.8, -46.0], [36.4, -46.7], [43.3, -46.9], [46.8, -47.4], [49.6, -46.0], [52.4, -43.2]
+   ],
+   "basis": "measured",
+   "confidence": "high",
+   "source": "the other half",
+   "note": "back from the point, sideways. Only check.py uses it"
   },
   "hood_length": {
    "value": [78.4, 86.4],
    "basis": "measured",
    "confidence": "high",
-   "source": "tanabe2015 as preserved; ikegami2026 with the point restored"
+   "source": "tanabe2015 as preserved; ikegami2026 with the point restored",
+   "note": "only check.py uses it, the first of the two"
   },
-  "crest_length": {"value": 90.4, "basis": "measured", "confidence": "high", "source": "tanabe2015"},
+  "crest_length": {"value": 90.4, "basis": "measured", "confidence": "high", "source": "tanabe2015", "note": "only check.py uses it"},
   "width": {"value": 87.0, "basis": "measured", "confidence": "high", "source": "tanabe2015 and ikegami2026"},
   "plate_thickness": {
    "value": [3.1, 1.2],
@@ -563,7 +613,13 @@
    "confidence": "high",
    "source": "tanabe2015: at the point and at the side"
   },
-  "point_lost": {"value": 10.6, "basis": "measured", "confidence": "high", "source": "ikegami2026: the length worn off the point"},
+  "point_lost": {
+   "value": 10.6,
+   "basis": "measured",
+   "confidence": "high",
+   "source": "ikegami2026: the length worn off the point",
+   "note": "evidence only, no script reads it. The jaw is shown worn, as it was found"
+  },
   "upper_side": {
    "value": [
     [-0.0, -0.0], [3.0, 6.9], [6.2, 15.4], [9.4, 22.9], [13.7, 30.4], [19.1, 37.3], [24.4, 44.4], [32.0, 53.0],
@@ -653,23 +709,48 @@
   }
  },
  "volume": {
-  "value": 4.1,
-  "range": [3.6, 4.6],
-  "basis": "estimated",
-  "confidence": "low",
-  "source": "sum of its parts in cubic metres: mantle and head 1.28, arms 1.66, fins 0.15, web 1.0"
+  "about": "cubic metres, as sculpted",
+  "all": {
+   "value": 3.52,
+   "range": [3.3, 4.6],
+   "basis": "estimated",
+   "confidence": "low",
+   "source": "its parts add up to 4.1 when the web is counted spread wide, with 70 square metres. Shut and folded as here it has 21 at the same thickness, which is 0.58 cubic metres less"
+  },
+  "mantle_head": {
+   "value": 1.34,
+   "range": [1.1, 1.45],
+   "basis": "estimated",
+   "confidence": "low",
+   "source": "1.28 as ellipses through the stations of the body, a little more with its broad soft end"
+  },
+  "fins": {
+   "value": 0.14,
+   "range": [0.1, 0.2],
+   "basis": "estimated",
+   "confidence": "low",
+   "source": "0.15 from their outline and thickness"
+  },
+  "arms_web": {
+   "value": 2.05,
+   "range": [1.9, 3.1],
+   "basis": "estimated",
+   "confidence": "low",
+   "source": "arms 1.66 from their width and height, the rest is the folded web with suckers and cirri"
+  }
  },
  "weight": {
-  "value": 4.2,
-  "range": [3.7, 4.7],
+  "value": 3.61,
+  "range": [3.4, 4.7],
   "basis": "estimated",
   "confidence": "low",
-  "source": "that volume in tonnes at the density of sea water; no weight of any large finned octopus is published"
+  "source": "the volume of the sculpted animal in tonnes at the density of sea water; no weight of any large finned octopus is published. Its parts with the web spread wide would make 4.2"
  },
  "pose": {
   "note": "Everything here is chosen: gliding mantle first with the web half gathered, after living Cirrothauma magna (noaa_ex2104), Cirrothauma murrayi (noaa_ex1502) and Cirroteuthis muelleri (noaa_arctic2016). Distances run backward from the mouth, in metres",
   "axis": [
-   [0.0, 0.0, 0.0], [0.8, -0.02, -0.02], [1.8, -0.02, -0.11], [2.8, 0.06, -0.25], [3.8, 0.21, -0.37],
+   [0.0, 0.0, 0.0], [0.4, -0.012, -0.012], [0.8, -0.02, -0.043], [1.15, -0.022, -0.073], [1.5, -0.022, -0.098],
+   [1.85, -0.018, -0.12], [2.4, 0.02, -0.182], [2.8, 0.06, -0.242], [3.2, 0.115, -0.303], [3.8, 0.21, -0.37],
    [4.8, 0.4, -0.42], [6.2, 0.68, -0.38]
   ],
   "outline": [
@@ -677,17 +758,21 @@
    [3.0, 0.785, 0.725], [4.0, 0.97, 0.895], [5.0, 1.17, 1.07], [6.2, 1.36, 1.24]
   ],
   "pleats": {
-   "note": "The gathered web in the front half of the tube. By distance from the mouth in metres: how deep the valleys are, in metres, and how the ridges are rounded (above 1 the valleys are soft hollows, below 1 they are sharp)",
+   "note": "The gathered web in the front half of the tube. By distance from the mouth in metres: how deep the valleys are, in metres, and how the ridges are rounded (above 1 the valleys are soft hollows, below 1 they are sharp). early: how much farther forward each one begins, in metres, or below zero how much later. For each sector from the back down the left side and up the right one: beside its first arm, between the two and beside the second. A few run on to the eyes and the funnel, and over the back most begin late, as in living Cirrothauma magna",
    "depth": [
     [-0.1, 0.0], [0.0, 0.004], [0.2, 0.018], [0.45, 0.04], [0.75, 0.063], [1.2, 0.084], [2.2, 0.09], [3.2, 0.1],
     [4.0, 0.1], [4.6, 0.08], [5.2, 0.045]
    ],
-   "power": [[0.0, 2.4], [0.25, 2.1], [0.5, 1.5], [0.8, 1.0], [1.2, 0.66], [2.4, 0.62], [3.4, 0.85]]
+   "power": [[0.0, 2.4], [0.25, 2.1], [0.5, 1.5], [0.8, 1.0], [1.2, 0.66], [2.4, 0.62], [3.4, 0.85]],
+   "early": [
+    [0.09, -0.3, 0.21], [-0.12, 0, 0.24], [-0.35, -0.1, 0.04], [0.29, -0.15, 0.17], [-0.25, 0, 0.19],
+    [-0.12, 0, 0.18], [-0.4, -0.06, 0.06], [-0.38, -0.22, -0.06]
+   ]
   },
   "arms": {
    "left_1": {
     "angle": [[0, 67.5], [0.2, 69], [0.45, 63], [0.7, 67], [1, 62]],
-    "reach": [[0, 1], [0.3, 1.03], [0.55, 0.96], [0.8, 1.05], [1, 1.05]],
+    "reach": [[0, 1], [0.18, 1.005], [0.3, 1.025], [0.55, 0.96], [0.8, 1.05], [1, 1.05]],
     "curl": [[0.6, 0.85, 22, 10], [0.84, 1.0, 120, -16]]
    },
    "left_2": {

@@ -12,6 +12,7 @@ from dataclasses import dataclass
 from functools import cache
 
 import numpy as np
+from scipy.ndimage import gaussian_filter1d
 
 import adult
 import arms
@@ -27,8 +28,16 @@ SHOULDER = 0.24, 0.08
 FILLED = 900.0, 1250.0
 #: Free arms leave at least this much room between them, in mm.
 SLOT = 28.0
+#: Between which shares of its length the web ends at an arm.
+LAST = 0.87, 0.95
+#: How far at most the rim runs out along an arm, as a share of the width of the web there.
+NARROW = 0.15
+#: Skin closes a crevice between the web and a thick arm that is narrower than this, in mm.
+CREVICE = 6.0
 #: Points on each line: over the back of an arm, across the web, and in the finished line.
 BACK, WEB, LINE = 41, 241, 481
+#: How round the ridges of the folds are, and at the rim all folds, in mm.
+RIDGE, RIM = 25.0, 30.0
 
 
 @dataclass
@@ -93,6 +102,24 @@ def _soften(line, wide):
     return line
 
 
+def _ridges(u, y):
+    """How far each point of lines in a plane belongs to a ridge, from 0 to 1, and not to a valley."""
+    du, dy = (np.gradient(gaussian_filter1d(x, 3, axis=1), axis=1) for x in (u, y))
+    ddu, ddy = np.gradient(du, axis=1), np.gradient(dy, axis=1)
+    return np.clip(2 * gaussian_filter1d((du * ddy < dy * ddu).astype(float), 4, axis=1) - 0.6, 0, 1)
+
+
+def hanging(outer, at, inner, places):
+    """From which place across the web to which it hangs free, for each row. Between them and the arms its outer side lies on the
+    flank of an arm, and there is no inner side to it."""
+    out = []
+    for end in (0, 1):
+        join = np.take_along_axis(inner, np.abs(places - end).argmin(1)[:, None, None], 1)
+        gap = np.linalg.norm(outer - join, axis=2) + 1e6 * ((at < 0) | (at > 1) | (np.abs(at - end) > 0.4))
+        out.append(np.take_along_axis(at, gap.argmin(1)[:, None], 1)[:, 0])
+    return out
+
+
 def _even(line, where):
     """The same lines with even steps, and the values of where there."""
     run = np.linalg.norm(np.diff(line, axis=1), axis=2).cumsum(1)
@@ -121,27 +148,52 @@ class Sector:
         self.folds, self.deep, self.lean, self.hang = (adult.curve(look[k]) for k in ("folds", "deep", "lean", "hang"))
         self.valleys, self.open = [adult.curve(v) for v in look["valleys"]], look["open"]
         self.pleat, self.power = (adult.curve(pose["pleats"][k]) for k in ("depth", "power"))
+        self.early = pose["pleats"]["early"][index]
         self.edge = adult.mm("web", "rim")
         # The rim hangs between two arms like a slack rope, so it is fastened farther out than it reaches in the middle.
         ends = [adult.value("web", "attached") * a.length for a in self.both]
         slack = adult.value("web", "sag") * np.linalg.norm(self.both[0].at(ends[0]) - self.both[1].at(ends[1]))
-        self.ends = [np.clip(self.depth + slack, 0.87 * a.length, 0.95 * a.length) for a in self.both]
-        self.drop = 0.5 * sum(self.ends) - self.depth
+        self.ends = [np.clip(self.depth + slack, LAST[0] * a.length, LAST[1] * a.length) for a in self.both]
+        self.free, self.out = np.array([0.0, 1.0]), [(0.0, 1.0), (0.0, 1.0)]
+        lean = np.random.default_rng(60 + index).uniform(24, 34, 2)
+        for i in (0, 1) * 5:
+            self._run_out(i, lean[i])
 
     def rim(self, t):
         """How far from the mouth the web reaches, from one arm (t = 0) to the other (t = 1)."""
-        t = np.clip(t, 0, 1)
-        return self.ends[0] + t * (self.ends[1] - self.ends[0]) - self.drop * (4 * t * (1 - t)) ** 0.85
+        t = np.clip((t - self.free[0]) / (self.free[1] - self.free[0]), 0, 1)
+        drop = 0.5 * sum(self.ends) - self.depth
+        hang = self.ends[0] + t * (self.ends[1] - self.ends[0]) - drop * (4 * t * (1 - t)) ** 0.85
+        return hang + sum(far * np.maximum(1 - x / reach, 0) ** 2 for x, (far, reach) in zip((t, 1 - t), self.out))
+
+    def _run_out(self, end, lean, near=60.0, reach=130.0):
+        """The rim never ends square at an arm but runs out along it at the angle lean, in degrees. Find how far that takes it
+        beyond the slack rope, and over which share of the way across."""
+        (line, at), inside = self.lines(self.rim(self.free[end : end + 1]) - 10)
+        self.free[end] = hanging(line, at, *inside)[end][0]
+        run = np.append(0, np.linalg.norm(np.diff(line[0], axis=0), axis=1).cumsum())
+        away = np.interp(self.free[end], at[0], run) + (1 - 2 * end) * np.array([near, reach])
+        one, all_ = np.abs(np.interp(away, run, at[0]) - self.free[end]) / (self.free[1] - self.free[0])
+        self.out[end] = 0.0, all_
+        missing = near / np.tan(np.deg2rad(lean)) - (
+            self.rim(self.free[end]) - self.rim(np.interp(away[0], run, at[0]))
+        )
+        most = min(130, NARROW * np.ptp(np.interp(self.free, at[0], run)))
+        self.out[end] = np.clip(missing / (1 - (1 - one / all_) ** 2), 0, most), all_
+        # The tip of an arm is free, and it curls.
+        self.ends[end] -= max(self.rim(self.free[end]) - LAST[1] * self.both[end].length, 0)
 
     def opened(self, s):
         """How far the pleats have run together into the broad folds of the open end."""
         return step((s / 1000 - self.open[0]) / (self.open[1] - self.open[0]))
 
-    def _deep(self, s, line):
-        """The depth of one of the valleys round the bundle. Each begins at a place of its own and has its own slow waves."""
+    def _deep(self, s, line, early):
+        """The depth of one of the valleys round the bundle. Each begins at a place of its own and has its own slow waves.
+        From one metre behind the mouth on they are all alike."""
         a, b, c, d = np.random.default_rng(700 + line).uniform(0, 1, 4)
         waves = 0.08 * np.sin(2 * np.pi * (s / (900 + 500 * a) + b)) + 0.05 * np.sin(2 * np.pi * (s / 430 + c))
-        return 1000 * self.pleat((s - 90 * (d - 0.5)) / 1000) * (1 + waves)
+        early = early * (1 - step((s - 250) / 750))
+        return 1000 * self.pleat((s - 90 * (d - 0.5)) / 1000 + early) * (1 + waves)
 
     def inner(self, s):
         """The valleys between those beside the arms: the place across the web, the depth, the sharpness and the share of each."""
@@ -151,7 +203,8 @@ class Sector:
             place = place + 0.03 * np.sin(s / 310 + 2.1 * self.index + i) * (1 - self.opened(s))
             # A new valley begins as a soft hollow in the back of a ridge.
             power = self.power(s / 1000)
-            found.append((place, self._deep(s, 20 + 3 * self.index + i), power + (1.5 - power) * (1 - share), share))
+            deep = self._deep(s, 20 + 3 * self.index + i, self.early[1] * (i == 0))
+            found.append((place, deep, power + (1.5 - power) * (1 - share), share))
         return found
 
     def _side(self, arm, s, ahead):
@@ -172,7 +225,7 @@ class Sector:
             alike = 0.5 * apart / (2 + sum(v(s / 1000)[:, 1] for v in self.valleys))
             turned = step((np.rad2deg(np.arcsin(-turn * (out * ahead).sum(1))) - 12) / 28)
             shoulder = SHOULDER[0] + turned * (SHOULDER[1] - SHOULDER[0])
-            deep = self._deep(s, 2 * ((self.index + i) % 8) + 1 - i)
+            deep = self._deep(s, 2 * ((self.index + i) % 8) + 1 - i, self.early[2 * i])
             deep = deep + self.opened(s) * ((1 - 2 * shoulder) * tall - deep)
             aside = alike
             for _ in range(4):
@@ -285,7 +338,8 @@ class Sector:
             for points, u, high in flanks:
                 # Follow the arm to where it passes into the web, from its lowest place on: an arm may be rolled so far that its
                 # suckers' side begins above the web. Skin closes a gap too narrow for a hand.
-                over = high[i] - np.interp(u[i], at[i], low[i]) + 0.05 * (high[i].max() - high[i].min())
+                thick = np.ptp(high[i])
+                over = high[i] - np.interp(u[i], at[i], low[i]) + 0.05 * thick + CREVICE * step((thick - 45) / 45)
                 first = int(high[i].argmin()) + 1
                 k = int(np.argmax(np.append(over[first:] > 0, True))) + first
                 k = min(k, len(over) - 1)
@@ -317,16 +371,30 @@ class Sector:
         outer = np.concatenate([one[:, :-1], row.place(row.width[:, None] * t, web), two[:, -2::-1]], 1)
         on = np.linspace(-1, 0, BACK)[:-1]
         where = np.concatenate([on, t[0], 1 - on[::-1]])[None] + 0 * row.s[:, None]
-        inner, places, ends = self._inside(row, outer, where)
-        drift = self._drift(row, t[:, ::8], web[:, ::8], ends)
         s = row.s[:, None]
         small = np.minimum(1, sum(arm.at(s, "tall") for arm in self.both) / 400)
-        sharp = 4 + 9.5 * step((s - 2300) / 1100)
+
+        def corner(at, long, wide, base):
+            """How soft a line is: skin runs from the arm into the web in a round corner."""
+            return small * (base + (wide - base) * np.exp(-0.5 * (self._gap(at, long) / (2.2 * wide)) ** 2))
+
+        outer, where, long = _even(outer, where)
+        soft = np.maximum(
+            corner(where, long, 4 + 9.5 * step((s - 2300) / 1100), 4.0), RIDGE * _ridges(*row.flat(outer))
+        )
+        # At its free rim every fold of the web opens into a wave.
+        free = (
+            step(1 - (self.rim(where) - s) / 700)
+            * step((self._gap(where, long) - 15) / 90)
+            * ((where > 0) & (where < 1))
+        )
+        outer = _soften(outer, np.maximum(soft, RIM * free))
+        inner, places, ends = self._inside(row, outer, where)
+        inner, places, long = _even(inner, places)
+        inner = _soften(inner, corner(places, long, 14.0, 6.0))
+        drift = self._drift(row, t[:, ::8], web[:, ::8], ends)
         out = []
-        for line, at, wide, base in ((outer, where, sharp, 4.0), (inner, places, 14.0, 6.0)):
-            line, at, long = _even(line, at)
-            # Skin runs from the arm into the web in a round corner.
-            line = _soften(line, small * (base + (wide - base) * self._near(at, long, 2.2 * wide)))
+        for line, at in ((outer, where), (inner, places)):
             # Both sides of the web drift alike, the arms stay where they are.
             across = np.where((at > 0) & (at < 1), row.flat(line)[0] / row.width[:, None], 0)
             index = np.array([np.interp(a, t[0, ::8], np.arange(drift.shape[1])) for a in across])
@@ -337,11 +405,11 @@ class Sector:
         return out
 
     @staticmethod
-    def _near(at, long, reach):
-        """How near each point is to the two places where web and arm meet, from 1 to 0."""
+    def _gap(at, long):
+        """How far each point is along its line from the nearer of the two places where web and arm meet, in mm."""
         run = np.linspace(0, 1, LINE)[None] * long[:, None]
         joins = [np.take_along_axis(run, np.abs(at - end).argmin(1)[:, None], 1) for end in (0, 1)]
-        return np.exp(-0.5 * (np.minimum(*(np.abs(run - j) for j in joins)) / reach) ** 2)
+        return np.minimum(*(np.abs(run - j) for j in joins))
 
 
 @cache
@@ -352,7 +420,7 @@ def sectors():
 @cache
 def _round_the_head():
     """For each sector the ridges and valleys behind the head, as angles round the axis at distances from the mouth."""
-    s = np.arange(-250.0, 901, 25)
+    s = np.arange(-400.0, 901, 25)
     axis, out = skeleton.axis(s)[:, None], []
     for sector in sectors():
         row, inner = sector.row(s), sector.inner(s)
@@ -373,7 +441,7 @@ def dents(points):
     s, table = _round_the_head()
     back = skeleton.MOUTH[0] - points[:, 0]
     away = points - skeleton.axis(back)
-    near = np.flatnonzero((back > -150) & (np.linalg.norm(away[:, 1:], axis=1) > 300))
+    near = np.flatnonzero((back > s[0]) & (np.linalg.norm(away[:, 1:], axis=1) > 300))
     if not len(near):
         return out
     at, turn = np.clip(back[near], s[0], s[-1]), -np.arctan2(away[near, 2], away[near, 1])
@@ -393,4 +461,6 @@ def dents(points):
         depths, sharp = np.column_stack([here(deep[i]) for i in (0, 0, 1, 1)]), here(power)[:, None] + np.zeros(4)
         others = [[place[own], *(here(x)[own] for x in more)] for place, (_, *more) in zip(middle, inner)]
         out[near[own]] = _dip(t[own, None], (places[own], depths[own], sharp[own]), others)[:, 0]
-    return out * step((np.linalg.norm(away[:, 1:], axis=1) - 300) / 80)
+    # Those that run to the eyes end at the lids.
+    lid = np.linalg.norm(np.column_stack([points[:, 0], np.abs(points[:, 1]), points[:, 2]]) - skeleton.EYE, axis=1)
+    return out * step((np.linalg.norm(away[:, 1:], axis=1) - 300) / 80) * step((lid - 118) / 90)

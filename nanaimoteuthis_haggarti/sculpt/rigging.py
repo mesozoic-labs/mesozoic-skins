@@ -10,7 +10,9 @@ its curled arms. Bodies with a letter behind the number, and those with other na
 import numpy as np
 
 import adult
+import fins
 import skeleton
+from body import funnel
 from sculptkit.rig import Bone, ordered
 
 #: Kilograms in a cubic metre of sea water. The animal is as dense as the sea it floats in.
@@ -28,17 +30,11 @@ SECTIONS = {
     "3b": (0.58, 25, 28, 20), "3c": (0.675, 28, 32, 22), "4": (0.766, 30, 36, 25), "4b": (0.84, 34, 40, 28), "4c": (0.9, 38, 45, 30),
     "4d": (0.95, 40, 50, 30),
 }  # fmt: skip
-#: Joints of the body in mm: the soft end behind the shell, the head, the funnel, and the three parts of a fin from its hinge on
-#: the shell over the end of its stiff part to where the thin blade bends.
+#: Joints of the body in mm: the soft end behind the shell, and the head.
 SOFT_END, HEAD = np.array([1130.0, 0, 0]), np.array([230.0, 0, 0])
-FUNNEL = np.array([skeleton.TIP - adult.mm("body", "opening_back"), 0, -360.0])
-FIN = np.array([[760.0, 430, 100], [715, 800, 100], [640, 1130, 100], [544, 1640, 100]])
-
-
-def section_names(name):
-    """The bodies along one sculpted arm, from the mouth out."""
-    kind, number = NAMES[name]
-    return [f"{kind}_arm_section_{section}_{number}" for section in SECTIONS]
+#: The three parts of a fin seen from above, in mm: from its hinge on the shell over the end of its stiff part and the place
+#: where the thin blade bends to the tip.
+FIN = np.array([[760.0, 430], [715, 800], [640, 1130], [544, 1640]])
 
 
 def _block(points, areas, at):
@@ -80,7 +76,11 @@ def _arm(bones, name):
                 (f"{joint}_lateral_{number}", tuple(side), -outward, inward),
                 (f"{joint}_vertical_{number}", tuple(out), -aside, aside),
             ),
-            ((tuple(point[0] / 1000), tuple(point[-1] / 1000), 0.25 * float(np.mean(wide + tall)) / 1000),),
+            # Two cylinders, because the tips curl.
+            tuple(
+                (tuple(a / 1000), tuple(b / 1000), 0.25 * float(np.mean(wide + tall)) / 1000)
+                for a, b in (point[[0, 4]], point[[4, 8]])
+            ),
             **_block(point, 0.795 * wide * tall + web, point[0]),
         )
         parent = body
@@ -88,7 +88,9 @@ def _arm(bones, name):
 
 def _fin(bones, side):
     name, turn = ("left", 1) if side > 0 else ("right", -1)
-    place = FIN * (1, side, 1)
+    # The hinge lies on the shell. From there on the joints follow the blade as it is held.
+    place = fins.raised(side, FIN)
+    place[0] = FIN[0, 0], side * FIN[0, 1], adult.mm("fin", "root_height")
     outline, thick = adult.mm("fin", "outline"), adult.mm("fin", "thickness")
     end = outline[:, 1].argmax()
     parent = "mantle"
@@ -115,7 +117,8 @@ def _fin(bones, side):
 def bones():
     """Every body of the display model, in metres at life size."""
     tip, mouth = skeleton.TIP, skeleton.MOUTH[0]
-    zero = np.zeros(3)
+    # The funnel turns where it comes out under the edge of the mantle.
+    zero, tube = np.zeros(3), funnel()[0][2:]
     out = {
         "mantle": Bone(None, (0, 0, 0), (), (((HEAD[0] / 1000, 0, 0), (SOFT_END[0] / 1000, 0, 0), 0.48),), **_trunk(HEAD[0], SOFT_END[0], zero)),
         "mantle_end": Bone(
@@ -127,9 +130,8 @@ def bones():
             ((tuple(HEAD / 1000), (mouth / 1000, 0, 0), 0.48),), **_trunk(mouth, HEAD[0], HEAD),
         ),
         "funnel": Bone(
-            "head", tuple(FUNNEL / 1000), (("funnel_lift", "y", -20, 25), ("funnel_swing", "z", -35, 35)),
-            ((tuple(FUNNEL / 1000), (-0.129, 0, -0.5), 0.06),),
-            **_block([FUNNEL, FUNNEL + (-370, 0, -130)], np.array([9000.0, 5000.0]), FUNNEL),
+            "head", tuple(tube[0] / 1000), (("funnel_lift", "y", -20, 25), ("funnel_swing", "z", -35, 35)),
+            ((tuple(tube[0] / 1000), tuple(tube[-1] / 1000), 0.06),), **_block(tube, np.linspace(9000, 5000, len(tube)), tube[0]),
         ),
     }  # fmt: skip
     for side in (1, -1):

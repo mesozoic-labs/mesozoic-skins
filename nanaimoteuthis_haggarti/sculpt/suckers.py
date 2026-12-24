@@ -4,12 +4,15 @@ Both are set down on the finished skin, so that they stand on it wherever the we
 hang like fingers in a slow current: neighbors bend alike, and none runs through another, through a sucker or the web.
 """
 
+from dataclasses import dataclass
+
 import numpy as np
 from scipy.interpolate import BSpline
 from scipy.spatial import cKDTree
 
 import adult
 import skeleton
+from crossing import edges, pierced
 from sculptkit import surface
 
 #: Half a section through each kind of sucker, from the floor of its pit over the round lip and down to the collar of skin at its
@@ -17,21 +20,42 @@ from sculptkit import surface
 SHAPES = {
     "short cylinder": [(0.1, 0.47), (0.3, 0.55), (0.385, 0.7), (0.445, 0.765), (0.5, 0.7), (0.49, 0.42), (0.38, 0.32), (0.225, 0.22), (0.3, 0.05), (0.44, -0.1)],
     "stalked dish": [(0.1, 0.655), (0.3, 0.71), (0.42, 0.825), (0.465, 0.875), (0.5, 0.84), (0.39, 0.7), (0.16, 0.59), (0.115, 0.3), (0.175, 0.06), (0.3, -0.1)],
-    "barrel": [(0.09, 0.4), (0.24, 0.52), (0.3, 0.72), (0.345, 0.825), (0.4, 0.785), (0.4, 0.655), (0.475, 0.5), (0.5, 0.28), (0.48, 0.11), (0.62, -0.1)],
+    "barrel": [(0.09, 0.4), (0.24, 0.52), (0.3, 0.72), (0.345, 0.825), (0.4, 0.785), (0.4, 0.655), (0.475, 0.5), (0.5, 0.28), (0.48, 0.11), (0.56, -0.1)],
 }  # fmt: skip
+#: A barrel that has half closed its mouth.
+SHUT = [
+    (0.05, 0.66),
+    (0.09, 0.76),
+    (0.13, 0.87),
+    (0.185, 0.92),
+    (0.25, 0.89),
+    (0.36, 0.72),
+    (0.475, 0.5),
+    (0.5, 0.28),
+    (0.48, 0.11),
+    (0.56, -0.1),
+]
 #: How many times round the mesh of a sucker is divided: those that everybody looks at, by their numbers, and all others for each
 #: least size in mm.
-CLOSE, AROUND = (8, 45, 24), ((45, 16), (36, 14), (28, 12), (20, 10), (0, 8))
+CLOSE, AROUND = (8, 45, 16), ((45, 16), (36, 14), (28, 12), (20, 10), (0, 8))
+#: The rims of two suckers keep this far from each other, in mm.
+APART = 3.4
 #: Pieces along a cirrus and round it, for each least length in mm. Short ones stand where hardly anybody looks.
 PIECES = ((290, 14, 6), (100, 10, 5), (0, 7, 5))
+#: Up to this share of its length an arm lies deep in the closed tube, and its cirri have fewer pieces.
+HIDDEN, FEWER = 0.42, (11, 5)
+#: From this one on, of the places between two suckers, the cirri hang more and more each in a way of its own.
+LOOSE = 36
 #: A cirrus is this much wider where it stands on the skin, and a little above it, as shares of its width at the root.
 FOOT, NECK = 1.65, (0.3, 1.22)
 #: Cirri keep this far from the skin and from each other, in mm. The shortest ones keep less.
 ROOM = 5.0
 #: They are pushed apart at most this often.
 PUSHES = 60
-#: How much a cirrus without room gives way each time it hangs anew.
-GIVE = 0.15
+#: How much a cirrus without room gives way each time it hangs anew, and how short it may get, as a share of those beside it.
+GIVE, SHORT = 0.15, 0.82
+#: A foot stands in the skin. Beyond this share of its length a cirrus must be free.
+FREE = 0.06
 #: The side of an arm with the suckers is nowhere this much deeper than right beside them, in mm.
 OFF = 30.0
 
@@ -126,69 +150,114 @@ def places(skin, arm):
 
 
 def _turned(profile, around):
-    """A sucker turned from half its section: vertices, triangles and for each vertex its row in the section.
+    """A sucker turned from half its section: vertices, triangles and for each vertex its row in the section."""
+    turn, rows = np.linspace(0, 2 * np.pi, around, endpoint=False), len(profile)
+    ring = np.column_stack([np.cos(turn), np.sin(turn)])
+    v = np.concatenate([(profile[:, :1, None] * ring), np.repeat(profile[:, 1:, None], around, 1)], 2).reshape(-1, 3)
+    index = np.arange(rows * around).reshape(rows, around)
+    a, b, c, d = index[:-1], np.roll(index[:-1], -1, 1), np.roll(index[1:], -1, 1), index[1:]
+    floor = np.column_stack([index[0], np.roll(index[0], -1), np.full(around, len(v))])
+    f = np.concatenate([np.stack(t, -1).reshape(-1, 3) for t in ((a, c, b), (a, d, c))] + [floor])
+    return np.vstack([v, [0, 0, profile[0, 1]]]), f, np.append(np.repeat(np.arange(rows), around), 0)
 
-    Its thin rings, in the floor of the pit and in the stalk, have half as many corners.
-    """
-    thin = profile[:, 0] < 0.2 * 2 * profile[:-1, 0].max()
-    thin[7:] = np.maximum.accumulate(thin[7:])
-    count = np.where(thin & (around >= 24), around // 2, around)
-    first, v, f = np.concatenate([[0], count.cumsum()]), [], []
-    for (r, z), n in zip(profile, count):
-        turn = np.linspace(0, 2 * np.pi, n, endpoint=False)
-        v.append(np.column_stack([r * np.cos(turn), r * np.sin(turn), 0 * turn + z]))
-    v.append([[0, 0, profile[0, 1]]])
-    for i, (n, m) in enumerate(zip(count[:-1], count[1:])):
-        a, b = first[i] + np.arange(n + 1) % n, first[i + 1] + np.arange(m + 1) % m
-        if n == m:
-            f += [np.column_stack([a[:-1], b[1:], a[1:]]), np.column_stack([a[:-1], b[:-1], b[1:]])]
-            continue
-        # From one ring to another with twice as many corners.
-        wide, narrow = (a, b) if n > m else (b, a)
-        part = [
-            np.column_stack([wide[:-1:2], narrow[:-1], wide[1::2]]),
-            np.column_stack([wide[1::2], narrow[:-1], narrow[1:]]),
-            np.column_stack([wide[1::2], narrow[1:], wide[2::2]]),
-        ]
-        f += part if n > m else [p[:, ::-1] for p in part]
-    ring = np.arange(count[0] + 1) % count[0]
-    f.append(np.column_stack([ring[:-1], ring[1:], np.full(count[0], first[-1])]))
-    return np.vstack(v), np.vstack(f), np.append(np.repeat(np.arange(len(profile)), count), 0)
+
+@dataclass
+class Cup:
+    """One living sucker: its section in mm, where it stands, the ways it faces and lies, how far it leans along and across the
+    arm, how oval it is and which way."""
+
+    profile: np.ndarray
+    spot: np.ndarray
+    face: np.ndarray
+    along: np.ndarray
+    lean: np.ndarray
+    oval: float
+    turn: float
+
+    def set_down(self, p):
+        """The vertices of a turned sucker on the arm. The foot stays where it is, the cup leans."""
+        across = np.cross(self.face, self.along)
+        axis = self.face + self.lean[0] * self.along + self.lean[1] * across
+        axis /= np.linalg.norm(axis)
+        p = p.copy()
+        p[:, :2] *= 1 + self.oval * np.cos(2 * (np.arctan2(p[:, 1], p[:, 0]) - self.turn))[:, None]
+        one = self.along - (self.along @ axis) * axis
+        one /= np.linalg.norm(one)
+        straight = p @ np.array([self.along, across, self.face])
+        leaning = p @ np.array([one, np.cross(axis, one), axis])
+        share = np.clip(p[:, 2:] / self.profile[:, 1].max(), 0, 1)
+        return self.spot + straight * (1 - share) + leaning * share
+
+
+def _alive(number, size, spot, face, along, rng):
+    """A sucker with its own shape. No two are alike, and those of the last kind differ the most: some have half closed their
+    mouth."""
+    last = skeleton.step((number - 28) / 3)
+    profile = _profile(number)
+    if rng.random() < last / 6:
+        profile += rng.uniform(0.6, 1) * (np.array(SHUT) - profile)
+    # The rim and the pit inside it are wider or narrower, the body stays.
+    rim = 1 + (0.05 + 0.06 * last) * np.clip(rng.normal(), -1.8, 1.8)
+    profile[:5, 0] = np.minimum(profile[:5, 0] * (rim + (0, 0, 0, 0, 0.4 * (1 - rim))), 0.5)
+    profile[:-1, 1] *= 1 + (0.05 + 0.06 * last) * np.clip(rng.normal(), -1.8, 1.8)
+    # They are never quite upright, and those on stalks lean the most.
+    lean = rng.normal(0, 0.09 + 0.09 * (5 <= number <= 29) + 0.04 * last, 2)
+    oval, turn = rng.uniform(0, 0.07 + 0.04 * last), rng.uniform(0, np.pi)
+    return Cup(profile * size * rng.normal(1, 0.03), spot, face, along, np.clip(lean, -0.32, 0.32), oval, turn)
+
+
+def _make_room(cups):
+    """Neighbors in a row lean away from each other as far as it takes to keep their rims apart. Where that is not enough they
+    are rounder and a little smaller."""
+
+    def rim(cup):
+        return cup.set_down(_turned(cup.profile[1:8], 36)[0][:-1])
+
+    rims, close = [rim(cup) for cup in cups], np.arange(len(cups) - 1)
+    for _ in range(60):
+        gaps = np.array([cKDTree(rims[i]).query(rims[i + 1])[0].min() for i in close])
+        close = close[gaps < APART]
+        if not len(close):
+            return
+        for i in close:
+            for cup, toward in ((cups[i], 1), (cups[i + 1], -1)):
+                if cup.lean[0] * toward > -0.05:
+                    cup.lean[0] -= 0.02 * toward
+                else:
+                    cup.oval, cup.profile = 0.8 * cup.oval, cup.profile * (0.99, 1)
+        changed = np.unique([close, close + 1])
+        for k in changed:
+            rims[k] = rim(cups[k])
+        close = np.unique(np.clip([changed - 1, changed], 0, len(cups) - 2))
+    raise RuntimeError(f"Suckers {close + 1} have no room")
 
 
 def rows(skin, seed=5):
     """All suckers as one mesh: vertices, triangles and for each vertex its arm, its distance out, the number of its sucker and
     its row in the section of it."""
     rng = np.random.default_rng(seed)
-    v, f, owner, far, number, rows_, count = [], [], [], [], [], [], 0
+    v, f, owner, far, number, wide, rows_, count = [], [], [], [], [], [], [], 0
     for k, arm in enumerate(skeleton.arms().values()):
-        s, spot, face, along, size = places(skin, arm)
-        for i in range(len(spot)):
-            profile = _profile(i + 1) * size[i] * rng.normal(1, 0.03)
-            # A living sucker is never quite upright, and those on stalks lean the most.
-            lean = rng.normal(0, 0.05 + 0.13 * (5 <= i < 29), 2)
-            across = np.cross(face[i], along[i])
-            axis = face[i] + lean[0] * along[i] + lean[1] * across
-            axis /= np.linalg.norm(axis)
+        s, *where, size = places(skin, arm)
+        cups = [_alive(i + 1, size[i], *(x[i] for x in where), rng) for i in range(len(s))]
+        _make_room(cups)
+        for i, cup in enumerate(cups):
             low, high, around = CLOSE
             if not low <= i + 1 <= high:
                 around = next(n for least, n in AROUND if size[i] >= least)
-            p, t, row = _turned(profile, around)
-            oval = 1 + rng.uniform(0, 0.07) * np.cos(2 * (np.arctan2(p[:, 1], p[:, 0]) - rng.uniform(0, np.pi)))
-            p = p * np.column_stack([oval, oval, np.ones(len(p))])
-            # The foot stays where it is, the cup leans.
-            one = along[i] - (along[i] @ axis) * axis
-            one /= np.linalg.norm(one)
-            straight = p[:, :1] * along[i] + p[:, 1:2] * across + p[:, 2:] * face[i]
-            leaning = p[:, :1] * one + p[:, 1:2] * np.cross(axis, one) + p[:, 2:] * axis
-            share = np.clip(p[:, 2:] / profile[:, 1].max(), 0, 1)
-            v.append(spot[i] + straight * (1 - share) + leaning * share)
+            p, t, row = _turned(cup.profile, around)
+            v.append(cup.set_down(p))
             f.append(t + count)
             rows_.append(row)
-            for one, value in ((owner, k), (far, s[i]), (number, i + 1)):
+            for one, value in ((owner, k), (far, s[i]), (number, i + 1), (wide, size[i])):
                 one.append(np.full(len(p), value))
             count += len(p)
-    return np.vstack(v), np.vstack(f), *(np.concatenate(x) for x in (owner, far, number, rows_))
+    v, rows_ = np.vstack(v), np.concatenate(rows_)
+    # The collar of every foot lies just under the skin, however that bends there.
+    foot = rows_ == len(SHUT) - 1
+    gap, up = skin.gap(v[foot], k=24)
+    v[foot] -= (gap + 1 + 0.07 * np.concatenate(wide)[foot])[:, None] * up
+    return v, np.vstack(f), *(np.concatenate(x) for x in (owner, far, number)), rows_
 
 
 def _hanging(foot, way, bend, normal, thick, curl, long):
@@ -279,8 +348,11 @@ def _threads(skin, balls, rng):
             # They reach in as far as there is room up to the middle of the bundle and aside up to halfway to the next arm. What
             # is left of their length trails toward the tip of the arm.
             inside = np.linalg.norm(foot - skeleton.axis(skeleton.MOUTH[0] - foot[:, 0]), axis=1)
-            # Where the bundle is narrow they are drawn in, as living ones can be.
-            long = np.minimum(table[:, 1], 110 + 0.9 * inside) * rng.normal(1, 0.04, len(s))
+            # Where the bundle is narrow they are drawn in, as living ones can be. On the free ends of the arms, where everybody
+            # sees them one by one, no two are alike.
+            loose = skeleton.step((before - LOOSE) / 6)
+            own = np.clip(rng.normal(0, 1, (3, len(s))), -1.45, 1.45)
+            long = np.minimum(table[:, 1], 110 + 0.9 * inside) * (1 + (0.04 + 0.075 * loose) * own[0])
             up = np.clip(0.6 * inside / long, 0.2, 0.7) * (1 + 0.12 * np.sin(s / 610 + wave[0]))
             wide = np.clip(0.7 * halfway / long, 0.2, 0.62) * (1 + 0.14 * np.sin(s / 830 + wave[1]))
 
@@ -293,11 +365,12 @@ def _threads(skin, balls, rng):
             way = lean(*_roomy(skin, balls, foot, long, lean, up, wide)) + rng.normal(0, 0.03, foot.shape)
             way /= np.linalg.norm(way, axis=1, keepdims=True)
             # The outer third curls, all of them much the same way.
-            tilt = 0.5 * np.sin(s / 540 + wave[2])
+            tilt = 0.5 * np.sin(s / 540 + wave[2]) + 0.38 * loose * own[1]
             bend = np.cos(tilt)[:, None] * along - np.sin(tilt)[:, None] * out
             bend -= (bend * way).sum(1, keepdims=True) * way
             bend /= np.linalg.norm(bend, axis=1, keepdims=True)
-            curl = 1.35 * (1 + 0.3 * np.sin(s / 470 + wave[3]) + rng.normal(0, 0.06, len(s)))
+            curl = 1.35 * (1 + 0.3 * np.sin(s / 470 + wave[3])) + (0.08 + 0.34 * loose) * own[2]
+            curl = np.clip(curl, 0.5, 2.0)
             # The short ones near the mouth hardly curl.
             curl *= 0.4 + 0.6 * skeleton.step((s / arm.length - 0.1) / 0.18)
             for i, thick in enumerate(table[:, 2]):
@@ -377,6 +450,8 @@ def _long(line):
 
 def _pieces(long, share):
     """Pieces along a cirrus of some length, and round it. Only close to the mouth and near the tip may short ones be simpler."""
+    if share < HIDDEN and long >= 100:
+        return FEWER
     return PIECES[0][1:] if 0.2 < share < 0.8 else next(counts for least, *counts in PIECES if long >= least)
 
 
@@ -467,50 +542,99 @@ def _balls(skin):
     return np.array(middle), np.array(radius)
 
 
-def cirri(skin, seed=11):
-    """All cirri as one mesh: vertices, triangles, for each vertex its arm, its distance out and its place on its cirrus, and how
-    many of them still touch something."""
-    balls = _balls(skin)
-    made = list(_threads(skin, balls, np.random.default_rng(seed)))
-    threads = [_hanging(*how) for *_, how in made]
-    share = [s / list(skeleton.arms().values())[k].length for k, s, _ in made]
-    for left in range(15, -1, -1):
+def _find_room(skin, balls, made, share, threads, rounds=26):
+    """Hang all threads so that none touches anything and none bends like an elbow. made says how each would hang by itself and
+    changes with it. Returns the threads and which of them still touch something."""
+    # They hang in rows, a pair in every gap between two suckers.
+    row = np.arange(len(made)).reshape(16, -1)
+    before, after = (np.concatenate(x, 1).ravel() for x in ((row[:, 1:2], row[:, :-1]), (row[:, 1:], row[:, -2:-1])))
+    blocked = np.zeros(len(made), int)
+    for left in range(rounds, -1, -1):
         lines, touch = _spread_out(skin, threads, balls)
         threads = [(t, line, *rest) for (t, _, *rest), line in zip(threads, lines)]
-        size = np.array([_long(line) for line in lines])
+        size, long = np.array([_long(line) for line in lines]), np.array([how[-1] for *_, how in made])
         corners, bent = zip(*[_corners(line, _pieces(*how)[0]) for line, *how in zip(lines, size, share)])
         # On the few corners of its mesh a curl looks a little sharper than it is.
         elbow = [
             _elbow(line, how[4]) or _elbow(_along(line, corner), how[4], 1.1, 1.15)
             for line, corner, (*_, how) in zip(lines, corners, made)
         ]
-        # One that had too little room to bend gently hangs anew, a little shorter and straighter. It gives way a little to the
-        # side it was pushed to, but only so far that it still hangs like its neighbors.
-        stretched = size > 1.1 * np.array([how[-1] for *_, how in made])
-        tight = np.flatnonzero(stretched | (np.array(bent) > 0.6) | np.array(elbow) | touch)
+        tight = np.flatnonzero((size > 1.1 * long) | (np.array(bent) > 0.6) | np.array(elbow) | touch)
         if not len(tight) or not left:
             break
+        # One that had too little room to bend gently hangs anew, a little shorter and straighter. It gives way a little to the
+        # side it was pushed to, but only so far that it still hangs like its neighbors.
+        least = SHORT * 0.5 * (long[before] + long[after])
         for i in tight:
-            foot, way, bend, normal, thick, curl, long = made[i][-1]
-            pushed = lines[i][int(0.6 * len(lines[i]))] - foot
-            way = way + GIVE * pushed / np.linalg.norm(pushed)
+            foot, way, bend, normal, thick, curl, _ = made[i][-1]
+            pushed, give, new = lines[i][int(0.6 * len(lines[i]))] - foot, GIVE, 0.92 * long[i]
+            if new < least[i]:
+                # It is no stump among long ones. It gives way more instead, and those beside it get a little shorter too.
+                blocked[i] += 1
+                give, new = GIVE * (1 + 0.5 * blocked[i]), min(long[i], least[i])
+                for k in (before[i], after[i]):
+                    made[k][-1][-1] *= 0.96
+                    threads[k] = _hanging(*made[k][-1])
+            way = way + give * pushed / np.linalg.norm(pushed)
             way /= np.linalg.norm(way)
             bend = bend - (bend @ way) * way
-            made[i][-1][:] = foot, way, bend / np.linalg.norm(bend), normal, thick, 0.9 * curl, 0.9 * long
+            made[i][-1][:] = foot, way, bend / np.linalg.norm(bend), normal, thick, 0.88 * curl, new
             threads[i] = _hanging(*made[i][-1])
-    v, f, owner, far, place, feet, count = [], [], [], [], [], [], 0
-    for (k, s, (*_, normal, _, _, _)), out, (t, line, radius, _) in zip(made, share, threads):
-        pieces, around = _pieces(_long(line), out)
+    return threads, touch
+
+
+def _fleshed(made, share, threads):
+    """The meshes of all threads as one: vertices, triangles, and for each vertex its thread, its arm, its distance out, whether
+    it belongs to the ring of the foot and its place on its thread."""
+    out, count = [], 0
+    for i, ((k, s, (*_, normal, _, _, _)), at, (t, line, radius, _)) in enumerate(zip(made, share, threads)):
+        pieces, around = _pieces(_long(line), at)
         corner, _ = _corners(line, pieces)
         p, tri = _tube(_along(line, corner), _along(radius, corner)[:, 0], around, normal)
-        for all_, own in ((v, p), (f, tri + count), (owner, np.full(len(p), k)), (far, np.full(len(p), s))):
-            all_.append(own)
-        rings = np.append(0, _along(t, corner)[1:, 0])
-        place.append(np.concatenate([np.zeros(2 * around), np.repeat(rings, around), [1]]))
-        feet.append(count + np.arange(2 * around))
+        place = np.concatenate([np.zeros(2 * around), np.repeat(np.append(0, _along(t, corner)[1:, 0]), around), [1]])
+        foot = np.arange(len(p)) < 2 * around
+        out.append((p, tri + count, *(np.full(len(p), x) for x in (i, k, s)), foot, place))
         count += len(p)
-    v, feet = np.vstack(v), np.concatenate(feet)
+    return [np.concatenate(x) for x in zip(*out)]
+
+
+def _set_free(skin, balls, rows, made, threads, mesh):
+    """Hang those anew whose mesh passes through the skin or a sucker although its middle line has room: a little shorter and
+    leaning away from what is in the way. Returns how many there were."""
+    v, f, thread, *_, place = mesh
+    edge, tree, count = edges(f), cKDTree(balls[0]), 0
+    edge = edge[place[edge].min(1) > FREE]
+    for other, away in (
+        ((skin.v, skin.f), lambda p: skin.gap(p)[1]),
+        (rows, lambda p: p - balls[0][tree.query(p)[1]]),
+    ):
+        hit = edge[pierced(v, edge, *other)]
+        for i in np.unique(thread[hit]):
+            off = away(v[hit[thread[hit[:, 0]] == i]].mean(1)).mean(0)
+            foot, way, bend, normal, thick, curl, long = made[i][-1]
+            way = way + GIVE * off / np.linalg.norm(off)
+            way /= np.linalg.norm(way)
+            bend = bend - (bend @ way) * way
+            made[i][-1][:] = foot, way, bend / np.linalg.norm(bend), normal, thick, curl, 0.97 * long
+            threads[i] = _hanging(*made[i][-1])
+            count += 1
+    return count
+
+
+def cirri(skin, rows, seed=11):
+    """All cirri as one mesh: vertices, triangles, for each vertex its arm, its distance out and its place on its cirrus, and how
+    many of them still touch something. rows are the vertices and triangles of the suckers."""
+    balls = _balls(skin)
+    made = list(_threads(skin, balls, np.random.default_rng(seed)))
+    share = [s / list(skeleton.arms().values())[k].length for k, s, _ in made]
+    threads = [_hanging(*how) for *_, how in made]
+    for _ in range(8):
+        threads, touch = _find_room(skin, balls, made, share, threads)
+        mesh = _fleshed(made, share, threads)
+        if not _set_free(skin, balls, rows, made, threads, mesh):
+            break
+    v, f, _, owner, far, feet, place = mesh
     # Every foot lies on the skin, however that bends there, and just far enough in it to leave no gap.
     gap, up = skin.gap(v[feet])
     v[feet] -= (gap + 0.8)[:, None] * up
-    return v, np.vstack(f), np.concatenate(owner), np.concatenate(far), np.concatenate(place), touch.sum()
+    return v, f, owner, far, place, touch.sum()

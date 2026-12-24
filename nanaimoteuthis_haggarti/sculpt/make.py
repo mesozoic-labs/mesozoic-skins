@@ -24,7 +24,7 @@ def small_parts(hide):
     names = ("suckers_v", "suckers_f", "suckers_part", "suckers_far", "suckers_number", "suckers_row")
     out = dict(zip(names, suckers.rows(skin)))
     names = ("cirri_v", "cirri_f", "cirri_part", "cirri_far", "cirri_place", "cirri_touching")
-    out |= dict(zip(names, suckers.cirri(skin)))
+    out |= dict(zip(names, suckers.cirri(skin, (out["suckers_v"], out["suckers_f"]))))
     low, up = beak.jaws()
     count = len(low[0])
     out |= {"beak_v": np.vstack([low[0], up[0]]), "beak_f": np.vstack([low[1], up[1] + count]), "beak_first": count}
