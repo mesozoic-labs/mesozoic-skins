@@ -1,6 +1,6 @@
 """Bones: the weights of the skin, the MuJoCo display model, posing, and the files that Blender and MuJoCo read.
 
-Bones are in metres at life size. A display model is for looking at: it has no gravity, contacts or motors.
+Bones are in meters at life size. A display model is for looking at: it has no gravity, contacts or motors.
 """
 
 import json
@@ -65,7 +65,7 @@ def _from_cylinders(v, a, b, radius):
 
 
 def owners(v, bones):
-    """For each point in metres: the column of the bone whose flesh is nearest, and how much nearer it is than the next.
+    """For each point in meters: the column of the bone whose flesh is nearest, and how much nearer it is than the next.
 
     Flesh counts as cylinders, so two bones that meet share out the skin around their joint evenly.
     """
@@ -373,7 +373,7 @@ def write_rig(folder, model, motion, species, size, name="walk", along=None, tog
 
 
 def skin(v, rest, now, weights):
-    """Move points in metres with their bones, as MuJoCo and Blender do. rest and now are (positions, quaternions)."""
+    """Move points in meters with their bones, as MuJoCo and Blender do. rest and now are (positions, quaternions)."""
     out = np.zeros_like(v)
     a, b = np.empty(9), np.empty(9)
     for i in np.flatnonzero(weights.any(0)):

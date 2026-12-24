@@ -29,7 +29,7 @@ def bind(obj, weights, bodies, armature):
 
 
 def start(rig_file, hide):
-    """An empty file with the rig. hide is (vertices, weights) in metres, to draw the end bones as long as their skin."""
+    """An empty file with the rig. hide is (vertices, weights) in meters, to draw the end bones as long as their skin."""
     with np.load(rig_file) as archive:
         table = {name: archive[name] for name in archive.files}
     table["vertices"], table["weights"] = hide
@@ -41,7 +41,7 @@ def start(rig_file, hide):
 
 
 def add_skin(name, v, f, uv, weights, material, armature, bodies):
-    """One mesh of the skin, in metres. uv has one row per corner of each triangle, or one per vertex."""
+    """One mesh of the skin, in meters. uv has one row per corner of each triangle, or one per vertex."""
     obj = atlas.make_mesh(name, v, f, bpy.data.collections["Skin"])
     uv = uv[f] if uv.ndim == 2 else uv
     obj.data.uv_layers.new(name="UVMap").uv.foreach_set("vector", uv.astype(np.float32).ravel())

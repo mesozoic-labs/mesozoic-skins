@@ -1,4 +1,4 @@
-"""Photographs of the finished animal: light, materials, ground and cameras. Lengths are metres at life size."""
+"""Photographs of the finished animal: light, materials, ground and cameras. Lengths are meters at life size."""
 
 import os
 
@@ -90,9 +90,9 @@ def skin_material(
 ):  # fmt: skip
     """Skin, horn, feathers or anything else that was painted with atlas.bake().
 
-    relief is a gray image where black to white spans depth in metres. rough gives the roughness of its hollows and its
+    relief is a gray image where black to white spans depth in meters. rough gives the roughness of its hollows and its
     tops, or, with a gloss image, the roughness where that is black and white. flesh is how much light passes through and
-    bleed how far, in metres, for red, green and blue. mujoco is the image for MuJoCo and shine its specular and shininess.
+    bleed how far, in meters, for red, green and blue. mujoco is the image for MuJoCo and shine its specular and shininess.
     """
     material, nodes, links, shader = _principled(name)
     links.new(texture_node(material, color, (-700, 300)).outputs[0], shader.inputs["Base Color"])
@@ -145,7 +145,7 @@ def plain_material(name, image, rough, coat=0.0, specular=0.5, shine=(0.3, 0.45)
 
 
 def hazy(material, color=(0.56, 0.62, 0.66), clear_to=25.0, thickness=180.0, power=0.62):
-    """Fade a surface of the stage into the air with distance. The animal has to stand closer than clear_to metres.
+    """Fade a surface of the stage into the air with distance. The animal has to stand closer than clear_to meters.
 
     Do not use it on the animal: the exporter needs a Principled BSDF connected to the output there.
     """
@@ -175,7 +175,7 @@ def hazy(material, color=(0.56, 0.62, 0.66), clear_to=25.0, thickness=180.0, pow
 def noisy_material(
     name, dark, light, size, rough=0.95, bump=0.01, stretch=(1, 1, 1), detail=8, ends=(0.44, 0.66), specular=0.25
 ):
-    """Two colors mixed by noise in the object's own space, with matching bumps. size is the width of a blotch in metres."""
+    """Two colors mixed by noise in the object's own space, with matching bumps. size is the width of a blotch in meters."""
     material, nodes, links, shader = _principled(name)
     where, place = nodes.new("ShaderNodeTexCoord"), nodes.new("ShaderNodeMapping")
     place.inputs["Scale"].default_value = stretch
@@ -229,7 +229,7 @@ def put(mesh, place, size=1.0, turn=0.0, lean=(0, 0)):
 
 
 def terrain(height, material, reach, name="ground", count=420, power=2.6, middle=(0, 0)):
-    """A square of ground from height(x, y), fine in the middle and coarse toward its edge at reach metres."""
+    """A square of ground from height(x, y), fine in the middle and coarse toward its edge at reach meters."""
     g = np.sign(np.linspace(-1, 1, count)) * np.abs(np.linspace(-1, 1, count)) ** power * reach
     x, y = (a.ravel() for a in np.meshgrid(g + middle[0], g + middle[1], indexing="ij"))
     i = np.arange((count - 1) * count).reshape(count - 1, count)[:, :-1].ravel()
@@ -297,7 +297,7 @@ def shoot(path, size=None, samples=None):
 
 
 def clay(path, meshes, views, size=(900, 560), samples=24, columns=2, light=((0.75, 0.25, 0.5), 3.2)):
-    """Quick gray pictures of sculpts in millimetres, side by side.
+    """Quick gray pictures of sculpts in millimeters, side by side.
 
     meshes maps names to (vertices, triangles) or (vertices, triangles, color). views are (target in mm, distance in mm,
     azimuth, elevation, lens), as for camera().
