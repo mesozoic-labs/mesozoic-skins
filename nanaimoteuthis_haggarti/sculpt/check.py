@@ -451,12 +451,18 @@ def main(out):
     count = {n: len(form[f"{n}_f"]) for n in ("hide", "suckers", "cirri", "beak", "eyes")}
     row("triangles of the skin", count["hide"], 200_000, "", 0, 220_000)
     row("triangles in all", sum(count.values()), 500_000, "", 0, 520_000)
+    table()
+    print("triangles:", ", ".join(f"{n} {c:,}" for n, c in count.items()))
+
+
+def table():
+    """Print the lines kept so far, and forget them."""
     wide = max(len(r[0]) for r in ROWS)
     print(f"{'':{wide}}  {'measured':>9} {'wanted':>9} {'difference':>11}")
     for name, got, want, unit, note in ROWS:
         style = ",.0f" if unit in ("", "mm", "deg") else ".3f"
         print(f"{name:{wide}}  {got:>9{style}} {want:>9{style}} {got - want:>+11{style}} {unit:6} {note}")
-    print("triangles:", ", ".join(f"{n} {c:,}" for n, c in count.items()))
+    ROWS.clear()
 
 
 if __name__ == "__main__":

@@ -1,0 +1,39 @@
+"""Colors as people see them: L*a*b*, where equal steps look equally large. The animal's own colors come from adult.json."""
+
+import numpy as np
+
+import adult
+
+_TO_XYZ = np.array([[0.4124, 0.3576, 0.1805], [0.2126, 0.7152, 0.0722], [0.0193, 0.1192, 0.9505]], np.float32)
+_WHITE = np.array([0.9505, 1.0, 1.089], np.float32)
+_FROM_XYZ = np.linalg.inv(_TO_XYZ).astype(np.float32)
+
+
+def lab(color):
+    """L*a*b* of sRGB colors from 0 to 1."""
+    c = np.asarray(color, np.float32)
+    linear = np.where(c <= 0.04045, c / 12.92, ((np.maximum(c, 0) + 0.055) / 1.055) ** 2.4)
+    t = linear @ _TO_XYZ.T / _WHITE
+    g = np.where(t > 0.008856, np.cbrt(t), 7.787 * t + 16 / 116)
+    return np.stack([116 * g[..., 1] - 16, 500 * (g[..., 0] - g[..., 1]), 200 * (g[..., 1] - g[..., 2])], -1)
+
+
+def srgb(color):
+    """The way back."""
+    c = np.asarray(color, np.float32)
+    y = (c[..., 0] + 16) / 116
+    g = np.stack([y + c[..., 1] / 500, y, y - c[..., 2] / 200], -1)
+    t = np.where(g > 6 / 29, g**3, 3 * (6 / 29) ** 2 * (g - 4 / 29))
+    linear = np.maximum(t * _WHITE @ _FROM_XYZ.T, 0)
+    return np.clip(np.where(linear <= 0.0031308, 12.92 * linear, 1.055 * linear ** (1 / 2.4) - 0.055), 0, 1)
+
+
+def own(name):
+    """One of the animal's colors, as L*a*b*."""
+    return lab(adult.value("colors", name) / 255)
+
+
+def mix(a, b, share):
+    """From a to b, where each is one color or a row of colors, and share has a number per row."""
+    share = np.asarray(share, np.float32)[:, None]
+    return a * (1 - share) + b * share

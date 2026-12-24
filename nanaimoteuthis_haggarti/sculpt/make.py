@@ -1,8 +1,13 @@
 """Build the animal, one step after the other. OUT is any folder outside the repository.
 
-python make.py form OUT     sculpt the animal and measure it    OUT/form.npz
+python make.py form OUT     sculpt the animal and measure it      OUT/form.npz
+python make.py skin OUT     lay the skin out flat and paint it    OUT/skin.npz, OUT/textures/
+
+To try things out, --size 0.5 paints the large images with half as many pixels on each side, and --only paints some of them:
+body, outside or inside.
 """
 
+import argparse
 import sys
 import time
 from pathlib import Path
@@ -31,17 +36,33 @@ def small_parts(hide):
     return out | dict(zip(("eyes_v", "eyes_f", "eyes_row"), eyes.both()))
 
 
-def make_form(out):
+def make_form(options, say):
     hide = animal.hide()
-    np.savez(out / "form.npz", **{f"hide_{k}": v for k, v in vars(hide).items()}, **small_parts(hide))
-    check.main(out)
+    np.savez(options.out / "form.npz", **{f"hide_{k}": v for k, v in vars(hide).items()}, **small_parts(hide))
+    check.main(options.out)
 
+
+def make_skin(options, say):
+    import skin
+
+    with np.load(options.out / "form.npz", allow_pickle=True) as archive:
+        form = {name: archive[name] for name in archive.files}
+    file, kept = options.out / "skin.npz", {}
+    if options.only and file.exists():
+        with np.load(file) as archive:
+            kept = {name: archive[name] for name in archive.files}
+    np.savez(file, **(kept | skin.paint(form, options.out, options.size, options.only, say)))
+
+
+STEPS = {"form": make_form, "skin": make_skin}
 
 if __name__ == "__main__":
-    steps = {"form": make_form}
-    if len(sys.argv) != 3 or sys.argv[1] not in steps:
-        sys.exit(__doc__)
-    folder, start = Path(sys.argv[2]), time.time()
-    folder.mkdir(parents=True, exist_ok=True)
-    steps[sys.argv[1]](folder)
-    print(f"{sys.argv[1]}: {time.time() - start:.0f} s")
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("step", choices=STEPS)
+    parser.add_argument("out", type=Path)
+    parser.add_argument("--size", type=float, default=1.0)
+    parser.add_argument("--only", nargs="*")
+    options, start = parser.parse_args(), time.time()
+    options.out.mkdir(parents=True, exist_ok=True)
+    STEPS[options.step](options, lambda line: print(f"{time.time() - start:5.0f} s  {line}", flush=True))
+    print(f"{options.step}: {time.time() - start:.0f} s")

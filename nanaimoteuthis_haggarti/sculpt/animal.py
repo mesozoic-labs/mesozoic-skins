@@ -52,13 +52,15 @@ FINE = (
 class Hide:
     """The whole skin. part says for each vertex what it belongs to: the head, a fin or one of the eight webs, numbered like the
     arm in skeleton.ARMS that it starts from and reaching from the middle of that arm to the middle of the next. far says how far
-    from the mouth it is along them, and inside whether it is on the side of the mouth and the suckers."""
+    from the mouth it is along them, inside whether it is on the side of the mouth and the suckers, and across how far across its
+    web it lies: 0 on the middle of the first arm, 1 and 2 where web and arms meet, 3 on the middle of the other arm."""
 
     v: np.ndarray
     f: np.ndarray
     part: np.ndarray
     far: np.ndarray
     inside: np.ndarray
+    across: np.ndarray
 
     HEAD, LEFT_FIN, RIGHT_FIN = -1, -2, -3
 
@@ -210,24 +212,25 @@ def hide(voxel=VOXEL, fine=True):
     _, piece = surface.pieces(t, count)
     round_mouth = piece == piece[np.linalg.norm(v - skeleton.MOUTH, axis=1).argmin()]
     vertices, faces, part, far, inside = [v], [t], [np.full(count, Hide.HEAD)], [np.zeros(count)], [round_mouth]
+    across = [np.zeros(count)]
 
-    def sew(v1, f1, seams, kind, away, within):
+    def sew(v1, f1, seams, kind, away, within, place):
         """Append a piece and close its seams."""
         base = sum(map(len, vertices))
         for own, other, round_, turn in seams:
             strip = _facing(t, sewn(own, round_(v[own]), other + base, round_(v1[other]), turn))
             faces.append(strip)
         faces.append(_facing(strip, f1 + base))
-        for all_, own in ((vertices, v1), (part, kind), (far, away), (inside, within)):
+        for all_, own in ((vertices, v1), (part, kind), (far, away), (inside, within), (across, place)):
             all_.append(own)
 
-    v1, f1, outer, inner, unit, away, within = umbrella.drawn(SEAM, field)
+    v1, f1, outer, inner, unit, away, within, place = umbrella.drawn(SEAM, field)
     middle = skeleton.axis(SEAM)
 
     def angle(p):
         return np.arctan2(p[:, 2] - middle[2], p[:, 1] - middle[1]) % (2 * np.pi)
 
-    sew(v1, f1, [(rings[0], outer, angle, 2 * np.pi), (rings[1], inner, angle, 2 * np.pi)], unit, away, within)
+    sew(v1, f1, [(rings[0], outer, angle, 2 * np.pi), (rings[1], inner, angle, 2 * np.pi)], unit, away, within, place)
     for line in (line for line, fin in zip(ends, at_fin) if fin):
         side = 1 if v[line, 1].mean() > 0 else -1
         v1, f1, first = fins.skin(side, np.abs(v[line, 1]).mean() + 12)
@@ -237,13 +240,13 @@ def hide(voxel=VOXEL, fine=True):
         v1[near] += own[near, None] * (field.project(v1[near], rounds=4) - v1[near])
         kind = np.full(len(v1), Hide.LEFT_FIN if side > 0 else Hide.RIGHT_FIN)
         seam = (line, first, lambda p, side=side: fins.around(p, side), 2.0)
-        sew(v1, f1, [seam], kind, np.zeros(len(v1)), np.zeros(len(v1), bool))
+        sew(v1, f1, [seam], kind, np.zeros(len(v1)), np.zeros(len(v1), bool), np.zeros(len(v1)))
     v, t = np.vstack(vertices), np.vstack(faces)
     # The small triangles of the front mesh and the wide ones of the fins share their seam better with some edges turned.
     near = ((np.abs(np.abs(v[t][..., 1]) - CUT - 6) < 60) & (v[t][..., 0] > 0)).all(1)
     t[near] = turned(v, t[near])
     v = _untangle(_smooth_seams(field, v, t), t)
-    return Hide(v, t, np.concatenate(part), np.concatenate(far), np.concatenate(inside))
+    return Hide(v, t, *(np.concatenate(x) for x in (part, far, inside, across)))
 
 
 def _smooth_seams(field, v, f, reach=110.0, rounds=10):

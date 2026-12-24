@@ -265,9 +265,15 @@ def _closed(index):
     return np.concatenate([index, index[..., :1]], -1)
 
 
+def _places(half, wide):
+    """How far across its bay each column lies: 0 to 1 over half of the first arm, on to 2 over the web and to 3 over the arm on
+    the other side."""
+    return np.concatenate([np.arange(half) / half, 1 + np.arange(wide) / wide, 2 + np.arange(half + 1) / half])
+
+
 def lay(start):
-    """Vertices on the skin, triangles, the open edges outside and inside, and for each vertex its arm, its distance out and
-    whether it lies on the inner side, the one with the suckers."""
+    """Vertices on the skin, triangles, the open edges outside and inside, and for each vertex its arm, its distance out, whether
+    it lies on the inner side, the one with the suckers, and how far across its bay it lies, as _places() counts."""
     everyone, sectors = list(skeleton.arms().values()), web.sectors()
     units, ends = len(everyone), np.array([sector.rim(np.array([0, 1])) for sector in sectors])
     middles = [0.5 * (ends[k - 1, 1] + ends[k, 0]) for k in range(units)]
@@ -311,12 +317,12 @@ def lay(start):
         rim_runs.append(rim)
 
     # Number everything, then sew it together.
-    v, unit, far, within, count = [], [], [], [], 0
+    v, unit, far, within, across, count = [], [], [], [], [], 0
 
-    def number(points, run, k, inner):
+    def number(points, run, k, inner, place=0.0):
         nonlocal count
         v.append(points.reshape(-1, 3)), far.append(np.ravel(run))
-        for all_, value in ((unit, k), (within, inner)):
+        for all_, value in ((unit, k), (within, inner), (across, place)):
             all_.append(np.broadcast_to(value, np.shape(run)).ravel())
         count += np.size(run)
         return np.arange(count - np.size(run), count).reshape(np.shape(run))
@@ -328,8 +334,9 @@ def lay(start):
                 np.concatenate(n, 1),
                 np.repeat(np.arange(units), [x.shape[1] for x in p])[None],
                 side == 1,
+                np.concatenate([_places(HALF[side], w)[c][:-1] for w, c in zip(wide, columns)])[None],
             )
-            for p, n in zip(sides[side], runs[side])
+            for p, n, columns in zip(sides[side], runs[side], (begun[side], [slice(None)] * units))
         ]
         for side in (0, 1)
     ]
@@ -339,7 +346,7 @@ def lay(start):
         own = np.concatenate([b + columns[:-1] for b, columns in zip(begin, begun[side])] + [begin[-1:]])
         f += [_faces(_closed(g), side == 1, points) for g in (few, many)]
         f.append(_split(_closed(few[-1]), _closed(many[0]), own, side == 1))
-    rim_at = [number(rims[k], rim_runs[k], k, True) for k in range(units)]
+    rim_at = [number(rims[k], rim_runs[k], k, True, 1 + np.arange(1, wide[k]) / wide[k]) for k in range(units)]
     for k, arm in enumerate(everyone):
         rim, ring = rim_at[k], []
         for side, last in enumerate(many[-1] for _, many in grids):
@@ -363,13 +370,13 @@ def lay(start):
         f.append([(ring[0][-1], rim[0], ring[1][-1]), (ring[0][0], ring[1][0], rim_at[k - 1][-1])])
     f = np.vstack([np.asarray(part) for part in f])
     first = [few[0] for few, _ in grids]
-    return np.vstack(v), f, *first, np.concatenate(unit), np.concatenate(far), np.concatenate(within)
+    return np.vstack(v), f, *first, *(np.concatenate(x) for x in (unit, far, within, across))
 
 
 def drawn(start, field, reach=380.0):
     """The finished skin of the arms and the web, with the same things as lay(). It begins on the skin of a field."""
-    v, *rest, far, within = lay(start)
+    v, *rest, far, within, across = lay(start)
     near = np.flatnonzero(far < start + reach)
     share = 1 - step((far[near] - start - 60) / (reach - 60))
     v[near] += share[:, None] * (field.project(v[near], rounds=6) - v[near])
-    return v, *rest, far, within
+    return v, *rest, far, within, across
