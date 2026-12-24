@@ -1,6 +1,6 @@
 """How much of the sky each place on the animal sees past the feathers and folds around it.
 
-MuJoCo and the website draw no soft shadows, so skin.py paints them. About 400,000 places look around in 14 directions
+MuJoCo and the website draw no soft shadows, so skin.py paints them. About 300,000 places look around in 14 directions
 each. So the rays walk through a grid of small boxes that know which triangles they hold.
 """
 

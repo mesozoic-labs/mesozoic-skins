@@ -1,11 +1,13 @@
 """Give the finished meshes their UV maps and images: coat, flight feathers, bare skin, claws and eyes.
 
-Each mesh gets one color image and one image of its fine relief. The color holds a little of the shading of overlaps and
-folds, because MuJoCo and the website show nothing but the color.
+Each mesh gets a color image. Bare skin, flight feathers and claws also get one of their fine relief. The coat gets one
+of its barbs, and one that says how far every place lies from the edge of its feather. The color holds a little of the
+shading of overlaps and folds, because MuJoCo and the website show nothing but the color.
 """
 
 import numpy as np
 from PIL import Image
+from scipy.interpolate import RegularGridInterpolator
 from scipy.spatial import cKDTree
 
 import backs
@@ -13,11 +15,12 @@ import bare
 import eyes
 import head
 import horn
+import legs
 import markings
 import plumage
 import vanes
-from adult import FOOT, number
-from sculptkit import atlas, surface
+from adult import FOOT, TOES, number
+from sculptkit import atlas, pattern, surface
 from sculptkit.surface import step
 from shade import Surroundings
 
@@ -30,14 +33,37 @@ SHADED = 0.40
 THREADS = 5
 
 
-def solid(form):
-    """All meshes of the animal, as what can stand in the way of light."""
+def solid(form, arms=True):
+    """All meshes of the animal, or all but the arms and wings, as what can stand in the way of light."""
     vs, fs, start = [], [], 0
     for name in ("hide", "plumage", "quills", "claws", "eyes"):
         v, f = form[f"{name}_v"], form[f"{name}_f"]
+        if not arms:
+            f = f[~winged(form, name)[f[:, 0]]]
         vs.append(v), fs.append(f + start)
         start += len(v)
     return Surroundings(np.vstack(vs), np.vstack(fs))
+
+
+def winged(form, name):
+    """Which points of a mesh belong to the arms and wings."""
+    if name == "plumage":
+        return np.isin(form["feather_tract"], ("arm", "covert"))[form["plumage_owner"]]
+    if name == "quills":
+        return (flying(form) != "tail")[form["quills_owner"]]
+    if name == "hide":
+        return np.isin(form["hide_part"], ("l_hand", "r_hand"))
+    return (name == "claws") & (form[f"{name}_v"][:, 2] > 150)
+
+
+def flying(form):
+    """Whether each flight feather is a primary or a secondary of a wing or belongs to the tail."""
+    owner, primaries = form["quills_owner"], len(number("wing", "primaries"))
+    kind = np.where(np.bincount(owner, form["quills_v"][:, 0]) / np.bincount(owner) < -60, "tail", "secondary")
+    # In each wing the primaries come last.
+    for last in np.flatnonzero((kind == "secondary") & (np.append(kind[1:], "tail") == "tail")):
+        kind[last - primaries + 1 : last + 1] = "primary"
+    return kind
 
 
 def even_normals(v, own, soft, neighbors=28, reach=16.0):
@@ -83,7 +109,9 @@ def coat(form, body, around, size, rng):
     count = len(length)
     first = np.flatnonzero(np.diff(owner) < 0)[0] + 1
     whole, own, vane = v[:first], owner[:first], f[:, 0] < first
-    points, faces = np.bincount(own, minlength=count), np.bincount(owner[f[vane, 0]], minlength=count)
+    # The painter needs the whole outline of every feather, also where pokes.py has left out triangles.
+    sheet = np.vstack([f[vane], form["plumage_gone"]])
+    points, faces = np.bincount(own, minlength=count), np.bincount(owner[sheet[:, 0]], minlength=count)
     threads = (faces == THREADS) & (points == 3 * THREADS)
     across = strips(form, own, threads)
 
@@ -97,9 +125,16 @@ def coat(form, body, around, size, rng):
     back = form["plumage_back"]
     normal[len(v) - len(back) :] = -normal[back]
 
+    # Where light gets to: on what shows, and on what the next movement may bare.
+    area, lowest = backs.shown(form, vane)
     seen = np.zeros(len(v), np.float32)
-    use = np.flatnonzero(along[:first] > 0.3)
+    use = np.flatnonzero(along[:first] > np.minimum(0.3, lowest[own] - 0.1))
     seen[use] = around.openness(v[use], normal[use])
+    # The wing moves, so its shade on the body stays faint.
+    wing = np.vstack([form[f"{name}_v"][winged(form, name)] for name in ("plumage", "quills")])
+    near = use[on_body[own[use]]]
+    near = near[np.isfinite(cKDTree(wing).query(v[near], distance_upper_bound=26.0, workers=2)[0])]
+    seen[near] = np.maximum(seen[near], 0.85 * solid(form, arms=False).openness(v[near], normal[near]))
 
     # What shows of each feather is its outer half.
     outer = np.flatnonzero(along[:first] > 0.55)
@@ -115,24 +150,30 @@ def coat(form, body, around, size, rng):
     # The small feathers of the face are seen from closest by. Those that others cover in this pose need the least.
     detail = np.interp(length, [4, 11, 26, 45], [2.5, 1.8, 1.2, 1.0])
     detail *= np.select([on_body, tract == "arm"], [1.0, 0.85], 1.15)
-    free = backs.shown(form, vane) / np.maximum(0.8 * length * width, 1)
-    detail *= np.interp(free, [0.0, 0.02, 0.12], [0.35, 0.5, 1.0])
+    detail *= np.interp(area / np.maximum(0.8 * length * width, 1), [0.0, 0.02, 0.12], [0.35, 0.5, 1.0])
     detail[tract == "lash"] = 8.0
     near = np.round(pale * 12) + 0.01 * middle[:, 0] / 1000
     corner, span, scale = vanes.lay_out(width, length, detail, near, size, margin=1)
     uv = corner[owner] + np.stack([0.5 + 0.5 * across, vanes.height(along)], -1) * span[owner]
-    outline = vanes.Outline(uv[f[vane]], size, scale * detail)
-    painter = vanes.Coat(body, form, shown, threads, outline, (middle, way, mean(along)), rng)
+    outline = vanes.Outline(uv[sheet], size, scale * detail)
+    # Drawn feather by feather, so that all keep theirs when more are added at the end.
+    chance = rng.random((count, 18)).astype(np.float32)
+    painter = vanes.Coat(body, form, chance[:, :16], (shown, np.minimum(lowest, 0.62)), threads, outline,
+                         (middle, way, mean(along)))  # fmt: skip
     images = atlas.bake(
-        v, f[vane], uv[f[vane]], size, painter, normal,
+        v, sheet, uv[sheet], size, painter, normal,
         carry={"across": across, "along": along, "owner": owner.astype(float), "open": seen, "place": uv},
     )  # fmt: skip
     close = vanes.Close()
-    barbs = close.place(length, width, loose, painter.kind(), owner, across, along, rng)
+    barbs = close.place(length, width, loose, painter.kind(), owner, across, along, chance[:, 16:])
+    # In Blender the ends of the barbs lie free along the edges of the feathers, but single barbs stay whole.
+    free = painter.free()[owner]
+    free[first : len(v) - len(back)] = 0
     # The barbs carry the relief, so the coat needs no relief image of its own.
-    return {"uv": uv, "n": normal, "barbs": barbs, "scale": scale}, {
+    return {"uv": uv, "n": normal, "barbs": barbs, "free": free.astype(np.float32), "scale": scale}, {
         "color": finished(images)["color"],
         "barbs": close.image,
+        "edge": halved(images["edge"]),
     }
 
 
@@ -142,15 +183,13 @@ def flight(form, around, size, rng):
     below = old[:, 0] > 0.5
     x, t = (old[:, 0] - 0.25 - 0.5 * below) / 0.24, old[:, 1]
     count = owner.max() + 1
-    length, ahead, behind, place = np.empty(count), np.empty(count), np.empty(count), np.empty(count)
+    length, ahead, behind = np.empty(count), np.empty(count), np.empty(count)
     for k in range(count):
         own = np.flatnonzero((owner == k) & ~below)
         shaft, front, back = (v[own[np.abs(x[own] - a) < 0.1]] for a in (0, 1, -1))
         length[k] = np.linalg.norm(np.diff(shaft, axis=0), axis=1).sum()
         ahead[k], behind[k] = (np.linalg.norm(a - shaft, axis=1).max() for a in (front, back))
-        place[k] = shaft[:, 0].mean()
-    width, lean = ahead + behind, ahead / (ahead + behind)
-    kind = np.where(place < -60, "tail", "wing")
+    width, lean, kind = ahead + behind, ahead / (ahead + behind), flying(form)
     normal = surface.normals(v, f)
     # At the closed edges the two faces share their normals with the rim. Take each face's own direction instead.
     for side in (False, True):
@@ -163,15 +202,19 @@ def flight(form, around, size, rng):
     seen = around.openness(v, normal)
     side = np.where(x > 0, x * lean[owner], x * (1 - lean[owner])) + 1 - lean[owner]
     corner, span, scale = vanes.lay_out(
-        np.tile(width, 2), np.tile(length, 2), np.repeat([1.0, 0.7], count), np.arange(2 * count), size, margin=4
+        np.tile(width, 2), np.tile(length, 2), np.repeat([1.0, 0.8], count), np.arange(2 * count), size, margin=4
     )
     # The triangles that close a feather's edge lie between both faces. They take the color of the upper one's edge.
     under = below[f].all(1)[:, None]
     row = owner[f] + count * under
     uv = corner[row] + np.stack([side, vanes.height(t)], -1)[f] * span[row]
-    painter = vanes.Flight(length, width, lean, kind, rng)
+    run, end = folded(v, owner, kind, x, t), np.flatnonzero((np.abs(x) < 0.1) & (t > t.max() - 1e-6) & ~below)
+    tip = np.empty(count)
+    tip[owner[end]] = np.where(kind[owner[end]] == "tail", v[end, 0], run[end])
+    painter = vanes.Flight(length, width, lean, kind, tip, rng)
+    coat_ = cKDTree(form["plumage_v"][form["plumage_v"][:, 0] < -90])
     carry = {"across": x, "along": t, "owner": owner.astype(float), "below": below.astype(float), "open": seen,
-             "run": folded(v, owner, kind, x, t)}  # fmt: skip
+             "run": run, "bare": coat_.query(v, distance_upper_bound=40, workers=2)[0].clip(0, 40)}  # fmt: skip
     images = atlas.bake(v, f, uv, size, painter, normal, carry=carry)
     return {"uv": uv, "n": normal, "scale": scale}, finished(images)
 
@@ -202,7 +245,21 @@ def hide_charts(form):
             piece, fine[own] = (p[:, 1] > 0).astype(int), 1.35
         elif kind == "foot":
             ahead = step(p[:, 2], 22, 60)[:, None]
-            piece = ((n * (ahead * FOOT.front + (1 - ahead) * (0, 0, 1))).sum(1) > 0).astype(int)
+            facing = (n * (ahead * FOOT.front + (1 - ahead) * (0, 0, 1))).sum(1)
+            piece = (facing > 0).astype(int)
+            # The three long toes have upper pieces of their own. These reach down around the sides, so that their edges
+            # lie out of sight.
+            at, away = np.array([pattern.along(p, TOES[toe]) for toe in (2, 3, 4)]).swapaxes(0, 1)
+            toe = away.argmin(0)
+            beyond = (np.take_along_axis(at, toe[None], 0)[0] > 14) & (away.min(0) < 12)
+            piece = np.where(beyond, np.where(n[:, 2] > -0.4, toe + 2, 0), piece)
+            # So have the two walls of the narrow cleft between the second and the third.
+            x, z, y = legs.between()
+            near = np.column_stack([np.clip(p[:, 0], x[0], x[-1]), np.clip(p[:, 2], z[0], z[-1])])
+            cut = RegularGridInterpolator((x, z), y)(near)
+            wall = np.linalg.norm(p - np.column_stack([near[:, 0], cut, near[:, 1]]), axis=1) < 4.5
+            wall &= (n[:, 2] < 0.7) & ((n[:, 2] > -0.65) | (p[:, 2] > 7))
+            piece = np.where(wall, 5 + (p[:, 1] < cut), piece)
         elif kind == "hand":
             piece = (n[:, 1] > 0).astype(int)
         elif kind == "lid":
@@ -271,7 +328,7 @@ def balls(form, size):
 def folded(v, owner, kind, across, along):
     """How far in from the folded wing's farthest tip places lie, measured from where its feathers fan out."""
     shaft = np.abs(across) < 0.1
-    wing = [k for k in np.unique(owner) if kind[k] == "wing"]
+    wing = [k for k in np.unique(owner) if kind[k] != "tail"]
     root, tip = (
         [v[shaft & (owner == k) & (np.abs(along - a) < 1e-6)].mean(0)[[0, 2]] for k in wing] for a in (0.0, along.max())
     )
@@ -285,22 +342,23 @@ def folded(v, owner, kind, across, along):
 
 def paint(form, out, scale=1.0, only=None, say=print):
     """Paint the meshes of form and write their images to out/textures. Returns the arrays for skin.npz."""
-    rng = np.random.default_rng(11)
     folder = out / "textures"
     folder.mkdir(parents=True, exist_ok=True)
     body, around = markings.Body(form["hull_v"]), solid(form)
+    # Each mesh has random numbers of its own, so that painting only one of them gives the same picture.
+    chance = [np.random.default_rng((11, i)) for i in range(4)]
     work = {
-        "hide": lambda size: hide(form, body, around, size, rng),
-        "plumage": lambda size: coat(form, body, around, size, rng),
-        "quills": lambda size: flight(form, around, size, rng),
-        "claws": lambda size: claws(form, around, size, rng),
+        "hide": lambda size: hide(form, body, around, size, chance[0]),
+        "plumage": lambda size: coat(form, body, around, size, chance[1]),
+        "quills": lambda size: flight(form, around, size, chance[2]),
+        "claws": lambda size: claws(form, around, size, chance[3]),
         "eyes": lambda size: balls(form, size),
     }
     skin = {}
     for name, job in work.items():
         if only and name not in only:
             continue
-        size = int(SIZE[name] * scale)
+        size = int(SIZE[name] * scale) // 2 * 2
         arrays, images = job(size)
         skin |= {f"{name}_{key}": value for key, value in arrays.items()}
         skin[f"{name}_depth"] = write(folder, name, images)
@@ -313,17 +371,23 @@ def write(folder, name, images):
     save(folder / f"{name}_color.jpg", images["color"])
     if "barbs" in images:
         save(folder / "barbs.png", images["barbs"])
+    if "edge" in images:
+        save(folder / f"{name}_edge.png", images["edge"])
     if "mujoco" in images:
         save(folder / f"{name}_mujoco.jpg", images["mujoco"])
     if "relief" not in images:
         return 0.0
     relief = images["relief"]
     if name in HALVED:
-        relief = (relief[::2, ::2] + relief[1::2, ::2] + relief[::2, 1::2] + relief[1::2, 1::2]) / 4
+        relief = halved(relief)
     low, high = np.percentile(relief, [0.02, 99.98])
     high = max(high, low + 1e-6)
     save(folder / f"{name}_relief.png", np.clip((relief - low) / (high - low), 0, 1))
     return (high - low) / 1000
+
+
+def halved(image):
+    return (image[::2, ::2] + image[1::2, ::2] + image[::2, 1::2] + image[1::2, 1::2]) / 4
 
 
 def save(path, image):

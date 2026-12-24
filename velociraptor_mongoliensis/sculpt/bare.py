@@ -65,7 +65,7 @@ def width(p, part):
     if part.endswith("hand"):
         return size["hand"].mean() * (1 + 0.20 * noise(p, 9, 2, 4))
     # On the foot they get smaller toward the sole.
-    grown = np.interp(q[:, 2], [2, 26, 90], [size["pad"][1], size["side"].mean(), size["side"][1]])
+    grown = np.interp(q[:, 2], [2, 26, 90], [size["pad"].mean(), size["side"].mean(), size["side"][1]])
     return grown * (1 + 0.24 * noise(p, 10, 2, 5))
 
 
@@ -102,6 +102,27 @@ def rows(v):
             away[:] = (-0.25, -0.15, 1.0)
         out.append((*dorsal(v, points, away), apart, half))
     return out
+
+
+def plates(p, path, axis, apart, reach, seed):
+    """One row of broad plates, much as pattern.plates() draws it, for a toe that folds back on itself.
+
+    There the plates fan out. The seams between them do not: they stay as narrow as elsewhere. Returns how much each
+    place belongs to the row, how high it lies on its plate, how deep in a seam, the number of the plate, and how far
+    along the plate it lies, from the edge that comes out from under the one before.
+    """
+    at, off = pattern.along(p, axis)[0], pattern.along(p, path)[1]
+    run = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(axis, axis=0), axis=1))])
+    way = np.gradient(axis, run, axis=0)
+    way = np.column_stack([np.interp(at, run, way[:, k]) for k in range(3)])
+    # How fast the count runs here for each millimeter along the skin.
+    fast = np.clip((pattern.along(p + 0.4 * way, axis)[0] - at) / 0.4, 0.15, 2.0)
+    count = at / apart + 0.30 * noise(p, 6 * apart, 1, seed) + 0.32 * (off / reach) ** 2
+    phase = count % 1.0
+    member = (1 - step(off, 0.5 * reach, reach)) * step(np.minimum(at, run[-1] - at), 0.0, apart)
+    cut = 1 - step(np.minimum(phase, 1 - phase) * apart / fast, 0.0, 0.34)
+    high = (0.4 + 0.6 * np.sin(np.pi * phase) ** 0.5) * (1 - cut)
+    return member, high, cut, np.floor(count), phase
 
 
 class Hairs:
@@ -156,33 +177,40 @@ class Bare:
             self.mosaic[i] = pattern.Mosaic(p, size, seed=int(rng.integers(1 << 30)))
             if name.endswith("foot"):
                 self.rows[i] = rows(left(v[used]))
-            if not name.endswith("hand"):
-                self.hairs[i] = self.bristles(v[used], index[own], name, rng)
-        # Small pits along both lips, over the holes that the nerves of the jaws leave the bone by.
+            self.hairs[i] = self.bristles(v[used], index[own], name, rng)
+        # Small pits along both lips, over the holes that the nerves of the jaws leave the bone by. Some do not show.
         x = np.arange(62.0, 200.0, 6.2)
         pits = np.concatenate([np.column_stack([x, head.side(x, 7) + rise]) for rise in (6.2, -5.4)])
-        self.pits = {side: cKDTree(pits + rng.normal(0, 1.1, pits.shape)) for side in (-1, 1)}
+        self.pits = {
+            side: cKDTree((pits + rng.normal(0, 2.5, pits.shape))[rng.random(len(pits)) > 1 / 3]) for side in (-1, 1)
+        }
 
     def bristles(self, v, f, name, rng):
-        """The bristles that stand at the edge of the coat on the head, or around the ankle."""
+        """The bristles that stand at the edge of the coat on the head, around the ankle and on the hand."""
+        normal, tree, hand = surface.normals(v, f), cKDTree(v), name.endswith("hand")
+        mirror = np.array([1, -1 if name.startswith("r_") else 1, 1])
 
         def edge(q):
+            """How many millimeters behind the edge of the coat places lie. On the bare side it is negative."""
             if name == "head":
                 return plumage.behind(HEAD.local(left(q))) + 5 * noise(q, 9, 2, 5)
-            return np.interp(SHANK.share(left(q)) + 0.05 * noise(q, 9, 2, 5), [0.84, 1.03, 1.20], [6, -9, -22])
+            if hand:
+                share = plumage.sleeved(q * mirror, normal[tree.query(q)[1]] * mirror)
+                return 14 * (share - 0.5) + 3 * noise(q, 7, 2, 5)
+            return np.interp(SHANK.share(left(q)) + 0.05 * noise(q, 9, 2, 5), [0.84, 0.97, 1.05], [6, -9, -22])
 
         middle = v[f].mean(1)
-        there = f[(edge(middle) > -20) & (edge(middle) < (3 if name == "head" else 9))]
+        there = f[(edge(middle) > (-6.9 if hand else -20)) & (edge(middle) < (3 if name == "head" else 9))]
         root, _, _ = pattern.scatter(
             v, there, lambda q: np.interp(edge(q), [-20, -9, -2, 5], [5.5, 3.4, 1.9, 1.5]), rng
         )
-        normal, far = surface.normals(v, f), edge(root)
-        out = normal[cKDTree(v).query(root)[1]]
-        way = plumage.growth(root)[1] + rng.normal(0, 0.16, (len(root), 3))
+        far, out = edge(root), normal[tree.query(root)[1]]
+        way = HAND.along * mirror if hand else plumage.growth(root)[1]
+        way = way + rng.normal(0, 0.16, (len(root), 3))
         way -= (way * out).sum(1, keepdims=True) * out
         way /= np.linalg.norm(way, axis=1, keepdims=True)
         # Around the ankle they are the last, longer ones of the shank and hang over the scales in a ragged fringe.
-        most = 4.2 if name == "head" else 8.5
+        most = 4.2 if name == "head" or hand else 8.5
         length = np.interp(far, [-20, 0], [1.5, most]) * rng.uniform(0.65, 1.3, len(root))
         return Hairs(v, normal, root, way, length, np.interp(length, [1, 5, 9], [0.13, 0.24, 0.32]))
 
@@ -237,10 +265,10 @@ class Bare:
     def head(self, spot, i):
         """The bare snout, the lips and the rings around the eyes with their lids."""
         i = PARTS.index("head")
-        p, side = left(spot.p), np.sign(spot.p[:, 1]) * 50
+        p = left(spot.p)
         q = HEAD.local(p)
         x, z = q[:, 0], q[:, 2]
-        own_side = spot.p + np.column_stack([side, 0 * side, 0 * side])  # So that noise differs from left to right.
+        own_side = spot.p  # The noise differs from left to right and runs on across the middle.
         above, along = lips(q)
         eye = around_eye(p)
         # Lips: a smooth edge, 4 mm above and 3 below the mouth, that melts into the scales.
@@ -254,20 +282,19 @@ class Bare:
         relief, own = relief * (1 - 0.92 * lip), 0.5 + 1.9 * (own - 0.5) * (1 - 0.9 * lip)
         seam = np.clip(1.35 * seam, 0, 1) * (1 - 0.95 * lip)
 
-        color = mix(
-            TONE["skin"],
-            TONE["snout"],
-            np.clip(0.95 * step(x, 95, 190) + 0.45 * step(z, 30, 44) + 0.35 * noise(own_side, 26, 2, 122), 0, 1),
-        )
+        # Only the top of the snout is dark. Its sides, the lips and the lower jaw are paler.
+        top = step(spot.n[:, 2] + 0.20 * noise(own_side, 26, 2, 130), 0.20, 0.95)
+        dark = np.maximum(0.95 * step(x, 95, 190) * (0.08 + 0.92 * top), 0.45 * step(z, 30, 44))
+        color = mix(TONE["skin"], TONE["snout"], np.clip(dark + 0.22 * noise(own_side, 26, 2, 122), 0, 1))
         # Paler patches and dark freckles: from a few steps away the scales are too small to be seen.
         patch, fleck = noise(own_side, 15, 3, 128), noise(own_side, 3.4, 3, 129)
         color = mix(color, TONE["skin"] * 1.16, 0.45 * step(patch, 0.05, 0.42))
-        color = mix(color, TONE["snout"] * 0.66, 0.40 * step(fleck, 0.12, 0.42) * step(-patch, -0.20, 0.10))
+        color = mix(color, TONE["snout"] * 0.66, 0.26 * step(fleck, 0.12, 0.42) * step(-patch, -0.20, 0.10))
         # The dark stripe of the head runs on through the bare skin, from the eye toward the nostril.
         stripe = 1 - step(markings.stripe("eye_stripe", q)[0] + 0.5 * noise(own_side, 12, 2, 123), 0.3, 2.0)
         color = mix(color, TONE["stripe"], 0.50 * stripe * (1 - step(x, 98, 136)))
         color = mix(color, TONE["skin"] * 1.10, 0.45 * step(-z, -2, 12) * (1 - step(x, 150, 200)))
-        color = mix(color, TONE["snout"] * 0.86, 0.48 * toward)
+        color = mix(color, TONE["snout"] * 0.86, 0.48 * toward * (0.12 + 0.88 * np.maximum(top, step(z, 26, 46))))
         color = mix(color, TONE["lid"], 0.85 * (1 - step(eye, 1.0, 7.0 + 2 * noise(own_side, 6, 2, 124))))
         # The edge of the lids is smooth and darker still, and moist where it touches the eye.
         edge = 1 - step(eye, 0.5, 1.7)
@@ -297,10 +324,10 @@ class Bare:
 
         pit = np.empty(len(p))
         for turn, tree in self.pits.items():
-            here = np.sign(side) == turn
+            here = (spot.p[:, 1] > 0) == (turn > 0)
             pit[here] = tree.query(np.column_stack([x[here], z[here]]), distance_upper_bound=2.0, workers=2)[0]
         hole = np.exp(-((np.minimum(pit, 9) / 0.45) ** 2)) * step(np.abs(spot.n[:, 1]), 0.4, 0.7)
-        color, relief = color * (1 - 0.45 * hole)[:, None], relief - 0.10 * hole
+        color, relief = color * (1 - 0.15 * hole)[:, None], relief - 0.10 * hole
         # Under the small feathers of the face the skin takes their color. So the gaps between them are no dark specks,
         # and no dark patch shows where the website's smaller model leaves some feathers out.
         hidden = step(plumage.behind(q), 1.0, 6.0) * step(plumage.beside(p), 0.0, 2.5)
@@ -323,15 +350,15 @@ class Bare:
         relief, seam, own = self.scales(spot, i, 0.15)
         sole = step(-spot.n[:, 2], 0.35, 0.75) * (1 - step(z, 14, 30))
         # Rows of plates. Where the skin faces away from a row, its plates end.
-        plate = np.zeros(len(p), np.float32)
+        plate, below = np.zeros((2, len(p)), np.float32)
         for k, (path, axis, apart, half) in enumerate(self.rows[i]):
             near = np.flatnonzero(((p > path.min(0) - half - 8) & (p < path.max(0) + half + 8)).all(1))
             # On the front of the foot the row is broader than on the toe.
             reach = half * np.interp(z[near], [24, 50, 90], [1.0, 1.45, 1.6]).astype(np.float32)
-            member, high, cut, count = pattern.plates(
-                p[near], path, axis, apart, reach, 0.34, 1.0, 23 + k + 40 * (i % 2)
-            )
+            member, high, cut, count, phase = plates(p[near], path, axis, apart, reach, 23 + k + 40 * (i % 2))
             free = member * (1 - plate[near])
+            # Each comes out from under the one before.
+            below[near] += free * (1 - step(phase, 0.05, 0.75))
             chance = np.modf(np.abs(np.sin(count * 78.233 + 11 * k + i) * 43758.5453))[0]
             relief[near] += free * (0.20 * (high - 1) - relief[near])
             seam[near] += free * (cut - seam[near])
@@ -342,21 +369,31 @@ class Bare:
         color = mix(color, TONE["scute"], plate)
         color = mix(color, TONE["pad"], np.maximum(0.9 * sole, 0.35 * (1 - step(z, 6, 22)) * (1 - plate)))
         color = mix(color, TONE["snout"], 0.40 * step(-(p - FOOT.a) @ FOOT.front, 4, 14) * step(z, 28, 60))
-        # Creases across the joints and around the ankle.
-        folds = np.zeros(len(p), np.float32)
+        # Creases around the ankle and across the toes: on top at the joints, on the sole between the pads, which lie
+        # under the joints. The pads are worn smooth.
+        (folds, pads), under = np.zeros((2, len(p)), np.float32), step(-spot.n[:, 2], 0.0, 0.5)
         for places in TOES.values():
-            for a, b, c in zip(places[:-2], places[1:-1], places[2:]):
-                close = np.exp(-(((p - b) @ (c - a) / np.linalg.norm(c - a) / 4.5) ** 2)) * (
-                    np.linalg.norm(p - b, axis=1) < 17
-                )
-                folds = np.maximum(folds, close)
+            joints = places[1:-1]
+            creases = [(b, c - a, 1 - under) for a, b, c in zip(places[:-2], joints, places[2:])]
+            creases += [((a + b) / 2, b - a, under) for a, b in zip(joints[:-1], joints[1:])]
+            for place, way, where in creases:
+                off = p - place
+                close = np.exp(-((off @ way / np.linalg.norm(way) / 4.5) ** 2)) * (np.linalg.norm(off, axis=1) < 17)
+                folds = np.maximum(folds, close * where)
+            for joint in joints:
+                pads = np.maximum(pads, 1 - step(np.linalg.norm((p - joint)[:, :2], axis=1), 4.5, 10.0))
+        pads = pads * under * (1 - step(z, 8, 20))
         ankle = np.exp(-(((FOOT.share(p) - 0.05) / 0.16) ** 2)) * (z > 60)
         fold = folds * (1 - 0.75 * plate) * pattern.wrinkles(p + side[:, None] * (0, 0, 40), 1.7, (1, 0.1, 0.35), 132)
         fold = np.maximum(
             0.8 * fold,
             0.9 * ankle * (1 - 0.6 * plate) * pattern.wrinkles(p + side[:, None] * (0, 40, 0), 2.6, (0.15, 0, 1), 133),
         )
+        relief, seam = relief * (1 - 0.55 * pads), seam * (1 - 0.5 * pads)
+        # Even in the cleft between two toes some light comes back from the skin on the other side.
+        least = 0.42 * color
         color, relief = self.finish(spot, color, relief, seam, own, fold, 0.40)
+        color = np.maximum(color, least)
 
         # The feathers of the shank end in a ragged cuff of bristles.
         color, relief = self.bristled(spot, i, color, relief)
@@ -371,11 +408,11 @@ class Bare:
             0,
             1,
         )
-        dust = np.maximum(dust, 0.75 * sole * np.clip(0.6 + noise(spot.p, 6, 3, 138), 0, 1))
+        dust = np.maximum(dust, 0.75 * sole * np.clip(0.6 + noise(spot.p, 6, 3, 138) + 0.6 * pads, 0, 1.3))
         color = mix(color, TONE["dust"] * (1 + 0.12 * noise(spot.p, 2.0, 2, 139))[:, None], 0.42 * dust)
-        # The seams between the plates stay in shade under the dust.
-        color = color * (1 - 0.34 * seam * plate)[:, None]
-        return color, relief
+        # The seams between the plates stay in shade under the dust, some more than others.
+        color = color * (1 - (0.20 + 0.30 * own) * seam * plate)[:, None]
+        return color * (1 - 0.15 * below)[:, None], relief
 
     def hand(self, spot, i):
         p = left(spot.p)
@@ -385,11 +422,13 @@ class Bare:
         color = mix(
             TONE["skin"],
             TONE["snout"],
-            np.clip(0.30 + 0.35 * step(along, 60, 125) + 0.5 * noise(spot.p, 18, 2, 141), 0, 1),
+            np.clip(0.35 * step(along, 75, 135) + 0.4 * noise(spot.p, 18, 2, 141), 0, 1),
         )
-        color = mix(color, TONE["pad"] * 1.12, 0.6 * palm)
+        color = mix(1.16 * color, TONE["pad"] * 1.25, 0.6 * palm)
         fold = 0.8 * pattern.wrinkles(spot.p, 1.8, HAND.along, 142) * np.clip(0.55 + noise(spot.p, 12, 2, 143), 0, 1)
         color, relief = self.finish(spot, color, relief, seam, own, fold, 0.45)
+        # A few bristles stand where the feathers of the arm end.
+        color, relief = self.bristled(spot, i, color, relief)
         dust = np.clip(0.10 + 0.6 * noise(spot.p, 9, 3, 144), 0, 1)
         return mix(color, TONE["dust"], 0.25 * dust), relief
 

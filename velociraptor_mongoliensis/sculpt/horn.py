@@ -23,8 +23,9 @@ def lay_out(form, size):
     corner, span, scale = feathers.lay_out(girth, length, 4, size)
     uv = old[f]
     # The last strip closes the ring: there the image goes on to its edge and does not run back to the start.
+    ring = f % each < ROWS * AROUND  # The other two points are the middle of the root and the tip.
     wraps = (np.ptp(uv[..., 0], axis=1) > 0.5)[:, None]
-    uv[..., 0] = np.where(wraps & (uv[..., 0] < 0.5) & (uv[..., 1] < 1), uv[..., 0] + 1, uv[..., 0])
+    uv[..., 0] = np.where(wraps & (uv[..., 0] < 0.5) & ring, uv[..., 0] + 1, uv[..., 0])
     return corner[claw[f]] + uv * span[claw[f]], claw, length, scale
 
 

@@ -22,6 +22,7 @@ import head  # noqa: E402
 import layers  # noqa: E402
 import legs  # noqa: E402
 import plumage  # noqa: E402
+import pokes  # noqa: E402
 import wings  # noqa: E402
 from adult import HAND, HEAD, TOES, number  # noqa: E402
 from sculptkit import feathers, parts, surface  # noqa: E402
@@ -233,15 +234,17 @@ def build(seed=7, say=print):
     left, right = (wings.wing(fan, rng) for _ in range(2))
     (left_tail, right_tail), tail_coverts, tail_start, tail_lid = wings.tail(hull, rng)
     press = lambda k: wings.pressed(k, fan, left[0], right[0])  # noqa: E731
-    kinds, draped = coat.body_coat(hull, hv, hf, sleeve, press, left[2], tail_start, tail_lid, rng)
+    kinds, draped, more = coat.body_coat(hull, hv, hf, sleeve, press, left[2], tail_start, tail_lid, rng)
     tract = [("body", k) for k in kinds]
     for side, (blades, _, cover) in ((1, left), (-1, right)):
         press = lambda k, blades=blades: wings.pressed(k, fan, blades, blades)  # noqa: E731
         tract += [("arm", k if side == 1 else coat.flipped(k)) for k in coat.arm_coat(sleeve, cover, press, rng)]
     tract += [("covert", k) for k in wings.sheets(left[1] + wings.mirrored(right[1]))]
     tract += [("tail", k) for k in wings.sheets(tail_coverts)]
-    layers.parted(draped, [feathers.merged([(k.points, k.faces) for name, k in tract if name != "body"])])
-    tract += [("body", k) for k in draped] + [("lash", k) for k in coat.lashes(rng)]
+    lids = [feathers.merged([(k.points, k.faces) for name, k in tract if name != "body"])]
+    layers.parted(draped, lids)
+    coat.settled(kinds, draped, lids)
+    tract += [("body", k) for k in draped] + [("lash", k) for k in coat.lashes(rng)] + [("body", k) for k in more]
     kinds = [k for _, k in tract]
     pv, pf, owner = feathers.merged([(k.points, k.faces) for k in kinds])
     out["feather_tract"] = np.concatenate([np.full(len(k.root), name) for name, k in tract])
@@ -284,6 +287,7 @@ def build(seed=7, say=print):
     out["claws_v"], out["claws_f"], out["claws_uv"] = stacked([c[1:] for c in claws.extras()])
     out["eyes_v"], out["eyes_f"], out["eyes_uv"] = stacked(eyes())
     say(f"hide {len(out['hide_f']):,}, claws {len(out['claws_f']):,}, eyes {len(out['eyes_f']):,}")
+    say(f"{pokes.leave_out(out):,} triangles left out that came up through other feathers")
     count, share = backs.add(out)
     say(f"backs of feathers {count:,}, which close {100 * share:.0f} % of what one would see through them")
     say(f"{sum(len(out[f'{k}_f']) for k in backs.MESHES):,} triangles in all")

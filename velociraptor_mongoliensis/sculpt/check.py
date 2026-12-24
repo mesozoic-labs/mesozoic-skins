@@ -3,7 +3,7 @@
 python check.py OUT        after "python make.py form OUT"
 
 Targets come from the "check" part of adult.json and from the measured bones. A star marks what lies outside the range
-given there, or more than 5 percent and 3 mm away where the source gives no range.
+given there, or more than 5 percent and 3 mm away where the source gives no range. pixels() looks at the UV maps.
 """
 
 import sys
@@ -23,6 +23,7 @@ import claws  # noqa: E402
 import head  # noqa: E402
 import legs  # noqa: E402
 import plumage  # noqa: E402
+import pokes  # noqa: E402
 import skeleton  # noqa: E402
 from adult import (  # noqa: E402
     FINGERS,
@@ -265,6 +266,46 @@ def fit(field, meshes):
         yield name, float(np.mean(d < 0)), *(float(q) for q in np.percentile(d, [0.1, 5, 50]))
 
 
+def shared(v, f, uv, size=2048):
+    """Where two places of a mesh lie on the same pixel of an image: how far apart they are, in the unit of v.
+
+    Neighbors along an edge may share one. Two folds that lie farther apart must not, or one wears the other's paint.
+    """
+    q = np.stack([uv[..., 0], 1 - uv[..., 1]], -1) * size - 0.5
+    low = np.ceil(q.min(1)).astype(int)
+    wide, tall = np.maximum(np.floor(q.max(1)).astype(int) - low + 1, 0).T
+    count = wide * tall
+    pixel, place = [], []
+    for some in np.split(np.arange(len(f)), np.flatnonzero(np.diff(np.cumsum(count) // 2_000_000)) + 1):
+        # Every pixel in the box around each triangle, then only those inside it.
+        t = np.repeat(some, count[some])
+        turn = np.arange(len(t)) - np.repeat(np.cumsum(count[some]) - count[some], count[some])
+        at = low[t] + np.column_stack([turn % wide[t], turn // wide[t]])
+        a, b, c = (q[t, k] - at for k in range(3))
+        share = np.column_stack([m[:, 0] * n[:, 1] - m[:, 1] * n[:, 0] for m, n in ((b, c), (c, a), (a, b))])
+        area = share.sum(1)
+        inside = (np.abs(area) > 1e-9) & (share * np.sign(area)[:, None] > 1e-6 * np.abs(area)[:, None]).all(1)
+        pixel.append(at[inside] @ (1, size))
+        place.append((v[f[t[inside]]] * (share[inside] / area[inside, None])[..., None]).sum(1))
+    place = np.vstack(place)
+    _, first, which = np.unique(np.concatenate(pixel), return_index=True, return_inverse=True)
+    away = np.linalg.norm(place - place[first][which.ravel()], axis=1)
+    return away[away > 0]
+
+
+def pixels(form, skin, most=3.0):
+    """Stop when places more than some millimeters apart share pixels of the bare skin or the claws."""
+    for name in ("hide", "claws"):
+        if f"{name}_uv" in skin:
+            f, uv = form[f"{name}_f"], skin[f"{name}_uv"]
+            if name == "hide":  # Nobody sees the plain body under the coat.
+                seen = form["hide_part"][f[:, 0]] != "under"
+                f, uv = f[seen], uv[seen]
+            away = shared(form[f"{name}_v"], f, uv)
+            if len(away) and away.max() > most:
+                sys.exit(f"{name}: {np.sum(away > most):,} pixels belong to two places up to {away.max():.1f} mm apart")
+
+
 def report(form, say=print):
     say(f"{'':44s}{'model':>9s}{'target':>9s}{'gap':>8s}   range")
     for what, value, target, low, high in rows(form):
@@ -309,6 +350,11 @@ def report(form, say=print):
         (long, _, wide, _), (length, width) = plumage.SIZES[name], size[name]
         say(f"{name.replace('_', ' '):35s}{target:9.0f}{usual:8.1f}   {f'{low:.1f} and {high:.1f}':>16s}"
             f"{long:12.0f}{length:6.0f}{wide:10.1f}{width:6.1f}")  # fmt: skip
+    holes = pokes.look(form)[-1]
+    say(
+        f"\nholes in feathers, where another comes through: {np.sum(holes >= 5)} of 5 square mm or more, the largest "
+        f"{holes.max(initial=0):.1f}"
+    )
     ends = tips(form, field)
     say(f"\n{len(ends):,} feathers on the head: {np.sum(ends < 0.2)} end less than 0.2 mm outside the skin, "
         f"the lowest at {ends.min():.2f}")  # fmt: skip

@@ -4,6 +4,8 @@ A feather is a sheet, and MuJoCo and the website draw a sheet only from its fron
 toward someone behind or below the animal, they would look through it.
 """
 
+from itertools import chain, product
+
 import numpy as np
 from numba import njit
 
@@ -14,6 +16,8 @@ from sculptkit import surface
 MOST = int(number("mesh", "triangles"))
 #: Where viewers stand, in degrees: how high above the animal, and around it.
 HEIGHTS, TURNS = (-45, -25, -10, 0, 12, 25, 40), range(0, 360, 30)
+#: Where they stand to see how much of each feather shows.
+AROUND = tuple(chain(product((5, 45), range(0, 360, 30)), product((-25,), (90, 180, 270)), ((89, 0),)))
 #: The meshes that hide something behind them. The coat is the first.
 MESHES = ("plumage", "hide", "quills", "claws", "eyes")
 
@@ -41,24 +45,24 @@ def _draw(p, f, front, face, back, sheet):
                     back[y, x], sheet[y, x] = z, t
 
 
-def _views(out, heights, turns, spacing):
-    """Draw the whole animal for viewers all around it: how near the closest front and back are in each pixel, and which
-    triangles they belong to. The triangles are counted through all MESHES."""
+def views(out, places, spacing):
+    """Draw the whole animal for viewers around it: how near the closest front and back are in each pixel, which
+    triangles they belong to, and where in the picture each point lies. The triangles and the points are counted through
+    all MESHES. places are heights and turns."""
     first = np.cumsum([0] + [len(out[f"{k}_v"]) for k in MESHES])
     v = np.vstack([out[f"{k}_v"] for k in MESHES])
     f = np.vstack([out[f"{k}_f"] + n for k, n in zip(MESHES, first)])
-    for height in heights:
-        for turn in turns:
-            up, around = np.deg2rad([height, turn])
-            toward = np.array([np.cos(around) * np.cos(up), np.sin(around) * np.cos(up), np.sin(up)])
-            right = np.array([-np.sin(around), np.cos(around), 0.0])
-            p = np.column_stack([v @ right, v @ np.cross(toward, right), v @ toward]) / spacing
-            p[:, :2] -= p[:, :2].min(0)
-            size = np.ceil(p[:, [1, 0]].max(0)).astype(int) + 1
-            front, back = np.full((2, *size), -1e9)
-            face, sheet = np.full((2, *size), -1)
-            _draw(p, f, front, face, back, sheet)
-            yield front, face, back, sheet
+    for place in places:
+        up, around = np.deg2rad(place)
+        toward = np.array([np.cos(around) * np.cos(up), np.sin(around) * np.cos(up), np.sin(up)])
+        right = np.array([-np.sin(around), np.cos(around), 0.0])
+        p = np.column_stack([v @ right, v @ np.cross(toward, right), v @ toward]) / spacing
+        p[:, :2] -= p[:, :2].min(0)
+        size = np.ceil(p[:, [1, 0]].max(0)).astype(int) + 1
+        front, back = np.full((2, *size), -1e9)
+        face, sheet = np.full((2, *size), -1)
+        _draw(p, f, front, face, back, sheet)
+        yield front, face, back, sheet, p[:, :2]
 
 
 def gaps(out, spacing=1.0):
@@ -69,22 +73,34 @@ def gaps(out, spacing=1.0):
     harm[coat:][: len(out["hide_f"])][out["hide_part"][out["hide_f"][:, 0]] == "under"] = 1.0
     harm[-1] = 1.0
     seen = np.zeros(count)
-    for front, face, back, sheet in _views(out, HEIGHTS, TURNS, spacing):
+    for front, face, back, sheet, _ in views(out, product(HEIGHTS, TURNS), spacing):
         through = back > front + 0.05
         seen += np.bincount(sheet[through], harm[face[through]], count) * spacing**2
     return seen[:coat]
 
 
-def shown(out, whole, spacing=1.0):
-    """The most that any viewer sees of each feather, in square millimeters. whole says which triangles of the coat are
-    the feathers themselves and not their single barbs or second faces."""
-    count = len(out["feather_length"])
-    owner = np.where(whole, out["plumage_owner"][out["plumage_f"][:, 0]], count)
-    most = np.zeros(count + 1)
-    for _, face, _, _ in _views(out, (-30, 0, 30), range(0, 360, 45), spacing):
-        here = owner[face[(face >= 0) & (face < len(owner))]]
-        most = np.maximum(most, np.bincount(here, minlength=count + 1) * spacing**2)
-    return most[:count]
+def shown(out, whole, spacing=1.0, parts=50, hidden=0.6):
+    """What viewers see of each feather: the most that any of them sees, in square millimeters, and how far along it the
+    lowest place lies that shows, from 0 at the root to 1 at the tip.
+
+    whole says which triangles of the coat are the feathers themselves and not their single barbs or second faces. Of
+    what shows, the lowest fiftieth does not count. hidden stands for feathers that nobody sees.
+    """
+    f, count = out["plumage_f"], len(out["feather_length"])
+    most, where = np.zeros(count), np.zeros((count, parts))
+    for _, face, _, _, p in views(out, AROUND, spacing):
+        y, x = np.nonzero((face >= 0) & np.append(whole, np.zeros(face.max() + 2, bool))[face])
+        corner = f[face[y, x]]
+        (ax, ay), (bx, by), (cx, cy) = (p[corner[:, k]].T for k in range(3))
+        area = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax)
+        u, w = ((bx - x) * (cy - y) - (by - y) * (cx - x)) / area, ((cx - x) * (ay - y) - (cy - y) * (ax - x)) / area
+        along = (np.column_stack([u, w, 1 - u - w]) * out["plumage_along"][corner]).sum(1)
+        owner = out["plumage_owner"][corner[:, 0]]
+        most = np.maximum(most, np.bincount(owner, minlength=count) * spacing**2)
+        np.add.at(where, (owner, np.clip((along * parts).astype(int), 0, parts - 1)), 1)
+    total = where.sum(1, keepdims=True)
+    lowest = (np.cumsum(where, 1) > 0.02 * total).argmax(1) / parts
+    return most, np.where(total[:, 0] > 0, lowest, hidden)
 
 
 def add(out, away=0.05):

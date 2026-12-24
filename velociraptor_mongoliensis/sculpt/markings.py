@@ -59,17 +59,13 @@ def stripe(name, q):
 
 
 def tail_bands(p):
-    """The dark bands across the tail and its pale end: how dark, and how much it belongs to the pale end."""
+    """How dark the bands across the tail are."""
     spec = number("pattern", "tail")
     run = p[:, 0] - spec["sweep"] * np.abs(p[:, 1]) + 5 * noise(p, 70, 2, 41)
-    wave = np.cos(2 * np.pi * (spec["first"] - run) / spec["apart"])
-    edge = np.cos(np.pi * spec["share"])
-    regular = step(wave, edge - 0.20, edge + 0.20) * step(-run, -spec["first"] - 0.3 * spec["apart"], -spec["first"])
-    start, end = spec["last"]
-    # A clear space parts the broad band from the regular ones.
-    regular *= 1 - step(-run, -start - 0.62 * spec["apart"], -start - 0.52 * spec["apart"])
-    broad = step(-run, -start - 4, -start + 4) * (1 - step(-run, -end - 5, -end + 5))
-    return np.maximum(regular, broad), step(-run, -end - 5, -end + 5)
+    far = np.abs((spec["first"] - run + 0.5 * spec["apart"]) % spec["apart"] - 0.5 * spec["apart"])
+    half = 0.5 * spec["share"] * spec["apart"]
+    start = step(-run, -spec["first"] - half - 5, -spec["first"] - half + 5)
+    return start * (1 - step(far, half - 2.5, half + 2.5))
 
 
 def coat(body, p, n, roots=None):
@@ -91,26 +87,31 @@ def coat(body, p, n, roots=None):
     tail = step(-u, 90, 190)
     # Toward the head the dark nape widens until it meets the band through the eye.
     level = level + 0.26 * neck * step(u, SPINE.head - 100, SPINE.head - 15)
+    # The feathers that hang over the elbow keep the color of the shoulder that they grow on.
+    elbow = step(side, 74, 92) * step(x, 150, 185) * (1 - step(x, 255, 290))
+    elbow = elbow * step(z, 345, 380) * (1 - step(z, 430, 465))
+    level = level + 0.34 * elbow
     trunk = shade(
         level,
-        [(-0.66, TONE["cream"]), (-0.36, TONE["wash"]), (-0.06, TONE["sand"]), (0.34, TONE["sand"]),
+        [(-0.56, TONE["cream"]), (-0.28, TONE["wash"]), (0.00, TONE["sand"]), (0.34, TONE["sand"]),
          (0.74, TONE["back"])],
     )  # fmt: skip
     collar = shade(level, [(-0.36, TONE["wash"]), (-0.04, TONE["sand"]), (0.22, TONE["sand"]), (0.58, TONE["nape"])])
     front = mix(TONE["wash"], TONE["throat"], step(u, SPINE.head - 90, SPINE.head - 10))
     collar = mix(front, collar, step(level, -0.62, -0.28))
-    rump = shade(level, [(-0.75, TONE["cream"]), (-0.25, TONE["wash"]), (0.15, TONE["sand"]), (0.70, TONE["back"])])
+    rump = shade(level, [(-0.64, TONE["cream"]), (-0.18, TONE["wash"]), (0.18, TONE["sand"]), (0.70, TONE["back"])])
     out = mix(mix(trunk, collar, neck), rump, tail)
 
     # The legs are colored outside and cream inside. Toward the bare foot they fade.
     facing = n[:, 1] * np.sign(p[:, 1])
-    leg = step(side, 24, 44) * (1 - step(z, 335, 420)) * (1 - step(x, 135, 195)) * step(x, -115, -55)
+    leg = step(side, 24, 44) * (1 - step(z, 300, 440)) * (1 - step(x, 135, 195))
+    leg = leg * step(x + 26 * noise(p, 40, 2, 15), -170, -20)
     leg = np.maximum(leg, 1 - step(z, 225, 262))
-    outside = step(facing + 0.15 * noise(p, 30, 2, 13), -0.30, 0.40)
+    outside = step(facing + 0.25 * noise(p, 30, 2, 13), -0.85, 0.75)
     limb = mix(TONE["cream"], mix(TONE["sand"], TONE["back"], 0.6 * step(z, 230, 340)), outside)
     # Below the knee the short, hair-like feathers are duller, and darker toward the foot.
-    limb = mix(limb, 0.55 * TONE["wash"] + 0.45 * TONE["down"], 0.75 * (1 - step(z, 150, 270)))
-    limb = mix(limb, TONE["center"], 0.42 * (1 - step(z + 14 * noise(p, 16, 2, 14), 88, 178)))
+    limb = mix(limb, 0.75 * TONE["wash"] + 0.25 * TONE["down"], 0.75 * (1 - step(z, 150, 270)))
+    limb = mix(limb, TONE["center"], 0.18 * (1 - step(z + 14 * noise(p, 16, 2, 14), 88, 178)))
     out = mix(out, limb, leg)
 
     # Bars fan out over the flank and the thigh, so that they cross the feathers of both.
@@ -121,23 +122,22 @@ def coat(body, p, n, roots=None):
     flank = step(here, -0.78, -0.42) * (1 - step(here, 0.20, 0.56)) * (1 - leg)
     where = np.maximum(flank, leg * outside * step(z, 205, 275)) * step(x, -150, -85) * (1 - step(x, 205, 275))
     where *= (1 - neck) * np.clip(0.95 + 0.7 * noise(p, 90, 2, 33), 0.4, 1)
-    bar = bars["strength"] * where * step(wave, edge, edge + 0.32)
+    bar = bars["strength"] * where * step(wave, edge, edge + 0.32) * (1 - 0.75 * elbow)
 
-    dark, end = tail_bands(p)
-    out = mix(out, TONE["tip"], 0.8 * end * tail)
     # The first one ends at the root of the tail: the loose feathers of the vent below it are plain.
-    dark = dark * step(level, -1.1, -0.4) * (1 - step(-level, -0.35, 0.15) * (1 - step(-x, 205, 235)))
+    dark = tail_bands(p) * step(level, -1.1, -0.4) * (1 - step(-level, -0.35, 0.15) * (1 - step(-x, 205, 235)))
     out = mix(out, TONE["band"], 0.80 * dark * tail)
 
     out, head, crown = _head(p, out)
     front = neck * step(-level, -0.42, -0.10) * (1 - head) * (1 - 0.8 * step(u, SPINE.head - 70, SPINE.head - 25))
     breast = (1 - neck) * step(u, 205, 265) * step(-level, -0.15, 0.10) * step(z, 318, 350)
-    streak = np.maximum(front, 0.5 * breast) + 0.80 * head * crown + 0.35 * neck * step(level, 0.35, 0.60)
+    # On the nape and down the back of the neck dark streaks run along the shafts, and no feather has a pale rim.
+    streak = np.maximum(front, 0.5 * breast) + 0.80 * head * crown + 0.90 * neck * (1 - head) * step(level, 0.10, 0.45)
     # Feathers of the flank have a darker shaft, but only those of the back a dark middle.
     streak = np.maximum(streak, 0.42 * (1 - head) * (1 - neck) * step(level, -0.70, -0.25))
     above = step(level, 0.0, 0.50) * (1 - head)
-    rim = above * (0.90 - 0.45 * neck) * (1 - 0.5 * tail)
-    center = above * (0.85 - 0.45 * neck)
+    rim = above * (0.90 - 0.82 * neck) * (1 - 0.5 * tail)
+    center = above * (0.85 - 0.75 * neck)
     spots = np.maximum(breast, 0.5 * front) * (1 - step(u, SPINE.head - 120, SPINE.head - 60))
     return np.clip(out, 0, 1), np.clip(streak, 0, 1), rim, center, spots, bar
 
@@ -173,7 +173,7 @@ def _head(p, out):
     out = mix(out, TONE["ear"], 0.70 * near * (1 - step(away + mixed, 0.8, 2.2 - 0.8 * above)))
     out = mix(out, TONE["stripe"], 0.94 * near * (1 - step(away + 0.8 * mixed, 0.62, 1.42 - 0.12 * above)))
     # The first feathers behind the bare snout take after its skin, some more than others, so that no line shows there.
-    first = 1 - step(plumage.behind(q) + 5 * noise(p, 9, 2, 19) + 8 * noise(p, 2.4, 1, 27), -1.0, 17.0)
-    bare = mix(TONE["skin"], TONE["snout"], 0.45 + 0.55 * step(q[:, 2], 26, 46))
+    first = 1 - step(plumage.behind(q) + 2.0 * noise(p, 9, 2, 19) + 3.5 * noise(p, 2.4, 1, 27), -1.0, 26.0)
+    bare = mix(TONE["skin"], TONE["snout"], 0.10 + 0.90 * step(q[:, 2], 26, 46))
     out = mix(out, bare, 0.84 * first * near)
     return out, head, crown

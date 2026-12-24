@@ -497,8 +497,69 @@ def body_coat(field, v, f, arm, press, cover, fan, lid, rng):
     kinds += ears(field, rng)
     draped = shoulder(field, arm, cover, spots, hanging, kinds, rng)
     draped += _draped(*rump(field, fan), spots, behind, lambda p: _before_fan(p, fan), kinds, rng)
-    layers.parted([k for k in kinds + draped if vaned(k)])
-    return press(kinds), draped
+    for kind in kinds:
+        if vaned(kind):
+            pointed(kind)
+    more = extra(field)
+    layers.parted([k for k in kinds + draped + more if vaned(k)])
+    # Settling all of them once more after this bares more corners than it hides.
+    press(kinds + more)
+    return kinds, draped, more
+
+
+def pointed(kind, low=225.0, high=285.0):
+    """Give the feathers below the knee slim ends, in place. Only those show, and round ones would look like scales."""
+    leg = 1 - step(kind.root[:, 2:], low, high)
+    if not leg.any():
+        return
+    x, s = kind.across, kind.along
+    slim = x * (1 + leg * (np.interp(s, [0.35, 0.68, 0.85, 1.0], [1.0, 0.72, 0.46, 0.12]) - 1))
+    surface = smooth(kind)
+    kind.points = kind.points + np.einsum("nmk,nkj->nmj", _terms(slim, s) - _terms(x, s), surface)
+    kind.across = slim
+
+
+#: A few more feathers where the plain body would show: at the hips above the thigh, and in the armpit, which one sees
+#: when the wing opens. The place that each one covers, its length and its width.
+EXTRA = (
+    ((-30, -60, 355), 46, 17), ((-30, 58, 353), 46, 17), ((-52, -56, 364), 46, 17),
+    ((224, -86, 336), 40, 15), ((196, -78, 350), 40, 15), ((170, -92, 362), 40, 15),
+    ((224, 86, 336), 40, 15), ((182, 90, 352), 40, 15), ((258, -72, 360), 36, 14),
+)  # fmt: skip
+
+
+def extra(field):
+    """The feathers of EXTRA. They have their own random numbers, so that all others stay as they are."""
+    place, length, width = (np.array(a, float) for a in zip(*EXTRA))
+    place = field.project(place, 0.0, rounds=6)
+    size, along = plumage.growth(place)
+    size[:, 0], size[:, 2] = length, width
+    root = field.project(place - 0.62 * length[:, None] * flat(along, field.normal(place)), 0.0, rounds=6)
+    spots = planted(root, along, size)
+    spots.lift, spots.wild = 0.7 * spots.lift, 0.4 * spots.wild
+    return laid(field, spots, np.random.default_rng(29))
+
+
+def settled(kinds, draped, lids, near=8.0, free=5.9):
+    """Settle the feathers that hang over wing and tail together with those of the body beside them, in place.
+
+    lids holds what they hang over, as layers.parted() takes it. Body feathers that touch it stay as they are.
+    """
+
+    def away(tree, kind):
+        """How far each feather is from the nearest point of others."""
+        points = kind.points.reshape(-1, 3)
+        return tree.query(points, distance_upper_bound=near, workers=2)[0].reshape(kind.points.shape[:2]).min(1)
+
+    hung, below = (
+        cKDTree(np.vstack([k.points.reshape(-1, 3) for k in draped])),
+        cKDTree(np.vstack([p for p, *_ in lids])),
+    )
+    beside = [(k, (away(hung, k) < near) & (away(below, k) > free)) for k in kinds if vaned(k)]
+    beside = [(k, use, only(k, use)) for k, use in beside if use.any()]
+    layers.parted(draped + [part for *_, part in beside], lids)
+    for kind, use, part in beside:
+        kind.points[use] = part.points
 
 
 def shoulder(field, arm, cover, spots, hanging, kinds, rng):
@@ -759,6 +820,18 @@ def only(kind, chosen):
     return SimpleNamespace(**{k: a if k in shared else a[chosen] for k, a in vars(kind).items()})
 
 
+def _terms(x, s):
+    """What the numbers of smooth() are multiplied with at places across and along a feather."""
+    return np.stack([np.ones_like(x), x, s, x * s, x * x, s * s], -1)
+
+
+def smooth(kind):
+    """A smooth surface through the points of each feather: for each of _terms() how far it reaches in x, y and z."""
+    basis = _terms(kind.across, kind.along)
+    turned = basis.transpose(0, 2, 1)
+    return np.linalg.solve(turned @ basis + 1e-9 * np.eye(6), turned @ kind.points)
+
+
 def fringe(kind, rng):
     """Barbs that stick out one by one over the ends of loose feathers, so that none ends in a hard edge.
 
@@ -771,18 +844,15 @@ def fringe(kind, rng):
     of = np.repeat(np.arange(len(count)), count)
     n = len(of)
     x, s = kind.across, kind.along
-    # A smooth surface through the points of each feather gives the place of its edge and its slopes there.
-    basis = np.stack([np.ones_like(x), x, s, x * s, x * x, s * s], 2)
-    turned = basis.transpose(0, 2, 1)
-    fit = np.linalg.solve(turned @ basis + 1e-9 * np.eye(6), turned @ kind.points)
     # Each barb leaves somewhere between the corner of a clump and its middle.
     clump, share = rng.integers(len(kind.rim) // 3, size=n), rng.uniform(0, 2, n)
     first = 3 * clump + (share > 1)
     a, b, w = kind.rim[first], kind.rim[first + 1], share % 1
     u, t = (0.98 * (c[of, a] * (1 - w) + c[of, b] * w) for c in (x, s))
-    start = s[0][np.isclose(np.abs(x[0]), 1)].max()  # Where the round end begins.
+    wide = np.abs(x)
+    start = np.where(wide > 0.9999 * wide.max(1, keepdims=True), s, 0).max(1)[of]  # Where the end begins to narrow.
     turn = np.arctan2(u, np.maximum(t - start, 0) / (1 - start))
-    c = fit[of]
+    c = smooth(kind)[of]  # It gives the place of the edge and its slopes there.
 
     def at(*row):
         return np.einsum("nk,nkj->nj", np.column_stack(np.broadcast_arrays(*row, np.zeros(n))[:-1]), c)

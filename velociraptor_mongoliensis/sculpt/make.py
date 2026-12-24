@@ -88,7 +88,9 @@ def make_skin(out, options):
     if options.only and file.exists():
         with np.load(file) as archive:
             kept = {name: archive[name] for name in archive.files}
-    np.savez(file, **(kept | skin.paint(form, out, options.size, options.only, say=clock())))
+    painted = skin.paint(form, out, options.size, options.only, say=clock())
+    np.savez(file, **(kept | painted))
+    check.pixels(form, painted)
 
 
 def make_blend(out, _):

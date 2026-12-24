@@ -9,6 +9,7 @@ are meters.
 import bpy
 import numpy as np
 
+import vanes
 from adult import TOES, number
 from sculptkit import atlas, studio
 from sculptkit.pattern import noise
@@ -28,8 +29,9 @@ LEVEL = 0.0037
 AHEAD = 2.4
 
 
-def feather_material(name, color, barbs, uv="barbs", rough=0.72):
-    """Soft feathers. barbs is the image that vanes.Close draws, for what the color image is too coarse for."""
+def feather_material(name, color, barbs, edge, uv="barbs", rough=0.72):
+    """Soft feathers. barbs is the image that vanes.Close draws, for what the color image is too coarse for. edge says
+    how far in from the edge of its feather each place lies: there the ends of the barbs lie free."""
     material = bpy.data.materials.new(name)
     nodes, links = material.node_tree.nodes, material.node_tree.links
     shader = nodes["Principled BSDF"]
@@ -66,6 +68,20 @@ def feather_material(name, color, barbs, uv="barbs", rough=0.72):
     shader.inputs["Roughness"].default_value, shader.inputs["Specular IOR Level"].default_value = rough, 0.22
     shader.inputs["Sheen Weight"].default_value, shader.inputs["Sheen Roughness"].default_value = 0.22, 0.45
     material["mujoco_specular"], material["mujoco_shininess"] = 0.04, 0.08
+
+    # Between the free ends one sees through. Only Cycles shows that: MuJoCo and the website have no such edges, and the
+    # exporters read the first output, where the feathers are whole.
+    away, free = studio.texture_node(material, edge, (-900, -500)), nodes.new("ShaderNodeAttribute")
+    free.attribute_name, free.location = "free", (-900, -800)
+    length = math("MULTIPLY", free.outputs["Fac"], math("MULTIPLY_ADD", parts.outputs[0], 1.4, -0.30))
+    beyond = math("SUBTRACT", math("MULTIPLY", away.outputs[0], vanes.EDGE), length)
+    whole = math("MULTIPLY_ADD", beyond, 1.2, 0.5)  # Their ends are finer than a pixel, so they thin out softly.
+    clear, mixed = nodes.new("ShaderNodeBsdfTransparent"), nodes.new("ShaderNodeMixShader")
+    for value, socket in zip((whole, clear.outputs[0], shader.outputs[0]), mixed.inputs):
+        links.new(value, socket)
+    shown = nodes.new("ShaderNodeOutputMaterial")
+    shown.target, shown.location = "CYCLES", (600, -300)
+    links.new(mixed.outputs[0], shown.inputs["Surface"])
     return material
 
 
@@ -83,7 +99,9 @@ def materials(folder, skin):
             "bare_skin", image("hide_color"), relief("hide"), float(skin["hide_depth"]), rough=(0.80, 0.50),
             specular=0.35, flesh=0.10, shine=(0.12, 0.15),
         ),
-        "plumage": feather_material("feathers", image("plumage_color"), image("barbs", "Non-Color")),
+        "plumage": feather_material(
+            "feathers", image("plumage_color"), image("barbs", "Non-Color"), image("plumage_edge", "Non-Color")
+        ),
         "quills": studio.skin_material(
             "flight_feathers", image("quills_color"), relief("quills"), float(skin["quills_depth"]), rough=(0.70, 0.50),
             specular=0.28, flesh=0.0, sheen=0.10, shine=(0.06, 0.12),
@@ -121,9 +139,12 @@ def standing(form, skin, folder):
 
 
 def finish(mesh, f, skin, name):
-    """Give a mesh of feathers the normals that let the light run on from one to the next."""
+    """Give a mesh of feathers the normals that let the light run on from one to the next, and the length of the free
+    ends of their barbs."""
     if f"{name}_n" in skin:
         mesh.normals_split_custom_set_from_vertices(skin[f"{name}_n"].astype(np.float32))
+    if f"{name}_free" in skin:
+        mesh.attributes.new("free", "FLOAT", "POINT").data.foreach_set("value", skin[f"{name}_free"])
 
 
 def _flat(x, y, size, octaves=1, seed=0):

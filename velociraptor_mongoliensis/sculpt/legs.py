@@ -1,10 +1,13 @@
 """Thighs, shanks and feet."""
 
+from functools import cache
+
 import numpy as np
 
 from adult import FOOT, PELVIS, SHANK, SPEC, THIGH, TOES, along, number
 from body import rounded
 from claws import cuff
+from sculptkit.field import Field
 
 
 def add(f):
@@ -13,6 +16,7 @@ def add(f):
     for toe in TOES:
         flesh(f, toe)
     fold(f)
+    cleft(f)
 
 
 def shank_and_ankle(f):
@@ -108,6 +112,30 @@ def fold(f):
     deep = 2.5 * np.array([0.1, 0.5, 0.8, 1, 1, 1, 1, 0.9, 0.8])
     for side in (1, -1):
         f.crease(f.trace(line, (0, side, 0), reach=20), 2.0, deep, sharp=0.5)
+
+
+def cleft(f):
+    """A narrow cut from the front between the second and the third toe."""
+    x, z, y = between()
+    line = np.stack(np.broadcast_arrays(x[:, None], y, z), -1)
+    f.sheet(line, number("foot", "cleft"), blend=1.0, cut=True, smooth=False)
+
+
+@cache
+def between():
+    """Halfway between the flesh of the second and of the third toe: x, z, and y for each pair of them."""
+    x, z = np.arange(58.0, 95.0, 4.0), np.arange(9.0, 28.0, 3.0)
+    second, third = Field(grain=1.0), Field(grain=1.0)
+    flesh(second, 2), flesh(third, 3)
+    y = np.linspace(14, 48, 341)
+    p = np.stack(np.meshgrid(x, z, y, indexing="ij"), -1)[..., [0, 2, 1]]
+    nearer = (second(p.reshape(-1, 3)) - third(p.reshape(-1, 3))).reshape(p.shape[:3]) < 0
+    turns = nearer[..., :-1] & ~nearer[..., 1:]
+    middle = np.where(turns.any(2), y[np.argmax(turns, 2)], np.nan)
+    for row in middle.T:  # Where only one of them is near, the cut runs on from the places before.
+        known = np.isfinite(row)
+        row[~known] = np.interp(x[~known], x[known], row[known]) if known.any() else 30.0
+    return x, z, middle
 
 
 def flesh(f, toe):
