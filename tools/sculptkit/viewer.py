@@ -42,6 +42,7 @@ def watch(model, poses, fps, body, distance, repeats):
     mujoco.mj_kinematics(model, data)
     with mujoco.viewer.launch_passive(model, data, show_left_ui=False, show_right_ui=False) as window:
         window.cam.lookat[:], window.cam.distance = data.body(body).xpos, distance
+        window.cam.azimuth, window.cam.elevation = model.vis.global_.azimuth, model.vis.global_.elevation
         start = time.monotonic()
         while window.is_running():
             now = int((time.monotonic() - start) * fps)
@@ -78,31 +79,39 @@ def run(
     folder,
     doc,
     motion="walk.npz",
-    still="standing",
+    stills=("standing",),
     body="pelvis",
     distance=3.0,
     cameras=("beside", "ahead"),
     repeats=False,
 ):
-    """The command line. still names the keyframe to hold, body the one that the window looks at from a distance in m.
+    """The command line. stills are the keyframes that --still can hold, the first one unless another is named. The window
+    looks at the body from a distance in m.
 
     repeats says that the surroundings look the same again after the way of one loop, so that it can start over unseen.
     Otherwise the animal moves on and on.
     """
     folder = Path(folder)
     parser = argparse.ArgumentParser(description=doc, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--still", action="store_true", help="Hold one pose instead of moving")
+    parser.add_argument(
+        "--still",
+        nargs="?",
+        const=stills[0],
+        choices=stills,
+        metavar="POSE",
+        help=f"Hold one pose instead of moving: {' or '.join(stills)}",
+    )
     parser.add_argument("--film", type=Path, help="Save a .mp4, or a .png with --still, instead of opening a window")
     parser.add_argument("--camera", default=cameras[0], choices=cameras)
     parser.add_argument("--size", type=int, nargs=2, default=[1920, 1080], metavar=("WIDTH", "HEIGHT"))
     args = parser.parse_args()
-    if args.film and args.still != (args.film.suffix == ".png"):
+    if args.film and bool(args.still) != (args.film.suffix == ".png"):
         parser.error("Use --film with a .mp4 for the motion, or with --still and a .png for a picture")
     if not (folder / "demo_skin").is_dir():
         parser.error("There is no demo_skin folder yet. Export the skin first, as the README describes under Export")
     model = mujoco.MjModel.from_xml_path(str(folder / "adult.xml"))
     if args.still:
-        poses, fps = model.key(still).qpos[None], 1.0
+        poses, fps = model.key(args.still).qpos[None], 1.0
     else:
         with np.load(folder / motion) as recorded:
             poses, fps = recorded["qpos"], 1 / float(recorded["times"][1])

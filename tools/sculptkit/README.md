@@ -32,7 +32,7 @@ way, such as its mirror image.
 A camera on a bone hides how the animal sways, because it sways along. A camera given to `write_model` through `world`
 stands beside the animal, and the viewer moves it on evenly while a motion plays. If the surroundings look the same again
 after the way of one loop, pass `repeats=True` to `viewer.run`. Then the motion starts over in the same place, and nobody
-sees it.
+sees it. Name the poses that `view.py --still` can hold in `stills`. They are the `keys` given to `write_model`.
 
 ## What the exporters expect
 

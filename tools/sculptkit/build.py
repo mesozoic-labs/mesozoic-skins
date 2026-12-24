@@ -67,7 +67,8 @@ def finish(path, armature, meta, table, reference="hide", keep=0.15):
     build_starter.animate(meta, table, armature)
     if "Stage" in layers:
         layers["Stage"].hide_viewport = True
-    bpy.context.scene.render.filepath = "//render/"
+    render = bpy.context.scene.render
+    render.filepath, render.threads_mode = "//render/", "AUTO"  # Whoever opens the file renders on all cores.
     bpy.ops.object.select_all(action="DESELECT")
     bpy.context.view_layer.objects.active = armature  # So that the Action Editor shows its animations.
     armature.select_set(True)
