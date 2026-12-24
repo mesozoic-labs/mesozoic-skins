@@ -72,6 +72,11 @@ SPECIES = "nanaimoteuthis_haggarti"
 #: The cameras of the .blend travel with the animal. This one stands farther back than for the photograph, because the
 #: sculpted pose and the whole loop have to fit into its picture: the point it looks at and its distance, in m.
 BEHIND = (-3.70, 0.30, -0.10), 8.8
+#: One more lamp for it, written like the torches of stage.CAMERAS. Without it the body behind the web would be a black
+#: shape against the bright water.
+BODY = (0.35, 0.75, 0.05), 4.0, -22, -6, 48, 1.2
+#: How bright the marine snow is by itself, as a share of its color.
+GLOW = 0.6
 #: The bones that the .blend shows together: how their names look, and whether one sees them when it is opened.
 GROUPS = {
     "Handles": ("_lead$", True), "Arms": ("_section_", True), "Fins": ("_fin", True), "Web": ("_web_", True),
@@ -185,7 +190,7 @@ def scenery(armature):
         before = set(place.objects)
         for *spot, share in shot["lit"] or [(*target, 1.0)]:
             stage.lamps(spot, *view, share * shot["power"], shot["aside"], shot["above"], shot["fill"], shot["color"])
-        for spot, away, aside, above, wide, strength in shot["torches"]:
+        for spot, away, aside, above, wide, strength in [*shot["torches"], *([BODY] if name == "crown" else [])]:
             stage.torch(spot, away, view[1] + aside, view[2] + above, wide, strength, shot["color"])
         stage.glint(camera.location)
         lamps = bpy.data.collections.new(f"lamps_{name}")
@@ -205,9 +210,13 @@ def scenery(armature):
                 driver.expression = f"active != {i} + 0 * frame"
     stage.water()
     stage.haze()
-    # The flakes stand still. Each cloud of them is as long as the way of one loop, and one follows the other.
-    cloud = atlas.make_mesh("snow", *swim.snow(views), place).data
-    cloud.materials.append(studio.plain_material("snow", (0.42, 0.44, 0.40), 0.9, specular=0.0))
+    # The flakes stand still. Each cloud of them is as long as the way of one loop, and one follows the other. They glow a
+    # little: the lamps do not reach all of them, and the others would pass the animal as dark specks.
+    cloud, pale = atlas.make_mesh("snow", *swim.snow(views), place).data, (0.42, 0.44, 0.40)
+    cloud.materials.append(studio.plain_material("snow", pale, 0.9, specular=0.0))
+    shader = cloud.materials[0].node_tree.get_output_node("ALL").inputs["Surface"].links[0].from_node
+    shader.inputs["Emission Color"].default_value, shader.inputs["Emission Strength"].default_value = (*pale, 1), GLOW
+    cloud.materials[0].cycles.emission_sampling = "NONE"
     for i in (-4, -3, -2, -1, 1):
         studio.put(cloud, (i * swim.loop_way(), 0, 0))
 
@@ -227,10 +236,7 @@ def make_blend(options, say):
     weights = rigging.everything(form, bodies)
     say("weights")
     armature, meta, table = build.start(options.out / "rig.npz", (form["hide_v"] / 1000, weights["hide"]))
-    # Blender keeps a piece of the path to each image in the file. From here on that is not a private one.
-    out = options.out.resolve()
-    os.chdir(out)
-    for name, part in stage.animal(form, skin, "textures", bpy.data.collections["Skin"]).items():
+    for name, part in stage.animal(form, skin, options.out / "textures", bpy.data.collections["Skin"]).items():
         # The skin is cut into three meshes, one for each large image.
         rows = weights["hide"][np.unique(skin[f"{name}_f"])] if name in stage.SKIN else weights[name]
         build.bind(part, rows, bodies, armature)
@@ -242,7 +248,7 @@ def make_blend(options, say):
     handles(armature)
     scenery(armature)
     say("meshes and stage")
-    build.finish(out / "animal.blend", armature, meta, table)
+    build.finish(options.out / "animal.blend", armature, meta, table)
 
 
 def make_model(options, say):
@@ -257,7 +263,7 @@ def make_model(options, say):
 
     def write(path, pack, skins):
         rig.write_model(
-            path, f"{SPECIES}_adult", note, rigging.bones(), look=rigging.SEA, cameras=[swim.AHEAD],
+            path, f"{SPECIES}_adult", note, rigging.bones(), look=rigging.SEA, cameras=[swim.ahead()],
             frame=((-2, 0, 0), 4.5), pack=pack, skins=skins, keys=swim.stills(model),
             world=[*swim.cameras(), *flakes], assets=assets,
         )  # fmt: skip

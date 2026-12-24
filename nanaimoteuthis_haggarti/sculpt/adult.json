@@ -554,10 +554,10 @@
   },
   "fin_upper": {"value": [112, 66, 78], "basis": "chosen", "confidence": "low", "source": "like the back"},
   "fin_lower": {
-   "value": [174, 118, 118],
+   "value": [168, 120, 128],
    "basis": "chosen",
    "confidence": "low",
-   "source": "paler and more orange in living relatives. Worked out from them as [170, 120, 112]. In the blue light of the water that turns olive brown, so it was made a little redder"
+   "source": "paler and more orange in living relatives. Worked out from them as [170, 120, 112]. In the blue light of the water that turns olive brown beside the mauve skin of the body, so it was made mauve as well"
   },
   "fin_seam": {
    "value": [70, 28, 36],
@@ -1241,18 +1241,25 @@
    "note": "meters by which the rim slides toward the mouth when the web is open"
   },
   "snow": {
-   "value": [20, 5, 2],
+   "value": [6, 9, 2],
    "basis": "chosen",
    "confidence": "low",
    "source": "open water with a little marine snow, sparser than the 50 to 300 flakes of a rich sea",
    "note": "flakes in a cubic meter in front of the cameras, how far from them in meters, and flakes in a cubic meter elsewhere"
   },
   "snow_size": {
-   "value": [0.001, 0.005],
+   "value": [0.002, 0.006, 0.0015],
    "basis": "chosen",
    "confidence": "low",
    "source": "marine snow is anything larger than half a millimeter",
-   "note": "meters"
+   "note": "the smallest and the largest in meters, and the largest share of its distance from a camera that a flake measures: so none ever looks larger than a dot"
+  },
+  "snow_clear": {
+   "value": [2.9, 1.2],
+   "basis": "chosen",
+   "confidence": "high",
+   "source": "in the loop the tips of the arms reach 2.62 m from the line along which the animal swims",
+   "note": "meters. How far from that line and from every camera the flakes stay"
   }
  },
  "pose": {

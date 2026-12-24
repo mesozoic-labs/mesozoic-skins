@@ -31,8 +31,8 @@ SIZES, RELIEF = {"body": 4096, "outside": 4096, "inside": 2048}, 2048
 #: Pale patches in the skin: their middle, half length and half height in mm, tilt in degrees and strength. They have no edge but
 #: fade from the middle on. One lies under each eye and one over the root of each fin. Left and right are not alike.
 PATCHES = {
-    1: ((14, 470, -190, 200, 90, -9, 0.33), (726, 560, 250, 200, 90, 7, 0.30)),
-    -1: ((46, 474, -182, 175, 100, -3, 0.33), (680, 560, 246, 190, 95, -5, 0.48)),
+    1: ((14, 470, -190, 200, 90, -9, 0.33), (726, 560, 250, 205, 115, 7, 0.18)),
+    -1: ((46, 474, -182, 175, 100, -3, 0.33), (680, 560, 246, 195, 120, -5, 0.23)),
 }
 
 
@@ -153,7 +153,9 @@ def prepare(hide):
     out["flesh"] = adult.value("glow", "flesh")[0] * thick + np.maximum(more * web_edge, fin_more * fin_edge)
     out["lips"] = (inside & ~web) * (1 - step(np.linalg.norm(v - MOUTH, axis=1), 95, 135))
     # What changes slowly over the skin: soft clouds, a slow change of hue, and how strongly it is wrinkled and freckled.
-    out["cloud"] = 1.6 * np.tanh((0.50 * creases.grain(v, 560, 11) + 0.30 * creases.grain(v, 240, 23)) / 1.6)
+    # On the smooth mantle a single small dark one would look like a bruise.
+    small = 0.30 * (1 - 0.6 * step(x, 650, 1000)) * creases.grain(v, 240, 23)
+    out["cloud"] = np.tanh(0.50 * creases.grain(v, 560, 11) + small)
     # The tip of the mantle has a color of its own.
     out["cloud"] *= 1 - 0.8 * step(x, 1450, 1850)
     out["hue"] = np.column_stack([0.8 * creases.grain(v, 430, 31), 0.5 * creases.grain(v, 540, 37)])
@@ -268,7 +270,7 @@ class Painter:
         gather = step(y, 250, 420) * step(x, 60, 230) * (1 - step(x, 430, 640)) * (1 - step(np.abs(z - 40), 110, 330))
         root = step(y, 430, 540) * (1 - step(y, 600, 760)) * step(x, 250, 380) * (1 - step(x, 1010, 1130))
         root = root * (1 - step(np.abs(z - 105), 90, 210))
-        calm = 0.62 * (1 - 0.75 * step(x, 1150, 1750)) * (1 - gather) * (1 - root)
+        calm = 0.62 * (1 - 0.75 * step(x, 900, 1600)) * (1 - gather) * (1 - root)
         slack = front * patchy * (1 - 0.8 * fade) * (1 - s.funnel)
         soft = {"steps": 30, "wide": 1.35}
         # Folds lie in soft patches with smooth skin between them. Close ones that are alike everywhere look combed.
@@ -313,7 +315,7 @@ class Painter:
 
         # Ribs over the fins.
         blade = outer * s.fin * patchy * step(s.fin_rim, 2, 30)
-        few = {"dark": 0.6, "steps": 24}
+        few = {"dark": 0.45, "steps": 24}
         self._run(out, s, blade * (1 - step(s.fin_out, 0.12, 0.5)), "fin_root", 107, **few)
         self._run(out, s, blade * step(s.fin_out, 0.2, 0.55), "fin_rim", 109, close=creases.CLOSER, **few)
         self._run(out, s, outer * s.funnel, "funnel", 113)

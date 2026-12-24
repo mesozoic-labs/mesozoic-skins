@@ -288,11 +288,12 @@ def lamps(target, distance, azimuth, elevation, power, aside, above, fill, tint=
 def glint(camera):
     """A small lamp for the eye on the side of the camera, which lights nothing else. The front of the eye mirrors it a little
     above the middle and to the right. The groove round the front mirrors it as well, but on that side the lids cover most of the
-    groove."""
+    groove. An eye so far away that the lamps of the camera do not reach it gets none: it would glow in the dark."""
     side = 1 if camera[1] > 0 else -1
     eye = Vector(skeleton.EYE * (1, side, 1)) / 1000
-    facing, seen = studio.toward(7, 90 * side + 8.5), (Vector(camera) - eye).normalized()
-    if facing.dot(seen) > 0.2:
+    way = Vector(camera) - eye
+    facing, seen = studio.toward(7, 90 * side + 8.5), way.normalized()
+    if facing.dot(seen) > 0.2 and way.length < 9:
         _light(_lamp("glint", 0.17, (0.95, 0.98, 1.0), 5.0, eye, 2 * facing.dot(seen) * facing - seen, 1.6), True)
 
 
