@@ -11,14 +11,13 @@ wide it is, is chosen. Then each part is divided among its own bones.
 from dataclasses import replace
 
 import numpy as np
-from scipy.spatial import cKDTree
 
 import bones as scans
 import check
 import head
 import mouth
-from sculptkit import rig, surface
-from sculptkit.parts import joined
+from sculptkit import rig
+from sculptkit.parts import joined, rigid_weights
 from sculptkit.surface import step
 from skeleton import AXES
 from spec import SPEC, head_frame, joint
@@ -167,25 +166,13 @@ def hide(v, f, jaw, bones):
     return out / out.sum(1, keepdims=True)
 
 
-def _pieces(v, f, skin, table):
-    """Each loose piece, such as a hoof, goes with the bone that moves the skin round its root."""
-    count, piece = surface.pieces(f, len(v))
-    away, near = cKDTree(skin).query(v)
-    out = np.zeros((len(v), table.shape[1]))
-    for i in range(count):
-        own = np.flatnonzero(piece == i)
-        root = near[own[np.argsort(away[own])[: max(len(own) // 5, 1)]]]
-        out[own, table[root].sum(0).argmax()] = 1
-    return out
-
-
 def weights(made, shares, bones):
     """{mesh: one row per vertex, one column per bone}. made holds the meshes in meters, shares how much of them goes
     with the jaw, as animal.py saves both."""
     column = {name: i for i, name in enumerate(bones)}
     v, f = made["hide"]
     out = {"hide": hide(v, f, np.asarray(shares["hide"], float), bones)}
-    out["claws"] = _pieces(*made["claws"], v, out["hide"])
+    out["claws"] = rigid_weights(*made["claws"], v, out["hide"])
     for name in ("mouth", "horn", "eyes"):
         jaw = np.asarray(shares.get(name, np.zeros(len(made[name][0]))), float)
         out[name] = np.zeros((len(jaw), len(bones)))
@@ -240,19 +227,18 @@ def loaded(made, bones):
 def together(bones):
     """The joints that move at the same time when the model shows what it can do: {label: joints}.
 
-    Both sides move as mirror images. The spread of each leg follows by itself, because both legs may not go as far
-    inward at once as one alone.
+    Both sides move as mirror images. Only the spread of the legs comes one leg at a time, because both may not go as
+    far inward at once as one alone.
     """
     out, alone = {}, {}
     for bone in bones.values():
         for name, *_ in bone.joints:
-            side, _, rest = name.partition("_")
+            (side, _, rest), kind = name.partition("_"), name.rpartition("_")[2]
             if side not in ("left", "right"):
                 out[name] = [name]
-                continue
-            kind = name.rpartition("_")[2]
-            turned = side == "right" and AXES[kind] != "y"
-            out.setdefault(rest, []).append(f"-{name}" if turned else name)
-            if kind == "spread":
+            elif kind == "spread":
                 alone[name] = [name]
+            else:
+                turned = side == "right" and AXES[kind] != "y"
+                out.setdefault(rest, []).append(f"-{name}" if turned else name)
     return out | alone

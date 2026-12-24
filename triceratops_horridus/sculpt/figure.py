@@ -1,6 +1,5 @@
 """The painted animal in Blender: its meshes with their UV maps and materials, in meters."""
 
-import bpy
 import numpy as np
 
 from sculptkit import atlas, studio
@@ -27,18 +26,19 @@ def materials(folder, skin):
 
     made = {}
     for name in ("body", "head", "horn", "claws", "mouth"):
-        if image(name, "color") is None:
+        color = image(name, "color")
+        if color is None:
             continue
         horny = name in ("horn", "claws")
         made[name] = studio.skin_material(
-            NAMES[name], image(name, "color"), image(name, "relief", "Non-Color"), float(skin[f"{name}_depth"]),
+            NAMES[name], color, image(name, "relief", "Non-Color"), float(skin[f"{name}_depth"]),
             rough=(0.0, 1.0), gloss=image(name, "rough", "Non-Color"), specular=0.48 if horny else 0.38,
             flesh=0.05 if horny else 0.07, bleed=(0.006, 0.003, 0.0016), mujoco=image(name, "mujoco"),
             shine=(0.22, 0.35) if horny else (0.06, 0.10),
         )  # fmt: skip
-    if image("eyes", "color"):
+    if color := image("eyes", "color"):
         # The front of a living eye mirrors 2.5 percent of the light, which is a coat of 0.62.
-        made["eyes"] = studio.plain_material("Eyes", image("eyes", "color"), 0.35, coat=0.62, shine=(0.9, 0.9))
+        made["eyes"] = studio.plain_material("Eyes", color, 0.35, coat=0.62, shine=(0.9, 0.9))
         studio.texture_node(made["eyes"], image("eyes", "mujoco"), (-700, 650), "MuJoCo")
         shader = next(node for node in made["eyes"].node_tree.nodes if node.type == "BSDF_PRINCIPLED")
         shader.inputs["Coat Roughness"].default_value = 0.04
@@ -57,13 +57,3 @@ def objects(form, skin, folder):
         made[name] = _put(name, v, f, uv, normal)
         made[name].data.materials.append(look)
     return made
-
-
-def ground():
-    """A plain of dry earth to stand on."""
-    earth = studio.noisy_material("earth", (0.20, 0.15, 0.10), (0.34, 0.27, 0.19), 0.5, bump=0.012)
-    return studio.terrain(lambda x, y: 0 * x, earth, 220)
-
-
-def clear():
-    bpy.ops.wm.read_factory_settings(use_empty=True)

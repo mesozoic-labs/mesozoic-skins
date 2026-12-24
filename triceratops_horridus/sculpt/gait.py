@@ -33,8 +33,8 @@ LAST = {"hind": "toes", "fore": "fingers"}
 BOX = {"hind": ((-0.5, 0, -1), (0.8, 1, 0.30)), "fore": ((1.2, 0, -1), (2.3, 1, 0.28))}
 #: What it costs to change the speed of these joints and of the toes in the air. Thigh and upper arm are the heaviest.
 EFFORT = np.array((2, 2, 2, 1, 0.7, 1, 0.6))
-#: The price of a sole that is too low, in m, or a joint that is too far, in radians. It rises in steps, because a search
-#: that is strict from the start gets stuck before it has found the softest motion.
+#: The price of a sole that is too low, in m, or a joint that is too far, in radians. It rises in steps, because a
+#: search that is strict from the start gets stuck before it has found the softest motion.
 HARD = (6, 20, 60)
 #: How far a joint in the air stays inside its limits, in radians.
 ROOM = np.deg2rad(3)
@@ -391,4 +391,7 @@ def still(model, bones, name):
         points.append((body, (0, 0, 0), place, 1))
         ways += [(body, (1, 0, 0), (1, 0, 0), 0.3), (body, (0, 1, 0), (0, 1, 0), 0.3)]
     start = rig.pose(model, turns, np.asarray(bones["trunk"].at) - (0, 0, c["lower"]), rig.turn("y", c["pitch"]))
-    return rig.Reach(model, joints)(start, points, ways)[0]
+    pose, miss = rig.Reach(model, joints)(start, points, ways)
+    if miss > 1e-3:
+        raise ValueError(f"{name}: the feet miss their places by {1000 * miss:.0f} mm")
+    return pose

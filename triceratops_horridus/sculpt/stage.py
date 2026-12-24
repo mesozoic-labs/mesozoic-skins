@@ -7,7 +7,6 @@ trees (Beatty et al. 2022). Both are abstracts. No source that was opened names 
 stand, the puddles, the colors and the light are chosen. Lengths here are meters.
 """
 
-import bpy
 import numpy as np
 
 from sculptkit import studio
@@ -25,7 +24,7 @@ AIR = (20.0, 115.0, 12.3 * SKY)
 #: The level of the water, and of the ground round the feet, which press their prints down to 0. How damp those get.
 WATER, GROUND, DAMP = -0.030, 0.024, 0.55
 #: How far a foot steps, as in the walk. The prints of the steps before lie behind the animal.
-STRIDE = 1.65
+STRIDE = SPEC["movement"]["walk"]["stride"]
 #: Puddles near the animal: x, y, and half their length and width. The last is a pond.
 PUDDLES = (
     (3.9, 2.3, 1.5, 0.7),
@@ -475,13 +474,8 @@ def ground(seed=5):
 
 
 def light():
-    """A low sun in thin haze. The bright side of the sky belongs where the lamp stands, and the sky counts its angle from
-    the animal's left and the other way round.
-    """
-    lamp = studio.daylight(*SUN, power=5.4, sky=SKY, color=(1.0, 0.88, 0.72), pale=0.55, width=1.6)
-    sky = next(n for n in bpy.context.scene.world.node_tree.nodes if n.type == "TEX_SKY")
-    sky.sun_rotation = np.deg2rad(90 - SUN[1])
-    return lamp
+    """A low sun in thin haze."""
+    return studio.daylight(*SUN, power=5.4, sky=SKY, color=(1.0, 0.88, 0.72), pale=0.55, width=1.6)
 
 
 #: Point to look at in meters, distance, azimuth, elevation, lens and f-stop, as in studio.camera(). The last renders.
