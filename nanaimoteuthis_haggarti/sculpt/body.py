@@ -185,14 +185,20 @@ def _add_funnel(f):
     LANDMARKS["funnel"], LANDMARKS["funnel_mouth"] = path, path[-1]
 
 
+def mantle_edge(y):
+    """How far along the body the free edge of the mantle runs on the underside, at these places across it."""
+    away = np.abs(y) / (adult.mm("body", "opening_width") / 2)
+    x = OPENING_X + 4 - 16 * np.clip(1 - away, 0, 1) + 95 * np.clip(away - 0.95, 0, None) ** 1.3
+    return x + (3.5 * np.sin(y / 41 + 1.0) + 2 * np.sin(y / 19 + 0.4))
+
+
 def add_opening(f):
     """The free edge of the mantle, a thin soft lip that hugs the root of the funnel, and the funnel. On both sides of it a narrow
     slit under the lip leads forward into a pocket."""
     half = adult.mm("body", "opening_width") / 2
     y = np.linspace(-1.7, 1.7, 137) * half
     away = np.abs(y) / half
-    x = OPENING_X + 4 - 16 * np.clip(1 - away, 0, 1) + 95 * np.clip(away - 0.95, 0, None) ** 1.3
-    x += 3.5 * np.sin(y / 41 + 1.0) + 2 * np.sin(y / 19 + 0.4)
+    x = mantle_edge(y)
 
     def below(places):
         """The skin on the underside at these distances from the edge, forward."""

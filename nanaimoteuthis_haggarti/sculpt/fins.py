@@ -9,6 +9,7 @@ from functools import cache
 
 import numpy as np
 from scipy.interpolate import splev, splprep
+from scipy.spatial import cKDTree
 
 import adult
 import skeleton
@@ -54,6 +55,12 @@ def _place(flat):
     """How far out a point of the outline's plane lies, 0 to 1, and how far behind the middle of the fin, about -0.5 to 0.5."""
     root, way, aside = _axes()
     return np.clip((flat - root) @ way / (way @ way), 0, 1), (flat - root) @ aside / (aside @ aside)
+
+
+def edge(points, start=0, stop=None):
+    """How far points of the left or the right fin lie from its edge as seen from above, or from a part of it between two places
+    in _outline(), and the place that is nearest."""
+    return cKDTree(_outline()[0][start:stop]).query(np.column_stack([points[:, 0], np.abs(points[:, 1])]))
 
 
 def raised(side, flat):
@@ -166,7 +173,7 @@ def skin(side, start):
     return v, np.vstack(f), np.concatenate([top[0], low[0, -2:0:-1]])
 
 
-def around(points, side):
+def around(points):
     """Where points of a section lie on the way round it: 0 to 1 over the upper face, 1 to 2 back over the lower one."""
     x = points[:, 0]
     share = (x.max() - x) / (x.max() - x.min())

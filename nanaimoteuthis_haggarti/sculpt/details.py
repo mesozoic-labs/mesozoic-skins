@@ -54,12 +54,14 @@ def suckers(form, seed=3):
     for tile in range(TILES**2):
         tone = (rng.normal(0, 3), rng.normal(0, 1.3), rng.normal(0, 1.2))
         red = np.clip(rng.normal(0.55, 0.25), 0.1, 1)
-        at = ring + 0.10 * _wavy(turn, rng, range(1, 9), 0.8)
+        # The small pit in the middle stays round.
+        at = ring + 0.10 * np.minimum((ring + 1) / 2, 1) * _wavy(turn, rng, range(1, 9), 0.8)
         # From the floor of the pit over the lip to the foot.
         color = _ramp(
             at,
             [
-                (-1, pit), (0.4, pit), (1.3, 0.5 * (pit + dish)), (2.2, dish - (6, -2, 0)), (3.2, dish + (3, 0, 0)),
+                (-1, pit), (-0.6, pit), (-0.1, 0.5 * (pit + dish)), (0.6, dish - (15, -5, -1)),
+                (2.2, dish - (6, -2, 0)), (3.2, dish + (3, 0, 0)),
                 (3.9, dish), (4.35, dish + red * (rim - dish)), (4.9, dish + 0.35 * red * (rim - dish)),
                 (5.8, dish - (5, -2, -1)), (7.2, dish - (13, -6, -2)), (8.2, 0.45 * dish + 0.55 * skin), (9.2, skin),
             ],
@@ -67,7 +69,9 @@ def suckers(form, seed=3):
         # Fine ribs run from the pit over the lip.
         ribs = int(rng.integers(34, 52))
         rib = (
-            np.cos(ribs * turn + 1.4 * _wavy(turn, rng, range(1, 6))) * step(ring, 0.6, 2) * (1 - step(ring, 3.9, 5.2))
+            np.cos(ribs * turn + 1.4 * _wavy(turn, rng, range(1, 6)))
+            * step(ring, -0.2, 0.8)
+            * (1 - step(ring, 3.9, 5.2))
         )
         blotch = _wavy(turn, rng, range(1, 7), 0.5) * np.sin(1.1 * ring + rng.uniform(0, 6))
         color = color + np.multiply.outer(2.6 * rib + 1.3 * blotch, (1, -0.25, -0.1)) + tone
@@ -133,12 +137,12 @@ def eye(form, highlight, seed=6):
         )
         c += glow[..., None] * (17, -2.5, -9.0)
         c += (step(r / lens, 0.2, 1.0) * (1 - step(r / lens, 0.96, 1.05)))[..., None] * (2.2, 0, -2.2)
-        # Its edge shows as a soft line, and round it lies a narrow collar with fine lines toward the middle.
+        # Its edge shows as a soft line, and round it lies a narrow collar. In living eyes no pattern can be seen in it.
         collar = step(r, lens - 1, lens + 3) * (1 - step(r, disc - 5, disc + 1))
-        fibers = 1.6 * np.cos(90 * turn + 3 * _wavy(turn, rng, range(1, 9))) + 1.6 * _wavy(turn, rng, range(3, 24), 0.4)
-        c += collar[..., None] * (7.5, 5.0, 3.5) + (collar * fibers)[..., None] * (1, 0.3, 0.2)
+        fibers = 0.8 * _wavy(turn, rng, range(3, 24), 0.4)
+        c += collar[..., None] * (3.0, 2.5, 1.5) + (collar * fibers)[..., None] * (1, 0.3, 0.2)
         # Beyond the disc the ball is as dark as the edge of the lid that lies on it.
-        beyond = step(r, disc - 1, disc + 7)
+        beyond = step(r, disc - 6, disc + 14)
         c = c * (1 - beyond[..., None]) + beyond[..., None] * (skin * (0.22, 0.42, 0.30))
         if highlight:
             # One soft spot, high up and a little ahead.

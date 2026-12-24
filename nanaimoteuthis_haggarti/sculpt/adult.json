@@ -489,7 +489,7 @@
   }
  },
  "colors": {
-  "about": "No color is preserved in these fossils. Chosen after living finned octopuses, above all Cirroctopus and Grimpoteuthis: plain mauve-red, dark above, paler below, very dark inside the web. sRGB from 0 to 255 as seen in white light, without the blue of the water",
+  "about": "No color is preserved in these fossils. Chosen after living finned octopuses, above all Cirroctopus and Grimpoteuthis: plain mauve-red, dark above, paler below, very dark inside the web. sRGB from 0 to 255 as seen in white light, without the blue of the water. The faint freckles are chosen as well: of the living relatives only one Grimpoteuthis shows speckles",
   "back": {
    "value": [122, 74, 86],
    "basis": "chosen",
@@ -506,10 +506,10 @@
   },
   "flank": {"value": [138, 94, 104], "basis": "chosen", "confidence": "low", "source": "between back and underside"},
   "belly": {
-   "value": [167, 119, 116],
+   "value": [160, 120, 124],
    "basis": "chosen",
    "confidence": "low",
-   "source": "paler and redder below, as in Cirroctopus hochbergi (oshea1999). Worked out from living ones as [160, 120, 124], then made warmer for the look",
+   "source": "paler and redder below, as in Cirroctopus hochbergi (oshea1999)",
    "note": "the underside of mantle and head"
   },
   "web_outside": {"value": [110, 62, 72], "basis": "chosen", "confidence": "low", "source": "slightly redder than the body"},
@@ -554,22 +554,22 @@
   },
   "fin_upper": {"value": [112, 66, 78], "basis": "chosen", "confidence": "low", "source": "like the back"},
   "fin_lower": {
-   "value": [188, 115, 110],
+   "value": [174, 118, 118],
    "basis": "chosen",
    "confidence": "low",
-   "source": "paler and more orange in living relatives. Worked out from them as [170, 120, 112], then made lighter and redder for the look"
+   "source": "paler and more orange in living relatives. Worked out from them as [170, 120, 112]. In the blue light of the water that turns olive brown, so it was made a little redder"
   },
-  "fin_rear_edge": {
+  "fin_seam": {
    "value": [70, 28, 36],
    "basis": "chosen",
    "confidence": "low",
-   "source": "a dark seam over the last 5 % of the width"
+   "source": "a deep red seam along the edge toward the mantle tip, over 5 % of the width. Toward the edge at the eyes the color fades (ziegler2021, oshea1999)"
   },
   "pale_patch": {
    "value": [206, 186, 196],
    "basis": "chosen",
    "confidence": "low",
-   "source": "a pale patch at the root of each fin and under each eye, as in Cirroctopus (oshea1999). Painted 0.55 to 0.66 m long and fading from the middle to nothing; after living ones they would be 0.15 to 0.25 m long"
+   "source": "a pale patch at the root of each fin and under each eye, as in Cirroctopus (oshea1999). After living ones they would be 0.15 to 0.25 m long. Painted 0.46 to 0.52 m long, but they fade from the middle on, so that only the inner half stands out"
   },
   "eye": {
    "value": [10, 13, 22],
@@ -606,15 +606,8 @@
    "basis": "chosen",
    "confidence": "low",
    "source": "pigment gathers where skin folds",
-   "note": "how much darker, in L*"
+   "note": "how much darker an ordinary groove is, in L*. The deepest ones get almost twice as dark"
   }
- },
- "marks": {
-  "value": null,
-  "basis": "chosen",
-  "confidence": "low",
-  "source": "six scars and the freckles, painted in skin.py. Nothing is known of either on this animal",
-  "note": "no script reads it"
  },
  "relief": {
   "about": "How far apart the wrinkles are and how high. The skin of a finned octopus is smooth when it is stretched and folds where it is bunched. Spacing read off photographs of living relatives and enlarged to this animal; heights chosen",
@@ -633,14 +626,14 @@
    "note": "mantle and head"
   },
   "eye_fine": {
-   "value": [0.008, 0.002],
+   "value": [0.008, 0.0008],
    "basis": "chosen",
    "confidence": "medium",
    "source": "0.05 to 0.085 of the eye opening in a living Opisthoteuthis, noaa_stills",
    "note": "rings round each eye"
   },
   "eye_deep": {
-   "value": [0.018, 0.0045],
+   "value": [0.018, 0.0022],
    "basis": "chosen",
    "confidence": "medium",
    "source": "0.11 to 0.18 of the eye opening, noaa_stills",
@@ -654,13 +647,13 @@
    "note": "across the arms near the head, along them toward the rim"
   },
   "web_inside": {
-   "value": [0.017, 0.003],
+   "value": [0.017, 0.0013],
    "basis": "chosen",
    "confidence": "low",
    "source": "0.3 of a sucker's width",
    "note": "straight from the mouth to the rim"
   },
-  "web_inside_coarse": {"value": [0.04, 0.008], "basis": "chosen", "confidence": "low", "source": "every second or third fold is deeper"},
+  "web_inside_coarse": {"value": [0.04, 0.0035], "basis": "chosen", "confidence": "low", "source": "every second or third fold is deeper"},
   "mouth": {
    "value": [0.0225, 0.005],
    "basis": "chosen",
@@ -668,13 +661,13 @@
    "source": "lumps in the last half meter round the mouth"
   },
   "fin_root": {
-   "value": [0.02, 0.004],
+   "value": [0.02, 0.0016],
    "basis": "chosen",
    "confidence": "low",
    "source": "ribs, 0.04 of the fin's length, read off a photograph",
    "note": "they fan out from the root to the rim"
   },
-  "fin_rim": {"value": [0.045, 0.002], "basis": "chosen", "confidence": "low", "source": "the same ribs near the rim"},
+  "fin_rim": {"value": [0.045, 0.0012], "basis": "chosen", "confidence": "low", "source": "the same ribs near the rim"},
   "funnel": {"value": [0.03, 0.001], "basis": "chosen", "confidence": "low", "source": "smooth in every photograph"}
  },
  "glow": {
@@ -687,10 +680,17 @@
   },
   "suckers": {"value": [0.4, 0.015, 0.007, 0.005], "basis": "chosen", "confidence": "low", "source": "without pigment"},
   "cirri": {
-   "value": [0.22, 0.008, 0.0045, 0.003],
+   "value": [0.5, 0.008, 0.0045, 0.003],
    "basis": "chosen",
    "confidence": "low",
-   "source": "see-through over the last quarter"
+   "source": "they let light through, most of all over the last quarter"
+  },
+  "rims": {
+   "value": [0.009, 0.0039, 0.0032],
+   "basis": "chosen",
+   "confidence": "low",
+   "source": "light that comes through the thin web is warm red-brown",
+   "note": "how far red, green and blue light reach in the thin rims of web and fins"
   },
   "web_rim": {
    "value": [0.3, 0.3],
@@ -1230,7 +1230,7 @@
    "basis": "chosen",
    "confidence": "medium",
    "source": "between the closed web and the flat umbrella of living Cirrothauma murrayi (noaa_ex1502) and Cirroteuthis muelleri (noaa_arctic2016)",
-   "note": "share of an arm, degrees between it and the axis of the body when the web is open. The free tips beyond the web do not follow it: they keep their hooks, which living ones turn outward in this pose"
+   "note": "share of an arm, degrees between it and the axis of the body when the web is open. The free tips beyond the web do not follow it: they keep their hooks, which living ones turn outward in this pose. A flaw that is left: in the pose umbrella the feet of two cirri on the upper side of left_4, 3.7 and 3.8 m from the mouth, come through to the outside of the thin web by 6 and 5 mm, and in half_open the farther one by 3 mm"
   },
   "umbrella_sag": {
    "value": 0.6,

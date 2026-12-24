@@ -2,12 +2,15 @@
 
 The skin has three images: the body with its fins, the outside of arms and web, and their inside. Cuts run where few people look:
 along the middle of back and belly, round the roots of the fins, and along the valleys between the arms. The image of the outside
-reaches round the rim of the web, so that nothing is cut where the light shines through.
+reaches round the rim of the web, so that nothing is cut where the light shines through. No cut runs along the rim of a fin
+either. MuJoCo works out the light on both sides of a cut by itself, and on a round rim that shows as a line.
 """
 
 import numpy as np
-from scipy.sparse.csgraph import dijkstra
+from scipy.sparse import coo_matrix
+from scipy.sparse.csgraph import breadth_first_order, dijkstra, maximum_flow
 
+import fins
 import skeleton
 import web
 from sculptkit import atlas, surface
@@ -15,9 +18,11 @@ from sculptkit import atlas, surface
 #: How far the image of the outside of the web reaches round its rim, in mm. Light only soaks through the web where both of its
 #: faces belong to the same mesh, so this has to be more than the width of the thin rim.
 AROUND_RIM = 325.0
-#: Up to this distance from the mouth the inside of the closed arms is a dark tube that nobody looks into. Between the first two
-#: numbers, in mm, lie the lips. The tube gets this share of the pixels to a millimeter.
-TUBE, LIPS, COARSE = 2150.0, 140.0, 0.4
+#: How far the upper side of a fin reaches round its rim onto the lower side, in mm.
+AROUND_FIN = 50.0
+#: Up to this distance from the mouth the inside of the closed arms is a dark tube. Nobody looks into it until the web opens.
+#: Between the first two numbers, in mm, lie the lips. The tube gets this share of the pixels to a millimeter.
+TUBE, LIPS, COARSE = 2150.0, 140.0, 0.65
 #: The seam between two arms runs along this place of their bay if it has an even number of valleys, and in the middle otherwise.
 FIRST_VALLEY = 1 + 1 / 3
 
@@ -45,6 +50,29 @@ def _arm(hide, f):
     return np.where(low == high, arm, np.where((low == 0) & (high == len(cut) - 1), 0, high))
 
 
+def _left(v, f, room=40.0):
+    """Which triangles of the body lie on its left. The cut along the middle of back and belly takes the shortest row of edges
+    within room mm of it, so that it runs straight instead of round every other triangle."""
+    edge = np.sort(np.concatenate([f[:, [i, (i + 1) % 3]] for i in range(3)]), axis=1)
+    order = np.lexsort(edge.T)
+    two = np.flatnonzero((edge[order][1:] == edge[order][:-1]).all(1))
+    a, b, ends = order[two] % len(f), order[two + 1] % len(f), v[edge[order[two]]]
+    y = v[f].mean(1)[:, 1]
+    # All triangles farther left are one node and all farther right another one. As much as possible flows from node to node
+    # through the edges, the more the longer they are. The narrowest place on the way is the shortest row.
+    node = np.where(y > 0, 0, 1)
+    near = np.flatnonzero(np.abs(y) < room)
+    node[near] = 2 + np.arange(len(near))
+    wide = np.linalg.norm(ends[:, 0] - ends[:, 1], axis=1) * (1 + (ends[:, :, 1].mean(1) / 15) ** 2)
+    links = coo_matrix((np.rint(20 * wide).astype(np.int32), (node[a], node[b])), shape=(2 + len(near),) * 2).tocsr()
+    links = (links + links.T).tocsr().astype(np.int32)
+    free = links - maximum_flow(links, 0, 1).flow
+    free.eliminate_zeros()
+    reached = np.zeros(2 + len(near), bool)
+    reached[breadth_first_order(free, 0, return_predecessors=False)] = True
+    return reached[node]
+
+
 def cut(hide):
     """The three parts of the skin: {name: (its triangles, the piece that each of them lies in, its share of the pixels)}. hide
     holds the arrays of animal.Hide."""
@@ -52,10 +80,11 @@ def cut(hide):
     middle, normal = v[f].mean(1), surface.normals(v, f)[f].mean(1)
     crown, within = part[f].max(1) >= 0, inside[f].sum(1) > 1
 
-    label = (middle[:, 1] > 0).astype(int)
-    fin = part[f].min(1) < -1
-    label[fin] = 2 + 2 * (normal[fin, 2] < 0) + (middle[fin, 1] > 0)
-    own = ~crown & ~within
+    own, fin = ~crown & ~within, part[f].min(1) < -1
+    label = np.zeros(len(f), int)
+    label[own] = _left(v, f[own])
+    below = (normal[:, 2] < 0) & (fins.edge(middle)[0] > AROUND_FIN)
+    label[fin] = 2 + 2 * below[fin] + (middle[fin, 1] > 0)
     out = {"body": (f[own], label[own], np.ones(own.sum()))}
 
     arm = np.zeros(len(f), int)

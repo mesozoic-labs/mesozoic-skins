@@ -18,6 +18,10 @@ from sculptkit.surface import step
 
 #: Size of the cells that hold the direction of the lines, in mm.
 CELL = 25.0
+#: The size of the noise behind the wrinkles, as a share of how far apart they are meant to be. Its waves are about two of its cells
+#: long, and only the deeper ones make a wrinkle. Counted on the finished skin. The second number is for wrinkles that are drawn
+#: apart, over the outer part of the fins, and for the rings round the eyes.
+CLOSE, CLOSER = 0.42, 0.35
 
 
 def _unit(v):
@@ -160,10 +164,26 @@ def _smeared(p, grid, low, cell, size, steps, stride, seed):
     return out
 
 
+def _filled(v, f, way, apart=40.0):
+    """More points on the long triangles, until none lies farther than apart from the next one, and the way of the lines there."""
+    corners, spots, ways = v[f], [v], [way]
+    parts = np.ceil(np.linalg.norm(corners - np.roll(corners, 1, 1), axis=2).max(1) / apart).astype(int)
+    for count in range(2, parts.max() + 1):
+        own = f[parts == count]
+        for i, j in np.ndindex(count + 1, count + 1):
+            share = np.array([i, j, count - i - j]) / count
+            if len(own) and 0 <= share.min() and share.max() < 1:
+                spots.append(np.tensordot(v[own], share, (1, 0)))
+                ways.append(np.tensordot(way[own], share, (1, 0)))
+    return np.vstack(spots), _unit(np.vstack(ways))
+
+
 class Lines:
     """Patterns that follow the lines of the skin."""
 
-    def __init__(self, v, way):
+    def __init__(self, v, f, way):
+        some = v[:: max(len(v) // 20000, 1)].astype(np.float32)
+        v, way = _filled(v, f, way)
         self.low = v.min(0) - 3 * CELL
         shape = np.ceil((v.max(0) - self.low) / CELL).astype(int) + 4
         grid = np.zeros((*shape, 3), np.float32)
@@ -179,20 +199,19 @@ class Lines:
         grid[tuple(spots.T)] = (way[near] * share[..., None]).sum(1)
         self.grid = grid
         # What the values have to be divided by for a spread of 1.
-        some = v[:: max(len(v) // 20000, 1)].astype(np.float32)
-        self.spread = {n: float(self._raw(some, 30.0, n, 1).std()) for n in (11, 16, 19)}
+        self.spread = {n: float(self._raw(some, 30.0, n, 1).std()) for n in (16, 19, 24, 30)}
 
     def _raw(self, p, size, steps, seed):
         return _smeared(p, self.grid, self.low, CELL, size, steps, 0.4 * size, seed)
 
-    def smear(self, p, size, seed, steps=11):
+    def smear(self, p, size, seed, steps=16):
         """Random values with a spread of 1 that change over size mm across the lines, and slowly along them."""
         return self._raw(np.asarray(p, np.float32), size, steps, seed) / self.spread[steps]
 
-    def folds(self, p, spacing, seed, steps=11, wide=1.0, start=-0.3):
+    def folds(self, p, spacing, seed, steps=19, wide=1.0, start=-0.3, close=CLOSE):
         """Wrinkles about spacing mm apart. Returns how deep in a groove each point lies, from 0 to 1. The ridges between are
         broad and round. A groove is narrow and runs out thin at both ends, or into another one."""
-        return groove(self.smear(p, 1.05 * spacing, seed, steps), wide, start)
+        return groove(self.smear(p, close * spacing, seed, steps), wide, start)
 
 
 def groove(value, wide=1.0, start=-0.3):
@@ -217,7 +236,7 @@ def rings(p, seed):
         # Along the rings the values change slowly. They run on a circle, so that no seam shows where the angle starts again.
         reach = 0.9 + 0.4 * np.minimum(away[near], 200) / 100
         c, s = reach * np.cos(turn[near]), reach * np.sin(turn[near])
-        q = np.column_stack([away[near] / (1.05 * spacing) + 7.3 * side[near], c, s]).astype(np.float32)
+        q = np.column_stack([away[near] / (CLOSER * spacing) + 7.3 * side[near], c, s]).astype(np.float32)
         q[:, 0] += 1.1 * _noise(np.column_stack([0.1 * q[:, 0], 0.8 * c, 0.8 * s]).astype(np.float32), seed + more + 5)
         deep = np.zeros(len(p), np.float32)
         deep[near] = groove(_noise(q, seed + more) / 0.27, 0.9)

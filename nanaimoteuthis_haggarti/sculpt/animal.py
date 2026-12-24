@@ -239,7 +239,7 @@ def hide(voxel=VOXEL, fine=True):
         near = own > 0
         v1[near] += own[near, None] * (field.project(v1[near], rounds=4) - v1[near])
         kind = np.full(len(v1), Hide.LEFT_FIN if side > 0 else Hide.RIGHT_FIN)
-        seam = (line, first, lambda p, side=side: fins.around(p, side), 2.0)
+        seam = (line, first, fins.around, 2.0)
         sew(v1, f1, [seam], kind, np.zeros(len(v1)), np.zeros(len(v1), bool), np.zeros(len(v1)))
     v, t = np.vstack(vertices), np.vstack(faces)
     # The small triangles of the front mesh and the wide ones of the fins share their seam better with some edges turned.

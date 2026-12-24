@@ -26,6 +26,8 @@ CAMERAS = {
     "beside": ((-1.9, 8.3, -0.64), (-1, 0, 0), (0, 0, 1)),
     "crown": ((-9.35, 3.92, -2.32), (-0.53, -0.848, 0), (-0.234, 0.146, 0.961)),
 }
+#: One more stays on the animal, for pictures from the front.
+AHEAD = 'name="ahead" mode="track" pos="5.55 3.79 -0.06" xyaxes="-0.469 0.883 0 -0.077 -0.041 0.996"'
 UP, LEFT = skeleton.UP, skeleton.LEFT
 
 
@@ -354,16 +356,22 @@ def cameras():
     return [text.format(name, *np.concatenate(view)) for name, view in CAMERAS.items()]
 
 
-def flakes():
-    """Marine snow, small still flakes in the water that show how the animal travels: lines of XML for the assets and
-    for the world. One mesh is exactly as long as the way of one loop and stands there several times in a row, so nobody
-    sees when the loop starts over."""
+def snow(views):
+    """Marine snow, small still flakes in the water that show how the animal travels: the corners, in meters, and the
+    triangles of a cloud that is exactly as long as the way of one loop. It stands in the water several times in a row,
+    so nobody sees when the loop starts over.
+
+    views are cameras like those above that travel with the animal. In front of them the flakes stand close together,
+    elsewhere a few are enough."""
     (many, near, thin), (least, most), way = _number("snow"), _number("snow_size"), loop_way()
-    rng, box = np.random.default_rng(7), np.array([(0, way), (-6, 9.7), (-6.5, 5)])
-    at = rng.uniform(*box.T, (round(many * np.prod(np.ptp(box, axis=1))), 3))
-    seen, clear = np.zeros(len(at), bool), np.hypot(at[:, 1], at[:, 2] + 0.3) > 2.1
-    along = np.linspace(-near, near, 81)
-    for view in CAMERAS.values():
+    rng, stand = np.random.default_rng(7), np.array([place for place, *_ in views], float)
+    low, high = np.minimum(stand.min(0) - 1.4, -6.3), np.maximum(stand.max(0) + 1.4, 6.3)
+    low[0], high[0] = 0, way
+    at = rng.uniform(low, high, (round(many * np.prod(high - low)), 3))
+    # None drifts into the animal.
+    aside = np.hypot(at[:, 1], at[:, 2] + 0.3)
+    seen, clear, along = np.zeros(len(at), bool), aside > 2.1, np.linspace(-near, near, 81)
+    for view in views:
         place, right, up = (np.array(line, float) for line in view)
         beside = at[:, 1:] - place[1:]
         # None drifts right past a lens.
@@ -372,16 +380,19 @@ def flakes():
         deep = -p @ np.cross(right, up)
         wide, tall = np.abs(p @ right), np.abs(p @ up)
         seen |= ((deep < near) & (wide < 0.64 * deep) & (tall < 0.36 * deep)).any(1)
-    # Away from the cameras a few are enough.
-    some = np.hypot(at[:, 1], at[:, 2] + 0.3) < 5.5
-    at = at[clear & (seen | (some & (rng.random(len(at)) < thin / many)))]
+    at = at[clear & (seen | ((aside < 5.5) & (rng.random(len(at)) < thin / many)))]
     size = rng.uniform(least, most, (len(at), 1, 1)) / 2
     corners = np.array([[1, 1, 1], [1, -1, -1], [-1, 1, -1], [-1, -1, 1]]) / np.sqrt(3)
     turned = np.linalg.qr(rng.normal(size=(len(at), 3, 3)))[0]
     turned[:, 0] *= np.linalg.det(turned)[:, None]
     v = at[:, None] + size * (corners * rng.uniform(0.6, 1.0, (len(at), 4, 1))) @ turned
     f = np.array([[0, 1, 2], [0, 3, 1], [0, 2, 3], [1, 3, 2]]) + 4 * np.arange(len(at))[:, None, None]
-    fine = 5000
+    return v.reshape(-1, 3), f.reshape(-1, 3)
+
+
+def flakes():
+    """The marine snow of the display model: lines of XML for the assets and for the world."""
+    (v, f), way, fine = snow(CAMERAS.values()), loop_way(), 5000
     points, faces = (" ".join(map(str, table.ravel().astype(int))) for table in (np.rint(v * fine), f))
     mesh = f'<mesh name="flakes" inertia="shell" scale="{1 / fine:g} {1 / fine:g} {1 / fine:g}" vertex="{points}" face="{faces}"/>'
     paint = '<material name="flakes" rgba=".62 .67 .65 1" emission=".5" specular="0"/>'

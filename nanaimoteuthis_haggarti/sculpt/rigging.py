@@ -12,6 +12,7 @@ sides, so that equal numbers make a mirrored pose.
 """
 
 import re
+from types import SimpleNamespace
 
 import numpy as np
 from scipy.sparse import coo_matrix, diags
@@ -207,29 +208,30 @@ def between(k):
     return (one, "next" if one.startswith("left") else "last"), (two, "last" if two.startswith("left") else "next")
 
 
-def _called(name):
+def called(name):
+    """The name of an arm in the names of its bodies: left_arm_1 for left_1."""
     return name.replace("_", "_arm_")
 
 
 def section_body(name, section):
     """The body of one section of an arm: left_arm_1_section_2b."""
-    return f"{_called(name)}_section_{section}"
+    return f"{called(name)}_section_{section}"
 
 
 def joint(name, section, way):
     """A joint at the start of a section: "lateral" turns it outward and inward, "vertical" to the sides. The training
     model has none at the first section and counts from the second."""
-    return f"{_called(name)}_bend_{int(section[0]) - 1}{section[1:]}_{way}"
+    return f"{called(name)}_bend_{int(section[0]) - 1}{section[1:]}_{way}"
 
 
 def flap(name, way, joint=""):
     """The piece of web that hangs on an arm on the side of the "next" or the "last" one, or one of its joints."""
-    return f"{_called(name)}_web_{way}{joint}"
+    return f"{called(name)}_web_{way}{joint}"
 
 
 def raiser(name, section, way, joint=""):
     """The body that raises the cirri on one side of a section, or its joint."""
-    return f"{_called(name)}_cirri_{section}_{way}{joint}"
+    return f"{called(name)}_cirri_{section}_{way}{joint}"
 
 
 def lead(name, **turns):
@@ -582,6 +584,20 @@ def cirri(threads, hide, table, bodies):
     return out
 
 
-def whole(count, name, bodies):
-    """The weights of a part that moves as one piece with a body."""
-    return np.repeat(np.eye(len(bodies))[[list(bodies).index(name)]], count, 0)
+def everything(form, bodies):
+    """The weights of the whole animal, from the arrays of form.npz: {part: one row for each vertex}, for the skin, the
+    suckers, the cirri, the eyes and the beak."""
+
+    def part(name, *keys):
+        return SimpleNamespace(**{key: form[f"{name}_{key}"] for key in keys})
+
+    # Short numbers save a quarter of a gigabyte, and neither MuJoCo nor Blender keeps longer ones.
+    hide, names = part("hide", "v", "f", "part", "far", "inside", "across"), list(bodies)
+    out = {"hide": weights(hide, names).astype(np.float32)}
+    out["suckers"] = standing(form["suckers_v"], form["suckers_f"], hide, out["hide"]).astype(np.float32)
+    threads = part("cirri", "v", "f", "part", "far", "place")
+    out["cirri"] = cirri(threads, hide, out["hide"], names).astype(np.float32)
+    # The eyes and the jaws move as one piece with the head.
+    for name in ("eyes", "beak"):
+        out[name] = np.repeat(np.eye(len(names), dtype=np.float32)[[names.index("head")]], len(form[f"{name}_v"]), 0)
+    return out
