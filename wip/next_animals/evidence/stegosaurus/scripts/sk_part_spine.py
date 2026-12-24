@@ -1,0 +1,42 @@
+"""Part 04: backbone: counts, lengths, curve, chevrons, posture."""
+import sys; sys.path.insert(0,'/tmp/claude-0/s/175075497205/scratchpad/evidence/stegosaurus/scripts')
+import json,numpy as np
+from sk_lib import Part,E
+from sk_spine_clean import CEN,NAMES,TOP,JOINTS,HEADJ,path
+W=E+'work_skel/'; p=Part('04_spine'); S='NHMUK PV R36730 (Sophie)'; J=lambda f:json.load(open(W+f))
+R='recommended pose: hip joint 1.48 m, trunk turned nose up by 5.5 degrees against the mount, tail level'
+p.m('SPN_count_neck','neck vertebrae, first and second included',13,'count',S,'M15','text on the presacral vertebrae','measured','printed: 27 vertebrae in front of the hips, number 14 is the first with a back rib','the type has 27 too; Gilmore split them 10 + 17')
+p.m('SPN_count_back','back vertebrae, the last one (D14) fused to the hips',14,'count',S,'M15','text on the presacral vertebrae','measured','printed')
+p.m('SPN_count_hip','hip vertebrae behind D14',4,'count',S,'M15','text on the sacral vertebrae, Fig 31','measured','printed; with D14 five vertebrae are fused','the type has D14 plus five')
+p.m('SPN_count_tail','tail vertebrae in the mount',46,'count',S,'M15 M15-S1','Table 1; scan','measured','counted on the scan','found: 1 to 3 without their bodies, 20 to 37, 39 to 45; 4 to 19 rotten; one may be missing between 37 and 39. USNM 4714 has 44 in line')
+for i,a,b,t in (('neck','C1','CV13','neck, middle of the first to middle of the 13th vertebra'),('back','D1','D14','back, middle of D1 to middle of D14'),('hips','D14','S4','fused hip vertebrae, middle of D14 to middle of S4'),('tail','CD1','CD46','tail, middle of the 1st to middle of the 46th vertebra')):
+    p.m('SPN_length_'+i,'length along the curve: '+t,round(path(a,b)*1000),'mm',S,'M15-S1','scan','measured','sum of the distances between vertebra middles in the scan; the mount leaves 10 to 16 mm of space at every joint','bone alone is shorter: neck 978, D1 to D13 1,091 (Table 1)')
+p.m('SPN_length_D25','segment lengths of the body model: [head, neck, trunk, tail]',[345,1127,1770,2729],'mm',S,'D25','supplement, segment lengths','measured','printed')
+c=J('centres.json')['C']; C={q[0]:(q[2]-15,q[3]-85) for q in c}
+sl=lambda a,b,D=None:round(float(np.degrees(np.arctan2((D or CEN)[a][1]-(D or CEN)[b][1],(D or CEN)[a][0]-(D or CEN)[b][0]))))
+rows=[('CV3','CV8'),('CV10','CV13'),('CV13','D3'),('D1','D5'),('D5','D9'),('D9','D13'),('CD1','CD10'),('CD10','CD20'),('CD20','CD30'),('CD30','CD45')]
+p.m('SPN_slopes','slope of the row of vertebrae, front end up is plus: [from, to, in the museum mount, recommended]',[[a,b,sl(a,b,C),sl(a,b)] for a,b in rows],'degrees',S,'M15-S1','scan','estimated','mount: measured on the scan, sideways bends taken out. Recommended: '+R,'the tail of the mount climbs steeply; recommended nearly level')
+p.m('SPN_centres','middle of every vertebra body in the standing animal: [name, x, z], y = 0',[[k,CEN[k][0],CEN[k][1]] for k in NAMES],'m',S,'M15-S1','scan, posed','estimated',R+'; positions inside fused scan pieces spaced evenly','C1, C2 first two neck vertebrae, CV neck, D back, S hips, CD tail')
+p.m('SPN_tops','top of the spine of every vertebra (highest bone under the skin of the midline): [name, x, z]',[[k,x,z] for k,x,z in TOP],'m',S,'M15-S1','scan, posed','estimated',R,'the skin and the dermal plates start 10 to 40 mm above these points; highest is the hip spine at x -0.146, z 1.877')
+e=lambda k:next((x,z) for n,x,z in TOP if n==k)
+p.m('SPN_spine_height','height of the spine top above the middle of the vertebra body: [neck 5, neck 10, neck 13, D3, D8, D13, hips S4, tail 5, 10, 15, 20, 25, 30, 35, 40]',[round(1000*float(np.hypot(e(k)[0]-CEN[k][0],e(k)[1]-CEN[k][1]))) for k in ('CV5','CV10','CV13','D3','D8','D13','S4','CD5','CD10','CD15','CD19','CD25','CD30','CD35','CD40')],'mm',S,'M15-S1','scan','measured','straight distance in the scan','tail 1 to 19 are replicas; printed heights of the arches are in the T1 rows')
+z=np.load(E+'standing_bones_sophie.npz'); v,f,b,n=z['v'],z['f'],z['bone'],z['names']; ch=[]
+for i,nm in enumerate(n):
+    if str(nm).startswith('chevron'): P=v[np.unique(f[b==i])]; w,ev=np.linalg.eigh(np.cov((P-P.mean(0)).T)); ch.append([int(str(nm)[-2:]),round(float(P[:,0].mean()),3),round(float(P[:,2].max()),3),round(float(P[:,2].min()),3),round(1000*float(np.ptp((P-P.mean(0))@ev[:,2])))])
+ch.sort()
+p.m('SPN_chevrons','bones under the tail (chevrons): [number, middle x, upper end z, lower end z, length mm]',ch,'m; mm',S,'M15-S1','scan, posed','estimated','measured on the scan; %d pieces, all but two are replicas (real ones under tail vertebrae 27 and 29)'%len(ch),'they lean back; the skin of the tail runs 10 to 40 mm below their lower ends')
+p.st('natural curve of the back','The backbone is one long arch: highest at the hips, falling forward ever more steeply (9 degrees at D11, about 27 to 31 degrees at D1 to D5), lowest at the 10th neck vertebra (x 1.785, z 1.070), then rising 14 to 18 degrees to the head. Behind the hips it stays almost level to the tip of the tail. So the shoulders stand 0.5 m lower than the hips and the neck starts low.','scan of the 26 real vertebrae in front of the hips in articulation, trunk turned to bring the tail level','M15-S1','estimated')
+p.st('how far the back may be turned','The mount shows a tail that climbs 18 to 31 degrees. Mallison found for Kentrosaurus that the tail leaves the hips straight and that 5 degrees of hip rotation bring it level. The recommended pose turns the trunk 5.5 degrees nose up; 3 to 8 degrees are defensible, that is head joint height 1.10 to 1.40 m.','ML10 on the hips and tail of Kentrosaurus','ML10 M15-S1','estimated')
+p.st('head and neck posture','Chosen, not measured: neck level to rising 18 degrees, head joint 1.24 m above the ground, beak 1.09 m. Defensible: head joint 0.95 m (as mounted, trunk lower) to 1.5 m (neck raised as far as the joints of Kentrosaurus allow, see movement.json). For feeding the beak must reach the ground to 1 m.','ML10; movement.json','ML10 M15-S1','chosen')
+p.st('tail posture','Held level, tip at about hip height (z 1.53). Reasons: the tail joints of Kentrosaurus and the tail of the type leave the hips straight, no dragging tail prints are known, the end spikes need swinging room. Defensible: tip between 1.1 and 1.9 m.','ML10; G14 p. 99 (stiff tail); Fig S2 of D25 shows it level too','ML10 G14 D25','chosen')
+p.st('stiffness of the back','The hip block (D14 to S4) is one bone with the hip blades. The back is braced by tall arches with ribs that climb outward; movement comes mainly from neck and tail. Ranges of the joints are in movement.json.','M15 text; ML10','M15 ML10','measured')
+AX='mm; x forward from the hip joint, second number = height above the ground'
+p.ol('spine_line_recommended','M15-S1','scan of the mount, posed','1 file unit = 10 m',[(CEN[k][0]*1000,CEN[k][1]*1000) for k in NAMES],'estimated','middles of the 77 vertebra bodies, head to tail',AX)
+p.ol('spine_tops_recommended','M15-S1','scan of the mount, posed','1 file unit = 10 m',[(x*1000,z*1000) for k,x,z in TOP],'estimated','tops of the spines, head to tail; dorsal midline of the bone',AX)
+p.ol('spine_line_museum_mount','M15-S1','scan of the mount, side view, sideways bends taken out','1 file unit = 10 m',[C[k] for k in NAMES if k in C],'measured','middles of the vertebra bodies as mounted','mm; x forward from the hip joint, second number = height above (+) or below (-) the hip joint')
+l=J('s2_line.json'); p.ol('spine_line_dempsey2025_figS2','D25','supplement, Fig S2, side view','%.3f mm per pixel from the thigh (868 mm)'%float(l['scale_mm_per_px']),l['line'],'measured','digitised by hand on the vertebra bodies; the authors\' computer pose, not a claim about life. Overlay: figures/overlay_dempsey2025_figS2_spine_line.png','mm; x forward from the hip joint, second number = height above (+) or below (-) the hip joint')
+p.d['recommendation']['spine_centres']=[dict(name=k,x=CEN[k][0],z=CEN[k][1]) for k in NAMES]
+p.d['recommendation']['spine_joints']=[dict(name=nm,between=bt,position=[x,0,zz],status='estimated',reason='half way between the two vertebra middles of the posed scan') for nm,bt,x,zz in JOINTS]
+p.cf('posture of the tail','museum mount: climbs 18 to 31 degrees','D25 Fig S2 and ML10: level','level','the mount bends the tail upward for show; level needs no bend at the joints')
+p.cf('number of neck and back vertebrae','M15: 13 + 14','G14: 10 + 17 for the same total of 27','13 + 14','rib 14 is the first long rib that reaches the chest')
+p.save()

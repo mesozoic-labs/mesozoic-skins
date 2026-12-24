@@ -1,0 +1,17 @@
+"""Resting, crawling, breathing."""
+from common import C, M, NF, S
+M("breath_rate_wild_size", "breaths per minute at rest", [24, 45], "1/min, lowest and highest", "Octopus vulgaris, 9 animals of 0.5 to 1.0 kg", "dicosmo2023", "Results", "measured")
+M("breath_rate_sleep", "breaths per minute in quiet sleep and in active sleep, middle and range", [[32, 27, 40], [61, 54, 78]], "1/min", "Octopus laqueus, 22 C", "pophale2023", "Fig. 1e", "estimated", "read off the plotted points by eye")
+M("breath_low_oxygen", "change of the breath in low oxygen: stroke volume and frequency, mean and largest", [[161, 400], [32, 50]], "%", "Octopus vulgaris, 10 animals of 666 to 1687 g, 21 to 24 C", "wells_wells1985", "abstract and first page", "measured", note="in poor water an octopus breathes deeper rather than faster; 260 to 4000 ml per minute")
+M("breath_fill_share", "share of the breath in which water is drawn in", 0.33, "share, upper bound", "Octopus vulgaris", "wells_smith1985", "abstract", "measured", note="my video of Octopus laqueus gives 0.35 to 0.40")
+M("rest_footprint", "footprint of the resting animal, from above", 2.05, "x mantle width", "two wild Octopus vulgaris, 1250 and 1600 g", "bluecrab2025", "supplementary videos S1 and S2", "measured", "mean of 2.0 and 2.1", "arms folded in loops under and beside the body")
+M("crawl_speed_keuppia", "crawling speed for an 11.2 cm mantle", [0.07, 0.17], "m/s (0.6 body lengths/s of a 0.3 m animal; 1.54 mantle lengths/s)", "Keuppia levante", "huffard2006", "computed", "estimated", "the two ways of scaling the 7.3 cm/s of Abdopus aculeatus; the lower one is safer")
+S("resting", "Wild Octopus insularis rest with the head lowered and the arms curled round the body, pale", "field film", "medeiros2021", "measured")
+S("resting", "Water enters at both sides behind the head when the rear part of the mantle widens, and leaves through the funnel", "abstract", "wells_wells1982", "measured")
+S("crawling", "Crawling animals hold the mantle up off the ground as a ball behind the head; two to four arms are down at a time, each reaching straight, then bending sharply at the foot, with the outer third lying loosely or curled", "video of Muusoctopus robustus from above and photographs, looked at", "katija2025", "measured")
+S("crawling", "Abdopus aculeatus crawls in any direction with several arms, and walks away on two arms by rolling along the sucker side of the rear pair", "film", "huffard2006", "measured")
+S("eyes", "The pupil stays a level bar in all postures of an awake octopus", "film; Fig. 1 to 3 looked at", "levy_hochner2017, pophale2023", "measured")
+C("how quietly an octopus breathes", "24 to 45 per minute (0.5 to 1 kg Octopus vulgaris)", "40 to 58 per minute (small Octopus laqueus)", "35 per minute (one breath in 1.7 s)", "smaller animals breathe faster; the Keuppia lies between the two in size, the water of the Cenomanian Levant was warm")
+C("share of a breath spent drawing water in", "under one third (abstract of Wells & Smith 1985)", "0.35 to 0.40 (my measurement)", "0.36", "close enough; filling is the quicker half in both")
+NF("breathing rate against body size in octopuses", "Boyle 1983, doi 10.1016/0022-0981(83)90062-X; Wells & Wells 1982, 1985", "abstracts only", "rates come from three species instead")
+NF("a measured body height of crawling octopuses", "Levy et al. 2015", "not opened", "chosen from pictures: mantle centre 0.6 to 0.8 mantle widths above the ground")

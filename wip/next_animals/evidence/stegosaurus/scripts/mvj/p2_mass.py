@@ -1,0 +1,37 @@
+from base import *
+N='NHMUK PV R36730'
+def add():
+    S='brassey2015'
+    m('mass_brassey','body mass',1560,'kg',N,S,'Table 1 / abstract; 95 % prediction interval 1082 to 2256','measured','convex hull volume of the scanned skeleton, minimum, preferred and maximum model 1311 / 1560 / 1894 kg','includes 34 kg of armour')
+    hull=dict(head=.0056,neck=.0177,trunk=1.0786,tail=.0936,upper_arm_L=.0098,upper_arm_R=.0084,forearm_L=.0046,forearm_R=.0042,hand_L=.0021,hand_R=.0020,thigh_L=.0159,thigh_R=.0166,shank_L=.0084,shank_R=.0091,foot_L=.0018,foot_R=.0014,total=1.2800)
+    m('hull_volumes','convex hull volumes of the body parts (skin-tight around the bones, no flesh added)',hull,'m3',N,S,'supplement, table of hull volumes (preferred model)','measured','','hulls wrap the bones: tail and limbs come out too light; do not use as the flesh outline')
+    pv=[.000023,.000031,.000035,.000036,.000209,.000168,.000291,.000623,.001120,.001914,.001374,.001801,.003087,.002467,.001515,.001428,.000441,.000287,.000057]
+    m('plate_volumes','bone volume of plates 1 to 19',pv,'m3',N,S,'supplement','measured','sum 0.016907 m3','minimum: plates are crushed, without horn cover; plate 14 is a reconstruction')
+    m('plate_mass_min','mass of the 19 plates at 2000 kg/m3',33.8,'kg',N,S,'supplement','measured')
+    m('bone_lengths_s4','bone lengths, NHMUK R36730 / type USNM 4934: humerus 450/530, ulna 412/530, radius 312/410, femur right 868/1060, femur left 857/990, tibia with fused ankle bones 498/650',dict(humerus=.450,ulna=.412,radius=.312,femur_R=.868,femur_L=.857,tibia_with_tarsals=.498),'m',N,S,'supplement, Table S4','measured','','whole bones, NOT joint spacing; see the rows spacing_*')
+    src('brassey2015','Brassey CA, Maidment SCR, Barrett PM. 2015. Body mass estimates of an exceptionally complete Stegosaurus (Ornithischia: Thyreophora): comparing volumetric and linear bivariate mass estimation methods. Biology Letters 11: 20140984','10.1098/rsbl.2014.0984','https://pmc.ncbi.nlm.nih.gov/articles/PMC4387493/','full text',ROOT+'papers/brassey2015_mv/','CC BY 4.0')
+    S='dempsey2025'; W='Appendix S2/S4 tables (segment properties), Stegosaurus model'
+    m('mass_dempsey_iso','body mass, preferred isometric flesh model',1675.7,'kg',N,S,W,'measured','sum of their segments checked: 1675.7')
+    m('mass_dempsey_allo','body mass, preferred allometric flesh model (range)','2062.7 (1738 to 2388)','kg',N,S,W,'measured')
+    seg=dict(head=6.46,neck=50.7,torso=1053.4,tail=249.1,upper_arm_each=22.9,forearm_each=10.8,hand_each=6.7,thigh_each=89.7,shank_each=23.6,foot_each=4.3)
+    m('segment_masses','mass of the body parts, preferred isometric model; neck includes 1.5, torso 42.7 and tail 52.9 kg of plates and spikes',seg,'kg',N,S,W,'measured','limbs per side','best published table for this individual')
+    m('segment_percent_allo','share of the body mass, preferred allometric model',dict(head=.28,neck=1.07,torso=65.7,tail=9.8,forelimbs_both=6.5,hindlimbs_both=16.7),'%',N,S,W,'measured')
+    m('densities_dempsey','densities used',dict(neck=800,torso=850,head_tail_limbs=1000,osteoderms=2000),'kg/m3',N,S,'methods','measured')
+    m('segment_com_x','centre of mass of each part ahead of the hip joint (negative = behind)',dict(head=2.757,neck=1.917,torso=.614,tail=-.895,upper_arm=1.339,forearm=1.309,hand=1.323,thigh=.017,shank=.021,foot=.012,osteoderms=-.318),'m',N,S,W,'measured','','the masses that go with these points leave out plates and spikes, which have their own point (osteoderms, 97.1 kg); the weighted mean of all is 0.381 m ahead of the hip joints')
+    m('segment_com_z','centre of mass of each part above the hip joint (negative = below)',dict(head=-.185,neck=-.104,torso=-.079,tail=.111,upper_arm=-.714,forearm=-1.107,hand=-1.402,thigh=-.395,shank=-1.106,foot=-1.50,osteoderms=.525),'m',N,S,W,'measured','','their pose holds the tail and neck nearly level; the weighted mean of all is 0.134 m below the hip joints')
+    m('hip_shoulder_dempsey','shoulder socket relative to hip socket in their model',dict(ahead=1.280,below=.522),'m',N,S,W,'measured','straight distance 1.382 m')
+    m('com_dempsey','whole-body centre of mass ahead of the hip, as a share of the hip-shoulder distance: isometric models 0.298 / 0.308 / 0.340, allometric 0.334 / 0.331 / 0.367; with the error of the masses 0.308 to 0.392','0.30 to 0.39 (0.38 to 0.50 m)','share of 1.280 m',N,S,'results tables and Appendix','measured','','gives 61 to 70 % of the weight on the hind legs if hands and feet stand right under shoulder and hip')
+    m('com_dempsey_height','height of the centre of mass below the hip',"0.10 to 0.13",'m',N,S,W,'measured')
+    m('com_shift_armour','plates and spikes move the centre of mass back by',.03,'share of 1.280 m',N,S,'comparison of the models with and without osteoderms (0.334 against 0.363)','measured')
+    m('segment_lengths_dempsey','length of their body segments',dict(head=.345,neck=1.127,torso=1.77,tail=2.729,upper_arm=.468,forearm=.412,hand=.235,thigh=.893,shank=.531,foot=.199),'m',N,S,W,'measured','','bone extents, not joint spacing')
+    src('dempsey2025','Dempsey M, Cross SRR, Maidment SCR, Hutchinson JR, Bates KT. 2025. New perspectives on body size and shape evolution in dinosaurs. Biological Reviews 100: 1829','10.1111/brv.70026','https://www.ebi.ac.uk/europepmc/webservices/rest (full text and supplementary files)','full text',ROOT+'papers/dempsey2025_mv/','CC BY 4.0')
+    S='maidment2014'; T='USNM 4934 (type of S. stenops), model 5.21 m long'
+    m('mass_maidment2014','body mass',2704,'kg',T,S,'Table 1','measured','without armour 2448 kg','alternative after G. Paul: 5.74 m, 1821 kg')
+    m('com_maidment2014','centre of mass ahead of the hip, share of the hip-shoulder distance',4,'%',T,S,'Table 1','measured','without armour 11 %; alternative reconstruction 20 %','the text of the results says 16 %, which is the difference in Table 2: use Table 1')
+    m('armour_maidment2014','armour as share of the body mass',9,'%',T,S,'text','measured')
+    src('maidment2014','Maidment SCR, Henderson DM, Barrett PM. 2014. What drove reversions to quadrupedality in ornithischian dinosaurs? Testing hypotheses using centre of mass modelling. Naturwissenschaften 101: 989-1001','10.1007/s00114-014-1239-2','open copy','full text',ROOT+'papers/maidment2014_com/','publisher copyright; private reading only')
+    S='mallison2014'; 
+    m('com_mallison2014','Stegosaurus: centre of mass ahead of the hind feet; without plates 337, with plates 293, with shoulder spikes 300',.293,'m','Stegosaurus digital model of that paper (no individual named in the table)',S,'Table 1','measured','shares fore/hind: 21/79, 18/82, 19/81 %','the text swaps two of the values; use the table')
+    m('densities_mallison2014','densities used',dict(osteoderms=2000,skull_tail_limbs_hip=1200,neck_trunk=800),'kg/m3','Stegosaurus and Kentrosaurus models',S,'methods','measured')
+    m('plate_thickness_mallison2014','plate thickness used in the model: neck and end of tail 10, front of the back 12 to 15, rear of the back and front of the tail 15 to 18','10 to 18','mm','Stegosaurus model',S,'methods','measured')
+    src('mallison2014','Mallison H. 2014. Osteoderm distribution has low impact on the centre of mass of stegosaurs. Fossil Record 17: 33-39','10.5194/fr-17-33-2014','https://fr.copernicus.org/articles/17/33/2014/','full text',ROOT+'papers/mallison2014/','CC BY 3.0')

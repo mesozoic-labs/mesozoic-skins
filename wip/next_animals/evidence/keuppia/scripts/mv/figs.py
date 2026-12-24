@@ -1,0 +1,38 @@
+import os, shutil
+from common import FIG
+B = "/tmp/claude-0/s/175075497205/scratchpad/evidence/keuppia/"
+def put(src, dst, shows, use):
+    s, d = B + src, B + "figures/" + dst
+    if os.path.abspath(s) != os.path.abspath(d): shutil.copyfile(s, d)
+    assert os.path.getsize(d) > 1000, d
+    FIG(d, shows, use)
+put("work/amodio_grid.png", "swim_jet_cycle_octopus_vulgaris_amodio2021_9pictures.png", "nine pictures of three jets of a wild Octopus vulgaris (100 to 150 g), arms raised and coiled", "timing of the jet, shape of the mantle, defence pose")
+put("work/amodio_widths.png", "swim_jet_mantle_widths_amodio2021_overlay.png", "mantle outline widths read by eye on the same pictures", "check of the measured loss of width")
+put("work/amodio_spots.png", "swim_jet_mantle_spots_amodio2021_overlay.png", "the twelve skin spots that were followed", "check of the tracking")
+put("work/ol/am_coil1.png", "arm_curls_defence_amodio2021_zoom.png", "raised front arm with a 100 degree bend, and a coiled arm, suckers outward, with a pixel grid", "tightest curls")
+put("figures/tmp_mv/vid_crab2_b.png", "swim_launch_and_jet_octopus_vulgaris_1.6kg_bluecrab2025.png", "contact sheet: rosette on sand, launch, jetting with trailing arms, ink", "sequence of a launch; how the arms fold and trail")
+put("work/crab2/seq1.png", "swim_jet_arm_fan_bluecrab2025_a.png", "arms behind the jetting animal, first strokes", "opening and closing of the fan")
+put("work/crab2/seq2.png", "swim_jet_arm_fan_bluecrab2025_b.png", "the same, later strokes", "opening and closing of the fan")
+put("figures/swim_jet_arms_trailing_octopus_vulgaris_1.6kg_bluecrab2025_overlay.png", "swim_jet_arms_trailing_octopus_vulgaris_1.6kg_bluecrab2025_overlay.png", "picture at 15.75 s, without and with the digitised arm lines", "outlines trail_arm_A1 to A8")
+put("work/crab2/rest.png", "rest_rosette_from_above_octopus_vulgaris_bluecrab2025.png", "resting animal from above", "resting pose, footprint")
+put("figures/rest_awake_and_asleep_side_octopus_laqueus_pophale2023_overlay.png", "rest_awake_and_asleep_side_octopus_laqueus_pophale2023_overlay.png", "resting awake and asleep from the side with digitised lines", "outlines rest_awake_* and rest_asleep_*")
+put("work/pop2/cmp.png", "breathing_mantle_full_and_emptied_pophale2023.png", "mantle full and emptied, with the gaping opening beside the head", "breathing")
+put("work/ken2/swim_up.png", "swim_arm_stroke_octopus_bimaculoides_kennedy2020_a.png", "arm swimming in mid-water, upper camera", "umbrella pose")
+put("work/ken2/swim_low.png", "swim_arm_stroke_octopus_bimaculoides_kennedy2020_b.png", "arm swimming in mid-water, lower camera", "umbrella pose")
+put("work/ken2/gridA.png", "swim_arm_stroke_octopus_bimaculoides_kennedy2020_grid.png", "four enlarged pictures: 38.75, 39.6, 40.75, 41.4 s", "umbrella pose, tip hooks")
+put("work/kaz/overlay.png", "swim_arm_stroke_octopus_vulgaris_180g_kazakidi2015_fig2_overlay.png", "3D arm lines of Kazakidi et al. 2015 (plots d, g, h, j) with my traced lines in black", "outlines armswim_*")
+put("work/ol/kaz4_top.png", "swim_arm_stroke_octopus_vulgaris_180g_kazakidi2015_fig2.png", "the ten steps with film pictures", "umbrella pose, order of the stroke")
+put("work/weidig/arm_markers.png", "arm_bend_markers_octopus_bimaculoides_weidig2024_fig1a_fig5.png", "above: cut-off arm with five markers, scale by the arm; below: the second right arm of a swimming animal as a gentle bow and as an S", "how far an arm bends over 0.15 arm lengths; arm shapes in swimming")
+put("work/kat_crawl.png", "crawl_muusoctopus_from_above_katija2025.png", "crawling animal from above", "crawling pose")
+put("papers/katija2025/full_fig4.png", "crawl_arm_bend_and_stretch_katija2025_fig4.png", "one crawling arm in four steps with stretch and bend", "outline crawl_arm_back_line; bend at the foot")
+put("work/ol/huf1A_trace.png", "swim_jet_side_hapalochlaena_huffard2006_fig1A_overlay.png", "drawing of a jetting octopus with the traced outline", "outline jet_side_silhouette, funnel angle")
+put("work/ol/huf2-04.png", "swim_jet_and_headfirst_abdopus_huffard2006_fig2AB.png", "photographs of Abdopus aculeatus jetting (left) and swimming head first (right)", "arms held tightly together")
+put("figures/tmp_mv/huff-06.png", "crawl_and_walk_postures_abdopus_huffard2006_fig4.png", "eleven postures", "crawling pose")
+put("figures/swim_cycle_trace_lolliguncula_4.4cm_bartol2001_fig3_overlay.png", "swim_cycle_trace_lolliguncula_4.4cm_bartol2001_fig3_overlay.png", "traced curves of a cruising squid", "body pitch and arm angle through the cycle")
+put("figures/tmp_mv/pod-6-06.png", "fin_beat_frames_lolliguncula_bartol2018.png", "fin positions through a beat", "fin wave")
+put("figures/tmp_mv/ksm-08.png", "fin_beat_traces_sepia_kiersmith1989.png", "position of the cuttlefish fin against time", "fin rate and amplitude")
+put("figures/tmp_mv/york-4.png", "swim_escape_jet_angles_lolliguncula_york2020.png", "escape jets, funnel angle", "funnel")
+put("work/poses/check1.png", "poses_recommended_1_trailing_and_escape.png", "my drawing of the recommended arm lines: trail_full, trail_squeezed, escape_jet, from above and from the right side", "poses in recommendation.poses")
+put("work/poses/check2.png", "poses_recommended_2_umbrella_and_defence.png", "my drawing: umbrella_open, umbrella_closing, defence_jet", "poses in recommendation.poses")
+put("work/poses/check3.png", "poses_recommended_3_rest_and_crawl.png", "my drawing: rest_awake, crawl, rest_asleep, with mantle, eyes and ground", "poses in recommendation.poses")
+put("work/poses/loop_check.png", "swim_loop_recommended_mean_jet.png", "my drawing of the mean jet at phases 0, 0.2, 0.4, 0.6, 0.75 and 0.9: mantle, fins and arms from above and from the right side", "swim loop")
