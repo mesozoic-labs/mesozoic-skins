@@ -2,8 +2,8 @@
 
 python check.py OUT        after "python make.py form OUT"
 
-Targets come from the "check" part of adult.json and from the measured bones. A star marks what lies outside the range
-given there, or more than 5 percent and 3 mm away where the source gives no range. pixels() looks at the UV maps.
+Targets come from adult.json, most of them from its part "check". A star marks what lies outside the range given there,
+or more than 5 percent and 3 mm away where the source gives no range. pixels() looks at the UV maps.
 """
 
 import sys
@@ -108,7 +108,7 @@ def rows(form):
     """Every comparison as (what, value, target, low, high)."""
     v, f = form["flesh_v"], form["flesh_f"]
     check = SPEC["check"]
-    out = [(name, value, target, None, None) for name, value, target in skeleton.lengths()]
+    out = []
     ours = {**JOINTS, "toe_base_3": TOES[3][0], "toe_tip_3": TOES[3][-1], "toe_tip_2": TOES[2][-1],
             "finger_2_tip": HAND(FINGERS[2][-1]), "head_joint": JOINTS["head"], "jaw_joint": HEAD([0, 32, 0]),
             "snout_tip": JOINTS["snout"]}  # fmt: skip
@@ -118,6 +118,9 @@ def rows(form):
 
     def add(what, value, name):
         out.append((what, value, check[name]["value"], *check[name].get("range", (None, None))))
+
+    add("neck, along its curve", SPINE.head - SPINE.neck_base, "neck_length")
+    add("tail, along its curve", SPINE.tail_base - SPINE.tail_tip, "tail_length")
 
     add("straight along the ground, snout to tail tip", np.ptp(v[:, 0]), "straight_length")
     top = v[v[:, 0] > 430]

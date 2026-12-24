@@ -239,6 +239,8 @@ def main():
     p.add_argument("--columns", type=int, default=2)
     p.add_argument("--bones", action="store_true")
     a = p.parse_args()
+    if (a.bones or {*a.views} & {*SHEETS, "outline"}) and len(a.views) > 1 or a.bones and a.views[0] not in VIEWS:
+        p.error("a sheet, the outline and a picture with --bones each stand alone")
     (width, height), form = (int(n) for n in a.size.split("x")), np.load(a.form)
     a.picture = str(Path(a.picture).resolve())  # Blender does not know the folder that this script was started in.
     if a.views[0] == "outline":

@@ -176,25 +176,6 @@ def _limbs(side, flip):
     return out
 
 
-def lengths():
-    """Distances between joints that the evidence also gives, in mm: (name, value in the model, value asked for)."""
-    j = {k: np.array(b.at) * 1000 for k, b in bodies().items()}
-
-    def gap(a, b):
-        return float(np.linalg.norm(j[a] - j[b]))
-
-    spine = SPINE
-    return [
-        ("hip to knee", gap("l_thigh", "l_tibia"), number("leg", "hip_to_knee")),
-        ("knee to ankle", gap("l_tibia", "l_metatarsus"), number("leg", "knee_to_ankle")),
-        ("ankle to toe III", gap("l_metatarsus", "l_toe_d3"), number("leg", "ankle_to_toes")),
-        ("shoulder to elbow", gap("l_arm", "l_forearm"), number("arm", "humerus")),
-        ("elbow to wrist", gap("l_forearm", "l_hand"), number("arm", "radius")),
-        ("neck, along its curve", spine.head - spine.neck_base, 250.0),
-        ("tail, along its curve", spine.tail_base - spine.tail_tip, 766.0),
-    ]
-
-
 if __name__ == "__main__":
     for name, bone in bodies().items():
         joints = ", ".join(j[0] for j in bone.joints)

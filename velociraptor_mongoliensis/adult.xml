@@ -1,0 +1,268 @@
+<!-- A display model of an adult Velociraptor mongoliensis, 1.5 m long, 1.7 m with its tail feathers, written by sculpt/make.py.
+     It shows the realistic skin and moves its joints. It is not a physics model: it has no gravity, contacts or motors. -->
+<mujoco model="velociraptor_mongoliensis_adult">
+  <compiler angle="degree" autolimits="true"/>
+  <option gravity="0 0 0"/>
+  <statistic center="0 0 0.4" extent="1.584"/>
+  <visual>
+    <global fovy="38" offwidth="1920" offheight="1080" azimuth="-125" elevation="-8"/>
+    <quality shadowsize="4096" offsamples="8"/>
+    <map znear="0.01" zfar="50" shadowclip="6"/>
+    <rgba haze="0.62 0.7 0.78 1"/>
+    <headlight ambient="0.34 0.34 0.35" diffuse="0.28 0.28 0.28" specular=".04 .04 .04"/>
+  </visual>
+  <asset>
+    <texture name="sky" type="skybox" builtin="gradient" rgb1="0.78 0.84 0.88" rgb2="0.45 0.56 0.66" width="64" height="512"/>
+    <texture name="earth" type="2d" builtin="checker" rgb1="0.4 0.36 0.3" rgb2="0.44 0.4 0.335" width="512" height="512"/>
+    <material name="earth" texture="earth" texrepeat="1.8939 1.8939" texuniform="true" specular="0" shininess="0"/>
+    <texture name="claws" type="2d" colorspace="linear" file="demo_skin/claws.png"/>
+    <material name="claws" texture="claws" rgba="1 1 1 1" specular="0.3" shininess="0.3"/>
+    <texture name="eyes" type="2d" colorspace="linear" file="demo_skin/eyes.png"/>
+    <material name="eyes" texture="eyes" rgba="1 1 1 1" specular="0.3" shininess="0.45"/>
+    <texture name="hide" type="2d" colorspace="linear" file="demo_skin/hide.png"/>
+    <material name="hide" texture="hide" rgba="1 1 1 1" specular="0.12" shininess="0.15"/>
+    <texture name="plumage" type="2d" colorspace="linear" file="demo_skin/plumage.png"/>
+    <material name="plumage" texture="plumage" rgba="1 1 1 1" specular="0.04" shininess="0.08"/>
+    <texture name="quills" type="2d" colorspace="linear" file="demo_skin/quills.png"/>
+    <material name="quills" texture="quills" rgba="1 1 1 1" specular="0.06" shininess="0.12"/>
+  </asset>
+  <worldbody>
+    <geom name="ground" type="plane" size="0 0 1" material="earth" contype="0" conaffinity="0"/>
+    <camera name="beside" pos="-0.18 4.49 0.67" xyaxes="-1 0 0 0 -0.05205 0.9986" fovy="13.2"/>
+    <camera name="ahead" pos="2.05 2.11 0.7" xyaxes="-0.7071 0.7071 0 -0.08585 -0.08585 0.9926" fovy="17.4"/>
+    <body name="pelvis" pos="0 0 0.441">
+      <freejoint name="root"/>
+      <light name="sun" mode="track" type="directional" pos="1.2 1.8 3" dir="-.33 -.48 -.81" diffuse=".75 .70 .62" specular=".2 .2 .2" castshadow="true"/>
+      <light name="sky" mode="track" type="directional" pos="-3 -5 8" dir=".3 .5 -.8" diffuse=".16 .18 .21" specular="0 0 0" castshadow="false"/>
+      <inertial pos="0.02385 0 -0.02225" mass="5.443" diaginertia="0.01913 0.0612 0.05717"/>
+      <body name="chest" pos="0.1849 0 0.0356">
+        <joint name="chest_pitch" axis="0 1 0" range="-6 6" damping="1"/>
+        <joint name="chest_yaw" axis="0 0 1" range="-6 6" damping="1"/>
+        <inertial pos="0.06246 0 -0.05113" mass="3.45" diaginertia="0.01461 0.01572 0.01363"/>
+        <body name="neck" pos="0.1181 0 0.0194">
+          <joint name="neck_pitch" axis="0 1 0" range="-22 24" damping="1"/>
+          <joint name="neck_yaw" axis="0 0 1" range="-24 24" damping="1"/>
+          <inertial pos="0.03123 -0 0.0157" mass="0.4798" diaginertia="0.0005694 0.0004759 0.0005947"/>
+          <body name="neck_2" pos="0.0481 0 0.0473">
+            <joint name="neck_2_pitch" axis="0 1 0" range="-24 26" damping="1"/>
+            <joint name="neck_2_yaw" axis="0 0 1" range="-24 24" damping="1"/>
+            <inertial pos="0.02355 -0 0.03102" mass="0.3216" diaginertia="0.000318 0.0003177 0.0002202"/>
+            <body name="neck_3" pos="0.0418 0 0.0717">
+              <joint name="neck_3_pitch" axis="0 1 0" range="-26 30" damping="1"/>
+              <joint name="neck_3_yaw" axis="0 0 1" range="-24 24" damping="1"/>
+              <inertial pos="0.03515 -0 0.0363" mass="0.3357" diaginertia="0.000296 0.0003826 0.0002879"/>
+              <body name="skull" pos="0.07704 0 0.05867">
+                <joint name="head_pitch" axis="0 1 0" range="-32 38" damping="1"/>
+                <joint name="head_yaw" axis="0 0 1" range="-35 35" damping="1"/>
+                <joint name="head_roll" axis="1 0 0" range="-25 25" damping="1"/>
+                <inertial pos="0.06714 -0 -0.008419" mass="0.6219" diaginertia="0.0005678 0.001945 0.001736"/>
+              </body>
+            </body>
+          </body>
+        </body>
+        <body name="l_arm" pos="0.1051 0.056 -0.0756">
+          <joint name="l_shoulder_pitch" axis="0 1 0" range="-35 3" damping="1"/>
+          <joint name="l_shoulder_roll" axis="1 0 0" range="0 65" damping="1"/>
+          <joint name="l_shoulder_yaw" axis="0 0 1" range="-25 0" damping="1"/>
+          <inertial pos="-0.04399 0.01552 -0.007051" mass="0.1193" diaginertia="3.966e-05 0.0001723 0.0001852"/>
+          <body name="l_forearm" pos="-0.1187 0.04198 -0.01668">
+            <joint name="l_elbow" axis="-0.26948 -0.89911 -0.34493" range="-75 6" damping="1"/>
+            <inertial pos="0.03199 -0.003586 -0.02859" mass="0.05501" diaginertia="2.316e-05 5.669e-05 4.676e-05"/>
+            <body name="l_quills" pos="0 0 0">
+              <joint name="l_quills" axis="0 1 0" range="-40 3" damping="1"/>
+              <inertial pos="0 0 0" mass="0.004" diaginertia="3.467e-06 6.667e-06 3.467e-06"/>
+            </body>
+            <body name="l_quills_2" pos="0.07723 0 -0.06034">
+              <joint name="l_quills_2" axis="0 1 0" range="-40 3" damping="1"/>
+              <inertial pos="0 0 0" mass="0.004" diaginertia="3.467e-06 6.667e-06 3.467e-06"/>
+            </body>
+            <body name="l_hand" pos="0.07723 0 -0.06034">
+              <joint name="l_wrist" axis="0 1 0" range="-80 6" damping="1"/>
+              <inertial pos="-0.02273 -0.001202 -0.01898" mass="0.02932" diaginertia="3.846e-06 1.13e-05 8.901e-06"/>
+              <body name="l_thumb" pos="-0.00794 -0.003 -0.02194">
+                <joint name="l_thumb" axis="-0.66913 0 0.74314" range="-40 40" damping="1"/>
+                <inertial pos="-0.01302 -0.007466 -0.02753" mass="0.007862" diaginertia="1.267e-06 1.334e-06 6.041e-07"/>
+              </body>
+              <body name="l_fingers" pos="-0.04377 0 -0.03941">
+                <joint name="l_fingers" axis="-0.66913 0 0.74314" range="-15 45" damping="1"/>
+                <inertial pos="-0.03225 -0.00742 -0.02336" mass="0.02808" diaginertia="1.018e-05 1.616e-05 8.624e-06"/>
+              </body>
+            </body>
+          </body>
+        </body>
+        <body name="r_arm" pos="0.1051 -0.056 -0.0756">
+          <joint name="r_shoulder_pitch" axis="-0 1 -0" range="-35 3" damping="1"/>
+          <joint name="r_shoulder_roll" axis="-1 0 -0" range="0 65" damping="1"/>
+          <joint name="r_shoulder_yaw" axis="-0 0 -1" range="-25 0" damping="1"/>
+          <inertial pos="-0.04399 -0.01552 -0.007051" mass="0.1193" diaginertia="3.966e-05 0.0001723 0.0001852"/>
+          <body name="r_forearm" pos="-0.1187 -0.04198 -0.01668">
+            <joint name="r_elbow" axis="0.26948 -0.89911 0.34493" range="-75 6" damping="1"/>
+            <inertial pos="0.03199 0.003586 -0.02859" mass="0.05501" diaginertia="2.316e-05 5.669e-05 4.676e-05"/>
+            <body name="r_quills" pos="0 0 0">
+              <joint name="r_quills" axis="-0 1 -0" range="-40 3" damping="1"/>
+              <inertial pos="0 0 0" mass="0.004" diaginertia="3.467e-06 6.667e-06 3.467e-06"/>
+            </body>
+            <body name="r_quills_2" pos="0.07723 0 -0.06034">
+              <joint name="r_quills_2" axis="-0 1 -0" range="-40 3" damping="1"/>
+              <inertial pos="0 0 0" mass="0.004" diaginertia="3.467e-06 6.667e-06 3.467e-06"/>
+            </body>
+            <body name="r_hand" pos="0.07723 0 -0.06034">
+              <joint name="r_wrist" axis="-0 1 -0" range="-80 6" damping="1"/>
+              <inertial pos="-0.02273 0.001202 -0.01898" mass="0.02932" diaginertia="3.846e-06 1.13e-05 8.901e-06"/>
+              <body name="r_thumb" pos="-0.00794 0.003 -0.02194">
+                <joint name="r_thumb" axis="0.66913 0 -0.74314" range="-40 40" damping="1"/>
+                <inertial pos="-0.01302 0.007466 -0.02753" mass="0.007862" diaginertia="1.267e-06 1.334e-06 6.041e-07"/>
+              </body>
+              <body name="r_fingers" pos="-0.04377 0 -0.03941">
+                <joint name="r_fingers" axis="0.66913 0 -0.74314" range="-15 45" damping="1"/>
+                <inertial pos="-0.03225 0.00742 -0.02336" mass="0.02808" diaginertia="1.018e-05 1.616e-05 8.624e-06"/>
+              </body>
+            </body>
+          </body>
+        </body>
+      </body>
+      <body name="tail_1" pos="-0.0633 0 0.02">
+        <joint name="tail_1_pitch" axis="0 1 0" range="-16 20" damping="1"/>
+        <joint name="tail_1_yaw" axis="0 0 1" range="-18 18" damping="1"/>
+        <inertial pos="-0.03818 0 0.005373" mass="0.1944" diaginertia="0.0001459 0.0001007 0.000177"/>
+        <body name="tail_2" pos="-0.0805 0 -0.0014">
+          <joint name="tail_2_pitch" axis="0 1 0" range="-8 8" damping="1"/>
+          <joint name="tail_2_yaw" axis="0 0 1" range="-14 14" damping="1"/>
+          <inertial pos="-0.07205 0 -0.004953" mass="0.3745" diaginertia="0.0002272 0.0004573 0.0004558"/>
+          <body name="tail_3" pos="-0.1256 0 -0.0033">
+            <joint name="tail_3_pitch" axis="0 1 0" range="-5 5" damping="1"/>
+            <joint name="tail_3_yaw" axis="0 0 1" range="-12 12" damping="1"/>
+            <inertial pos="-0.07563 -0 -0.002999" mass="0.2894" diaginertia="8.258e-05 0.0008136 0.0008175"/>
+            <body name="tail_4" pos="-0.1859 0 -0.0058">
+              <joint name="tail_4_pitch" axis="0 1 0" range="-4 4" damping="1"/>
+              <joint name="tail_4_yaw" axis="0 0 1" range="-12 12" damping="1"/>
+              <inertial pos="-0.08323 -0 -0.002362" mass="0.1078" diaginertia="1.114e-05 0.0003619 0.00036"/>
+              <body name="tail_5" pos="-0.2074 0 -0.0065">
+                <joint name="tail_5_pitch" axis="0 1 0" range="-4 4" damping="1"/>
+                <joint name="tail_5_yaw" axis="0 0 1" range="-12 12" damping="1"/>
+                <inertial pos="-0.05728 -0 -0.001178" mass="0.02916" diaginertia="1.209e-06 5.245e-05 5.25e-05"/>
+              </body>
+            </body>
+          </body>
+        </body>
+      </body>
+      <body name="l_thigh" pos="0 0.029 0">
+        <joint name="l_hip_pitch" axis="0 1 0" range="-22 32" damping="1"/>
+        <joint name="l_hip_roll" axis="1 0 0" range="-17 16" damping="1"/>
+        <joint name="l_hip_yaw" axis="0 0 1" range="-14 14" damping="1"/>
+        <inertial pos="0.07634 0.0235 -0.0814" mass="0.6764" diaginertia="0.001164 0.002161 0.001726"/>
+        <body name="l_tibia" pos="0.1132 0.02599 -0.12139">
+          <joint name="l_knee" axis="0 1 0" range="-46 60" damping="1"/>
+          <inertial pos="-0.03804 -0.001267 -0.07186" mass="0.3776" diaginertia="0.001305 0.001586 0.0004109"/>
+          <body name="l_metatarsus" pos="-0.09649 -0.00994 -0.20634">
+            <joint name="l_ankle" axis="0 1 0" range="-80 34" damping="1"/>
+            <joint name="l_ankle_roll" axis="1 0 0" range="-12 16" damping="1"/>
+            <inertial pos="0.01514 -0.004288 -0.04971" mass="0.07728" diaginertia="7.738e-05 8.024e-05 2.124e-05"/>
+            <body name="l_toe_d2" pos="0.02885 -0.01655 -0.08377">
+              <joint name="l_toe_d2_joint" axis="0 1 0" range="-5 75" damping="1"/>
+              <joint name="l_toe_d2_spread" axis="0 0 1" range="-12 12" damping="1"/>
+              <inertial pos="0.01327 -0.001935 -0.009196" mass="0.005167" diaginertia="2.117e-07 5.226e-07 4.782e-07"/>
+              <body name="l_tip_d2" pos="0.02605 -0.00228 -0.00749">
+                <joint name="l_tip_d2_joint" axis="0 1 0" range="-14 140" damping="1"/>
+                <inertial pos="-0.00361 -0.0001644 0.009323" mass="0.004044" diaginertia="2.129e-07 2.624e-07 2.094e-07"/>
+                <body name="l_toe_claw" pos="-0.0132 0.00115 0.02295">
+                  <joint name="l_toe_claw_joint" axis="0 1 0" range="-60 10" damping="1"/>
+                  <inertial pos="0.009708 -0.00037 0.0006871" mass="0.003819" diaginertia="1.826e-07 2.196e-07 1.821e-07"/>
+                </body>
+              </body>
+            </body>
+            <body name="l_toe_d3" pos="0.0335 -0.00504 -0.09727">
+              <joint name="l_toe_d3_joint" axis="0 1 0" range="-60 50" damping="1"/>
+              <inertial pos="0.01658 -0.0005995 -0.005747" mass="0.02134" diaginertia="1.736e-06 6.021e-06 6.132e-06"/>
+              <body name="l_tip_d3" pos="0.04459 0 -0.00524">
+                <joint name="l_tip_d3_joint" axis="0 1 0" range="-45 50" damping="1"/>
+                <inertial pos="0.02307 0.000124 -0.003327" mass="0.0109" diaginertia="4.636e-07 2.227e-06 2.184e-06"/>
+                <body name="l_claw_d3" pos="0.05174 0 -0.00239">
+                  <joint name="l_claw_d3_joint" axis="0 1 0" range="-36 35" damping="1"/>
+                  <inertial pos="0.003127 -0.0002322 -0.0007033" mass="0.002022" diaginertia="6.797e-08 6.964e-08 4.64e-08"/>
+                </body>
+              </body>
+            </body>
+            <body name="l_toe_d4" pos="0.03108 0.01195 -0.09019">
+              <joint name="l_toe_d4_joint" axis="0 1 0" range="-60 50" damping="1"/>
+              <joint name="l_toe_d4_spread" axis="0 0 1" range="-12 12" damping="1"/>
+              <inertial pos="0.01065 0.00184 -0.01068" mass="0.01123" diaginertia="7.469e-07 1.56e-06 1.391e-06"/>
+              <body name="l_tip_d4" pos="0.02869 0.0061 -0.0115">
+                <joint name="l_tip_d4_joint" axis="0 1 0" range="-45 50" damping="1"/>
+                <inertial pos="0.02461 0.005202 -0.00458" mass="0.01191" diaginertia="5.971e-07 3.436e-06 3.493e-06"/>
+                <body name="l_claw_d4" pos="0.05682 0.01208 -0.00331">
+                  <joint name="l_claw_d4_joint" axis="0 1 0" range="-36 35" damping="1"/>
+                  <inertial pos="0.003336 0.0007291 -0.002361" mass="0.001236" diaginertia="3.143e-08 3.094e-08 2.555e-08"/>
+                </body>
+              </body>
+            </body>
+          </body>
+        </body>
+      </body>
+      <body name="r_thigh" pos="0 -0.029 0">
+        <joint name="r_hip_pitch" axis="-0 1 -0" range="-22 32" damping="1"/>
+        <joint name="r_hip_roll" axis="-1 0 -0" range="-17 16" damping="1"/>
+        <joint name="r_hip_yaw" axis="-0 0 -1" range="-14 14" damping="1"/>
+        <inertial pos="0.07634 -0.0235 -0.0814" mass="0.6764" diaginertia="0.001164 0.002161 0.001726"/>
+        <body name="r_tibia" pos="0.1132 -0.02599 -0.12139">
+          <joint name="r_knee" axis="-0 1 -0" range="-46 60" damping="1"/>
+          <inertial pos="-0.03804 0.001267 -0.07186" mass="0.3776" diaginertia="0.001305 0.001586 0.0004109"/>
+          <body name="r_metatarsus" pos="-0.09649 0.00994 -0.20634">
+            <joint name="r_ankle" axis="-0 1 -0" range="-80 34" damping="1"/>
+            <joint name="r_ankle_roll" axis="-1 0 -0" range="-12 16" damping="1"/>
+            <inertial pos="0.01514 0.004288 -0.04971" mass="0.07728" diaginertia="7.738e-05 8.024e-05 2.124e-05"/>
+            <body name="r_toe_d2" pos="0.02885 0.01655 -0.08377">
+              <joint name="r_toe_d2_joint" axis="-0 1 -0" range="-5 75" damping="1"/>
+              <joint name="r_toe_d2_spread" axis="-0 0 -1" range="-12 12" damping="1"/>
+              <inertial pos="0.01327 0.001935 -0.009196" mass="0.005167" diaginertia="2.117e-07 5.226e-07 4.782e-07"/>
+              <body name="r_tip_d2" pos="0.02605 0.00228 -0.00749">
+                <joint name="r_tip_d2_joint" axis="-0 1 -0" range="-14 140" damping="1"/>
+                <inertial pos="-0.00361 0.0001644 0.009323" mass="0.004044" diaginertia="2.129e-07 2.624e-07 2.094e-07"/>
+                <body name="r_toe_claw" pos="-0.0132 -0.00115 0.02295">
+                  <joint name="r_toe_claw_joint" axis="-0 1 -0" range="-60 10" damping="1"/>
+                  <inertial pos="0.009708 0.00037 0.0006871" mass="0.003819" diaginertia="1.826e-07 2.196e-07 1.821e-07"/>
+                </body>
+              </body>
+            </body>
+            <body name="r_toe_d3" pos="0.0335 0.00504 -0.09727">
+              <joint name="r_toe_d3_joint" axis="-0 1 -0" range="-60 50" damping="1"/>
+              <inertial pos="0.01658 0.0005995 -0.005747" mass="0.02134" diaginertia="1.736e-06 6.021e-06 6.132e-06"/>
+              <body name="r_tip_d3" pos="0.04459 0 -0.00524">
+                <joint name="r_tip_d3_joint" axis="-0 1 -0" range="-45 50" damping="1"/>
+                <inertial pos="0.02307 -0.000124 -0.003327" mass="0.0109" diaginertia="4.636e-07 2.227e-06 2.184e-06"/>
+                <body name="r_claw_d3" pos="0.05174 0 -0.00239">
+                  <joint name="r_claw_d3_joint" axis="-0 1 -0" range="-36 35" damping="1"/>
+                  <inertial pos="0.003127 0.0002322 -0.0007033" mass="0.002022" diaginertia="6.797e-08 6.964e-08 4.64e-08"/>
+                </body>
+              </body>
+            </body>
+            <body name="r_toe_d4" pos="0.03108 -0.01195 -0.09019">
+              <joint name="r_toe_d4_joint" axis="-0 1 -0" range="-60 50" damping="1"/>
+              <joint name="r_toe_d4_spread" axis="-0 0 -1" range="-12 12" damping="1"/>
+              <inertial pos="0.01065 -0.00184 -0.01068" mass="0.01123" diaginertia="7.469e-07 1.56e-06 1.391e-06"/>
+              <body name="r_tip_d4" pos="0.02869 -0.0061 -0.0115">
+                <joint name="r_tip_d4_joint" axis="-0 1 -0" range="-45 50" damping="1"/>
+                <inertial pos="0.02461 -0.005202 -0.00458" mass="0.01191" diaginertia="5.971e-07 3.436e-06 3.493e-06"/>
+                <body name="r_claw_d4" pos="0.05682 -0.01208 -0.00331">
+                  <joint name="r_claw_d4_joint" axis="-0 1 -0" range="-36 35" damping="1"/>
+                  <inertial pos="0.003336 -0.0007291 -0.002361" mass="0.001236" diaginertia="3.143e-08 3.094e-08 2.555e-08"/>
+                </body>
+              </body>
+            </body>
+          </body>
+        </body>
+      </body>
+    </body>
+  </worldbody>
+  <deformable>
+    <skin name="claws" file="demo_skin/claws.skn" material="claws" group="1"/>
+    <skin name="eyes" file="demo_skin/eyes.skn" material="eyes" group="1"/>
+    <skin name="hide" file="demo_skin/hide.skn" material="hide" group="1"/>
+    <skin name="plumage" file="demo_skin/plumage.skn" material="plumage" group="1"/>
+    <skin name="quills" file="demo_skin/quills.skn" material="quills" group="1"/>
+  </deformable>
+  <keyframe>
+    <key name="standing" qpos="-0.024053 -0.0097444 0.44 0.99931 0.026168 -0.00068523 -0.026168 0 0 0.034907 0.05236 0 0.087266 0 0.087266 0.05236 0.15708 -0.034907 0.034907 0.07854 -0.034907 -0.017453 -0.017453 -0.017453 -0.034907 0 0 -0.017453 0.05236 -0.017453 -0.034907 -0.02618 -0.02618 -0.05236 0 0 0.034907 0.069813 -0.02618 0.05236 -0.017453 0.043633 -0.017453 0.043633 0 0.043633 -0.11746 -0.028551 0.19673 -0.10066 0.18549 -0.00066948 0 0 0 0 0.0359 -0.00099353 0 0.033363 0 0.0015438 0 -0.049775 0.018747 0.070862 0.036453 0.063173 0.037122 0 0 0 0 -0.053668 0.0013085 0 -0.050325 0 -0.0020349 0"/>
+    <key name="wings_open" qpos="0 0 0.441 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -0.17453 1.0472 -0.34907 -1.2392 -0.68068 -0.68068 -1.3614 0 0 -0.17453 1.0472 -0.34907 -1.2392 -0.68068 -0.68068 -1.3614 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"/>
+  </keyframe>
+</mujoco>

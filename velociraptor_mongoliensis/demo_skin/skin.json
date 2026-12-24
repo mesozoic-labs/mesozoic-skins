@@ -1,0 +1,72 @@
+{
+  "schema": "mesozoic.demo-skin/v1",
+  "species": "velociraptor_mongoliensis",
+  "embodiment": "anatomical",
+  "skins": [
+    {
+      "name": "claws",
+      "file": "claws.skn",
+      "rgba": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "specular": 0.3,
+      "shininess": 0.3,
+      "texture": "claws.png"
+    },
+    {
+      "name": "eyes",
+      "file": "eyes.skn",
+      "rgba": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "specular": 0.3,
+      "shininess": 0.45,
+      "texture": "eyes.png"
+    },
+    {
+      "name": "hide",
+      "file": "hide.skn",
+      "rgba": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "specular": 0.12,
+      "shininess": 0.15,
+      "texture": "hide.png"
+    },
+    {
+      "name": "plumage",
+      "file": "plumage.skn",
+      "rgba": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "specular": 0.04,
+      "shininess": 0.08,
+      "texture": "plumage.png"
+    },
+    {
+      "name": "quills",
+      "file": "quills.skn",
+      "rgba": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "specular": 0.06,
+      "shininess": 0.12,
+      "texture": "quills.png"
+    }
+  ]
+}
