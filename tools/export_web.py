@@ -37,8 +37,9 @@ WEBP_QUALITY = 80
 
 
 def thinner(share):
-    """Options of gltfpack: keep this share of the triangles, but move the surface by at most 0.1% of its size."""
-    return "-si", str(share), "-se", "0.001"
+    """Options of gltfpack: keep this share of the triangles, but move the surface by at most 0.1% of its size, and keep
+    the edges of open meshes. Otherwise there would be gaps where two meshes meet."""
+    return "-si", str(share), "-se", "0.001", "-slb"
 
 
 def web_material(name, entry, image, width):
