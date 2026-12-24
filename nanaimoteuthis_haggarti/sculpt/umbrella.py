@@ -1,6 +1,6 @@
 """The skin of the arms and the web, laid out along the arms.
 
-Marching cubes would need millions of cells to catch a web a centimetre thin. Here the rows of the mesh run from the mouth to
+Marching cubes would need millions of cells to catch a web a centimeter thin. Here the rows of the mesh run from the mouth to
 the rim and its columns around the bundle, over arms and web alike, so that every valley between two pleats lies along a line of
 vertices. web.py says where the skin is.
 

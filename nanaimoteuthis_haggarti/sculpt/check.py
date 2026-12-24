@@ -1,4 +1,4 @@
-"""Measure the finished animal and print it beside the evidence: python check.py OUT"""
+"""Measure the finished animal and print it beside the numbers of adult.json: python check.py OUT"""
 
 import sys
 from collections import Counter
@@ -28,7 +28,7 @@ ROWS = []
 
 
 def row(name, got, want, unit="m", low=None, high=None):
-    """Keep one line of the table. low and high are the range that the evidence allows, 3 percent either way if it gives none."""
+    """Keep one line of the table. low and high are the range that is let pass, 3 percent either way if none is given."""
     low, high = 0.97 * want if low is None else low, 1.03 * want if high is None else high
     ROWS.append((name, got, want, unit, "" if low <= got <= high else "outside"))
 
@@ -41,7 +41,7 @@ def size(name, got, section, key=None, pick=None, unit="m"):
 
 
 class Probe:
-    """Measures a closed mesh with straight lines. Millimetres."""
+    """Measures a closed mesh with straight lines. Millimeters."""
 
     def __init__(self, v, f):
         self.v, self.f, self.corners = v, f, v[f]
@@ -211,6 +211,7 @@ def gathered(probe, part, far, inside):
         peaks, _ = find_peaks(out, prominence=15)
         own = peaks[(peaks > len(ring) // 2) & (peaks <= len(ring) // 2 + len(ring))]
         deep = [0.5 * (out[a] + out[b]) - out[a:b].min() for a, b in zip(own[:-1], own[1:])]
+        # Living Cirrothauma magna gives 20 to 22. This sculpture has a few more, and up to 26 are let pass here.
         row(f"ridges round the bundle, {at / 1000} m from the mouth", len(own), 21, "", 20, 26)
         row(f"depth of the valleys there, {min(deep):.0f} to {max(deep):.0f} mm", np.mean(deep), 65, "mm", 50, 80)
     # From the outer skin to the nearest place on the inner one, wherever it lies clear of the arms. Straight in would run along
@@ -304,13 +305,13 @@ def jaws(form):
     # Along its middle a line from below meets both plates of the hood, and behind them only the crest.
     low, back = Probe(v, f[mine]), np.arange(40, 120, 0.4)
     met = np.array([len(low.cuts((x, 0.3, -200), UP)) for x in back])
-    row("length of its hood", back[met >= 4].max(), spec["hood_length"][0], "mm")
+    row("length of its hood", back[met >= 4].max(), spec["hood_length"], "mm")
     row("length of its crest", back[met >= 2].max(), spec["crest_length"], "mm")
     # The hood in the view from below, which looks a little along it: half its width, against both halves of the fossil.
     tilt, at = np.deg2rad(23), np.array([2, 4, 7, 10, 15, 20, 25, 30, 40, 50, 60.0])
     share = np.array([(i / 5, j / 5) for i in range(6) for j in range(6 - i)])
     points = np.einsum("kc,fcd->fkd", np.column_stack([1 - share.sum(1), share]), v[f[mine]]).reshape(-1, 3)
-    points = points[points[:, 0] < spec["hood_length"][0]]
+    points = points[points[:, 0] < spec["hood_length"]]
     along = points[:, 0] * np.cos(tilt) + points[:, 2] * np.sin(tilt)
     got = np.array([np.abs(points[np.abs(along - a) < 0.6, 1]).max() for a in at])
     want = np.mean([np.interp(at, *np.abs(np.array(spec[n])[2:]).T) for n in ("lower_hood", "lower_hood_left")], 0)

@@ -1,8 +1,8 @@
 """Mantle, head, eyes and funnel.
 
-A finned octopus has no neck and hardly a hard part: a blunt cone of jelly runs into a head of the same width and then into the
-arms. It keeps its shape like a filled bag, a little heavy below, with broad soft folds wherever something pulls on the skin. On
-the underside the funnel leaves through a narrow slit in the mantle.
+This animal is given no neck, like the living ones that were traced, and it has little that is hard: a blunt cone of jelly runs
+into a head of the same width and then into the arms. It keeps its shape like a filled bag, a little heavy below, with broad
+soft folds wherever something pulls on the skin. On the underside the funnel leaves through a narrow slit in the mantle.
 """
 
 import numpy as np
@@ -54,7 +54,7 @@ def _trunk():
         middle = skeleton.axis(back)[2]
         rows.append((MOUTH[0] - back, wide, middle - tall, middle + tall, middle, 2.0))
     # Straight through the stations every one of them would show as a faint ring. So a smooth line runs by them, at most a few
-    # millimetres away. The tip is round, and toward it the steps get smaller.
+    # millimeters away. The tip is round, and toward it the steps get smaller.
     rows = np.array(rows)
     from_tip, near = np.sqrt(TIP - rows[:, 0]), np.array([0.3, 1.6, 1.6, 1.6, 100])
     line = [

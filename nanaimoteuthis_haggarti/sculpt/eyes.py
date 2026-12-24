@@ -1,4 +1,4 @@
-"""The eyeballs. Only a dark glossy disc shows in the oval opening of the skin: the lens behind its clear cover."""
+"""The eyeballs. Only a dark glossy disc shows in the oval opening of the skin: the lens behind the clear front of the ball."""
 
 import numpy as np
 
@@ -11,7 +11,7 @@ AROUND = 44
 
 #: The way the left eye looks: to the side, and square to the skin round it.
 LOOK = np.array([0.0, 1.0, 0.05])
-#: How deep the front of each ball lies behind the place where the evidence has the eye, left and right, in mm.
+#: How deep the front of each ball lies behind the place where adult.json has the eye, left and right, in mm.
 DEEP = {1: 0.5, -1: 2.0}
 
 
@@ -25,7 +25,7 @@ def front(r):
 def _profile():
     """From the middle of the disc outward and back into the head: distance from the line of sight and height along it."""
     ball, disc, lens = (adult.mm("eye", n) / 2 for n in ("ball", "disc", "lens"))
-    # The lens lifts the clear cover over it a little. A fine groove ends the disc, and the pale ring lies round it.
+    # The lens lifts the clear front of the ball a little. A fine groove ends the disc, and the pale ring lies round it.
     r = np.array([0.1, 0.25, 0.42, 0.6, 0.8, 0.93, 1.0])
     rows = [(x * lens, front(x * lens) + 3 * (1 - x**2) ** 0.8) for x in r]
     for x, down in (

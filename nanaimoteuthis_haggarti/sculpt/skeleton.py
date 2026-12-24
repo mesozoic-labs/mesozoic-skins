@@ -1,7 +1,7 @@
-"""Where everything is: the body axis, the eight arms in their resting curves and the joints. Millimetres, as sculpted.
+"""Where everything is: the body axis, the eight arms in their resting curves and the joints. Millimeters, as sculpted.
 
-A finned octopus has no bones apart from the shell between its fins, so the skeleton here is a set of lines that the flesh
-follows and that the joints of the rig lie on.
+A finned octopus has no bones. Hard are only the shell between its fins, a plate of cartilage in each fin and the jaws, so the
+skeleton here is a set of lines that the flesh follows and that the joints of the rig lie on.
 """
 
 from dataclasses import dataclass
@@ -124,8 +124,7 @@ def arms():
 
 
 def shell():
-    """The saddle of cartilage that carries the fins, the only large hard part besides the jaws: its outline seen from above and
-    seen from the side."""
+    """The saddle of cartilage that carries the fins: its outline seen from above and seen from the side."""
     above, side = (1000 * np.asarray(adult.value("shell", name)) for name in ("from_above", "from_the_side"))
     center = 1000 * np.asarray(adult.value("shell", "center"))
     return center + np.insert(above, 2, 0, axis=1), center + np.insert(side, 1, 0, axis=1)

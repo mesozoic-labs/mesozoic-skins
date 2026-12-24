@@ -1,4 +1,4 @@
-"""The adult's numbers, read from adult.json. Lengths there are metres, here they come back as millimetres."""
+"""The adult's numbers, read from adult.json. Lengths there are meters, here they come back as millimeters."""
 
 import json
 from pathlib import Path
@@ -17,7 +17,7 @@ def value(section, name=None):
 
 
 def mm(section, name=None):
-    """A length, or a table of lengths, in millimetres."""
+    """A length, or a table of lengths, in millimeters."""
     return value(section, name) * 1000.0
 
 

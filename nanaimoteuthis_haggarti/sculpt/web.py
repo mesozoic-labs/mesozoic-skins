@@ -189,7 +189,7 @@ class Sector:
 
     def _deep(self, s, line, early):
         """The depth of one of the valleys round the bundle. Each begins at a place of its own and has its own slow waves.
-        From one metre behind the mouth on they are all alike."""
+        From one meter behind the mouth on they are all alike."""
         a, b, c, d = np.random.default_rng(700 + line).uniform(0, 1, 4)
         waves = 0.08 * np.sin(2 * np.pi * (s / (900 + 500 * a) + b)) + 0.05 * np.sin(2 * np.pi * (s / 430 + c))
         early = early * (1 - step((s - 250) / 750))

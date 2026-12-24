@@ -102,7 +102,7 @@ def seams(skin):
 
 
 def colors(skin):
-    """The lightness of the painted animal where it shows each of the colors of the evidence best."""
+    """The lightness of the painted animal where it shows each of the colors of adult.json best."""
     v, part, inside = skin.v, skin.form["hide_part"], skin.form["hide_inside"]
     far, across, normal = skin.form["hide_far"], skin.form["hide_across"], surface.normals(v, skin.form["hide_f"])
     aside, web = np.minimum(across, 3 - across), part >= 0

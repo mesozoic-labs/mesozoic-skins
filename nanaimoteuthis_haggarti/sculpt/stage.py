@@ -156,7 +156,7 @@ def _give(made, name, values):
 def _small(name, folder):
     image = studio.picture(folder / f"{name}_color.png")
     if name == "eyes":
-        # The skin over the eye is as clear as glass, so lamps are mirrored in it.
+        # The front of the eyeball is clear and smooth, so lamps are mirrored in it.
         made = studio.skin_material(
             name, image, rough=(0.25, 0.25), specular=0.3, flesh=0, coat=1.0, coat_rough=0.015,
             mujoco=studio.picture(folder / "eyes_mujoco.png"), shine=(0.6, 0.9),

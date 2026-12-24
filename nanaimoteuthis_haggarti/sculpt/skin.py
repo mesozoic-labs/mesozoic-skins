@@ -35,9 +35,9 @@ PATCHES = {
     1: ((14, 470, -190, 300, 145, -9, 0.31), (735, 520, 216, 330, 140, 7, 0.25)),
     -1: ((46, 474, -182, 275, 155, -3, 0.28), (690, 525, 206, 300, 145, -5, 0.28)),
 }
-#: Old scars, from the beaks of others and from sharks. Each is a few lines side by side on the outside of an arm, given by its
-#: name and distance from the mouth, or on a fin, by x and y. Then angle to the arm or to the body in degrees, length, width, distance
-#: between the lines, all in mm, their number and how much they bend.
+#: Scars, all of them chosen: nothing is known of any on this animal. Each is a few lines side by side on the outside of an arm,
+#: given by its name and distance from the mouth, or on a fin, by x and y. Then angle to the arm or to the body in degrees, length,
+#: width, distance between the lines, all in mm, their number and how much they bend.
 SCARS = (
     (("left_2", 1480), 38, 150, 5.0, 0, 1, 0.5),
     (("right_2", 2350), -52, 125, 4.5, 24, 3, 0.15),
@@ -438,8 +438,10 @@ class Painter:
         # Inside, less red would look olive in blue water.
         c[:, 1] += s.hue[:, 0] * (1 - 0.75 * s.turned)
         c[:, 2] += s.hue[:, 1]
-        # The fine grain of pigment cells, which cannot open or close in these animals.
+        # The fine grain of pigment cells. No video shows a finned octopus changing color, and the sources disagree whether
+        # they can.
         c += np.outer(0.9 * creases.grain(s.p, 9, 41), (1, 0.1, 0.1))
+        # Freckles, chosen like the scars: in the evidence only one living Grimpoteuthis has speckles.
         freckles = creases.dots(s.p, 5.5, s.freckled, 43)
         c += np.outer(freckles * (1 - 0.6 * s.turned), (-3.2, 1.8, 1.0))
         # Pigment gathers in the grooves, and less light gets there.

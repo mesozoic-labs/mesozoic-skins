@@ -1,9 +1,9 @@
 """The beak: two horny jaws in the round mass of muscle behind the lips.
 
 The lower jaw is the only part of the animal that has ever been found. Its hood, its biting edge and its crest follow the
-real, worn fossil. The tips of the wings and the rear of the side walls are broken off there and follow the restoration by the
-authors who described it. Nobody has found an upper jaw, so that one is a stand-in with the shape of a living relative's, made
-to fit. It bites inside the lower one, whose point and rounded hood lie below and whose wings rise beside the mouth.
+real, worn fossil. The tips of the wings and the rear of the side walls are broken off there and follow the restoration in
+Ikegami et al. 2026. Nobody has found an upper jaw, so that one is a stand-in with the shape of a living relative's, made to
+fit. It bites inside the lower one, whose point and rounded hood lie below and whose wings rise beside the mouth.
 
 Each jaw is one piece of horn, an outer and an inner plate that meet along the biting edge like a folded leaf.
 """

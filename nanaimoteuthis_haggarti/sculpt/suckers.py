@@ -1,7 +1,8 @@
 """Suckers and cirri: one row of suckers along each arm, and in every gap between them a pair of soft fingers.
 
 Both are set down on the finished skin, so that they stand on it wherever the web pulls or the arm is squeezed. The cirri
-hang like fingers in a slow current: neighbors bend alike, and none runs through another, through a sucker or the web.
+hang like fingers in a slow current: neighbors bend alike, and none runs through another, through a sucker or the web. They
+stay away from the web, so that it can move.
 """
 
 from dataclasses import dataclass
@@ -50,6 +51,15 @@ LOOSE = 36
 FOOT, NECK = 1.65, (0.3, 1.22)
 #: Cirri keep this far from the skin and from each other, in mm. The shortest ones keep less.
 ROOM = 5.0
+#: When the arms move, the web moves against them. So a cirrus keeps the more room from it the farther it reaches out: this much
+#: for every mm from its foot, on most of the arm and near the rim, and at most so many mm. Then hardly any comes out through the
+#: web even when all eight arms turn as far as their joints allow. From a sucker they keep at most the last of these.
+SWAY, FAR_OFF, BESIDE = (0.3, 0.65), 110.0, 45.0
+#: A cirrus that ends up with less than this share of that room hangs anew.
+ENOUGH = 0.5
+#: Near its rim the web folds down right beside the arms, from here to there more and more, as shares of an arm. There the cirri
+#: stand up from it: they reach aside by at most these shares of their length, before and behind.
+RIM, ASIDE = (0.78, 0.86), (0.62, 0.32)
 #: They are pushed apart at most this often.
 PUSHES = 60
 #: How much a cirrus without room gives way each time it hangs anew, and how short it may get, as a share of those beside it.
@@ -277,20 +287,25 @@ def _hanging(foot, way, bend, normal, thick, curl, long):
     return t, line, np.maximum(0.5 * thick * np.clip((1 - t) / 0.34, 0, 1), 1.8), run[0]
 
 
-def _roomy(skin, balls, foot, long, lean, up, wide):
+def _sway(share, along):
+    """How much room cirri at some shares of an arm keep from the web, at places so far from their feet."""
+    slope = SWAY[0] + (SWAY[1] - SWAY[0]) * skeleton.step((share - RIM[0]) / (RIM[1] - RIM[0]))
+    return np.minimum(slope * along, FAR_OFF)
+
+
+def _roomy(skin, balls, share, foot, long, lean, up, wide):
     """How far a row of cirri should reach up and aside. Where the web stands close beside the arm, or other suckers are near,
     they lean away, and their neighbors go along with them."""
     along, tree = np.linspace(0.07, 1, 15) * long[:, None], cKDTree(balls[0])
-    # Close to the foot they need less.
-    need = np.minimum(0.3 * along, 45)
     best, chosen = np.full(len(foot), -np.inf), np.zeros((2, len(foot)))
     for more in (0, 0.15, 0.3, 0.45):
         for less in (1, 0.75, 0.5, 0.25, 0, -0.25):
             p = foot[:, None] + along[..., None] * lean(up + more, less * wide)[:, None]
             p = p.reshape(-1, 3)
             far, ball = tree.query(p)
-            room = np.minimum(skin.gap(p)[0], far - balls[1][ball]).reshape(along.shape)
-            score = 45 * np.minimum((room / need).min(1), 1) - 30 * more - 14 * (1 - less)
+            web, sucker = (x.reshape(along.shape) for x in (skin.gap(p)[0], far - balls[1][ball]))
+            room = np.minimum(web / _sway(share[:, None], along), sucker / np.minimum(SWAY[0] * along, BESIDE)).min(1)
+            score = 45 * np.minimum(room, 1) - 30 * more - 14 * (1 - less)
             better = score > best
             best[better], chosen[:, better] = score[better], ((more,), (less,))
     weight = np.array([1, 2, 3, 2, 1]) / 9
@@ -331,7 +346,8 @@ def _threads(skin, balls, rng):
     for k, arm in enumerate(everyone):
         s = 0.5 * (row[before, 1] + row[before + 1, 1]) * arm.length
         size = 0.5 * (row[before, 2] + row[before + 1, 2])
-        for turn, beside in ((1.0, everyone[(k + 1) % 8]), (-1.0, everyone[k - 1])):
+        # The way called "side" leads to the arm before this one in the list.
+        for turn, beside in ((1.0, everyone[k - 1]), (-1.0, everyone[(k + 1) % 8])):
             wave = rng.uniform(0, 6.3, 4)
             out, side, center = arm.at(s, "out"), arm.at(s, "side"), arm.at(s)
             along = np.cross(side, out)
@@ -354,7 +370,8 @@ def _threads(skin, balls, rng):
             own = np.clip(rng.normal(0, 1, (3, len(s))), -1.45, 1.45)
             long = np.minimum(table[:, 1], 110 + 0.9 * inside) * (1 + (0.04 + 0.075 * loose) * own[0])
             up = np.clip(0.6 * inside / long, 0.2, 0.7) * (1 + 0.12 * np.sin(s / 610 + wave[0]))
-            wide = np.clip(0.7 * halfway / long, 0.2, 0.62) * (1 + 0.14 * np.sin(s / 830 + wave[1]))
+            most = ASIDE[0] + (ASIDE[1] - ASIDE[0]) * skeleton.step((s / arm.length - RIM[0]) / (RIM[1] - RIM[0]))
+            wide = np.clip(0.7 * halfway / long, 0.2, most) * (1 + 0.14 * np.sin(s / 830 + wave[1]))
 
             def lean(up, wide):
                 # Side by side they need a slant that leaves each its own lane.
@@ -362,7 +379,8 @@ def _threads(skin, balls, rng):
                 up, wide = (x * np.clip(across, 0.4, 0.95) / across for x in (up, wide))
                 return turn * wide[:, None] * side - up[:, None] * out + np.sqrt(1 - up**2 - wide**2)[:, None] * along
 
-            way = lean(*_roomy(skin, balls, foot, long, lean, up, wide)) + rng.normal(0, 0.03, foot.shape)
+            reach = _roomy(skin, balls, s / arm.length, foot, long, lean, up, wide)
+            way = lean(*reach) + rng.normal(0, 0.03, foot.shape)
             way /= np.linalg.norm(way, axis=1, keepdims=True)
             # The outer third curls, all of them much the same way.
             tilt = 0.5 * np.sin(s / 540 + wave[2]) + 0.38 * loose * own[1]
@@ -598,27 +616,39 @@ def _fleshed(made, share, threads):
     return [np.concatenate(x) for x in zip(*out)]
 
 
-def _set_free(skin, balls, rows, made, threads, mesh):
-    """Hang those anew whose mesh passes through the skin or a sucker although its middle line has room: a little shorter and
-    leaning away from what is in the way. Returns how many there were."""
+def _too_close(skin, share, threads):
+    """The threads that hang so close beside the web that it would run into them when the arms move, each with the way out."""
+    p = np.concatenate([line for _, line, *_ in threads])
+    first = np.concatenate([[0], np.cumsum([len(t) for t, *_ in threads])])
+    along = np.maximum(np.linalg.norm(p - np.repeat(p[first[:-1]], np.diff(first), 0), axis=1), 1)
+    gap, up = skin.gap(p)
+    room = np.where(along > 30, gap / _sway(np.repeat(share, np.diff(first)), along), np.inf)
+    least = [a + room[a:b].argmin() for a, b in zip(first[:-1], first[1:])]
+    return {i: up[k] for i, k in enumerate(least) if room[k] < ENOUGH}
+
+
+def _set_free(skin, balls, rows, made, share, threads, mesh):
+    """Hang those anew that are too close to the web, and those whose mesh passes through the skin or a sucker although its middle
+    line has room: leaning away from what is in the way, and the latter a little shorter. Returns how many there were."""
     v, f, thread, *_, place = mesh
-    edge, tree, count = edges(f), cKDTree(balls[0]), 0
+    edge, tree = edges(f), cKDTree(balls[0])
     edge = edge[place[edge].min(1) > FREE]
+    turned = {i: (off, 1.0) for i, off in _too_close(skin, share, threads).items()}
     for other, away in (
         ((skin.v, skin.f), lambda p: skin.gap(p)[1]),
         (rows, lambda p: p - balls[0][tree.query(p)[1]]),
     ):
         hit = edge[pierced(v, edge, *other)]
         for i in np.unique(thread[hit]):
-            off = away(v[hit[thread[hit[:, 0]] == i]].mean(1)).mean(0)
-            foot, way, bend, normal, thick, curl, long = made[i][-1]
-            way = way + GIVE * off / np.linalg.norm(off)
-            way /= np.linalg.norm(way)
-            bend = bend - (bend @ way) * way
-            made[i][-1][:] = foot, way, bend / np.linalg.norm(bend), normal, thick, curl, 0.97 * long
-            threads[i] = _hanging(*made[i][-1])
-            count += 1
-    return count
+            turned[i] = away(v[hit[thread[hit[:, 0]] == i]].mean(1)).mean(0), 0.97
+    for i, (off, shorter) in turned.items():
+        foot, way, bend, normal, thick, curl, long = made[i][-1]
+        way = way + GIVE * off / np.linalg.norm(off)
+        way /= np.linalg.norm(way)
+        bend = bend - (bend @ way) * way
+        made[i][-1][:] = foot, way, bend / np.linalg.norm(bend), normal, thick, curl, shorter * long
+        threads[i] = _hanging(*made[i][-1])
+    return len(turned)
 
 
 def cirri(skin, rows, seed=11):
@@ -631,7 +661,7 @@ def cirri(skin, rows, seed=11):
     for _ in range(8):
         threads, touch = _find_room(skin, balls, made, share, threads)
         mesh = _fleshed(made, share, threads)
-        if not _set_free(skin, balls, rows, made, threads, mesh):
+        if not _set_free(skin, balls, rows, made, share, threads, mesh):
             break
     v, f, _, owner, far, feet, place = mesh
     # Every foot lies on the skin, however that bends there, and just far enough in it to leave no gap.

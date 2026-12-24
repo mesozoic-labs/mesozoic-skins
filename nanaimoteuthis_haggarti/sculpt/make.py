@@ -1,10 +1,13 @@
-"""Build the animal, one step after the other. OUT is any folder outside the repository.
+"""Build the animal, one step after the other. OUT is any folder, for example
+build/nanaimoteuthis_haggarti, which git ignores.
 
 python make.py form OUT     sculpt the animal and measure it      OUT/form.npz
 python make.py skin OUT     lay the skin out flat and paint it    OUT/skin.npz, OUT/textures/
 
 To try things out, --size 0.5 paints the large images with half as many pixels on each side, and --only paints some of them:
 body, outside or inside.
+
+The first build after a fresh checkout compiles the kit's functions and may differ from later ones by a vertex or two.
 """
 
 import argparse

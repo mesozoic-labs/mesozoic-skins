@@ -1,10 +1,10 @@
 {
  "about": {
   "animal": "adult Nanaimoteuthis haggarti, a finned octopus of the Late Cretaceous, 8.0 m from mantle tip to the longest arm tip",
-  "units": "metres, degrees and shares, except under 'jaws', which is in millimetres",
-  "frame": "origin at the joint between mantle and head on the body axis, as in the training model of mesozoic-labs; x toward the mantle tip, which leads when it swims, y to its left, z up. The mouth faces -x",
-  "basis": "measured: a source was opened and gives the number. estimated: worked out from measured numbers of the fossil or of living finned octopuses. chosen: nothing settles it",
-  "known": "Only lower jaws are known. Every number outside 'jaws' and 'size' comes from living finned octopuses, mainly Cirrothauma magna, the largest one, and is a reconstruction",
+  "units": "meters, degrees and shares. In millimeters are everything under 'jaws', the diameters in 'suckers.row' and the lengths and thicknesses in 'cirri.length'. Colors are sRGB from 0 to 255. Under 'movement' the notes name the units",
+  "frame": "origin on the body axis, 1.95 m behind the mantle tip, as in the training model of mesozoic-labs; x toward the mantle tip, which leads when it swims, y to its left, z up. The mouth faces -x",
+  "basis": "measured: a source was opened and gives the number, or it was read off a published picture whose scale is known. estimated: worked out from measured numbers of the fossil or of living finned octopuses. chosen: nothing settles it. range: what the evidence allows; where it gives none, it was set for this model",
+  "known": "Only lower jaws are known. The numbers under 'jaws' that are called measured come from the largest one. Everything else is a reconstruction: estimated after living finned octopuses, above all Cirrothauma magna, the longest one measured, or chosen",
   "sources": {
    "ikegami2026": "Ikegami et al. 2026, Science 392:406-410, doi 10.1126/science.aea6285 (full text; supplement not opened)",
    "tanabe2015": "Tanabe, Misaki & Ubukata 2015, Acta Palaeontologica Polonica 60:27-38, doi 10.4202/app.00057.2013",
@@ -14,10 +14,12 @@
    "aldred1983": "Aldred, Nixon & Young 1983, Phil. Trans. R. Soc. B 301:1-54 (Cirrothauma murrayi; tables and drawings as copied on tolweb.org)",
    "vecchione_young1997": "Vecchione & Young 1997, Vie et Milieu 47:101-110 (sections of arm, web and fin)",
    "voss_pearcy1990": "Voss & Pearcy 1990, Proc. Calif. Acad. Sci. 47:47-94",
+   "golikov2023": "Golikov et al. 2023, Proc. R. Soc. B 290:20230640, doi 10.1098/rspb.2023.0640 (living Cirroteuthis muelleri)",
+   "carranza2026": "Carranza et al. 2026, Marine and Fishery Sciences 39:119-124, doi 10.47193/mafis.3912026010105 (a living Cirrothauma cf. murrayi)",
    "roper_brundage1972": "Roper & Brundage 1972, Smithsonian Contributions to Zoology 121 (photographs of living cirrates)",
    "schmitz2013": "Schmitz et al. 2013, BMC Evolutionary Biology 13:45 (how squid eyes scale)",
    "noaa_ex2104": "NOAA Ocean Exploration 2021, EX2104 dive 7, photograph of a living octopod at 2,484 m, believed to be Cirrothauma magna",
-   "noaa_arctic2016": "NOAA Ocean Exploration 2016, Hidden Ocean, video of a living Cirroteuthis muelleri",
+   "noaa_arctic2016": "NOAA Ocean Exploration 2016, Hidden Ocean, video of a living dumbo octopus at 900 m, taken here for Cirroteuthis muelleri; NOAA names no species",
    "noaa_ex1502": "NOAA Ocean Exploration 2015, EX1502, video of a living Cirrothauma murrayi, 13 April",
    "noaa_ex1703": "NOAA Ocean Exploration 2017, EX1703, video of a living Grimpoteuthis",
    "noaa_stills": "NOAA Ocean Exploration, photographs of living cirrates; here Opisthoteuthis, 2021, eye and skin from close by",
@@ -39,7 +41,7 @@
    "range": [1.6, 2.3],
    "basis": "estimated",
    "confidence": "low",
-   "source": "total length / 4.2, the ratio in ikegami2026; living Cirrothauma magna 3.5 to 5.2",
+   "source": "total length / 4.2, the ratio in ikegami2026; in Cirrothauma magna 3.5 in a living one, 4.3 in a fresh one, 5.2 in the largest one caught",
    "note": "mantle tip to a line between the eyes"
   },
   "tip_to_mouth": {
@@ -47,7 +49,7 @@
    "range": [1.9, 2.5],
    "basis": "estimated",
    "confidence": "low",
-   "source": "1.15 mantle lengths, guerra1998 and ziegler_sagorny2023"
+   "source": "1.15 mantle lengths, chosen between 0.98 in a fresh Cirrothauma magna (ziegler_sagorny2023) and 1.29 to 1.51 in preserved ones (guerra1998)"
   },
   "mantle_tip_x": {"value": 1.95, "basis": "chosen", "confidence": "high", "source": "place of the mantle tip in the training model"}
  },
@@ -68,7 +70,7 @@
    "value": [[0.0, 1.17], [0.1, 1.14], [0.2, 1.09], [0.35, 1.05], [0.6, 1.0]],
    "basis": "chosen",
    "confidence": "low",
-   "source": "the soft sac behind the shell is broad and round in a calm animal, more pointed in the hard glide that the stations were traced from (voss_pearcy1990)",
+   "source": "behind the shell the mantle of a living cirrate is a soft sac (voss_pearcy1990). In a living Stauroteuthis it is broad and round at rest and more pointed in the glide after a stroke of the web (vecchione_young1997), the state that the stations were traced from",
    "note": "distance back from the mantle tip, factor on half width and half height"
   },
   "mantle_width": {
@@ -91,7 +93,7 @@
    "basis": "estimated",
    "confidence": "medium",
    "source": "0.55 of mantle length, ziegler_sagorny2023 and noaa_arctic2016",
-   "note": "across the eyes; there is no neck in any living species"
+   "note": "across the eyes; none of the living long-bodied cirrates that were traced has a neck, descriptions report none or a weak narrowing (ziegler2021, oshea1999)"
   },
   "head_height": {
    "value": 0.88,
@@ -139,7 +141,7 @@
    "range": [0.15, 0.29],
    "basis": "estimated",
    "confidence": "low",
-   "source": "52 mm in a fresh Cirrothauma magna of 190 mm mantle length, enlarged by the squid rule of schmitz2013",
+   "source": "52 mm in a fresh Cirrothauma magna of 190 mm mantle length (ziegler_sagorny2023). The two squid rules of schmitz2013 make 0.19 and 0.29 of it, and 0.24 is the middle",
    "note": "diameter"
   },
   "opening": {
@@ -196,7 +198,7 @@
    ],
    "basis": "estimated",
    "confidence": "medium",
-   "source": "left fin from above, after living Cirroteuthis muelleri (noaa_arctic2016) and the drawing of Cirrothauma murrayi (aldred1983)",
+   "source": "left fin from above: the drawing of Cirrothauma murrayi (aldred1983), stretched to 1.14 m by 0.80 m",
    "note": "x, y"
   },
   "length": {
@@ -220,7 +222,8 @@
    "range": [0.35, 0.65],
    "basis": "estimated",
    "confidence": "medium",
-   "source": "the outline meets the side of the body over 0.52, 0.27 of mantle length. The skin that runs softly from the body into both edges adds 0.08"
+   "source": "the outline meets the side of the body over 0.52, 0.27 of mantle length. The skin that runs softly from the body into both edges adds 0.08",
+   "note": "range set for this model. For the root without the soft skin, 0.52, the evidence allows 0.35 to 0.60"
   },
   "root_back": {
    "value": 1.18,
@@ -235,7 +238,7 @@
    "range": [0.0, 0.25],
    "basis": "estimated",
    "confidence": "medium",
-   "source": "noaa_ex2104; 'inserted dorsally' in Cirrothauma murrayi",
+   "source": "noaa_ex2104; 'inserted dorsally' in a living Cirrothauma cf. murrayi, carranza2026",
    "note": "above the body axis"
   },
   "span": {
@@ -267,7 +270,7 @@
    "basis": "estimated",
    "confidence": "medium",
    "source": "how far the fin cartilage reaches: 0.47 to 0.75 in three living species",
-   "note": "share of fin length; evidence only, no script reads it. It is kept for the motion"
+   "note": "share of fin length; skin.py reads it for the light that passes through the outer blade"
   }
  },
  "arms": {
@@ -319,7 +322,7 @@
    "basis": "estimated",
    "confidence": "low",
    "source": "0.90, 0.88, 0.85, 0.83 and 0.71 of the longest arm, from the whole-animal drawing of Cirrothauma magna, guerra1998",
-   "note": "mouth to web edge, sectors A (between the dorsal arms) to E (between the ventral arms). Grimpoteuthis would give 0.54 to 0.25"
+   "note": "mouth to web edge, sectors A (between the dorsal arms) to E (between the ventral arms). Grimpoteuthis and Cirroctopus would give 0.54 to 0.25"
   },
   "attached": {
    "value": 0.91,
@@ -331,10 +334,10 @@
   },
   "sag": {
    "value": 0.22,
-   "range": [0.15, 0.34],
+   "range": [0.15, 0.33],
    "basis": "estimated",
    "confidence": "medium",
-   "source": "three photographed cirrates and one filmed, at ease",
+   "source": "0.16 to 0.33, mean 0.22, in a photographed cirrate with a half slack web (roper_brundage1972); 0.15 to 0.34 while a web closes (roper_brundage1972, noaa_arctic2016)",
    "note": "how far the edge hangs back between two arms, as a share of the distance between its corners"
   },
   "thickness": {
@@ -350,8 +353,8 @@
    "range": [20, 24],
    "basis": "estimated",
    "confidence": "low",
-   "source": "as sculpted: this is what about 21 ridges, 65 mm deep, make of the web when it is shut",
-   "note": "square metres between the arms, one side. Spread wide it would be 70"
+   "source": "as sculpted, with 23 to 24 ridges and valleys 48 to 85 mm deep where the web is shut",
+   "note": "square meters between the arms, one side. The whole web is 70, worked out from its depth with the arms together"
   },
   "rim": {
    "value": 0.01,
@@ -410,7 +413,7 @@
    "value": {"short cylinder": [1, 5], "stalked dish": [6, 29], "barrel": [30, 73]},
    "basis": "estimated",
    "confidence": "medium",
-   "source": "text and drawings of Cirrothauma magna, guerra1998",
+   "source": "text and drawings of Cirrothauma magna, guerra1998. The text gives barrels for the outer third. Here they begin at 0.55 of the arm, where the largest ones are drawn",
    "note": "first and last sucker of each kind"
   },
   "shapes": {
@@ -434,9 +437,9 @@
     [55, 117, 6], [56, 104, 6], [57, 93, 6], [58, 82, 6], [59, 70, 6], [60, 58, 6], [61, 47, 6], [62, 38, 6]
    ],
    "range": [60, 1160],
-   "basis": "chosen",
+   "basis": "estimated",
    "confidence": "low",
-   "source": "0.34 of mantle length at most, as in fresh Cirrothauma magna. In Grimpoteuthis and Cirroctopus they would be 0.06 to 0.34. Which kind the fossil had is unknown",
+   "source": "0.34 of mantle length at most, as in fresh Cirrothauma magna. In Grimpoteuthis and Cirroctopus they would be 0.06 to 0.34 m. Which kind the fossil had is unknown",
    "note": "the pair in the gap after this sucker: length and thickness at the root, both in mm; the range is for the longest"
   },
   "aside": {
@@ -486,7 +489,7 @@
   }
  },
  "colors": {
-  "about": "No color is preserved in any fossil octopus. Chosen after living finned octopuses, above all Cirroctopus and Grimpoteuthis: plain mauve-red, dark above, paler below, very dark inside the web. sRGB from 0 to 255 as seen in white light, without the blue of the water",
+  "about": "No color is preserved in these fossils. Chosen after living finned octopuses, above all Cirroctopus and Grimpoteuthis: plain mauve-red, dark above, paler below, very dark inside the web. sRGB from 0 to 255 as seen in white light, without the blue of the water",
   "back": {
    "value": [122, 74, 86],
    "basis": "chosen",
@@ -506,7 +509,7 @@
    "value": [167, 119, 116],
    "basis": "chosen",
    "confidence": "low",
-   "source": "paler below in every living relative",
+   "source": "paler and redder below, as in Cirroctopus hochbergi (oshea1999). Worked out from living ones as [160, 120, 124], then made warmer for the look",
    "note": "the underside of mantle and head"
   },
   "web_outside": {"value": [110, 62, 72], "basis": "chosen", "confidence": "low", "source": "slightly redder than the body"},
@@ -520,7 +523,7 @@
    "value": [62, 20, 28],
    "basis": "chosen",
    "confidence": "medium",
-   "source": "the darkest skin of all in living cirrates"
+   "source": "darker than the outside in most living cirrates; pale mauve-gray in a living Grimpoteuthis (noaa_ex1703)"
   },
   "web_inside_rim": {"value": [104, 58, 64], "basis": "chosen", "confidence": "low", "source": "paler beyond suckers 16 to 18"},
   "beside_suckers": {
@@ -546,7 +549,7 @@
    "value": [132, 82, 74],
    "basis": "chosen",
    "confidence": "medium",
-   "source": "chestnut brown, guerra1998; dark red, oshea1999",
+   "source": "chestnut brown, guerra1998; dark red, oshea1999. Worked out from living ones as [150, 88, 76], then made darker for the look",
    "note": "their tips are see-through"
   },
   "fin_upper": {"value": [112, 66, 78], "basis": "chosen", "confidence": "low", "source": "like the back"},
@@ -554,7 +557,7 @@
    "value": [188, 115, 110],
    "basis": "chosen",
    "confidence": "low",
-   "source": "paler and more orange in living relatives"
+   "source": "paler and more orange in living relatives. Worked out from them as [170, 120, 112], then made lighter and redder for the look"
   },
   "fin_rear_edge": {
    "value": [70, 28, 36],
@@ -566,7 +569,7 @@
    "value": [206, 186, 196],
    "basis": "chosen",
    "confidence": "low",
-   "source": "a pale patch at the root of each fin and under each eye, 0.15 to 0.25 m long, with soft edges"
+   "source": "a pale patch at the root of each fin and under each eye, as in Cirroctopus (oshea1999). Painted 0.55 to 0.66 m long and fading from the middle to nothing; after living ones they would be 0.15 to 0.25 m long"
   },
   "eye": {
    "value": [10, 13, 22],
@@ -584,12 +587,7 @@
   "funnel": {"value": [134, 84, 88], "basis": "chosen", "confidence": "low", "source": "a little warmer than the head"},
   "funnel_tip": {"value": [150, 74, 66], "basis": "chosen", "confidence": "low", "source": "redder"},
   "lips": {"value": [150, 92, 92], "basis": "chosen", "confidence": "low", "source": "a paler folded ring"},
-  "beak": {
-   "value": [26, 17, 14],
-   "basis": "chosen",
-   "confidence": "medium",
-   "source": "glossy black-brown, as in all living octopuses"
-  },
+  "beak": {"value": [26, 17, 14], "basis": "chosen", "confidence": "medium", "source": "glossy black-brown"},
   "beak_rear": {
    "value": [120, 72, 34],
    "basis": "chosen",
@@ -611,8 +609,15 @@
    "note": "how much darker, in L*"
   }
  },
+ "marks": {
+  "value": null,
+  "basis": "chosen",
+  "confidence": "low",
+  "source": "six scars and the freckles, painted in skin.py. Nothing is known of either on this animal",
+  "note": "no script reads it"
+ },
  "relief": {
-  "about": "How far apart the wrinkles are and how high. The skin of a swimming finned octopus is smooth and full of jelly, so it only wrinkles where something moves. Spacing measured on photographs of living relatives and enlarged to this animal; heights chosen",
+  "about": "How far apart the wrinkles are and how high. The skin of a finned octopus is smooth when it is stretched and folds where it is bunched. Spacing read off photographs of living relatives and enlarged to this animal; heights chosen",
   "net": {
    "value": [0.003, 0.0004],
    "basis": "chosen",
@@ -629,14 +634,14 @@
   },
   "eye_fine": {
    "value": [0.008, 0.002],
-   "basis": "estimated",
+   "basis": "chosen",
    "confidence": "medium",
    "source": "0.05 to 0.085 of the eye opening in a living Opisthoteuthis, noaa_stills",
    "note": "rings round each eye"
   },
   "eye_deep": {
    "value": [0.018, 0.0045],
-   "basis": "estimated",
+   "basis": "chosen",
    "confidence": "medium",
    "source": "0.11 to 0.18 of the eye opening, noaa_stills",
    "note": "4 to 6 rings, gone 0.25 m from the eye"
@@ -650,7 +655,7 @@
   },
   "web_inside": {
    "value": [0.017, 0.003],
-   "basis": "estimated",
+   "basis": "chosen",
    "confidence": "low",
    "source": "0.3 of a sucker's width",
    "note": "straight from the mouth to the rim"
@@ -664,12 +669,12 @@
   },
   "fin_root": {
    "value": [0.02, 0.004],
-   "basis": "estimated",
+   "basis": "chosen",
    "confidence": "low",
    "source": "ribs, 0.04 of the fin's length, read off a photograph",
    "note": "they fan out from the root to the rim"
   },
-  "fin_rim": {"value": [0.045, 0.002], "basis": "estimated", "confidence": "low", "source": "the same ribs near the rim"},
+  "fin_rim": {"value": [0.045, 0.002], "basis": "chosen", "confidence": "low", "source": "the same ribs near the rim"},
   "funnel": {"value": [0.03, 0.001], "basis": "chosen", "confidence": "low", "source": "smooth in every photograph"}
  },
  "glow": {
@@ -703,7 +708,7 @@
   }
  },
  "jaws": {
-  "units": "millimetres. Origin at the worn point of the lower jaw; x away from the arms, toward the mantle tip; y up in life",
+  "units": "millimeters. Origin at the worn point of the lower jaw; x away from the arms, toward the mantle tip; y up in life",
   "lower_hood_line": {
    "value": [
     [0.0, 0.0], [0.2, -0.7], [0.7, -1.4], [2.0, -1.8], [4.0, -2.8], [6.0, -3.6], [9.4, -4.9], [12.8, -6.0],
@@ -816,11 +821,11 @@
    "note": "back from the point, sideways. Only check.py uses it"
   },
   "hood_length": {
-   "value": [78.4, 86.4],
+   "value": 78.4,
    "basis": "measured",
    "confidence": "high",
-   "source": "tanabe2015 as preserved; ikegami2026 with the point restored",
-   "note": "only check.py uses it, the first of the two"
+   "source": "tanabe2015, as preserved",
+   "note": "only check.py uses it. With the point restored ikegami2026 estimate 86.4, from the lines on the surface"
   },
   "crest_length": {"value": 90.4, "basis": "measured", "confidence": "high", "source": "tanabe2015", "note": "only check.py uses it"},
   "width": {"value": 87.0, "basis": "measured", "confidence": "high", "source": "tanabe2015 and ikegami2026"},
@@ -832,9 +837,9 @@
   },
   "point_lost": {
    "value": 10.6,
-   "basis": "measured",
+   "basis": "estimated",
    "confidence": "high",
-   "source": "ikegami2026: the length worn off the point",
+   "source": "ikegami2026: the length worn off the point, worked out by the authors from the lines on the surface",
    "note": "evidence only, no script reads it. The jaw is shown worn, as it was found"
   },
   "upper_side": {
@@ -926,13 +931,14 @@
   }
  },
  "volume": {
-  "about": "cubic metres, as sculpted",
+  "about": "cubic meters, as sculpted",
   "all": {
    "value": 3.52,
-   "range": [3.3, 4.6],
+   "range": [3.6, 4.6],
    "basis": "estimated",
    "confidence": "low",
-   "source": "its parts add up to 4.1 when the web is counted spread wide, with 70 square metres. Shut and folded as here it has 21 at the same thickness, which is 0.58 cubic metres less"
+   "source": "its parts add up to 4.1 when the whole web is counted, 70 square meters as worked out with the arms together. Shut and folded as here it has 21 at the same thickness, which is 0.58 cubic meters less",
+   "note": "the folded sculpture lies just below, because it holds only 21 of 70 square meters of web"
   },
   "mantle_head": {
    "value": 1.34,
@@ -958,19 +964,20 @@
  },
  "weight": {
   "value": 3.61,
-  "range": [3.4, 4.7],
+  "range": [3.7, 4.7],
   "basis": "estimated",
   "confidence": "low",
-  "source": "the volume of the sculpted animal in tonnes at the density of sea water; no weight of any large finned octopus is published. Its parts with the web spread wide would make 4.2"
+  "source": "the volume of the sculpted animal in metric tons at the density of sea water; no weight of a large finned octopus was found. With its whole web, 70 square meters as worked out with the arms together, its parts would make 4.2",
+  "note": "the folded sculpture lies just below, because it holds only 21 of 70 square meters of web"
  },
  "movement": {
-  "note": "Nobody has seen this animal move. The shapes of the stroke are those of living finned octopuses of 0.3 to 1 m, filmed and timed. The times are slowed down for its size, and everything else is chosen to look right in water. Phases and delays are shares of a stroke that begins when the fins start to rise",
+  "note": "Nobody has seen this animal move. The shapes of the stroke are those of small living finned octopuses, filmed and timed. The times are slowed down for its size, and everything else is chosen to look right in water. Phases and delays are shares of a stroke that begins when the fins start to rise. A loop is two strokes long",
   "stroke": {
    "value": 12,
    "range": [7, 25],
    "basis": "chosen",
    "confidence": "low",
-   "source": "small living ones take 3 s (vecchione_young1997), 3.8 to 8.6 s (Golikov et al. 2023, Proc. R. Soc. B 290:20230640, doi 10.1098/rspb.2023.0640), 4.7 to 6.7 s (noaa_ex1703) and 9.5 s (noaa_arctic2016). Slowed down with the square root of the length, and quickened for water of 18 instead of 2 degrees",
+   "source": "small living ones take 3 s (vecchione_young1997), 3.8 to 8.6 s (golikov2023), 4.7 to 6.7 s (noaa_ex1703) and 9 to 9.5 s in one that hung in the water (noaa_arctic2016). Slowed down with the square root of the length, and quickened for water of about 18 instead of about 4 degrees",
    "note": "seconds for one stroke of the fins"
   },
   "elevation": {
@@ -986,8 +993,15 @@
    "range": [-25, 25],
    "basis": "estimated",
    "confidence": "medium",
-   "source": "20 to 25 degrees halfway down, edge-on at both turns (noaa_ex1703). The way up is chosen as its mirror image",
-   "note": "phase, degrees by which the front edge of the blade is raised"
+   "source": "20 to 25 degrees halfway down, edge-on at both turns (noaa_ex1703), read against the axis of a body that hardly traveled. The way up is chosen as its mirror image",
+   "note": "phase, degrees by which the front edge of the blade is raised, from the axis of the body"
+  },
+  "blade": {
+   "value": [[3, 12], [-5, 8], [-7, 8]],
+   "basis": "chosen",
+   "confidence": "low",
+   "source": "tried until the whole blade follows the pitch above: 9 to 18 degrees up on the way up and 17 to 32 down on the way down. The constant part takes out the twist of the sculpted blade",
+   "note": "how the pitch is shared out: for the root, the middle and the outer part of a fin the degrees by which each always lowers its front edge, and those by which it swings to either side"
   },
   "tip_late": {
    "value": 0.06,
@@ -1010,11 +1024,11 @@
    "range": [0.08, 0.25],
    "basis": "chosen",
    "confidence": "low",
-   "source": "the wave across the blade is seen in every film of a living one, but nobody has timed it",
+   "source": "the blade twists over at both turns of a stroke (noaa_ex1703). Nobody has timed how much later its rear edge follows",
    "note": "how much later the rear third of the blade does what the front edge does"
   },
   "rear_bend": {
-   "value": 1.25,
+   "value": 1.15,
    "range": [1, 1.6],
    "basis": "chosen",
    "confidence": "low",
@@ -1022,11 +1036,11 @@
    "note": "how far the rear third tilts, compared with the whole blade"
   },
   "speed": {
-   "value": 0.5,
-   "range": [0.2, 0.8],
+   "value": 0.15,
+   "range": [0, 0.2],
    "basis": "chosen",
    "confidence": "low",
-   "source": "0.06 body lengths a second, slower than small living ones in proportion and about as fast in meters. By a rough calculation the push of these fins and the drag of the body balance between 0.35 and 0.5 m/s",
+   "source": "0.02 body lengths a second: a slow search with the web half open. No speed of a finned octopus that swims with its fins was found. The two published ones, 0.13 and 0.63 m/s, were read by their authors as jetting (roper_brundage1972). By a rough calculation the push of these fins and the drag of the body with so open a crown balance between 0.09 and 0.16 m/s",
    "note": "meters a second"
   },
   "surge": {
@@ -1042,7 +1056,7 @@
    "range": [0.05, 0.2],
    "basis": "estimated",
    "confidence": "low",
-   "source": "calculated from the push of the fins: its weight makes the speed follow, and it is fastest at the end of a stroke down"
+   "source": "calculated from the push of the fins: its weight makes the speed follow, and it is fastest late in both halves of a stroke"
   },
   "body_pitch": {
    "value": 15,
@@ -1061,19 +1075,47 @@
    "note": "phase, degrees"
   },
   "heave": {
-   "value": [[0.12, 0.055], [0.65, -0.055]],
-   "range": [-0.1, 0.1],
+   "value": [[0.13, 0.04], [0.65, -0.04]],
+   "range": [-0.05, 0.05],
    "basis": "estimated",
    "confidence": "low",
-   "source": "calculated from the push of the fins on 3.6 t of animal and as much water that goes along: highest halfway up, when they press it down hardest",
-   "note": "phase, meters"
+   "source": "calculated from the lift of the fins alone, which moves 3.6 t of animal and as much water that goes along by 0.03 to 0.05 m to either side. It is highest while they press it down hardest, 1.4 to 1.8 s after they start to rise",
+   "note": "phase, meters by which the center of mass rises and sinks"
+  },
+  "swings": {
+   "value": {"rhythm": [0.07, 1, 0.4], "size": [0.06, 1, 0.45], "fins_apart": [0.004, 1, 0.15], "yaw": [0.7, 1, 0.62], "roll": [0.7, 1, 0.15], "head_swing": [0.5, 1, 0.35], "mantle_end_swing": [0.8, 1, 0.6], "funnel_lift": [0.4, 1, 0.8], "funnel_swing": [1.5, 1, 0.25]},
+   "basis": "chosen",
+   "confidence": "low",
+   "source": "nothing that floats holds quite still, and no two strokes are alike. Six filmed ones lasted 4.7 to 6.7 s (noaa_ex1703). Here the lowest points of the fins lie 13.6 and 10.4 s apart, and one stroke is an eighth larger than the other. Both fins beat within 0.2 s of each other in the film",
+   "note": "slow swings: how far, how often in a loop, and at which share of the loop they are highest. rhythm: strokes by which the fins run ahead. size: share by which a stroke grows. fins_apart: strokes by which the left fin is ahead. The others are in degrees"
+  },
+  "head_turn": {
+   "value": [8, 4.5],
+   "basis": "chosen",
+   "confidence": "low",
+   "source": "this turns the crown into the path. As sculpted it hangs down and to the left of it",
+   "note": "degrees by which the crown is always raised and turned to the right"
+  },
+  "head_follows": {
+   "value": 0.7,
+   "basis": "chosen",
+   "confidence": "low",
+   "source": "the neck is soft, and the crown is longer than the mantle",
+   "note": "how far the head swings with the body, as a share"
+  },
+  "web_shut": {
+   "value": [[0, 0], [0.25, 0], [0.5, 0.0155], [0.7, 0.072], [0.9, 0.155], [1, 0.155]],
+   "basis": "chosen",
+   "confidence": "low",
+   "source": "tried: with twice as much, cirri come through the web",
+   "note": "share of an arm, share of its distance from the middle of the crown by which it is drawn in while the animal travels"
   },
   "arm_wave": {
    "value": 0.1,
    "range": [0.05, 0.15],
    "basis": "chosen",
    "confidence": "low",
-   "source": "the arms of living ones hold still while the fins beat: 0.01 of an arm's length, noaa_ex1703. With the web shut they trail and give way a little more",
+   "source": "the arms of living ones hold still while the fins beat: 0.01 of an arm's length, noaa_ex1703. This is twice as much, because the head carries them along",
    "note": "meters by which the arm tips rise and sink"
   },
   "arm_wave_late": {
@@ -1081,8 +1123,22 @@
    "range": [0.3, 0.9],
    "basis": "chosen",
    "confidence": "low",
-   "source": "at 0.5 m/s the water takes 0.9 of a stroke from the mouth to the arm tips",
+   "source": "half a stroke looks like a slow wave that runs through the arms. Nobody has timed one",
    "note": "how much later the tips do what the head does"
+  },
+  "arms_differ": {
+   "value": {"left_1": [0.0, 1.05, 0.05, 0.4], "left_2": [0.03, 0.9, 0.17, 0.55], "left_3": [0.06, 1.1, 0.3, 0.6], "left_4": [0.04, 1.0, 0.43, 0.66], "right_4": [0.01, 1.1, 0.56, 0.95], "right_3": [-0.03, 0.85, 0.69, 0.06], "right_2": [-0.05, 1.1, 0.79, 0.17], "right_1": [-0.02, 0.95, 0.93, 0.31]},
+   "basis": "chosen",
+   "confidence": "low",
+   "source": "no two arms move alike, but neighbors are never far apart, because the web ties them together",
+   "note": "how much later than the others an arm answers, in strokes, how far it moves compared with them, and at which share of the loop its own slow drift begins, outward and to the side"
+  },
+  "curls": {
+   "value": {"left_3": [0.3, 0.66, 8, 24, 38, 45], "right_3": [0.84, 0.58, -8, -24, -32, -37]},
+   "basis": "chosen",
+   "confidence": "low",
+   "source": "in a living Grimpoteuthis one arm slowly unrolled its tip while the others held still (noaa_ex1703). Here two arms do so, one after the other, slowed down for the size",
+   "note": "the middle and the length of the curl as shares of the loop, and how far the sections 4, 4b, 4c and 4d turn inward, in degrees"
   },
   "sway": {
    "value": 0.05,
@@ -1097,7 +1153,7 @@
    "range": [0, 0.1],
    "basis": "chosen",
    "confidence": "low",
-   "source": "no two arms of a living animal move alike. The web between them allows no more",
+   "source": "chosen for a lively look. In a living Grimpoteuthis the arms hold their pose while the fins beat, and only one slowly unrolls its tip (noaa_ex1703). The web between them allows no more",
    "note": "meters by which each arm tip strays on its own"
   },
   "web_breath": {
@@ -1116,13 +1172,41 @@
    "source": "the web is thinnest at its rim, and the water there comes and goes",
    "note": "degrees by which the rim of the web billows in and out between two arms"
   },
-  "waver": {
-   "value": 0.7,
-   "range": [0, 2],
+  "rim_waves": {
+   "value": [0.7, 0.55, 0.35],
    "basis": "chosen",
    "confidence": "low",
-   "source": "nothing that floats holds quite still",
-   "note": "degrees by which the body rolls and swings to either side, once in a loop"
+   "source": "three slow waves together never look the same twice in a loop",
+   "note": "what makes the rim billow, as shares of the number above: the closing of the web, and waves that come twice and three times in a loop"
+  },
+  "rim_raised": {
+   "value": 3,
+   "basis": "chosen",
+   "confidence": "low",
+   "source": "the web between right_4 and right_3 is narrow, and without this its rim folds into itself",
+   "note": "degrees by which that rim is always turned in"
+  },
+  "cirri_waves": {
+   "value": [0, 0.3],
+   "range": [0, 0.4],
+   "basis": "chosen",
+   "confidence": "low",
+   "source": "cirri of living ones bend in waves that run toward the mouth (tolweb, which quotes an observation of 1996). With more than 0.4 some come through the closed web",
+   "note": "least and most by which they are raised while the animal travels, 1 for all the way. Two or three waves pass in a loop"
+  },
+  "cirri_apart": {
+   "value": 2.2,
+   "basis": "chosen",
+   "confidence": "low",
+   "source": "eight pairs of bodies raise the cirri of an arm, too few for shorter waves",
+   "note": "how many waves run along one arm at a time"
+  },
+  "cirri_raised": {
+   "value": [0.8, 1],
+   "basis": "chosen",
+   "confidence": "medium",
+   "source": "they stand out at right angles in living ones with an open web",
+   "note": "the same, with the web wide open"
   },
   "breath": {
    "value": 8,
@@ -1132,17 +1216,47 @@
    "source": "nobody has measured how often a finned octopus breathes",
    "note": "seconds"
   },
+  "mantle_breath": {
+   "value": 0.007,
+   "range": [0, 0.01],
+   "basis": "chosen",
+   "confidence": "low",
+   "source": "3 % of the width of the mantle in all. Nobody has measured it",
+   "note": "meters by which the wall of the mantle goes out and in on both sides"
+  },
   "umbrella": {
    "value": [[0, 15], [0.12, 42], [0.3, 58], [0.6, 56], [0.8, 44], [0.91, 30], [1, 8]],
    "range": [0, 85],
    "basis": "chosen",
    "confidence": "medium",
    "source": "between the closed web and the flat umbrella of living Cirrothauma murrayi (noaa_ex1502) and Cirroteuthis muelleri (noaa_arctic2016)",
-   "note": "share of an arm, degrees between it and the axis of the body when the web is half open. The free tips beyond the web do not follow it: they keep their hooks, which living ones turn outward in this pose"
+   "note": "share of an arm, degrees between it and the axis of the body when the web is open. The free tips beyond the web do not follow it: they keep their hooks, which living ones turn outward in this pose"
+  },
+  "umbrella_sag": {
+   "value": 0.6,
+   "range": [0, 0.7],
+   "basis": "chosen",
+   "confidence": "medium",
+   "source": "tried until the edge of the open web hangs in between two arms as in photographs of living ones, see web.sag",
+   "note": "meters by which the rim slides toward the mouth when the web is open"
+  },
+  "snow": {
+   "value": [20, 5, 2],
+   "basis": "chosen",
+   "confidence": "low",
+   "source": "open water with a little marine snow, sparser than the 50 to 300 flakes of a rich sea",
+   "note": "flakes in a cubic meter in front of the cameras, how far from them in meters, and flakes in a cubic meter elsewhere"
+  },
+  "snow_size": {
+   "value": [0.001, 0.005],
+   "basis": "chosen",
+   "confidence": "low",
+   "source": "marine snow is anything larger than half a millimeter",
+   "note": "meters"
   }
  },
  "pose": {
-  "note": "Everything here is chosen: gliding mantle first with the web half gathered, after living Cirrothauma magna (noaa_ex2104), Cirrothauma murrayi (noaa_ex1502) and Cirroteuthis muelleri (noaa_arctic2016). Distances run backward from the mouth, in metres",
+  "note": "Everything here is chosen: gliding mantle first with the web half gathered, after living Cirrothauma magna (noaa_ex2104), Cirrothauma murrayi (noaa_ex1502) and Cirroteuthis muelleri (noaa_arctic2016). Distances run backward from the mouth, in meters",
   "axis": [
    [0.0, 0.0, 0.0], [0.4, -0.012, -0.012], [0.8, -0.02, -0.043], [1.15, -0.022, -0.073], [1.5, -0.022, -0.098],
    [1.85, -0.018, -0.12], [2.4, 0.02, -0.182], [2.8, 0.06, -0.242], [3.2, 0.115, -0.303], [3.8, 0.21, -0.37],
@@ -1153,7 +1267,7 @@
    [3.0, 0.785, 0.725], [4.0, 0.97, 0.895], [5.0, 1.17, 1.07], [6.2, 1.36, 1.24]
   ],
   "pleats": {
-   "note": "The gathered web in the front half of the tube. By distance from the mouth in metres: how deep the valleys are, in metres, and how the ridges are rounded (above 1 the valleys are soft hollows, below 1 they are sharp). early: how much farther forward each one begins, in metres, or below zero how much later. For each sector from the back down the left side and up the right one: beside its first arm, between the two and beside the second. A few run on to the eyes and the funnel, and over the back most begin late, as in living Cirrothauma magna",
+   "note": "The gathered web in the front half of the tube. By distance from the mouth in meters: how deep the valleys are, in meters, and how the ridges are rounded (above 1 the valleys are soft hollows, below 1 they are sharp). early: how much farther forward each one begins, in meters, or below zero how much later. For each sector from the back down the left side and up the right one: beside its first arm, between the two and beside the second. A few run on to the eyes and the funnel, and over the back most begin late, as in living Cirrothauma magna",
    "depth": [
     [-0.1, 0.0], [0.0, 0.004], [0.2, 0.018], [0.45, 0.04], [0.75, 0.063], [1.2, 0.084], [2.2, 0.09], [3.2, 0.1],
     [4.0, 0.1], [4.6, 0.08], [5.2, 0.045]
@@ -1207,7 +1321,7 @@
    }
   },
   "web": {
-   "note": "For each sector, by share of its depth: how many folds lie side by side, how deep they are, how far they lean toward one arm, and how far the whole sector hangs inward (or, below zero, billows outward), in metres. That is the open end. open: the distances from the mouth, in metres, over which the pleats of the front half run together into it. valleys: the pleats between those beside the arms, as distance from the mouth in metres, place across the web and depth as a share of the others",
+   "note": "For each sector, by share of its depth: how many folds lie side by side, how deep they are, how far they lean toward one arm, and how far the whole sector hangs inward (or, below zero, billows outward), in meters. That is the open end. open: the distances from the mouth, in meters, over which the pleats of the front half run together into it. valleys: the pleats between those beside the arms, as distance from the mouth in meters, place across the web and depth as a share of the others",
    "A": {
     "folds": [[0, 1.0], [0.5, 1.25], [1, 2.0]],
     "deep": [[0.08, 0.0], [0.25, 0.06], [0.5, 0.135], [0.8, 0.21], [1, 0.168]],
