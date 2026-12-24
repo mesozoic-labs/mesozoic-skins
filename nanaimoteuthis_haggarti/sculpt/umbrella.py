@@ -14,7 +14,7 @@ from scipy.ndimage import gaussian_filter1d
 
 import skeleton
 import web
-from skeleton import step
+from sculptkit.surface import step
 
 #: Columns of a bay: half an arm on the outer side, half an arm on the side with the suckers, and the web.
 HALF, ACROSS = (6, 9), 36
@@ -33,8 +33,9 @@ INSIDE, HIDDEN = (200, 320, 440, 560, 680, 790, 880, 950, 1010, 1065, 1120, 1175
 CLOSE = 0.55
 #: Round the mouth, where flesh fills the space between the arms, the web still gets this share of the columns inside.
 LEAST = 0.62
-#: Up to the third of these distances from the mouth the flesh gives way to the web, which is a thin sheet from there on, and
-#: between the last two its tight pleats open into broad folds, in mm.
+#: How the columns of the mesh pass from the flesh round the mouth to the web (the first three) and from the tight pleats to the
+#: broad folds (the last two), as distances from the mouth in mm. The shape itself follows FILLED in web.py and pose.web in
+#: adult.json.
 SHEET = 500.0, 800.0, 1000.0, 2400.0, 3000.0
 
 

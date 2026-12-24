@@ -72,10 +72,10 @@ def _slow(way, name):
     return size * _wave(way, times, start)
 
 
-def clock(count=None):
+def clock():
     """The moments of one loop in seconds, one for every pose."""
     long = STROKES * _number("stroke")
-    count = count or round(long * rig.FPS)
+    count = round(long * rig.FPS)
     return np.arange(count) * long / count
 
 
@@ -287,10 +287,10 @@ def _middle(model):
     return data.subtree_com[1].copy()
 
 
-def motion(model, t=None):
+def motion(model):
     """One loop of swimming: a row of joint positions for every moment. One more would be the first again, a loop's way
     ahead."""
-    now, data, middle = Moment(clock() if t is None else t), mujoco.MjData(model), _middle(model)
+    now, data, middle = Moment(clock()), mujoco.MjData(model), _middle(model)
     # The body swings around its center of mass.
     joints, out = turns(now, skeleton.MOUTH[0] / 1000 - middle[0]), []
     for i, (nose, yaw, roll) in enumerate(zip(now.nose, now.yaw, now.roll)):

@@ -216,8 +216,7 @@ class Lines:
 
 def groove(value, wide=1.0, start=-0.3):
     """From random values with a spread of 1 to grooves: only values below start make one."""
-    deep = np.clip((start - value) / (1.6 * wide), 0, 1)
-    return deep * deep * (3 - 2 * deep)
+    return step((start - value) / (1.6 * wide))
 
 
 def rings(p, seed):

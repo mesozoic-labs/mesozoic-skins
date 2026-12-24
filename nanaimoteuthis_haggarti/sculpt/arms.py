@@ -9,6 +9,7 @@ import numpy as np
 
 import adult
 import skeleton
+from sculptkit.surface import step
 
 #: The back of an arm is an ellipse this much narrower than the whole arm.
 BACK = 0.94
@@ -20,7 +21,7 @@ CENTER = -0.15
 
 def wedge(arm, s):
     """How far an arm is free at distances from the mouth, 0 to 1, and how wide it is there on the side with the suckers."""
-    free = skeleton.step(np.asarray(s, float) / adult.mm("arms", "base_length"))
+    free = step(np.asarray(s, float) / adult.mm("arms", "base_length"))
     inside = adult.mm("arms", "base")[0 if arm.pair in (1, 4) else 1, 1]
     return free, arm.at(s, "wide") * free + inside * (1 - free)
 

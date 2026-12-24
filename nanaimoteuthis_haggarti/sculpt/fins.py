@@ -74,7 +74,7 @@ def raised(side, flat):
     rim = np.clip(np.maximum(5 * back - 1.1, 4.5 * out - 3.4), 0, 1) ** 1.5
     z = z + 15 * rim * out * np.sin(2 * np.pi * ((3.3 - 0.4 * side) * out + 0.9 * back + 2 * phase))
     # No fin is cut like the other.
-    free = skeleton.step((out - 0.15) / 0.35) * np.clip(back + 0.2, 0, 0.7) / 0.7
+    free = surface.step((out - 0.15) / 0.35) * np.clip(back + 0.2, 0, 0.7) / 0.7
     x = flat[..., 0] + 9 * free * np.sin(2 * np.pi * (1.1 * out + 0.3 + 0.27 * side))
     y = flat[..., 1] + 5 * side * out**6
     return np.stack([x, side * y, z], -1)
@@ -86,12 +86,12 @@ def _thickness(flat, across):
     line, last = _outline()
     thick = np.interp(out, np.linspace(0, 1, 11), adult.mm("fin", "thickness"))
     # Thickest along the cartilage, which follows the front edge, and drawn out thin toward the rear and the tip.
-    middle, rear = 0.36 + 0.1 * (1 - out), skeleton.step((out - 0.06) / 0.2) * skeleton.step((across - 0.56) / 0.34)
+    middle, rear = 0.36 + 0.1 * (1 - out), surface.step((out - 0.06) / 0.2) * surface.step((across - 0.56) / 0.34)
     lens = np.where(across < middle, across / middle, (1 - across) / (1 - middle))
     lens = np.clip(np.sin(0.5 * np.pi * lens), 0, 1) ** np.where(across < middle, 0.75, 1.2 + (0.9 - 0.5 * out) * rear)
     lens = lens * np.sin(0.5 * np.pi * np.clip(np.linalg.norm(flat - line[last], axis=-1) / 260, 0, 1)) ** 0.7
     # At the root even the edges are thick, the front one a little more than the rear one.
-    edge = 10 * (1.3 - 0.4 * across) + 48 * (1 - 0.2 * across - 0.6 * rear) * (1 - skeleton.step((out - 0.1) / 0.42))
+    edge = 10 * (1.3 - 0.4 * across) + 48 * (1 - 0.2 * across - 0.6 * rear) * (1 - surface.step((out - 0.1) / 0.42))
     return edge + np.maximum(thick - edge, 0) * lens
 
 

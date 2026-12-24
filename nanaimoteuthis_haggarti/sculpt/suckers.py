@@ -13,7 +13,7 @@ from scipy.spatial import cKDTree
 
 import adult
 import skeleton
-from crossing import edges, pierced
+from crossing import edges, meets, pierced
 from sculptkit import surface
 
 #: Half a section through each kind of sucker, from the floor of its pit over the round lip and down to the collar of skin at its
@@ -81,16 +81,7 @@ class Skin:
 
     def first(self, p, way, tri):
         """The first of some triangles that a straight line meets: how far away and the way it faces, or None."""
-        a, b, c = (self.corners[tri, i] for i in range(3))
-        one, two = b - a, c - a
-        cross = np.cross(way, two)
-        size = (one * cross).sum(1)
-        size = np.where(np.abs(size) < 1e-9, 1e-9, size)
-        off = p - a
-        u = (off * cross).sum(1) / size
-        turned = np.cross(off, one)
-        r = (turned @ way) / size
-        t = (two * turned).sum(1) / size
+        u, r, t = meets(p, way, *(self.corners[tri, i] for i in range(3)))
         good = np.flatnonzero((u >= -1e-6) & (r >= -1e-6) & (u + r <= 1 + 1e-6) & (t > 1e-6))
         if not len(good):
             return None
@@ -139,7 +130,7 @@ def _profile(number):
     """The section of a sucker. Over a few suckers each kind changes into the next."""
     kinds = adult.SPEC["suckers"]["kinds"]["value"]
     names = list(SHAPES)
-    share = [skeleton.step((number - kinds[n][0] + 1.5) / 2) for n in names[1:]]
+    share = [surface.step((number - kinds[n][0] + 1.5) / 2) for n in names[1:]]
     first = np.array(SHAPES[names[0]]) * (1 - share[0]) + np.array(SHAPES[names[1]]) * share[0]
     profile = first * (1 - share[1]) + np.array(SHAPES[names[2]]) * share[1]
     # Halfway between two kinds the widest rings do not lie at the same height. The diameter must stay what it is.
@@ -202,8 +193,8 @@ class Cup:
 def _alive(number, size, spot, face, along, rng):
     """A sucker with its own shape. No two are alike, and those of the last kind differ the most: some have half closed their
     mouth."""
-    last = skeleton.step((number - 28) / 3)
-    profile = _profile(number)
+    kinds, profile = adult.SPEC["suckers"]["kinds"]["value"], _profile(number)
+    stalked, last = kinds["stalked dish"][0], surface.step((number - kinds["barrel"][0] + 2) / 3)
     if rng.random() < last / 6:
         profile += rng.uniform(0.6, 1) * (np.array(SHUT) - profile)
     # The rim and the pit inside it are wider or narrower, the body stays.
@@ -211,7 +202,7 @@ def _alive(number, size, spot, face, along, rng):
     profile[:5, 0] = np.minimum(profile[:5, 0] * (rim + (0, 0, 0, 0, 0.4 * (1 - rim))), 0.5)
     profile[:-1, 1] *= 1 + (0.05 + 0.06 * last) * np.clip(rng.normal(), -1.8, 1.8)
     # They are never quite upright, and those on stalks lean the most.
-    lean = rng.normal(0, 0.09 + 0.09 * (5 <= number <= 29) + 0.04 * last, 2)
+    lean = rng.normal(0, 0.09 + 0.09 * (stalked - 1 <= number < kinds["barrel"][0]) + 0.04 * last, 2)
     oval, turn = rng.uniform(0, 0.07 + 0.04 * last), rng.uniform(0, np.pi)
     return Cup(profile * size * rng.normal(1, 0.03), spot, face, along, np.clip(lean, -0.32, 0.32), oval, turn)
 
@@ -243,13 +234,13 @@ def _make_room(cups):
 
 
 def rows(skin, seed=5):
-    """All suckers as one mesh: vertices, triangles and for each vertex its arm, its distance out, the number of its sucker and
-    its row in the section of it."""
+    """All suckers as one mesh: vertices, triangles and for each vertex its arm, the number of its sucker and its row in the
+    section of it."""
     rng = np.random.default_rng(seed)
-    v, f, owner, far, number, wide, rows_, count = [], [], [], [], [], [], [], 0
+    v, f, owner, number, wide, rows_, count = [], [], [], [], [], [], 0
     for k, arm in enumerate(skeleton.arms().values()):
-        s, *where, size = places(skin, arm)
-        cups = [_alive(i + 1, size[i], *(x[i] for x in where), rng) for i in range(len(s))]
+        _, *where, size = places(skin, arm)
+        cups = [_alive(i + 1, size[i], *(x[i] for x in where), rng) for i in range(len(size))]
         _make_room(cups)
         for i, cup in enumerate(cups):
             low, high, around = CLOSE
@@ -259,7 +250,7 @@ def rows(skin, seed=5):
             v.append(cup.set_down(p))
             f.append(t + count)
             rows_.append(row)
-            for one, value in ((owner, k), (far, s[i]), (number, i + 1), (wide, size[i])):
+            for one, value in ((owner, k), (number, i + 1), (wide, size[i])):
                 one.append(np.full(len(p), value))
             count += len(p)
     v, rows_ = np.vstack(v), np.concatenate(rows_)
@@ -267,7 +258,7 @@ def rows(skin, seed=5):
     foot = rows_ == len(SHUT) - 1
     gap, up = skin.gap(v[foot], k=24)
     v[foot] -= (gap + 1 + 0.07 * np.concatenate(wide)[foot])[:, None] * up
-    return v, np.vstack(f), *(np.concatenate(x) for x in (owner, far, number)), rows_
+    return v, np.vstack(f), np.concatenate(owner), np.concatenate(number), rows_
 
 
 def _hanging(foot, way, bend, normal, thick, curl, long):
@@ -279,7 +270,7 @@ def _hanging(foot, way, bend, normal, thick, curl, long):
     turn = curl * np.clip((t - 0.42) / 0.58, 0, 1) ** 1.6 - 0.16 * np.sin(np.pi * np.clip(t / 0.7, 0, 1))
     run = np.cos(turn)[:, None] * way + np.sin(turn)[:, None] * bend
     first = normal + 0.8 * way
-    away = (1 - skeleton.step(t * long / (4 * thick)))[:, None]
+    away = (1 - surface.step(t * long / (4 * thick)))[:, None]
     run = away * first / np.linalg.norm(first) + (1 - away) * run
     run /= np.linalg.norm(run, axis=1, keepdims=True)
     line = foot + long * t[1] * np.vstack([np.zeros(3), np.cumsum(0.5 * (run[1:] + run[:-1]), 0)])
@@ -289,7 +280,7 @@ def _hanging(foot, way, bend, normal, thick, curl, long):
 
 def _sway(share, along):
     """How much room cirri at some shares of an arm keep from the web, at places so far from their feet."""
-    slope = SWAY[0] + (SWAY[1] - SWAY[0]) * skeleton.step((share - RIM[0]) / (RIM[1] - RIM[0]))
+    slope = SWAY[0] + (SWAY[1] - SWAY[0]) * surface.step((share - RIM[0]) / (RIM[1] - RIM[0]))
     return np.minimum(slope * along, FAR_OFF)
 
 
@@ -366,11 +357,11 @@ def _threads(skin, balls, rng):
             inside = np.linalg.norm(foot - skeleton.axis(skeleton.MOUTH[0] - foot[:, 0]), axis=1)
             # Where the bundle is narrow they are drawn in, as living ones can be. On the free ends of the arms, where everybody
             # sees them one by one, no two are alike.
-            loose = skeleton.step((before - LOOSE) / 6)
+            loose = surface.step((before - LOOSE) / 6)
             own = np.clip(rng.normal(0, 1, (3, len(s))), -1.45, 1.45)
             long = np.minimum(table[:, 1], 110 + 0.9 * inside) * (1 + (0.04 + 0.075 * loose) * own[0])
             up = np.clip(0.6 * inside / long, 0.2, 0.7) * (1 + 0.12 * np.sin(s / 610 + wave[0]))
-            most = ASIDE[0] + (ASIDE[1] - ASIDE[0]) * skeleton.step((s / arm.length - RIM[0]) / (RIM[1] - RIM[0]))
+            most = ASIDE[0] + (ASIDE[1] - ASIDE[0]) * surface.step((s / arm.length - RIM[0]) / (RIM[1] - RIM[0]))
             wide = np.clip(0.7 * halfway / long, 0.2, most) * (1 + 0.14 * np.sin(s / 830 + wave[1]))
 
             def lean(up, wide):
@@ -390,7 +381,7 @@ def _threads(skin, balls, rng):
             curl = 1.35 * (1 + 0.3 * np.sin(s / 470 + wave[3])) + (0.08 + 0.34 * loose) * own[2]
             curl = np.clip(curl, 0.5, 2.0)
             # The short ones near the mouth hardly curl.
-            curl *= 0.4 + 0.6 * skeleton.step((s / arm.length - 0.1) / 0.18)
+            curl *= 0.4 + 0.6 * surface.step((s / arm.length - 0.1) / 0.18)
             for i, thick in enumerate(table[:, 2]):
                 yield k, s[i], [foot[i], way[i], bend[i], normal[i], thick, curl[i], long[i]]
 

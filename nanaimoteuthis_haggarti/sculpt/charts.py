@@ -39,7 +39,7 @@ def _arm(hide, f):
     """The arm that each triangle of arms and web belongs to, with half of the web on both sides."""
     cut = np.full(len(skeleton.ARMS), 1.5)
     for k, sector in enumerate(web.sectors()):
-        if len(list(sector.inner(np.arange(200.0, 4000, 25)))) == 2:
+        if len(sector.valleys) == 2:
             cut[k] = FIRST_VALLEY
     unit = hide["part"][f]
     own = unit >= 0

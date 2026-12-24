@@ -77,7 +77,7 @@ BLADE = ((600, 1010), (980, 1480))
 #: The rim of the web billows between two arms, and when the web is open it hangs in toward the mouth. On both sides of
 #: every arm hangs a flap that turns on the start of this section, by so many degrees at most, and slides so many meters
 #: toward the mouth. From where to where along the arm the web goes over to the flaps, as shares of its length.
-FLAPS, FLAP_LIMIT, SAG, RIM = "4", 20, 0.7, (0.72, 0.91)
+FLAPS, FLAP_LIMIT, SAG, RIM = "4", 20, 0.7, (0.72, adult.value("web", "attached"))
 #: The web between these two arms is narrow, and its rim folds into itself when it turns out farther than this, in
 #: degrees.
 NARROW = {("right_4", "last"): 11, ("right_3", "next"): 11}
@@ -120,7 +120,8 @@ def _arm(bones, name):
 
     def web(s):
         """The section of the web that hangs on this arm: with its folds it is nearly twice as wide as the arm."""
-        return 1000 * thick(np.clip(s / arm.length / 0.91, 0, 1)) * 1.9 * arm.at(s, "wide") * (s < 0.91 * arm.length)
+        hung = s < RIM[1] * arm.length
+        return 1000 * thick(np.clip(s / arm.length / RIM[1], 0, 1)) * 1.9 * arm.at(s, "wide") * hung
 
     parent = "head"
     for i, (section, (share, outward, inward, aside)) in enumerate(SECTIONS.items()):
@@ -143,7 +144,8 @@ def _arm(bones, name):
             **_block(point, 0.795 * wide * tall + web(s) * (0.5 if share >= SECTIONS[FLAPS][0] else 1), point[0]),
         )
         parent = body
-    s = np.linspace(SECTIONS[FLAPS][0], 0.905, 7) * arm.length
+    # The flaps end just before the rim.
+    s = np.linspace(SECTIONS[FLAPS][0], RIM[1] - 0.005, 7) * arm.length
     start, side, out = arm.at(s[0]), arm.at(s[0], "side"), arm.at(s[0], "out")
     for way in ("next", "last"):
         # Halfway to the neighbor, which is an eighth of a turn round the axis.
@@ -232,20 +234,6 @@ def flap(name, way, joint=""):
 def raiser(name, section, way, joint=""):
     """The body that raises the cirri on one side of a section, or its joint."""
     return f"{called(name)}_cirri_{section}_{way}{joint}"
-
-
-def lead(name, **turns):
-    """The joints at the roots of all eight arms, in degrees, when one arm is turned there and the web takes the others
-    along: lead("left_1", lateral=-20) pulls it out. One arm may lead by up to 20 degrees outward. Farther out, or
-    without the others, its cirri come through the web."""
-    arms, out = skeleton.ARMS, {}
-    for other in arms:
-        gap = abs(arms.index(other) - arms.index(name))
-        for way, angle in turns.items():
-            # To the side the whole ring turns one way, which has the other sign beyond the midline.
-            sign = -1 if way == "vertical" and other[0] != name[0] else 1
-            out[joint(other, "1", way)] = sign * FOLLOW[min(gap, 8 - gap)] * angle
-    return out
 
 
 def _fin(bones, side):
@@ -530,7 +518,7 @@ def weights(hide, bodies):
     return out / out.sum(1, keepdims=True)
 
 
-def _feet(v, f):
+def feet(v, f):
     """The piece that each vertex belongs to and the place where each piece stands. The foot is where a piece is
     open."""
     sides = np.sort(np.vstack([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]]), 1)
@@ -543,7 +531,7 @@ def _feet(v, f):
 def standing(v, f, hide, table):
     """The weights of the suckers or of the feet of the cirri: each of them is one stiff piece that moves like the skin
     under its foot. table are the weights of the skin."""
-    piece, foot = _feet(v, f)
+    piece, foot = feet(v, f)
     # The nearest place on the skin, as shares of the three corners of a triangle.
     skin = hide.f[hide.inside[hide.f].all(1)]
     near = skin[cKDTree(hide.v[skin].mean(1)).query(foot, k=12)[1]]
@@ -569,7 +557,7 @@ def cirri(threads, hide, table, bodies):
     # Four bodies are enough for a foot. With the sliding ones that makes eight for a vertex at most.
     out[out < np.partition(out, -4, axis=1)[:, [-4]]] = 0
     out /= out.sum(1, keepdims=True)
-    piece, foot = _feet(threads.v, threads.f)
+    piece, foot = feet(threads.v, threads.f)
     long = np.zeros(len(foot))
     np.maximum.at(long, piece, np.linalg.norm(threads.v - foot[piece], axis=1) / 1000)
     free = np.clip(threads.place, 0, 1) ** BEND * np.minimum(long[piece] / LONGEST, 1)

@@ -19,7 +19,7 @@ import arms
 import mouth
 import skeleton
 from sculptkit.pattern import noise
-from skeleton import step
+from sculptkit.surface import step
 
 #: Where the bundle is open, the web leaves an arm this far above its middle, as a share of its height, and lower if the arm is
 #: turned with its back to the web.

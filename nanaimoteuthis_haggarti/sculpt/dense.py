@@ -14,7 +14,11 @@ class Field(field.Field):
 
     #: A function that says how far the skin sinks in at points, for relief that no simple shape has.
     dent = None
-    _last = None
+    _last = None, None, None
+
+    def _made(self):
+        """What the distances depend on. It changes with every shape that is added."""
+        return len(self.rows), self.dent
 
     def _measured(self, points):
         d = super().__call__(points)
@@ -24,13 +28,14 @@ class Field(field.Field):
         """The distance at each point and its gradient."""
         step = 0.5 * self.grain
         d = self._measured((points[:, None] + step * CORNERS).reshape(-1, 3)).reshape(-1, 5)
-        self._last = points.copy(), d[:, 0]
+        self._last = self._made(), points.copy(), d[:, 0]
         return d[:, 0], (d[:, 1:, None] * CORNERS[1:]).sum(1) / (4 * step)
 
     def __call__(self, points):
         # The kit often asks for the gradient and then for the distance at the same points.
-        if self._last is not None and np.array_equal(self._last[0], points):
-            return self._last[1]
+        made, at, d = self._last
+        if made == self._made() and np.array_equal(at, points):
+            return d
         return self._measured(np.asarray(points, float))
 
     def gradient(self, points):

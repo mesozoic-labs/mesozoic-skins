@@ -444,7 +444,7 @@ def paint(form, out, share=1.0, only=None, say=print):
     hide = {name: form[f"hide_{name}"] for name in ("v", "f", "part", "far", "inside", "across")}
     carry, lines = prepare(hide)
     normal, painter = carry.pop("normal"), Painter(lines)
-    made |= {"normal": normal, "flesh": carry["flesh"], "thin": carry["thin"]}
+    made |= {"normal": normal, "flesh": carry.pop("flesh"), "thin": carry.pop("thin")}
     say("measured the skin")
     for name, (f, piece, dense) in charts.cut(hide).items():
         if only and name not in only:
@@ -453,7 +453,7 @@ def paint(form, out, share=1.0, only=None, say=print):
         if name == "outside":
             uv = charts.side_by_side(uv, piece)
         size = int(SIZES[name] * share)
-        images = atlas.bake(hide["v"], f, uv, size, painter, normal, carry, chunk=1_500_000)
+        images = atlas.bake(hide["v"], f, uv, size, painter, normal, carry, depth=None, chunk=1_500_000)
         few = min(size, RELIEF)
         relief = images["relief"].reshape(few, size // few, few, size // few).mean((1, 3))
         depth = atlas.save_images(folder, name, {"color": images["color"], "relief": relief})

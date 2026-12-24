@@ -9,11 +9,15 @@ _WHITE = np.array([0.9505, 1.0, 1.089], np.float32)
 _FROM_XYZ = np.linalg.inv(_TO_XYZ).astype(np.float32)
 
 
+def linear(color):
+    """How much red, green and blue light sRGB colors from 0 to 1 stand for."""
+    c = np.asarray(color)
+    return np.where(c <= 0.04045, c / 12.92, ((np.maximum(c, 0) + 0.055) / 1.055) ** 2.4)
+
+
 def lab(color):
     """L*a*b* of sRGB colors from 0 to 1."""
-    c = np.asarray(color, np.float32)
-    linear = np.where(c <= 0.04045, c / 12.92, ((np.maximum(c, 0) + 0.055) / 1.055) ** 2.4)
-    t = linear @ _TO_XYZ.T / _WHITE
+    t = linear(np.asarray(color, np.float32)) @ _TO_XYZ.T / _WHITE
     g = np.where(t > 0.008856, np.cbrt(t), 7.787 * t + 16 / 116)
     return np.stack([116 * g[..., 1] - 16, 500 * (g[..., 0] - g[..., 1]), 200 * (g[..., 1] - g[..., 2])], -1)
 
@@ -24,8 +28,8 @@ def srgb(color):
     y = (c[..., 0] + 16) / 116
     g = np.stack([y + c[..., 1] / 500, y, y - c[..., 2] / 200], -1)
     t = np.where(g > 6 / 29, g**3, 3 * (6 / 29) ** 2 * (g - 4 / 29))
-    linear = np.maximum(t * _WHITE @ _FROM_XYZ.T, 0)
-    return np.clip(np.where(linear <= 0.0031308, 12.92 * linear, 1.055 * linear ** (1 / 2.4) - 0.055), 0, 1)
+    light = np.maximum(t * _WHITE @ _FROM_XYZ.T, 0)
+    return np.clip(np.where(light <= 0.0031308, 12.92 * light, 1.055 * light ** (1 / 2.4) - 0.055), 0, 1)
 
 
 def own(name):

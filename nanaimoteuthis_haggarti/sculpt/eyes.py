@@ -25,7 +25,7 @@ def front(r):
 def _profile():
     """From the middle of the disc outward and back into the head: distance from the line of sight and height along it."""
     ball, disc, lens = (adult.mm("eye", n) / 2 for n in ("ball", "disc", "lens"))
-    # The lens lifts the clear front of the ball a little. A fine groove ends the disc, and the pale ring lies round it.
+    # The lens lifts the clear front of the ball a little. A fine groove ends the disc, and the ball lies dark round it.
     r = np.array([0.1, 0.25, 0.42, 0.6, 0.8, 0.93, 1.0])
     rows = [(x * lens, front(x * lens) + 3 * (1 - x**2) ** 0.8) for x in r]
     for x, down in (
@@ -50,11 +50,11 @@ def place(side):
 
 
 def both():
-    """Both eyes as one mesh, and for each vertex its row in the profile: up to 8 is the dark disc."""
-    vertices, faces, rows = [], [], []
+    """Both eyes as one mesh: vertices and triangles."""
+    vertices, faces = [], []
     for side in (1, -1):
         center, look = place(side)
-        v, f, row, _ = parts.lathe(_profile(), center, look, around=AROUND)
+        v, f, *_ = parts.lathe(_profile(), center, look, around=AROUND)
         faces.append(f + sum(map(len, vertices)))
-        vertices.append(v), rows.append(row)
-    return np.vstack(vertices), np.vstack(faces), np.concatenate(rows)
+        vertices.append(v)
+    return np.vstack(vertices), np.vstack(faces)

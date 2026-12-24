@@ -74,7 +74,7 @@ class Stretched:
             x = np.arange(low, high + 1, 2.0)
             size = np.ones(len(x))
             for start, end, soft, share in stretches:
-                deep = skeleton.step((x - start + soft) / soft) * skeleton.step((end + soft - x) / soft)
+                deep = surface.step((x - start + soft) / soft) * surface.step((end + soft - x) / soft)
                 size = np.minimum(size, 1 - (1 - share) * deep)
             count = np.concatenate([[0], np.cumsum(4.0 / (size[1:] + size[:-1]))])
             self.maps.append((x, count - np.interp(0, x, count)))
@@ -101,13 +101,13 @@ def _pleats(points):
     deep, path = web.dents(points), body.LANDMARKS["funnel"]
     near = np.flatnonzero((deep > 0) & (points[:, 2] < path[:, 2].max()) & (np.abs(points[:, 1]) < 200))
     gap = surface.from_segments(points[near], path[:-1], path[1:])[0].min(1)
-    deep[near] *= skeleton.step((gap - 55) / 60)
+    deep[near] *= surface.step((gap - 55) / 60)
     return deep
 
 
-def front(grain=3.0):
+def front():
     """The field of everything but the far part of the arms and the blades of the fins."""
-    f = Field(grain)
+    f = Field(grain=3.0)
     body.add_trunk(f)
     mouth.hollow(f)
     # Outside the arms only show as pleats. Their backs lie deep enough here not to swell the outline.
@@ -180,29 +180,27 @@ def fineness(v, f, n):
     return size
 
 
-def head(voxel=VOXEL, fine=True):
+def head():
     """The voxel part of the skin, open behind the mouth and at both fins, and its field."""
     f = front()
     space = Stretched(f)
     for cut in (-CUT, CUT):
-        space.fit(1, cut, 4 * voxel)
+        space.fit(1, cut, 4 * VOXEL)
     low, high = space.inward(np.array([[skeleton.MOUTH[0] - SEAM + 25, -CUT, -720], [skeleton.TIP + 30, CUT, 560]]))
-    v, t = surface.extract(space, low, high - (0, 0.01, 0), voxel)
+    v, t = surface.extract(space, low, high - (0, 0.01, 0), VOXEL)
     v = space.outward(v)
     # The skin outside and the skin round the mouth only meet far away, at the rim of the web. Keep both, but no crumbs.
     _, label = surface.pieces(t, len(v))
     v, t = surface.keep(v, t, np.bincount(label)[label] > 500)
     v = surface.relax(f, v, t, 2, 1)
-    if fine:
-        n = f.gradient(v)
-        n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-9)
-        v, t = even(f, v, t, n, fineness(v, t, n))
-    return v, t, f
+    n = f.gradient(v)
+    n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-9)
+    return *even(f, v, t, n, fineness(v, t, n)), f
 
 
-def hide(voxel=VOXEL, fine=True):
+def hide():
     """The whole skin."""
-    v, t, field = head(voxel, fine)
+    v, t, field = head()
     ends, count = loops(t), len(v)
     at_fin = [np.abs(v[line, 1]).min() > CUT - 60 for line in ends]
     rings = [line for line, fin in zip(ends, at_fin) if not fin]

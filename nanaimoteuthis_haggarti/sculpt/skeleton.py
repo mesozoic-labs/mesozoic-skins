@@ -1,4 +1,4 @@
-"""Where everything is: the body axis, the eight arms in their resting curves and the joints. Millimeters, as sculpted.
+"""Where everything is: the body axis and the eight arms in their resting curves. Millimeters, as sculpted.
 
 A finned octopus has no bones. Hard are only the shell between its fins, a plate of cartilage in each fin and the jaws, so the
 skeleton here is a set of lines that the flesh follows and that the joints of the rig lie on.
@@ -10,6 +10,7 @@ from functools import cache
 import numpy as np
 
 import adult
+from sculptkit.surface import step
 
 UP, LEFT = np.array([0.0, 0.0, 1.0]), np.array([0.0, 1.0, 0.0])
 TIP = adult.mm("size", "mantle_tip_x")
@@ -48,12 +49,6 @@ class Arm:
         return found / np.linalg.norm(found, axis=-1, keepdims=True)
 
 
-def step(x):
-    """0 below 0, 1 above 1, and a soft rise between."""
-    x = np.clip(x, 0, 1)
-    return x * x * (3 - 2 * x)
-
-
 def _unit(v):
     return v / np.maximum(np.linalg.norm(v, axis=-1, keepdims=True), 1e-12)
 
@@ -80,7 +75,7 @@ def _arm(name):
     outline, angle, reach = (adult.curve(t) for t in (adult.value("pose", "outline"), pose["angle"], pose["reach"]))
 
     # The line that the arm would follow without its own curl: round the axis, just inside the outline of the bundle.
-    back = np.arange(-300, 6400, 10.0)
+    back = np.arange(-300, length + 100, 10.0)
     share = np.clip(back / length, 0, 1)
     half = 500 * width(share) * ratio(share)
     turn = np.deg2rad(angle(share))
@@ -101,8 +96,7 @@ def _arm(name):
     # Bend it further, outward and sideways, by the arm's own curls.
     curls = np.zeros((len(along), 2))
     for start, end, outward, sideways in pose["curl"]:
-        t = np.clip((along / length - start) / (end - start), 0, 1)
-        curls += np.deg2rad([outward, sideways]) * (t * t * (3 - 2 * t))[:, None]
+        curls += np.deg2rad([outward, sideways]) * step(along / length, start, end)[:, None]
     point, turned = even.copy(), np.eye(3)
     for i in range(1, len(along)):
         t, o = turned @ travel[i], turned @ out[i]

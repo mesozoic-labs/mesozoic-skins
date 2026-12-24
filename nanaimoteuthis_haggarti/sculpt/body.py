@@ -11,6 +11,7 @@ from scipy.ndimage import gaussian_filter1d
 
 import adult
 import skeleton
+from sculptkit.surface import step
 
 EYE, TIP, MOUTH = skeleton.EYE, skeleton.TIP, skeleton.MOUTH
 OPENING_X = TIP - adult.mm("body", "opening_back")
@@ -36,7 +37,7 @@ def _trunk():
         x, wide, tall = TIP - back, wide * full(back / 1000), tall * full(back / 1000)
         wide -= 5 * np.exp(-(((x - EYE[0]) / 300) ** 2))  # The eyes stand out by this much.
         # The jelly is a little heavy: the belly hangs, the back flattens and the soft end droops.
-        sag, droop = np.exp(-(((x - 1080) / 460) ** 2)), 30 * skeleton.step((x - 1250) / 700)
+        sag, droop = np.exp(-(((x - 1080) / 460) ** 2)), 30 * step((x - 1250) / 700)
         low, high = -tall - 26 * sag - droop, tall - 15 * sag - droop
         rows.append(
             (
@@ -44,7 +45,7 @@ def _trunk():
                 wide,
                 low,
                 high,
-                -droop - 0.13 * tall * skeleton.step(back / 400) * skeleton.step((x + 100) / 500),
+                -droop - 0.13 * tall * step(back / 400) * step((x + 100) / 500),
                 2.0 + 0.16 * sag,
             )
         )
@@ -214,22 +215,20 @@ def add_opening(f):
     f.tube(path[:3], wide[:3] + room, flat=tall[:3] + room, flat_axis=(0, 0, 1), blend=70, side=1)
     out = np.array([0, 9, 20, 35, 50, 75, 105, 145.0])
     slot = away < 0.985
-    wide = np.sqrt(np.clip(1.2 - away**2, 0, 1) * (0.2 + 0.8 * skeleton.step((np.abs(y) - BESIDE) / 60)))
+    wide = np.sqrt(np.clip(1.2 - away**2, 0, 1) * (0.2 + 0.8 * step((np.abs(y) - BESIDE) / 60)))
     under = 12 + np.outer(POCKET * wide, [0, 0.25, 0.5, 0.75, 1])
     roof, lip = below(under), below(out)
     lean = np.sqrt(1 + np.gradient(gaussian_filter1d(lip[0, :, 2], 3), y) ** 2)
     # Behind the edge the head lies deeper by the lip and the slit. Toward both ends the slit closes, the lip rests on the head,
     # and farther on only a soft line in the skin is left of it.
-    gap = GAP[0] + (GAP[1] - GAP[0]) * skeleton.step((np.abs(y) - 70) / 45)
-    deep = (gap + LIP - 7.5) * skeleton.step((1.13 - away) / 0.14) + 4.5 * skeleton.step((1.6 - away) / 0.45)
+    gap = GAP[0] + (GAP[1] - GAP[0]) * step((np.abs(y) - 70) / 45)
+    deep = (gap + LIP - 7.5) * step((1.13 - away) / 0.14) + 4.5 * step((1.6 - away) / 0.45)
     sunk = lip[0, :, 2] + deep * lean - bare[-2, :, 2]
     soft = gaussian_filter1d(sunk, 9)
     for row, d in zip(bare, -behind):
-        row[:, 2] += (sunk + (soft - sunk) * skeleton.step(d / 60)) * (1 - skeleton.step(d / 190)) - 12 * skeleton.step(
-            (d - 95) / 95
-        )
+        row[:, 2] += (sunk + (soft - sunk) * step(d / 60)) * (1 - step(d / 190)) - 12 * step((d - 95) / 95)
     bare[-1, :, 2] = below(np.array([22.0]))[0, :, 2] + deep * lean
-    bare[..., 2] -= 25 * lean + 12 * skeleton.step((away - 1.45) / 0.2)
+    bare[..., 2] -= 25 * lean + 12 * step((away - 1.45) / 0.2)
     f.sheet(bare, 50, blend=5, cut=True, side=1, smooth=False)
     _add_funnel(f)
     roof[..., 2] += (LIP - 3 + 0.06 * under.T + 0.5 * gap) * lean
@@ -237,9 +236,9 @@ def add_opening(f):
         own = slot & (turn * y > BESIDE)
         f.sheet(roof[:, own], np.broadcast_to(gap, roof.shape[:2])[:, own], blend=3, cut=True, side=1, smooth=False)
     # The lip is a soft roll that stands out a little and fades into the mantle.
-    thick = np.full(len(out), LIP)[:, None] + 5 * skeleton.step((away - 1.04) / 0.08)
+    thick = np.full(len(out), LIP)[:, None] + 5 * step((away - 1.04) / 0.08)
     lip[..., 2] += (0.5 * thick + np.array([-3, -3, -3, -3, -2.7, -1.2, 1.5, 6])[:, None]) * lean
-    lip[..., 2] += 11 * skeleton.step((away - 1.45) / 0.2)
+    lip[..., 2] += 11 * step((away - 1.45) / 0.2)
     f.sheet(lip, thick, blend=4, side=1, smooth=False)
     # Over the funnel it lies tight, and a fine line is all that shows of the slit. At both ends it grows onto the head.
     shut = np.concatenate([roof[:1] - (13, 0, 0), roof])

@@ -9,6 +9,20 @@ def edges(f):
     return np.unique(np.sort(np.vstack([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]]), 1), axis=0)
 
 
+def meets(start, way, a, b, c):
+    """Where straight lines meet the planes of triangles with the corners a, b and c: as shares of the ways from a to b and from a
+    to c, and how far along the line in lengths of way. A line that runs along a plane gets three zeros."""
+    one, two = b - a, c - a
+    cross = np.cross(way, two)
+    size = (one * cross).sum(-1)
+    size = np.where(np.abs(size) < 1e-9, np.inf, size)
+    off = start - a
+    turned = np.cross(off, one)
+    # For a single line @ is faster.
+    along = turned @ way if way.ndim == 1 else (way * turned).sum(-1)
+    return (off * cross).sum(-1) / size, along / size, (two * turned).sum(-1) / size
+
+
 def pierced(v, edge, other, faces, together=None, near=60):
     """The edges that pass through a triangle of a mesh, looked for among the triangles nearest to their middles. together says
     for some edges and some triangles which of them belong to each other and may touch."""
@@ -17,14 +31,7 @@ def pierced(v, edge, other, faces, together=None, near=60):
     for some in np.array_split(np.arange(len(edge)), len(edge) // 20000 + 1):
         p, q = v[edge[some, 0]], v[edge[some, 1]]
         at = tree.query(0.5 * (p + q), k=near)[1]
-        a, b, c = (corners[at, i] for i in range(3))
-        way, one, two = (q - p)[:, None], b - a, c - a
-        cross = np.cross(way, two)
-        size = (one * cross).sum(-1)
-        size = np.where(np.abs(size) < 1e-9, np.inf, size)
-        off = p[:, None] - a
-        turned = np.cross(off, one)
-        u, r, t = (off * cross).sum(-1) / size, (way * turned).sum(-1) / size, (two * turned).sum(-1) / size
+        u, r, t = meets(p[:, None], (q - p)[:, None], *(corners[at, i] for i in range(3)))
         hit = (u >= 0) & (r >= 0) & (u + r <= 1) & (t > 0) & (t < 1)
         if together:
             hit &= ~together(some, at)

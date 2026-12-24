@@ -4,6 +4,7 @@
   "units": "meters, degrees and shares. In millimeters are everything under 'jaws', the diameters in 'suckers.row' and the lengths and thicknesses in 'cirri.length'. Colors are sRGB from 0 to 255. Under 'movement' the notes name the units",
   "frame": "origin on the body axis, 1.95 m behind the mantle tip, as in the training model of mesozoic-labs; x toward the mantle tip, which leads when it swims, y to its left, z up. The mouth faces -x",
   "basis": "measured: a source was opened and gives the number, or it was read off a published picture whose scale is known. estimated: worked out from measured numbers of the fossil or of living finned octopuses. chosen: nothing settles it. range: what the evidence allows; where it gives none, it was set for this model",
+  "notes": "Every value shapes, paints or moves the animal unless its note says otherwise. Where the note says 'only check.py uses it', a change here changes no build: check.py compares the finished animal with it, and most of these notes name the entry that gives the shape. 'Evidence only' means that no script reads it",
   "known": "Only lower jaws are known. The numbers under 'jaws' that are called measured come from the largest one. Everything else is a reconstruction: estimated after living finned octopuses, above all Cirrothauma magna, the longest one measured, or chosen",
   "sources": {
    "ikegami2026": "Ikegami et al. 2026, Science 392:406-410, doi 10.1126/science.aea6285 (full text; supplement not opened)",
@@ -34,7 +35,7 @@
    "basis": "chosen",
    "confidence": "low",
    "source": "the training model of mesozoic-labs; the largest jaw read against 12 living species gives 6.6 to 18.6 (ikegami2026)",
-   "note": "arms stretched out straight"
+   "note": "arms stretched out straight. Only check.py uses it: the length comes from tip_to_mouth and arms.lengths"
   },
   "mantle_length": {
    "value": 1.905,
@@ -42,7 +43,7 @@
    "basis": "estimated",
    "confidence": "low",
    "source": "total length / 4.2, the ratio in ikegami2026; in Cirrothauma magna 3.5 in a living one, 4.3 in a fresh one, 5.2 in the largest one caught",
-   "note": "mantle tip to a line between the eyes"
+   "note": "mantle tip to a line between the eyes. Only check.py uses it: the shape is in body.stations, and eye.back places the eyes"
   },
   "tip_to_mouth": {
    "value": 2.19,
@@ -78,14 +79,16 @@
    "range": [0.78, 1.22],
    "basis": "estimated",
    "confidence": "low",
-   "source": "0.55 of mantle length: 0.41 in living Cirroteuthis muelleri, broader in Cirrothauma magna"
+   "source": "0.55 of mantle length: 0.41 in living Cirroteuthis muelleri, broader in Cirrothauma magna",
+   "note": "the shape is in stations. The fins begin to rise and bend at half of this width, and check.py uses it"
   },
   "mantle_height": {
    "value": 0.92,
    "range": [0.78, 1.05],
    "basis": "estimated",
    "confidence": "medium",
-   "source": "0.48 of mantle length, living Cirrothauma magna (noaa_ex2104)"
+   "source": "0.48 of mantle length, living Cirrothauma magna (noaa_ex2104)",
+   "note": "only check.py uses it: the shape is in stations"
   },
   "head_width": {
    "value": 1.05,
@@ -93,14 +96,15 @@
    "basis": "estimated",
    "confidence": "medium",
    "source": "0.55 of mantle length, ziegler_sagorny2023 and noaa_arctic2016",
-   "note": "across the eyes; none of the living long-bodied cirrates that were traced has a neck, descriptions report none or a weak narrowing (ziegler2021, oshea1999)"
+   "note": "across the eyes; none of the living long-bodied cirrates that were traced has a neck, descriptions report none or a weak narrowing (ziegler2021, oshea1999). The shape is in stations. This says how far apart the eyes are, and check.py uses it"
   },
   "head_height": {
    "value": 0.88,
    "range": [0.8, 0.95],
    "basis": "estimated",
    "confidence": "medium",
-   "source": "0.46 of mantle length, noaa_ex2104"
+   "source": "0.46 of mantle length, noaa_ex2104",
+   "note": "only check.py uses it: the shape is in stations"
   },
   "opening_width": {
    "value": 0.33,
@@ -207,7 +211,7 @@
    "basis": "estimated",
    "confidence": "medium",
    "source": "0.60 of mantle length: fresh Cirrothauma magna 0.54, living Cirroteuthis muelleri 0.59, fresh Grimpoteuthis imperator 0.73",
-   "note": "root to tip"
+   "note": "root to tip. Only check.py uses it: the shape is in outline"
   },
   "chord": {
    "value": 0.73,
@@ -215,7 +219,7 @@
    "basis": "estimated",
    "confidence": "medium",
    "source": "0.64 of fin length, as in fresh Cirrothauma magna; 0.69 and 0.83 in two other species",
-   "note": "greatest width across the blade. Along the body the swept fin takes up 0.80"
+   "note": "greatest width across the blade. Along the body the swept fin takes up 0.80. The shape is in outline. This is the width over which the blade bends, and check.py uses it"
   },
   "root_length": {
    "value": 0.6,
@@ -223,7 +227,7 @@
    "basis": "estimated",
    "confidence": "medium",
    "source": "the outline meets the side of the body over 0.52, 0.27 of mantle length. The skin that runs softly from the body into both edges adds 0.08",
-   "note": "range set for this model. For the root without the soft skin, 0.52, the evidence allows 0.35 to 0.60"
+   "note": "range set for this model. For the root without the soft skin, 0.52, the evidence allows 0.35 to 0.60. The shape is in outline. The wrinkles run round a root of this length, and check.py uses it"
   },
   "root_back": {
    "value": 1.18,
@@ -231,7 +235,7 @@
    "basis": "estimated",
    "confidence": "medium",
    "source": "0.62 of mantle length, noaa_arctic2016",
-   "note": "center of the root from the mantle tip"
+   "note": "center of the root from the mantle tip. The place of the fin itself is in outline. This moves the muscle at its root, the wrinkles round it and the bend of the blade"
   },
   "root_height": {
    "value": 0.1,
@@ -247,7 +251,7 @@
    "basis": "estimated",
    "confidence": "medium",
    "source": "0.41 of total length; Cirrothauma magna 0.37 to 0.45",
-   "note": "tip to tip"
+   "note": "tip to tip. Only check.py uses it: the shape is in outline"
   },
   "sweep": {
    "value": 12,
@@ -255,7 +259,7 @@
    "basis": "estimated",
    "confidence": "medium",
    "source": "11 degrees in Cirrothauma murrayi, 14 in living Cirroteuthis muelleri",
-   "note": "degrees toward the arms"
+   "note": "degrees toward the arms. Only check.py uses it, to measure the width of the blade at a right angle to it: the shape is in outline"
   },
   "thickness": {
    "value": [0.18, 0.2, 0.19, 0.18, 0.155, 0.125, 0.11, 0.09, 0.07, 0.05, 0.01],
@@ -306,7 +310,7 @@
    "basis": "estimated",
    "confidence": "medium",
    "source": "eight equal parts of the ring between the skin of the head and the mouth",
-   "note": "at the mouth the arms are wedges packed side by side: width outside, width inside and depth, pairs I and IV, then II and III"
+   "note": "at the mouth the arms are wedges packed side by side: width outside, width inside and depth, pairs I and IV, then II and III. Only the width inside is read"
   },
   "base_length": {
    "value": 1.2,
@@ -330,7 +334,7 @@
    "basis": "estimated",
    "confidence": "medium",
    "source": "the free tips are 0.10 of the arm in the living animal and 0.05 in the drawing",
-   "note": "share of arm length to which the web follows each arm"
+   "note": "share of arm length at which the web is fastened. web.py measures there how far apart two arms are, and sag says how much of that the rim hangs back. For rigging.py and swim.py the free tip begins there. Where the web of the sculpture ends follows from depth and sag and lies between 0.87 and 0.95 of the arm (LAST in web.py)"
   },
   "sag": {
    "value": 0.22,
@@ -353,8 +357,8 @@
    "range": [20, 24],
    "basis": "estimated",
    "confidence": "low",
-   "source": "as sculpted, with 23 to 24 ridges and valleys 48 to 85 mm deep where the web is shut",
-   "note": "square meters between the arms, one side. The whole web is 70, worked out from its depth with the arms together"
+   "source": "as sculpted, with 23 to 24 ridges and valleys 48 to 84 mm deep where the web is shut",
+   "note": "square meters between the arms, one side. The whole web is 70, worked out from its depth with the arms together. Only check.py uses it: the area comes from depth and from pose.web and pose.pleats"
   },
   "rim": {
    "value": 0.01,
@@ -399,7 +403,7 @@
    "basis": "estimated",
    "confidence": "medium",
    "source": "the same drawing. The number hardly grows with the body",
-   "note": "on each arm, in one single row"
+   "note": "on each arm, in one single row. Only check.py uses it: the suckers are those in row"
   },
   "largest": {
    "value": 0.07,
@@ -413,8 +417,8 @@
    "value": {"short cylinder": [1, 5], "stalked dish": [6, 29], "barrel": [30, 73]},
    "basis": "estimated",
    "confidence": "medium",
-   "source": "text and drawings of Cirrothauma magna, guerra1998. The text gives barrels for the outer third. Here they begin at 0.55 of the arm, where the largest ones are drawn",
-   "note": "first and last sucker of each kind"
+   "source": "text and drawings of Cirrothauma magna, guerra1998. The text gives barrels for the outer third. Here they begin at 0.58 of the arm, where the largest ones are drawn",
+   "note": "first and last sucker of each kind. Only the first stalked dish and the first barrel are read: each kind ends where the next one begins"
   },
   "shapes": {
    "value": {"short cylinder": [0.3, 0.45, 1.0], "stalked dish": [0.6, 0.23, 1.0], "barrel": [0.0, 0.93, 0.74]},
@@ -569,7 +573,7 @@
    "value": [206, 186, 196],
    "basis": "chosen",
    "confidence": "low",
-   "source": "a pale patch at the root of each fin and under each eye, as in Cirroctopus (oshea1999). After living ones they would be 0.15 to 0.25 m long. Painted 0.46 to 0.52 m long, but they fade from the middle on, so that only the inner half stands out"
+   "source": "a pale patch at the root of each fin and under each eye, as in Cirroctopus (oshea1999). After living ones they would be 0.15 to 0.25 m long. Painted 0.46 to 0.53 m long, but they fade from the middle on, so that only the inner half stands out"
   },
   "eye": {
    "value": [10, 13, 22],
@@ -828,7 +832,13 @@
    "note": "only check.py uses it. With the point restored ikegami2026 estimate 86.4, from the lines on the surface"
   },
   "crest_length": {"value": 90.4, "basis": "measured", "confidence": "high", "source": "tanabe2015", "note": "only check.py uses it"},
-  "width": {"value": 87.0, "basis": "measured", "confidence": "high", "source": "tanabe2015 and ikegami2026"},
+  "width": {
+   "value": 87.0,
+   "basis": "measured",
+   "confidence": "high",
+   "source": "tanabe2015 and ikegami2026",
+   "note": "only check.py uses it: the shape is in lower_front"
+  },
   "plate_thickness": {
    "value": [3.1, 1.2],
    "basis": "measured",
@@ -872,7 +882,7 @@
    "basis": "estimated",
    "confidence": "low",
    "source": "the same",
-   "note": "across, up"
+   "note": "across, up. Only a limit: beak.py makes the jaw narrower than this, so that it bites inside the lower one"
   },
   "upper_place": {
    "value": [14.0, 22.0, 12.0],
@@ -882,13 +892,13 @@
   }
  },
  "shell": {
-  "about": "the saddle of cartilage inside the mantle that both fins are hinged on. It is hidden, and shows only where the fins turn",
+  "about": "the saddle of cartilage inside the mantle that both fins are hinged on. It is hidden and not built. Only check.py uses its center and its outlines, to see whether it lies deep enough under the skin. The hinge of the fins is FIN in rigging.py",
   "size": {
    "value": [0.84, 0.62, 0.46],
    "basis": "estimated",
    "confidence": "low",
    "source": "the inner shell of Cirrothauma magna, guerra1998, times 13.6",
-   "note": "width, length and height"
+   "note": "width, length and height; evidence only, no script reads it, the outlines below have this size"
   },
   "center": {
    "value": [0.76, 0.0, 0.1],
@@ -931,14 +941,14 @@
   }
  },
  "volume": {
-  "about": "cubic meters, as sculpted",
+  "about": "cubic meters, as sculpted. Only check.py uses them",
   "all": {
    "value": 3.52,
    "range": [3.6, 4.6],
    "basis": "estimated",
    "confidence": "low",
    "source": "its parts add up to 4.1 when the whole web is counted, 70 square meters as worked out with the arms together. Shut and folded as here it has 21 at the same thickness, which is 0.58 cubic meters less",
-   "note": "the folded sculpture lies just below, because it holds only 21 of 70 square meters of web"
+   "note": "the folded sculpture lies just below the range, because it holds only 21 of 70 square meters of web. So check.py compares it with the value alone"
   },
   "mantle_head": {
    "value": 1.34,
@@ -968,7 +978,7 @@
   "basis": "estimated",
   "confidence": "low",
   "source": "the volume of the sculpted animal in metric tons at the density of sea water; no weight of a large finned octopus was found. With its whole web, 70 square meters as worked out with the arms together, its parts would make 4.2",
-  "note": "the folded sculpture lies just below, because it holds only 21 of 70 square meters of web"
+  "note": "only check.py uses it. The folded sculpture lies just below the range, because it holds only 21 of 70 square meters of web. So check.py compares it with the value alone"
  },
  "movement": {
   "note": "Nobody has seen this animal move. The shapes of the stroke are those of small living finned octopuses, filmed and timed. The times are slowed down for its size, and everything else is chosen to look right in water. Phases and delays are shares of a stroke that begins when the fins start to rise. A loop is two strokes long",
@@ -1087,7 +1097,7 @@
    "basis": "chosen",
    "confidence": "low",
    "source": "nothing that floats holds quite still, and no two strokes are alike. Six filmed ones lasted 4.7 to 6.7 s (noaa_ex1703). Here the lowest points of the fins lie 13.6 and 10.4 s apart, and one stroke is an eighth larger than the other. Both fins beat within 0.2 s of each other in the film",
-   "note": "slow swings: how far, how often in a loop, and at which share of the loop they are highest. rhythm: strokes by which the fins run ahead. size: share by which a stroke grows. fins_apart: strokes by which the left fin is ahead. The others are in degrees"
+   "note": "slow swings: how far, how often in a loop, and at which share of the loop they are highest. rhythm: strokes by which the fins run ahead. size: share by which a stroke grows. fins_apart: strokes by which the left fin runs ahead of the middle and the right one behind it. The others are in degrees"
   },
   "head_turn": {
    "value": [8, 4.5],
@@ -1214,7 +1224,7 @@
    "basis": "chosen",
    "confidence": "low",
    "source": "nobody has measured how often a finned octopus breathes",
-   "note": "seconds"
+   "note": "seconds. A loop holds a whole number of breaths, so the nearest length that fits is used"
   },
   "mantle_breath": {
    "value": 0.007,
@@ -1258,7 +1268,7 @@
    "value": [2.9, 1.2],
    "basis": "chosen",
    "confidence": "high",
-   "source": "in the loop the tips of the arms reach 2.62 m from the line along which the animal swims",
+   "source": "in the loop the tips of the arms reach 2.62 m from the middle of the crown, a line 0.3 m below the one along which the animal swims",
    "note": "meters. How far from that line and from every camera the flakes stay"
   },
   "snow_drawn": {

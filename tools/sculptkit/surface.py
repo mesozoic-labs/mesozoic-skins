@@ -9,7 +9,7 @@ from scipy.spatial import cKDTree
 from skimage.measure import marching_cubes
 
 
-def step(x, low, high):
+def step(x, low=0, high=1):
     """0 below low, 1 above high and smooth in between."""
     t = np.clip((x - low) / (high - low), 0, 1)
     return t * t * (3 - 2 * t)

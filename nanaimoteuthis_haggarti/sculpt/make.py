@@ -23,8 +23,8 @@ import sys
 import time
 from pathlib import Path
 
-# The joints are found by solving thousands of small equations. With several threads for each, they took a hundred times
-# as long on a busy computer. NumPy reads this when it is imported.
+# The cirri are bent by solving thousands of small equations. With several threads for each, they took a hundred times as
+# long on a busy computer. NumPy reads this when it is imported.
 os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools"))
 
@@ -40,14 +40,14 @@ import suckers  # noqa: E402
 def small_parts(hide):
     """Everything that is not skin, as arrays named after the part they belong to."""
     skin = suckers.Skin(hide.v, hide.f, hide.inside)
-    names = ("suckers_v", "suckers_f", "suckers_part", "suckers_far", "suckers_number", "suckers_row")
+    names = ("suckers_v", "suckers_f", "suckers_part", "suckers_number", "suckers_row")
     out = dict(zip(names, suckers.rows(skin)))
     names = ("cirri_v", "cirri_f", "cirri_part", "cirri_far", "cirri_place", "cirri_touching")
     out |= dict(zip(names, suckers.cirri(skin, (out["suckers_v"], out["suckers_f"]))))
     low, up = beak.jaws()
     count = len(low[0])
     out |= {"beak_v": np.vstack([low[0], up[0]]), "beak_f": np.vstack([low[1], up[1] + count]), "beak_first": count}
-    return out | dict(zip(("eyes_v", "eyes_f", "eyes_row"), eyes.both()))
+    return out | dict(zip(("eyes_v", "eyes_f"), eyes.both()))
 
 
 def make_form(options, say):
@@ -69,12 +69,6 @@ def make_skin(options, say):
 
 
 SPECIES = "nanaimoteuthis_haggarti"
-#: The cameras of the .blend travel with the animal. This one stands farther back than for the photograph, because the
-#: sculpted pose and the whole loop have to fit into its picture: the point it looks at and its distance, in m.
-BEHIND = (-3.70, 0.30, -0.10), 8.8
-#: One more lamp for it, written like the torches of stage.CAMERAS. Without it the body behind the web would be a black
-#: shape against the bright water.
-BODY = (0.35, 0.75, 0.05), 4.0, -22, -6, 48, 1.2
 #: How bright the marine snow is by itself, as a share of its color.
 GLOW = 0.6
 #: The bones that the .blend shows together: how their names look, and whether one sees them when it is opened.
@@ -99,7 +93,7 @@ def make_rig(options, say):
 
 def handles(armature):
     """A handle outside the web for each arm. Turned, it leads the root of its arm, and the web takes the other arms
-    along as in rigging.lead(). That comes on top of any animation.
+    along by the shares in rigging.FOLLOW. That comes on top of any animation.
 
     A hidden bone beside each arm root collects what all eight handles ask of it. Neither handles nor hidden bones are
     bodies of the model, so the exporters leave them out."""
@@ -167,9 +161,8 @@ def handles(armature):
 
 
 def scenery(armature):
-    """The water, the marine snow and the lamps of the photographs, and two cameras that travel along with the animal.
-    Each camera has lamps of its own, as if a research vehicle carried it. They shine while it is the active camera. The last
-    one renders."""
+    """The water, the marine snow and two cameras that travel along with the animal. Each camera has lamps of its own, as
+    if a research vehicle carried it. They shine while it is the active camera. The last one renders."""
     import bpy
 
     import stage
@@ -179,10 +172,7 @@ def scenery(armature):
     scene = studio.cycles((1920, 1080), 128)
     scene.cycles.use_adaptive_sampling, scene.cycles.adaptive_threshold = True, 0.03
     anchor, place, views = studio.follow(armature, "mantle"), studio.stage(), []
-    for i, name in enumerate(("crown", "front")):
-        target, *view, more = stage.CAMERAS[name]
-        if name == "crown":
-            target, view[0] = BEHIND
+    for i, (name, (target, *view, more)) in enumerate(stage.CAMERAS.items()):
         shot = stage.USUAL | more
         camera = studio.camera(f"camera_{name}", target, *view, shot["lens"], anchor=anchor)
         camera["lamps"], turned = i, np.array(camera.rotation_euler.to_matrix())
@@ -190,7 +180,7 @@ def scenery(armature):
         before = set(place.objects)
         for *spot, share in shot["lit"] or [(*target, 1.0)]:
             stage.lamps(spot, *view, share * shot["power"], shot["aside"], shot["above"], shot["fill"], shot["color"])
-        for spot, away, aside, above, wide, strength in [*shot["torches"], *([BODY] if name == "crown" else [])]:
+        for spot, away, aside, above, wide, strength in shot["torches"]:
             stage.torch(spot, away, view[1] + aside, view[2] + above, wide, strength, shot["color"])
         stage.glint(camera.location)
         lamps = bpy.data.collections.new(f"lamps_{name}")

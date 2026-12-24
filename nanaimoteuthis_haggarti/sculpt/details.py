@@ -103,8 +103,8 @@ def cirri(form, seed=4):
 
 
 def eye(form, highlight, seed=6):
-    """The left half of the image is the left eye, the right half the right one, as they look at the viewer. highlight paints the
-    reflection of a lamp, for a renderer that shows none."""
+    """The left half of the image is the left eye, the right half the right one. In both, the side toward the mantle tip is on
+    the right. highlight paints the reflection of a lamp, for a renderer that shows none."""
     v = form["eyes_v"]
     side = np.where(v[:, 1] > 0, 1, -1)
     uv = np.empty((len(v), 2))
@@ -149,7 +149,6 @@ def eye(form, highlight, seed=6):
             spot = np.hypot(x - (13, 8)[s], (y - 21) / 1.15) / 6.4
             spot = 0.95 * np.exp(-(spot**2.4))[..., None]
             c = c * (1 - spot) + spot * (88, -2, -4)
-        # The right eye is seen from the other side, with the front to the other hand.
         image[:, s * EYE : (s + 1) * EYE] = c
     return uv, tones.srgb(image)
 

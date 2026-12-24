@@ -13,14 +13,12 @@ import check  # noqa: E402
 import tones  # noqa: E402
 from sculptkit import atlas, surface  # noqa: E402
 
-Image.MAX_IMAGE_PIXELS = None
-
 
 class Skin:
     """The three large images on the sculpture."""
 
     def __init__(self, out):
-        self.form, self.skin = np.load(out / "form.npz", allow_pickle=True), np.load(out / "skin.npz")
+        self.form, self.skin = np.load(out / "form.npz"), np.load(out / "skin.npz")
         self.v, self.names = self.form["hide_v"], ("body", "outside", "inside")
         self.color = {n: np.asarray(Image.open(out / f"textures/{n}_color.png").convert("RGB")) for n in self.names}
 

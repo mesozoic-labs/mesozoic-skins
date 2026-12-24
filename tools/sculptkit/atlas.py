@@ -182,7 +182,7 @@ def bake(
 
     Returns the same images, and "lit": the color with the relief's shading and the shadows in folds painted in, for
     MuJoCo, whose renderer has no bump maps. openness comes from surface.shelter(). Only "lit" uses it, because Blender
-    works shadows out by itself.
+    works shadows out by itself. depth says how strong the shading is. With None there is no "lit".
     """
     face, bary = np.full((size, size), -1, np.int32), np.zeros((size, size, 2), np.float32)
     _rasterize(np.asarray(uv, np.float64), size, face, bary)
@@ -207,6 +207,8 @@ def bake(
     _, (iy, ix) = distance_transform_edt(face < 0, return_indices=True)
     images = {name: image.reshape(size, size, *image.shape[1:])[iy, ix] for name, image in images.items()}
     images.setdefault("relief", np.zeros((size, size), np.float32))
+    if depth is None:
+        return images
 
     # Tilt the normal by the relief and compare the light it catches with the smooth skin's.
     relief = images["relief"]

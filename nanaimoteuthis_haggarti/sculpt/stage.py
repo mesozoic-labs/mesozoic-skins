@@ -1,4 +1,4 @@
-"""Materials, the water round the animal, lamps and cameras for photographs.
+"""Materials, the water round the animal, and the cameras of the .blend with their lamps.
 
 The scene is the open sea by day at a depth of about 100 m: a soft blue light from above, which has lost all its red on the way
 down, and beside the camera the white lamps of a research vehicle, 2 to 4 m from the animal. The water swallows red first. What
@@ -13,6 +13,7 @@ from mathutils import Vector
 
 import adult
 import skeleton
+import tones
 from sculptkit import atlas, studio
 
 SKIN = ("body", "outside", "inside")
@@ -21,10 +22,10 @@ WATER = ((46, 120, 150), (8, 42, 66), (3, 16, 26))
 #: The share of red, green and blue light that is lost on every meter from the animal to the camera.
 LOST = (0.058, 0.029, 0.021)
 #: What a camera has unless CAMERAS says otherwise: the lens in mm, how bright the lamps are, their color as red, green and blue
-#: light, where the main lamp stands, to the side of the camera and above it in degrees, where the weaker second lamp stands, and the points that lamps aim at, each with its
-#: share of the light, if it is not the one point the camera looks at. A lamp more than 90 degrees aside shines through thin skin.
-#: Torches are narrow lamps for single places: the point they aim at, how far from it they stand, to the side of the camera and
-#: above it in degrees, how wide their beam is in degrees, and their strength, where 1 is as bright as the main lamp.
+#: light, where the main lamp stands, to the side of the camera and above it in degrees, where the weaker second lamp stands, and
+#: the points that lamps aim at, each with its share of the light, if it is not the one point the camera looks at. Torches are
+#: narrow lamps for single places: the point they aim at, how far from it they stand, to the side of the camera and above it in
+#: degrees, how wide their beam is in degrees, and their strength, where 1 is as bright as the main lamp.
 USUAL = {
     "lens": 50,
     "power": 1.0,
@@ -35,30 +36,13 @@ USUAL = {
     "lit": None,
     "torches": (),
 }
-#: Where the photographs are taken: the point looked at in m, the distance in m, and azimuth and elevation in degrees.
+#: The cameras of the .blend, which travel with the animal: the point looked at in m, the distance in m, and azimuth and elevation
+#: in degrees.
 CAMERAS = {
-    "front": (
-        (-1.30, -0.10, 0.22),
-        7.4,
-        -48,
-        16,
-        {"lens": 35.5, "lit": ((0.6, -0.2, 0.1, 1.0), (-3.4, -0.4, 0.4, 1.1))},
-    ),
-    "side": (
-        (-2.05, 0.0, -0.22),
-        7.7,
-        90,
-        3,
-        {
-            "lens": 30,
-            "lit": ((0.3, 0.4, 0.0, 1.55), (-2.9, 0.4, -0.2, 0.9)),
-            # A trace of light under the near fin: a dark oval there reads as a gill slit.
-            "torches": (((0.65, 1.0, 0.2), 3.5, 6, -26, 34, 0.35),),
-        },
-    ),
+    # So far away that the sculpted pose and the whole loop fit into the picture.
     "crown": (
-        (-3.85, 0.10, 0.05),
-        7.0,
+        (-3.70, 0.30, -0.10),
+        8.8,
         160,
         -16,
         {
@@ -69,18 +53,22 @@ CAMERAS = {
             "aside": 14,
             "above": 10,
             # Between the arms it is dark. The first one shows where the rows of suckers meet, at the mouth. The second one lights
-            # the fin that shows behind the web, which would be a black oval.
-            "torches": (((-2.3, 0.1, -0.2), 8.0, 4, 6, 13, 1.0), ((0.65, 1.25, 0.2), 4.0, 6, -10, 30, 0.6)),
+            # the fin that shows behind the web, and the third one the body there. Without them both would be black shapes against
+            # the bright water.
+            "torches": (
+                ((-2.3, 0.1, -0.2), 8.0, 4, 6, 13, 1.0),
+                ((0.65, 1.25, 0.2), 4.0, 6, -10, 30, 0.6),
+                ((0.35, 0.75, 0.05), 4.0, -22, -6, 48, 1.2),
+            ),
         },
     ),
-    # Farther to the side the second lamp would stand behind the fin, as seen from the eye that mirrors it.
-    "face": ((0.10, 0.50, 0.02), 2.7, 104, 6, {"above": 12, "fill": (-22, 8)}),
-    "eye": ((0.045, 0.52, 0.02), 0.95, 99, 6, {"lens": 60, "above": 20, "fill": (-15, 8)}),
-    "fin": ((0.70, 1.02, 0.18), 2.7, 128, -24, {"power": 1.6, "aside": 130, "above": 85}),
-    "suckers": ((-4.00, 0.72, -0.05), 1.45, 188, -10, {"power": 0.85, "aside": 30, "above": 20}),
-    "mantle": ((1.45, 0.05, 0.02), 2.9, 32, 14, {"lens": 55}),
-    "pleats": ((-0.95, 0.42, 0.10), 2.4, 78, 16, {}),
-    "edge": ((-4.90, 1.05, 0.30), 2.2, 40, 6, {"power": 1.6, "aside": 150}),
+    "front": (
+        (-1.30, -0.10, 0.22),
+        7.4,
+        -48,
+        16,
+        {"lens": 35.5, "lit": ((0.6, -0.2, 0.1, 1.0), (-3.4, -0.4, 0.4, 1.1))},
+    ),
 }
 
 
@@ -146,10 +134,8 @@ def animal(form, skin, folder, collection=None):
         f = skin[f"{name}_f"]
         used, corner = np.unique(f, return_inverse=True)
         out[name] = _mesh(name, v[used], corner.reshape(-1, 3), skin[f"{name}_uv"], skin["normal"][used], collection)
-        for given in ("flesh", "thin"):
-            if given in skin:
-                _give(out[name], given, skin[given][used])
-        _give(out[name], "rest", v[used])
+        for given, values in (("flesh", skin["flesh"]), ("thin", skin["thin"]), ("rest", v)):
+            _give(out[name], given, values[used])
         out[name].data.materials.append(_skin(name, folder, float(skin[f"{name}_depth"])))
     for name in ("suckers", "cirri", "eyes", "beak"):
         f = form[f"{name}_f"]
@@ -191,8 +177,7 @@ def _small(name, folder):
 
 
 def _linear(color):
-    c = np.asarray(color, float) / 255
-    return tuple(np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)) + (1.0,)
+    return *tones.linear(np.asarray(color, float) / 255), 1.0
 
 
 def water(brightness=1.8):
@@ -307,58 +292,3 @@ def torch(target, away, azimuth, elevation, wide, strength, tint=USUAL["color"])
     way = studio.toward(elevation, azimuth)
     lamp.location, lamp.rotation_euler = Vector(target) + way * away, way.to_track_quat("Z", "Y").to_euler()
     studio.stage().objects.link(lamp)
-
-
-def snow(target, camera, rng, count=5200, clear=0.7, wide=0.62):
-    """Marine snow: soft flakes of dead plankton that sink through the water, sparse and small. All of them are one mesh."""
-    camera, target = np.asarray(camera, float), np.asarray(target, float)
-    reach = np.linalg.norm(target - camera)
-    way = (target - camera) / reach
-    side = np.cross(way, (0, 0, 1.0))
-    side /= np.linalg.norm(side)
-    # In a cone in front of the camera, evenly by volume.
-    flat, turn = np.sqrt(rng.random(count)) * np.tan(wide), rng.uniform(0, 2 * np.pi, count)
-    ray = way + (flat * np.cos(turn))[:, None] * side + (flat * np.sin(turn))[:, None] * np.cross(side, way)
-    ray /= np.linalg.norm(ray, axis=1, keepdims=True)
-    middle = camera + np.maximum(1.7 * reach * rng.random(count) ** (1 / 3), clear)[:, None] * ray
-    # Each flake is a small crumb with eight faces, no two alike.
-    crumb = np.array([[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1.0]])
-    faces = np.array([[0, 2, 4], [2, 1, 4], [1, 3, 4], [3, 0, 4], [2, 0, 5], [1, 2, 5], [3, 1, 5], [0, 3, 5]])
-    size = 0.00045 * rng.lognormal(0, 0.5, count) * np.where(rng.random(count) < 0.05, 2.6, 1.0)
-    turned = np.linalg.qr(rng.normal(size=(count, 3, 3)))[0]
-    v = crumb * rng.uniform(0.45, 1.3, (count, 6, 1)) @ turned * size[:, None, None] + middle[:, None]
-    material = bpy.data.materials.get("snow") or studio.plain_material("snow", (0.42, 0.44, 0.40), 0.9, specular=0.0)
-    made = atlas.make_mesh(
-        "snow", v.reshape(-1, 3), (faces + 6 * np.arange(count)[:, None, None]).reshape(-1, 3), studio.stage()
-    )
-    made.data.materials.append(material)
-
-
-def photograph(name, path, size=(1200, 800), samples=96, sea=True, flakes=True):
-    """One of the CAMERAS, or another camera described like them, in the sea or in white light like a studio's."""
-    target, *view, more = CAMERAS[name] if isinstance(name, str) else name
-    shot = USUAL | more
-    scene = studio.cycles(size, samples)
-    # Even water needs fewer rays than wrinkled skin.
-    scene.cycles.use_adaptive_sampling, scene.cycles.adaptive_threshold = True, 0.03
-    for old in list(studio.stage().objects):
-        bpy.data.objects.remove(old)
-    camera = studio.camera("camera", target, *view, shot["lens"])
-    if sea:
-        water()
-        for *spot, share in shot["lit"] or [(*target, 1.0)]:
-            lamps(spot, *view, share * shot["power"], shot["aside"], shot["above"], shot["fill"], shot["color"])
-        for spot, away, aside, above, wide, strength in shot["torches"]:
-            torch(spot, away, view[1] + aside, view[2] + above, wide, strength, shot["color"])
-        glint(camera.location)
-        if flakes:
-            snow(target, camera.location, np.random.default_rng(7))
-        haze()
-    else:
-        world = bpy.data.worlds.new("studio")
-        scene.world, scene.compositing_node_group = world, None
-        world.node_tree.nodes["Background"].inputs[0].default_value = (0.80, 0.86, 0.95, 1)
-        world.node_tree.nodes["Background"].inputs[1].default_value = 0.45
-        studio.sun(48, view[1] + 38, 2.5, (1, 0.97, 0.92), 14)
-    studio.shoot(path)
-    return path
