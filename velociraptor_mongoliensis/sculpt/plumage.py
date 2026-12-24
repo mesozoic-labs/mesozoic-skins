@@ -17,7 +17,7 @@ SIZES = {k: np.array(v["value"], float) for k, v in SPEC["coat"].items() if k !=
 LOOSE = SPEC["barbs"]["loose"]["value"]
 #: How far apart the feathers of a row stand, as a share of their width.
 ROW = 0.60
-#: Tufts of single threads grow on these parts, this far apart in millimetres. At the lores they stand over the small
+#: Tufts of single threads grow on these parts, this far apart in millimeters. At the lores they stand over the small
 #: feathers. At the ankle nothing else grows between them, so the coat thins out there and bare skin shows.
 TUFTS = {"lores": 4.5, "ankle": 3.2}
 #: The same along the front edge of the feathers on the head, where they end in bristles, and how far these reach.
@@ -135,7 +135,7 @@ ROUND = np.arctan2(_flat[:, 1], _flat[:, 0]), np.hypot(*_flat.T)
 
 
 def _edge(low=(-90.0, -70.0), high=(250.0, 130.0)):
-    """A table of how far behind EDGE places lie, one millimetre apart. In front of it the numbers are negative."""
+    """A table of how far behind EDGE places lie, one millimeter apart. In front of it the numbers are negative."""
     p = mesh([np.arange(a, b + 1) for a, b in zip(low, high)])
     a, b = EDGE[:-1], EDGE[1:]
     t = np.clip(((p[:, :, None] - a) * (b - a)).sum(-1) / ((b - a) ** 2).sum(-1), 0, 1)
@@ -340,7 +340,7 @@ def growth(points):
     """How feathers grow at places on the skin, and which way they point there.
 
     The columns are length, how much of it shows, width, height of the plumage, looseness, how many tufts of threads
-    stand on a square millimetre, and from 0 to 1 how much they take the place of the other feathers.
+    stand on a square millimeter, and from 0 to 1 how much they take the place of the other feathers.
     """
     p = np.asarray(points, float) * (1, 1, 1)
     side = np.where(p[:, 1] < 0, -1.0, 1.0)
@@ -375,7 +375,7 @@ def growth(points):
 def bare(points, ahead=0.0):
     """From 0 to 1, how bare the skin is: the snout, the rings around the eyes, the lips, and the feet.
 
-    ahead moves the front edge on the head forward by some millimetres, and the end at the ankle further down.
+    ahead moves the front edge on the head forward by some millimeters, and the end at the ankle further down.
     """
     p = np.asarray(points, float) * (1, 1, 1)
     ragged = noise(p, 9, 2, 5)

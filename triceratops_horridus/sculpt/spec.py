@@ -19,7 +19,7 @@ def entries(section):
 
 
 def joint(name):
-    """A joint in the millimetres of the sculpt. adult.json gives the joints of the left side in metres."""
+    """A joint in the millimeters of the sculpt. adult.json gives the joints of the left side in meters."""
     return 1000 * np.array(SPEC["joints"][name], float)
 
 
@@ -27,7 +27,7 @@ def head_frame():
     """Skull coordinates to the animal: the occipital condyle sits on the neck and the beak points down."""
     skull = SPEC["skull"]
     rows = rotation(pitch=-skull["nose_down"])
-    scale = skull["length"] / skull["length_of_scanned_skull"]
+    scale = skull["length"] / skull["length_of_original_skull"]
     origin = joint("head") - scale * np.array(skull["condyle"], float) @ rows
     return Frame(origin, rows, scale)
 

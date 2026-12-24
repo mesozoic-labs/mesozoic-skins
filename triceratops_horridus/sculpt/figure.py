@@ -1,4 +1,4 @@
-"""The painted animal in Blender: its meshes with their UV maps and materials, in metres."""
+"""The painted animal in Blender: its meshes with their UV maps and materials, in meters."""
 
 import bpy
 import numpy as np

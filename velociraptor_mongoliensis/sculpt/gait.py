@@ -1,9 +1,9 @@
 """How the animal moves: the loop of its walk, a standing pose and the open wings.
 
-Nobody has seen it walk. Timing, stride and the poses of the leg follow living ground birds, the narrow track follows the
-footprints of its relatives: see movement in adult.json. The rest is worked out here from the ground up. The skin of the
-sole decides where a foot stands and how it rolls off its toes, the hips move so that the ground pushes inside the toes
-that touch it, and head, tail and wings follow the hips.
+Nobody has seen it walk. Timing, stride and the poses of the leg follow living ground birds, the narrow track follows
+the footprints of its relatives: see movement in adult.json. The rest is worked out here from the ground up. The skin
+of the sole decides where a foot stands and how it rolls off its toes, the hips move so that the ground pushes inside
+the toes that touch it, and head, tail and wings follow the hips.
 
 Places are in meters, angles in degrees and times in strides, each counted from the landing of the left foot.
 """
@@ -28,8 +28,8 @@ def _movement(name):
 
 
 def _waves(rows, t):
-    """A sum of waves that fit into the loop: how often each of them comes in it, its size and where in the wave its peak
-    lies, from 0 to 1. One that comes 0 times is a constant."""
+    """A sum of waves that fit into the loop: how often each of them comes in it, its size and where in the wave its
+    peak lies, from 0 to 1. One that comes 0 times is a constant."""
     return sum(size * np.cos(2 * np.pi * (often * t / _movement("strides") - peak)) for often, size, peak in rows)
 
 
@@ -56,7 +56,7 @@ def _with_quills(turns):
 
 
 def sole(form, weights, bones):
-    """What Foot() has to know: the skin low on the left foot with the claws that carry it, in meters, and its weights."""
+    """What Foot() needs: the skin low on the left foot with the claws that carry it, in meters, and its weights."""
     low = (form["hide_part"] == "l_foot") & (form["hide_v"][:, 2] < 45)
     claws = weights["claws"][:, [list(bones).index(f"l_{TOE_BONES[toe][-1][0]}") for toe in CARRY]].any(1)
     places = np.vstack([form["hide_v"][low], form["claws_v"][claws]]) / 1000
@@ -67,8 +67,8 @@ class Foot:
     """The left foot while it stands, in the plane of its walk.
 
     Its places count from the print, which is where the foot would lie in the rest pose, and follow the middle between
-    the joints that carry the two toes. Its angles are turns from the rest pose in the world, positive with the toes down:
-    one for the foot and three for the parts of each toe.
+    the joints that carry the two toes. Its angles are turns from the rest pose in the world, positive with the toes
+    down: one for the foot and three for the parts of each toe.
     """
 
     def __init__(self, places, weights, bones):
@@ -241,7 +241,7 @@ class Walk:
         return z / 1000, *turns
 
     def _upper(self, t):
-        """Trunk, tail and wings, as {joint: degrees}. What the left wing does the right one does half a stride later."""
+        """Trunk, tail and wings, as {joint: degrees}. The right wing does what the left did half a stride before."""
         out = {}
         for name, rows in _movement("sway").items():
             paired = name.startswith(("shoulder", "elbow", "wrist"))
@@ -250,7 +250,7 @@ class Walk:
         return _with_quills(out)
 
     def _look(self, t):
-        """How the neck would hold the head if the body stood still, as {joint: degrees}: one glance aside in each loop."""
+        """How the neck would hold the head over a still body, as {joint: degrees}: one glance aside in each loop."""
         glance = _movement("glance")
         look = _ease((t - glance["from"]) / glance["ease"]) * (1 - _ease((t - glance["to"]) / glance["ease"]))
         nod = {name: _waves(rows, t) for name, rows in _movement("nod").items()}
@@ -358,7 +358,7 @@ class Walk:
 
 
 def standing(model, foot):
-    """The animal at ease: its weight over the toes of both feet, the head turned a little, the tail in a light curve."""
+    """The animal at ease: its weight over the toes of both feet, the head turned a little, the tail slightly bent."""
     pose, legs = _movement("standing"), Legs(model, foot)
     turns, at = _radians(_with_quills(pose["turns"])), np.zeros(2)
     for _ in range(12):

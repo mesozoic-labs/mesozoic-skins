@@ -1,4 +1,4 @@
-"""Neck, trunk and tail, in millimetres of the animal: x forward from the hips, y to the left, z up from the ground."""
+"""Neck, trunk and tail, in millimeters of the animal: x forward from the hips, y to the left, z up from the ground."""
 
 import numpy as np
 

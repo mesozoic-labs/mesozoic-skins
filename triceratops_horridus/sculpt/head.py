@@ -1,7 +1,7 @@
 """The head: the scanned skull and lower jaw under skin, with the soft parts that bone does not keep.
 
-Everything here is in the skull frame: millimetres of the real skull, x = 0 at the front of the beak and negative behind
-it, y to the animal's left, z = 0 at the line of the upper teeth. frames.Frame turns, scales and places it.
+Everything here is in the skull frame, in millimeters of the real skull: see about.skull_frame in adult.json. y runs to
+the animal's left. frames.Frame turns, scales and places it.
 """
 
 from functools import cache
@@ -180,7 +180,8 @@ def _nose(h):
         [[(a, y - 22 - sinks[z] * e, z) for a, y, e in zip(x, row, ease)] for z, row in outer.items()], float
     )
     h.sheet(grid, 44, blend=26)
-    # The front of the snout between beak and nose horn is a thin bony bar. Gristle and skin make it a full nose.
+    # The front of the snout between beak and nose horn is a thin bar, which is plaster in the scan. The full nose over
+    # it is chosen.
     h.tube(
         [(-102, 0, 222), (-142, 0, 262), (-182, 0, 308), (-212, 0, 352), (-246, 0, 384)], (30, 37, 38, 34, 28), blend=44
     )
@@ -219,7 +220,8 @@ def _cheek(h):
         ((-960, 299, 90), (-962, 293, 26), (-962, 287, -22), (-958, 276, -60)),
     ]
     h.sheet(rows, 48, blend=34)
-    # Behind the jaw joint the muscle that opens the mouth runs from the ear region down to the end of the jaw.
+    # Behind the jaw joint a cord of flesh runs from the ear region down to the end of the jaw, for the muscle that opens
+    # the mouth. Its form is chosen.
     path = [(-1014, 322, 190), (-1028, 316, 110), (-1040, 304, 26), (-1044, 286, -44), (-1040, 262, -92)]
     h.tube(path, (46, 54, 58, 54, 42), blend=50)
 

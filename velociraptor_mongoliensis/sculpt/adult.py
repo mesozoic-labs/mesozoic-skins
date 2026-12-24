@@ -1,6 +1,6 @@
 """The adult's numbers, and the skeleton they add up to: where every joint lies in the rest pose.
 
-adult.json holds each measurement with its source. This module only does the geometry. Lengths are millimetres.
+adult.json holds each measurement with its source. This module only does the geometry. Lengths are millimeters.
 """
 
 import json

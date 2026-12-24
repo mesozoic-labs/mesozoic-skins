@@ -1,13 +1,13 @@
 {
   "about": {
     "animal": "adult Triceratops horridus of the size of the Smithsonian mount Hatcher (thigh bone 1.16 m), 6.8 m from beak to tail tip",
-    "units": "joints and lists called evidence are in metres, everything the sculpt uses is in millimetres, angles in degrees",
+    "units": "joints and lists called evidence are in meters, everything the sculpt uses is in millimeters, angles in degrees",
     "frame": "origin on the ground below the midpoint between the hips; x forward, y to the left, z up; the right side is the mirror image",
-    "skull_frame": "parts of the head are given on the skull: x = 0 at the front of the beak and negative behind it, z = 0 at the line of the upper teeth. The section skull says how it is placed",
+    "skull_frame": "parts of the head are given on the skull: x = 0 at the front of the beak and negative behind it, z = 0 just below the upper teeth, whose row slopes 5.35 degrees more than this frame. The section skull says how it is placed",
     "foot_frames": "hands and feet are given on the ground: x = 0 at the front of the middle toe and negative behind it, y outward",
     "pose": "standing square, head lowered. Bones, horns and eyes are the same on both sides; folds, creases, pads and the caps of the frill are not. The mesh is laid on the animal with its mouth wide open and then closed, so the lips touch and can part",
-    "words": "measured: a source was opened and gives the number. estimated: scaled, computed or read off a drawing. chosen: no fossil decides it; the range is what can be defended",
-    "template": "The mount is a composite of about ten animals. The scanned skull had been enlarged by 15 percent, which is undone; the better right half is mirrored. The limb bones of the right side are used on both sides",
+    "words": "measured: a source was opened and gives the number, or it was read off a published figure or scan with its own scale. estimated: scaled, computed or taken from relatives. chosen: no fossil decides it. range: what can be defended; where the evidence gives none, it is the tolerance of the check",
+    "template": "The mount is a composite of about ten animals. The scanned skull had been enlarged by 15 percent, which is undone; the better right half is mirrored. One bone of each pair is used on both sides: the left shoulder blade, hip blade and hind foot, otherwise the right bone. The single vertebrae, the ribs and the small bones under the tail are scaled copies of four vertebrae, eight ribs and one small bone of the scan",
     "sources": {
       "scan": "Smithsonian Institution 3D Digitization. Triceratops horridus Marsh, 1889, Hatcher (USNM PAL 500000), CC0",
       "hatcher1907": "Hatcher JB, Marsh OC, Lull RS 1907. The Ceratopsia. US Geological Survey Monograph 49",
@@ -26,12 +26,21 @@
       "brown2017color": "Brown CM et al. 2017. An exceptionally preserved three-dimensional armored dinosaur reveals insights into coloration and Cretaceous predator-prey dynamics. Current Biology 27:2514-2521",
       "sharpe2025": "Sharpe HS et al. 2025. Skull morphology and histology indicate the presence of an unexpected buccal soft tissue structure in dinosaurs. Journal of Anatomy. doi 10.1111/joa.14242",
       "hay1909": "Hay OP 1909. On the skull and the brain of Triceratops. Proceedings of the United States National Museum 36:95-108",
-      "bell2022": "Bell PR et al. 2022. The exquisitely preserved integument of Psittacosaurus and the scaly skin of ceratopsian dinosaurs. Communications Biology 5:809. doi 10.1038/s42003-022-03749-3"
+      "bell2022": "Bell PR et al. 2022. The exquisitely preserved integument of Psittacosaurus and the scaly skin of ceratopsian dinosaurs. Communications Biology 5:809. doi 10.1038/s42003-022-03749-3",
+      "osborn1933": "Osborn HF 1933. Mounted skeleton of Triceratops elatus. American Museum Novitates 654",
+      "bell2025": "Bell PR et al. 2025. A ceratopsid-dominated tracksite from the Dinosaur Park Formation (Campanian) at Dinosaur Provincial Park, Alberta, Canada. PLOS ONE. doi 10.1371/journal.pone.0324913",
+      "enriquez2025": "Enriquez NJ et al. 2025. Epidermal scale growth, allometry and function in non-avian dinosaurs and extant reptiles. Journal of Anatomy 247:250. doi 10.1111/joa.14247",
+      "rcj2012": "Rapid City Journal 2013. Replica of rare triceratops skin goes on display in Hill City (news story, only its photographs and captions were used)",
+      "longrich2012": "Longrich NR, Field DJ 2012. Torosaurus is not Triceratops: ontogeny in chasmosaurine ceratopsids as a case study in dinosaur taxonomy. PLoS ONE 7:e32623. doi 10.1371/journal.pone.0032623",
+      "bigfoot_cast": "Bigfoot Casts. Triceratops frill with skin impression cast replica (shop page with a ruler in the photograph; the fossil is not named)",
+      "bhi_replica": "Black Hills Institute. Triceratops sp. LANE Skin Impression, Display Replica, BHI #100129206 (shop page with a photograph and the size of the cast)",
+      "vinther2021": "Vinther J, Nicholls R, Kelly DA 2021. A cloacal opening in a non-avian dinosaur. Current Biology 31:R182-R183. doi 10.1016/j.cub.2020.12.039 (abstract only)",
+      "herne2026": "Herne MC et al. 2026. Cranial anatomy, palaeoneurology, palaeobiology and stratigraphic age of the large-bodied ornithopod Muttaburrasaurus langdoni. PeerJ 14:e20794. doi 10.7717/peerj.20794"
     }
   },
   "skull": {
     "length": 1.88,
-    "length_of_scanned_skull": 1.88,
+    "length_of_original_skull": 1.88,
     "nose_down": 25,
     "condyle": [-1070, 0, 285],
     "fuller": [
@@ -52,7 +61,7 @@
     ],
     "notes": [
       "nose_down is the angle of the skull frame. The row of upper teeth then points 30 degrees down; 10 to 45 can be defended",
-      "condyle is the centre of the ball joint at the back of the skull",
+      "condyle is the center of the ball joint at the back of the skull",
       "fuller: a little more skin over places where the scanned bone would lie bare: middle, radii and height in mm. This is chosen"
     ]
   },
@@ -76,11 +85,11 @@
     "range": {"hip height": [2.0, 2.18], "shoulder height": [0.99, 1.35], "elbow angle": [95, 125]},
     "sources": [
       "scan (bones at 1:1 in a chosen pose)",
-      "thompson_holmes2007 (elbow, hand below the shoulder)",
+      "thompson_holmes2007 (hand below the shoulder; their elbow stands at 92 degrees and opens to 114)",
       "theurer2026 (ankle and foot)"
     ],
     "notes": [
-      "Joint centres lie inside the bones: distances between them are not lengths of bones",
+      "Joint centers lie inside the bones: distances between them are not lengths of bones",
       "elbow 112, knee 146 and ankle 134 degrees; scapula_top and coracoid_low mark the ends of the shoulder blade"
     ]
   },
@@ -125,16 +134,16 @@
     "around": 40,
     "basis": "chosen",
     "confidence": "high for the bony core, low for the sheath, medium for the direction",
-    "range": {"length": [805, 1150], "rise at the base": [20, 65], "distance between the tips": [500, 850]},
+    "range": {"length": [805, 1050], "rise at the base": [20, 65], "distance between the tips": [500, 850]},
     "sources": [
       "hatcher1907 p. 191 and plates (core of USNM 2100; direction of six skulls, 18 to 64 degrees)",
-      "brown2017 (sheath 1.13 to 1.33 times the core)",
+      "brown2017 (its data: horn 1.30 times the core in the six cattle with the longest cores; in Borealopelta 1.13 on average and 1.33 at most)",
       "hieronymus2009 (where the skin ends)"
     ],
     "notes": [
       "base is the middle of the horn at the upper rim of the eye socket. rise and outward are angles in the skull frame, given at distances from there; the rise above the row of teeth is 5.35 degrees more",
       "diameter is that of the sheath, oval its height through its width, core the diameter of the bone",
-      "The horns of the scanned skull are the flattest of all and are not used",
+      "The horns of the scanned skull rise the least of six skulls. Only their thickness and length are used",
       "The worn end is a half sphere as thick as the last diameter",
       "collar: the skin at the foot of the horn. edge: where it ends, in mm along the horn; tilt and saddle: how much higher that line lies at the angle highest and how it sways; uneven: small swings; length and height of the soft roll before the edge; flare: how much wider than the horn the flesh below it is, at distances from the edge; wrinkles: rings behind the edge, distance, width and depth; seed: the row of random numbers. All this is chosen",
       "hidden: how far the horn dips into the skin; around: how many sides its mesh has"
@@ -174,7 +183,11 @@
     "basis": "estimated",
     "confidence": "medium",
     "range": {"height": [110, 190]},
-    "sources": ["scan (partly plaster)", "hatcher1907 pp. 168-169 (short and blunt in this species; cores 110 to 140 mm)"],
+    "sources": [
+      "hatcher1907 pp. 168-169 (short and blunt in this species), pp. 122, 138, 139 and 140 (cores of 130, 140, 110 and 25 mm)",
+      "bell2022 (cores of 139 and 58 mm)",
+      "the nose horn of the scan is plaster and not used"
+    ],
     "notes": [
       "profile: height over the snout, x of the front and of the rear edge, half width",
       "collar: the skin at the foot of the horn. edge: where it ends, in mm along the horn; tilt and saddle: how much higher that line lies at the angle highest and how it sways; uneven: small swings; length and height of the soft roll before the edge; flare: how much wider than the horn the flesh below it is, at distances from the edge; wrinkles: rings behind the edge, distance, width and depth; seed: the row of random numbers. All this is chosen",
@@ -215,7 +228,7 @@
     "swing_down": 42,
     "around": 36,
     "basis": "chosen",
-    "confidence": "low: the horns of the scanned skull stand wider than those of any other",
+    "confidence": "low: the horns of the scanned skull stand wider than in the four other skulls that were compared",
     "range": {"width across the tips": [660, 950]},
     "sources": ["scan", "hatcher1907 (0.35 to 0.37 times the length of the skull across the tips in other skulls)"],
     "notes": [
@@ -233,8 +246,8 @@
     "tip": 25,
     "basis": "chosen",
     "confidence": "low: no horn of a beak is preserved in Triceratops",
-    "range": {"side": [3, 12], "edge": [5, 40], "tip": [10, 40]},
-    "sources": ["scan (bony beak)", "hatcher1907 p. 168 (blunt lower border in this species)"],
+    "range": {"side": [3, 12], "edge": [5, 30], "tip": [10, 40]},
+    "sources": ["scan (its tip is plaster)", "hatcher1907 p. 168 (blunt lower border in this species)"],
     "notes": [
       "thickness of the horn over the bone in mm: on the sides, in front, below the cutting edge of the upper beak and above that of the lower, and beyond the tip"
     ]
@@ -265,7 +278,12 @@
     "basis": "chosen",
     "confidence": "medium for the place, low for the opening",
     "range": {"diameter": [60, 105], "eye seen from the side": [[45, 30], [70, 48]]},
-    "sources": ["scan (socket 150 by 130 mm)", "hieronymus2009 (thick upper rim)"],
+    "sources": [
+      "hatcher1907 (sockets of five skulls, 110 to 185 mm; thick upper rim)",
+      "scan (socket 130 to 140 mm across, nearly round)",
+      "herne2026 (a rule from living birds gives eyeballs of 80 to 105 mm for such sockets)",
+      "hieronymus2009 (row of large scales over the eye)"
+    ],
     "notes": [
       "opening: the cut between the lids along their edges. The eye that shows in it measures 58 by 38 mm from the side",
       "iris and pupil: diameters, axis: the direction of sight, slant: degrees the opening leans",
@@ -375,13 +393,17 @@
     },
     "basis": "chosen",
     "confidence": "low: no lips are preserved",
-    "sources": ["scan (rows of teeth, beak)", "sharpe2025 (band between cheek bone and jaw)"],
+    "sources": [
+      "scan (rows of teeth, beak)",
+      "sharpe2025 (band between cheek bone and jaw)",
+      "hatcher1907 pp. 43-45, Fig. 44 (distance and height of the crowns, YPM 1821)"
+    ],
     "notes": [
       "lip is the line where the lips meet, from the beak to the corner of the mouth",
       "The skin sinks in over the rows of teeth. There is no cow-like cheek",
       "jaw_narrower draws the rear ends of the jaw in with the cheek horns",
-      "opens: how far in degrees the jaw drops. The cut between the lips runs from the beaks to the corner. Behind it the skin of the cheek stretches: cheek gives the height of its middle and how far it reaches up and down at places along the head, corner how far in mm in front of its border the parting begins, throat where the skin below no longer goes with the jaw",
-      "roof and floor: cross sections of the hollow, at each x some pairs of y and height over the plane of the upper teeth. lower_lip_from: from there backward the floor runs to the lips and not to the beak. rim: the rear border of the hollow, x and y. filled: a solid core inside the skull and the jaws",
+      "opens: how far in degrees the jaw drops. The cut between the lips runs from the beaks to the corner. Behind it the skin of the cheek stretches: cheek gives the height of its middle and how far it reaches up and down at places along the head, corner how far in mm in front of its border the parting begins, throat where the skin below no longer goes with the jaw. The skin round the foot of the cheek horn stays with the skull",
+      "roof and floor: cross sections of the hollow, at each x some pairs of y and height in the skull frame. lower_lip_from: from there backward the floor runs to the lips and not to the beak. rim: the rear border of the hollow, x and y. filled: a solid core inside the skull and the jaws",
       "creases behind the corner, on each side their own: distance, reach up and down, bow, width, depth, lean in degrees",
       "teeth: the lines of the crowns, x and y, how far apart they are in front and in the middle and how high they stand out of the gum, in mm. They are one low ridge, and the crowns are painted"
     ]
@@ -401,7 +423,7 @@
     "notes": [
       "a shallow slit without an outer ear, behind a soft fold",
       "place: the middle of the slit; its y only tells from where the skin is sought. lean: how far it leans on each side in degrees and how long it is there, as a share. dish: half width, half height and depth of the hollow it lies in; fold: how thick the soft skin round it is",
-      "The opening is chosen: no ear of a horned dinosaur is preserved"
+      "The place is estimated after hay1909, the size is chosen: no ear of a horned dinosaur is preserved"
     ]
   },
   "flesh": {
@@ -414,7 +436,7 @@
     "sources": [
       "scan",
       "living rhinoceroses and elephants",
-      "checked sections of the face in head_evidence (skin 8 to 25 mm over the hull of the bones)"
+      "head_evidence in this file (the scanned skull under 8 to 25 mm of skin)"
     ],
     "notes": [
       "balls: radius in mm and share that is filled. eye: where the filling begins and is full, in mm from the middle of the eyeball",
@@ -436,11 +458,13 @@
     "tent": 30.0,
     "basis": "estimated",
     "confidence": "high for the shape, medium for the thickness",
-    "range": {"width in metres": [1.31, 1.5]},
+    "range": {"width in meters": [1.31, 1.5]},
     "sources": [
       "scan divided by 1.15",
-      "maganuco2026 and hatcher1907 (thickness of the bone)",
-      "bell2022 (skin with tiny scales, not a plate of horn)"
+      "longrich2012 (YPM 1823: about 10 mm in the hollows, 30 at the rear collar)",
+      "maganuco2026 (15 mm at the side edge)",
+      "bell2022 (small scales on a piece of skin found with CMN FV 56508, no size printed)",
+      "bigfoot_cast (scales of 2.2 to 2.9 mm; the 4 mm used here are a guess)"
     ],
     "notes": [
       "The bone is smoothed because seams, pits and repairs do not show in a living animal. No vessel grooves in the skin",
@@ -459,10 +483,10 @@
     },
     "basis": "estimated",
     "confidence": "medium",
-    "range": {"stand": [12, 40]},
+    "range": {"stand": [10, 26]},
     "sources": ["hatcher1907 pl. XXX (19 pieces on this skull)", "scan"],
     "notes": [
-      "lengths of the pieces from the middle of the top to the lower corner; the first lies across the midline. stand: how far bone and horn cap stand out of the rim together; relief: how far they stand out of both faces of the frill, below 0 their faces lie under its skin",
+      "lengths of the pieces from the middle of the top to the lower corner; the first lies across the midline. stand: how far each horn cap stands out of the smoothed rim of the scanned bone, which already has the edge bones in it; relief: how far they stand out of both faces of the frill, below 0 their faces lie under its skin",
       "gap: the distance between neighboring caps in mm, lean: how much one end of a cap is higher than the other, both for each side by themselves. This unevenness is chosen"
     ]
   },
@@ -485,8 +509,8 @@
     "sources": ["scan (neck bones)", "hatcher1907 (skull joint)"],
     "notes": [
       "stations: x, z of the middle, half width, above, below, squareness",
-      "The top meets the underside of the frill 0.20 to 0.25 m inside its rim",
-      "The neck is about 6 cm wider at x 2.2 m and 5 cm at x 2.4 m than the checked slices demand, so that it carries the frill without a waist. This is chosen"
+      "At the top the neck meets the underside of the frill 0.20 to 0.25 m inside its rim. Down the sides the free rim narrows to 0.07 to 0.12 m, which is chosen",
+      "The neck is about 6 cm wider at x 2.2 m and 5 cm at x 2.4 m than in outline_evidence, so that it carries the frill without a waist. This is chosen"
     ]
   },
   "nape": {
@@ -562,9 +586,9 @@
     },
     "basis": "chosen",
     "confidence": "medium for the free rim, low for the skin",
-    "range": {"free rim in mm": [150, 280]},
+    "range": {"free rim at the top in mm": [200, 250]},
     "sources": [
-      "hatcher1907 p. 169 (marks of vessels up to 20 cm from the rim on the rear face of YPM 1822)",
+      "hatcher1907 p. 169 (marks of vessels up to 20 cm from the rim on the rear face of YPM 1822, T. prorsus)",
       "scan (rear face of the frill)"
     ],
     "notes": [
@@ -596,17 +620,17 @@
       [-780, 292, 1186, 2318, 1740, 1.85],
       [-920, 222, 1290, 2212, 1710, 1.65]
     ],
-    "basis": "estimated",
+    "basis": "estimated; width and belly are chosen",
     "confidence": "high for back and hips, medium for the width, low for the belly",
-    "range": {"belly above the ground in metres": [0.75, 0.92], "width of the barrel in metres": [1.27, 1.69]},
+    "range": {"belly above the ground in meters": [0.75, 0.92], "width of the barrel in meters": [1.27, 1.69]},
     "sources": [
       "scan (spine, ribs, hips)",
-      "maganuco2026 (depth of the trunk 0.81 to 0.84 times the height of the hips)",
+      "maganuco2026 (depth of the trunk 0.81 to 0.84 times the height of the hips, read off their Figure 9H here)",
       "dempsey2025 (volume)"
     ],
     "notes": [
       "stations: x, half width, belly, back, height of the widest place, squareness",
-      "The trunk is deeper (1.77 m) than wide (1.45 m), as its ribs demand",
+      "The trunk is deeper (1.77 m) than wide (1.45 m), as the ribs are. Both numbers are chosen",
       "The line of the belly is chosen. The stations run on into those of the tail: both are one body"
     ]
   },
@@ -678,14 +702,15 @@
     ],
     "basis": "estimated",
     "confidence": "medium for the length, low for the droop and the flesh",
-    "range": {"length in metres": [2.2, 2.8]},
+    "range": {"length in meters": [2.2, 2.8]},
     "sources": [
-      "scan (first 25 vertebrae; the end is restored)",
+      "scan (36 vertebrae, the end restored; here 46, scaled copies of two of them)",
       "brown1917 (46 vertebrae in Centrosaurus)",
-      "maganuco2026 (falls 38 to 45 degrees at its base)"
+      "maganuco2026 (about 45 degrees at its base in the text, 38 in the middle of the drawn tail)"
     ],
     "notes": [
-      "stations as in trunk. The line leaves the hips 24 degrees down, falls 41 degrees at most and levels out 0.87 m above the ground"
+      "stations as in trunk. The line leaves the hips 24 degrees down, falls 41 degrees at most and levels out 0.87 m above the ground",
+      "tail_tip: x and z of the last vertebra in meters. Its height is chosen"
     ]
   },
   "tail_tip": [-2.987, 0.87],
@@ -733,7 +758,7 @@
     ],
     "basis": "estimated",
     "confidence": "medium",
-    "sources": ["scan (bones)", "checked slices of the legs in outline_evidence"],
+    "sources": ["scan (bones)", "outline_evidence in this file (cuts through the standing legs with flesh)"],
     "notes": [
       "rows along a bone: share of its length, middle in front of and outside the bone's axis, half width across, behind, in front"
     ]
@@ -864,7 +889,7 @@
       "blend": 115
     },
     "basis": "chosen",
-    "confidence": "low: places follow the bones, sizes are judgement",
+    "confidence": "low: places follow the bones, sizes are judgment",
     "sources": ["scan (where muscles attach)"],
     "notes": [
       "cords of muscle: path, radii and how softly they flow into the body",
@@ -1129,7 +1154,7 @@
       "m1-1_L": {"through": [1659, 364, 124], "axis": [0.368, 0.93, 0.0], "turn": 16, "moved": [3.0, 7.4, -2.0]}
     },
     "basis": "chosen",
-    "confidence": "high for the bones, low for the pad",
+    "confidence": "medium for the bones (casts of an animal that is not named), low for the pad",
     "range": {"length on the ground": [270, 480], "width": [360, 490]},
     "sources": ["scan (finger bones)", "fujiwara2009 (hooves on fingers I to III only)"],
     "notes": [
@@ -1233,14 +1258,14 @@
     },
     "basis": "chosen",
     "confidence": "low: no folds are preserved",
-    "sources": ["bell2022 (skin folds over scales)", "living rhinoceroses and elephants"],
+    "sources": ["bell2022 and vinther2021 (the vent of Psittacosaurus)", "living rhinoceroses and elephants"],
     "notes": [
       "spacing, width and depth in mm, middle and span in degrees round the part",
       "elbow and knee: bend is the direction from the joint into its bend, in degrees below level; pad a soft cushion over the outer corner; each fold is its height over the joint, the angle of its middle from the bend outward, its span, width and depth. Left and right differ",
       "fades tells where along the path the folds begin to fade and where they are gone: under the frill on the neck, half way down on the tail",
       "open: how many degrees of a ring stay open below, fan: how much folds at a joint spread, reach: where they end. neck: the folds end at uneven heights",
       "arm_web and knee_web: sheets of skin behind the arm and before the thigh. edges: their free lower edge on each side, fan: folds that spread in them, free: the roll in this edge that hangs in front of the knee",
-      "vent: a slit with two lips behind the hips, from and to in x, half its width and its depth; folds: single cross folds beside it. No vent of a horned dinosaur is preserved"
+      "vent: a slit with two lips behind the hips, from and to in x, half its width and its depth; folds: single cross folds beside it. No vent of a large horned dinosaur is preserved. This one follows Psittacosaurus, a small early relative"
     ]
   },
   "relief": {
@@ -1365,7 +1390,7 @@
       }
     },
     "basis": "chosen",
-    "confidence": "low: places follow the bones, sizes are judgement",
+    "confidence": "low: places follow the bones, sizes are judgment",
     "sources": ["scan (where muscles attach)", "living rhinoceroses and elephants"],
     "notes": [
       "raised: muscles, tendons and bony edges below elbow and knee that show through the skin. bone: the two joints they run between, along: shares of that way, out: the direction from the bone, radii of the cord, rise: how far in mm it stands out of the limb there, below 0 it lies inside, blend: how softly it flows into the limb",
@@ -1552,25 +1577,30 @@
       },
       "middle": {"from": [-1120, -1580, -12], "widths": [116, 112, 108, 104, 96], "gaps": [10, 30]},
       "snout": {"at": [-168, 0, 345], "width": 84},
-      "toes": {"width": [25, 35], "count": 4},
+      "toes": {"width": [25, 35], "count": 4, "basis": "chosen"},
       "basis": "estimated"
     },
     "basis": "estimated",
-    "confidence": "high for the flank, medium for the frill and the body beside it, low for the face, the belly and the limbs",
+    "confidence": "high for the flank, medium for the body beside it, low for the frill, the face, the belly and the limbs",
     "sources": [
-      "bell2022 (flank of HMNS PV.1506 with 47 scales digitised; other ceratopsians and Psittacosaurus for the change from region to region)",
+      "bell2022 (flank of HMNS PV.1506 with 47 scales digitized; other ceratopsians and Psittacosaurus for the change from region to region)",
       "greenfield2019 (photographs of the hip and the root of the tail of the specimen Lane)",
-      "hieronymus2009 (rows of large scales on the head)"
+      "hieronymus2009 (rows of large scales on the head)",
+      "enriquez2025 (scales of the lower flank, thighs, toes and soles)",
+      "rcj2012 (spacing of the large scales)",
+      "bhi_replica (foot of their cones)",
+      "bigfoot_cast (scales of the frill)",
+      "vinther2021 (round the vent)"
     ],
     "notes": [
-      "regions: size is the mean width of the scales in mm, range their widths; plate and dome the heights of flat and of domed scales, domes the share of domed ones; groove its width. That most scales of the flank are domed, round right up to a narrow groove, is read off the photograph of the mould of HMNS PV.1506 and off casts of the same animal",
-      "large: width of the large scales with a cone, dense how many lie on a square metre, apart the least distance between two of them",
+      "regions: size is the mean width of the scales in mm, range their widths; plate and dome the heights of flat and of domed scales, domes the share of domed ones; groove its width. The animal has flat and domed scales. How many are domed in each region is chosen",
+      "large: width of the large scales with a cone, dense how many lie on a square meter, apart the least distance between two of them",
       "long: how much longer than wide the scales are, along the part",
       "basis: where the size comes from; large_basis the same for the large scales",
-      "rows: larger scales in rows, estimated from the skulls of relatives. eye: angle round the eye (0 in front, 90 above), distance from its middle, width; the brow horn takes the place of one. side: behind the eye along the squamosal. middle: on the midline of the frill. snout: one between beak and nose horn. toes: over each toe of the hind foot. Next to them the ordinary scales grow to a fifth of their width, which is chosen",
+      "rows: larger scales in rows. Those on the head are estimated from the skulls of relatives, those over the toes are chosen. eye: angle round the eye (0 in front, 90 above), distance from its middle, width; the brow horn takes the place of one. side: behind the eye along the squamosal. middle: on the midline of the frill. snout: one between beak and nose horn. toes: over each toe of the hind foot. Next to them the ordinary scales grow to a fifth of their width, which is chosen",
       "Small pits show on the large scale in the photograph of HMNS PV.1506. How many there are, how deep, and that ordinary scales have fainter ones, is chosen",
-      "The photograph also shows slight steps between neighbors. Single scales therefore lean a little, by about 3 degrees (one standard deviation), which is chosen",
-      "Heights of domes and plates are estimated from the shadows on the photographs. None of the sources that were opened gives a measured height"
+      "Slight steps between neighbors were seen in the same photograph here; the paper does not mention them. Single scales therefore lean a little, by about 3 degrees (one standard deviation), which is chosen",
+      "Heights of domes and plates are estimated from the shadows on the photographs. None of the sources that were opened gives a measured height of ordinary scales. For the cones of the large ones bell2022 prints 10 to 30 mm"
     ]
   },
   "colors": {
@@ -1618,7 +1648,7 @@
     ],
     "notes": [
       "sRGB from 0 to 1, painted without light",
-      "uneven: how much single scales differ. saddle: how much darker the irregular patches on the back are. back_reaches and belly_reaches: where the dark of the back and the pale of the belly begin and are full, 0 at the belly and 1 at the ridge of the back. mud_reaches: dried mud up to these heights in mm, full and at most",
+      "uneven: how much single scales differ. saddle: how much darker the irregular patches on the back are, chosen so that they can just be seen from afar. back_reaches and belly_reaches: where the dark of the back and the pale of the belly begin and are full, 0 at the belly and 1 at the ridge of the back. mud_reaches: dried mud up to these heights in mm, full and at most",
       "fields: the two rust patches on the frill in the skull frame: middle in x and y, half length and half width, degrees they lean outward, and how soft their edge is",
       "flesh, tongue and tooth: inside the mouth. glint: bright spots painted on the eye like the sky it mirrors, place across the pupil in mm, radius, strength; shares: how much of them the image for Blender (color), which adds its own reflections, and the one for viewers without reflections (mujoco) have"
     ]
@@ -1915,9 +1945,12 @@
       ]
     },
     "basis": "estimated",
-    "confidence": "high",
-    "sources": ["scan"],
-    "notes": ["middles of the vertebrae and lines along the outsides of the ribs, in metres"]
+    "confidence": "high for limbs and hips, medium for back bones and ribs, low for the end of the tail",
+    "sources": ["scan", "brown1917 (number of tail vertebrae)"],
+    "notes": [
+      "middles of the vertebrae and lines along the outsides of the ribs, in meters",
+      "The trunk vertebrae stand 0.12 m apart. In the mount it is 0.11, because casts overlap there"
+    ]
   },
   "movement": {
     "limits": {
@@ -2116,7 +2149,7 @@
       "range": [1.27, 1.69],
       "unit": "m",
       "basis": "chosen",
-      "source": "1.22 over the ribs of the scan (1.15 to 1.45) and flesh"
+      "source": "1.22 over the ribs, twice the better left side of the scan (1.15 to 1.45), and 6 to 12 cm of flesh on each side"
     },
     "hips": {
       "what": "greatest width across the thighs",
@@ -2169,10 +2202,10 @@
     "brow_horn": {
       "what": "brow horn above the eye socket, along its curve",
       "value": 0.91,
-      "range": [0.805, 1.15],
+      "range": [0.805, 1.05],
       "unit": "m",
       "basis": "chosen",
-      "source": "bone core 0.70 (Hatcher, Marsh & Lull 1907 p. 191), sheath 1.15 to 1.5 times as long (Brown 2017)"
+      "source": "bone core 0.70 (Hatcher, Marsh & Lull 1907 p. 191), sheath 1.3 times as long, chosen after cattle with long horn cores (data of Brown 2017); 1.15 to 1.5 can be defended"
     },
     "horn_tips": {
       "what": "distance between the tips of the brow horns",
@@ -2188,7 +2221,7 @@
       "range": [0.11, 0.19],
       "unit": "m",
       "basis": "estimated",
-      "source": "bone cores 0.11 to 0.14 (Hatcher, Marsh & Lull 1907) and a sheath"
+      "source": "bone cores 0.11 to 0.14 in four animals, lower in two others (Hatcher, Marsh & Lull 1907; Bell et al. 2022), and a sheath"
     },
     "foot_length": {
       "what": "length of the hind foot on the ground, along the body",
@@ -2212,7 +2245,7 @@
       "range": [0.27, 0.48],
       "unit": "m",
       "basis": "chosen",
-      "source": "Smithsonian scan USNM PAL 500000 (CC0); no print of a horned dinosaur could be opened"
+      "source": "chosen, drawn round the finger bones of the Smithsonian scan USNM PAL 500000 (CC0); no hand print of a horned dinosaur could be opened"
     },
     "hand_width": {
       "what": "width of the hand on the ground",
@@ -2220,7 +2253,7 @@
       "range": [0.36, 0.49],
       "unit": "m",
       "basis": "chosen",
-      "source": "Smithsonian scan USNM PAL 500000 (CC0); no print of a horned dinosaur could be opened"
+      "source": "chosen, drawn round the finger bones of the Smithsonian scan USNM PAL 500000 (CC0); no hand print of a horned dinosaur could be opened"
     },
     "thigh": {
       "what": "hip to knee, joint to joint",
@@ -2276,7 +2309,7 @@
       "range": [0.75, 1.05],
       "unit": "m",
       "basis": "estimated",
-      "source": "Dempsey et al. 2025"
+      "source": "computed here with the densities of Dempsey et al. 2025, who give 0.907"
     },
     "com_z": {
       "what": "center of mass below the hips",
@@ -2288,7 +2321,7 @@
     }
   },
   "outline_evidence": {
-    "about": "recommended skin of the standing animal, in metres. body: x, back, belly, half width without and with the limbs (null: no limb there)",
+    "about": "recommended skin of the standing animal, in meters. body: x, back, belly, half width without and with the limbs (null: no limb there)",
     "source": "Smithsonian scan USNM PAL 500000 (CC0), stood up, with flesh; belly and thickness after Maganuco et al. 2026",
     "basis": "estimated; the belly and the neck are chosen",
     "body": [
@@ -2354,7 +2387,7 @@
     }
   },
   "head_evidence": {
-    "about": "recommended skin of the head without horns, in metres of the head frame of the evidence: origin at the ball joint of the skull, X forward along the upper tooth row, Z up",
+    "about": "recommended skin of the head without horns, in meters of the head frame of the evidence: origin at the ball joint of the skull, X forward along the upper tooth row, Z up",
     "source": "Smithsonian scan USNM PAL 500000 (CC0) divided by 1.15; bone and 8 to 25 mm of skin",
     "basis": "estimated",
     "frame": {"turn": -5.35, "origin": [-1064.7, 0, 278.0]},
@@ -2489,7 +2522,7 @@
       [1.05, -0.2, 0.031]
     ],
     "landmarks": {
-      "ball joint of the skull (centre)": [2.885, 0.0, 1.433],
+      "ball joint of the skull (center)": [2.885, 0.0, 1.433],
       "beak, front-most bone": [3.752, 0.0, 0.785],
       "upper beak, lowest point of the hook": [3.666, 0.0, 0.71],
       "lower jaw tip": [3.657, 0.0, 0.75],
@@ -2497,13 +2530,13 @@
       "lower jaw, rear end": [2.783, 0.186, 1.127],
       "jaw joint (axis across the head)": [2.845, 0.261, 1.11],
       "corner of the mouth (skin)": [3.3, 0.13, 0.951],
-      "nose horn, centre of the base": [3.659, 0.0, 1.234],
+      "nose horn, center of the base": [3.659, 0.0, 1.234],
       "nose horn, tip of the sheath": [3.792, 0.0, 1.35],
       "brow horn, tip of the bone core": [3.916, 0.357, 1.813],
       "brow horn, tip of the sheath": [4.125, 0.379, 1.82],
-      "eye socket, centre of the rim": [3.196, 0.242, 1.481],
-      "eyeball, centre": [3.197, 0.205, 1.484],
-      "nostril, centre": [3.652, 0.047, 0.921],
+      "eye socket, center of the rim": [3.196, 0.242, 1.481],
+      "eyeball, center": [3.197, 0.205, 1.484],
+      "nostril, center": [3.652, 0.047, 0.921],
       "ear opening": [2.827, 0.38, 1.333],
       "cheek horn, tip with horn cap": [2.913, 0.379, 1.115],
       "frill, top at the middle": [2.677, 0.04, 2.235],

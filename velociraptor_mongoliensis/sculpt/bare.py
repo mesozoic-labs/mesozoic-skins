@@ -181,8 +181,10 @@ class Bare:
         way = plumage.growth(root)[1] + rng.normal(0, 0.16, (len(root), 3))
         way -= (way * out).sum(1, keepdims=True) * out
         way /= np.linalg.norm(way, axis=1, keepdims=True)
-        length = np.interp(far, [-20, 0], [1.5, 4.2]) * rng.uniform(0.65, 1.3, len(root))
-        return Hairs(v, normal, root, way, length, np.interp(length, [1, 5], [0.13, 0.24]))
+        # Around the ankle they are the last, longer ones of the shank and hang over the scales in a ragged fringe.
+        most = 4.2 if name == "head" else 8.5
+        length = np.interp(far, [-20, 0], [1.5, most]) * rng.uniform(0.65, 1.3, len(root))
+        return Hairs(v, normal, root, way, length, np.interp(length, [1, 5, 9], [0.13, 0.24, 0.32]))
 
     def __call__(self, spot):
         part = np.rint(spot.part).astype(int)
@@ -401,5 +403,5 @@ class Bare:
 
 
 def cavities(v, f):
-    """How hollow each vertex lies in the skin, in millimetres, at the scale of folds."""
+    """How hollow each vertex lies in the skin, in millimeters, at the scale of folds."""
     return surface.cavities(v, f, rounds=(6,))[1]

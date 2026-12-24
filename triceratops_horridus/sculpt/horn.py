@@ -95,7 +95,7 @@ class Cone:
 
 
 def _brow_cone():
-    """The horn leaves the brow steeply and bends forward. Its angles count from the line of the upper teeth."""
+    """The horn leaves the brow steeply and bends forward. Its angles count from the level of the skull frame."""
     c = SPEC["brow_horn"]
     diameter, oval = (np.array(c[k], float) for k in ("diameter", "oval"))
     at = np.linspace(diameter[0, 0], diameter[-1, 0], 49)

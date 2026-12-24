@@ -1,13 +1,15 @@
 """The finished animal's materials, and the place it stands in: the dunes of the Djadokhta at the end of the afternoon.
 
-The rock that Velociraptor is found in was wind-blown sand: red to pale orange, rippled, with slip faces of up to 31
-degrees, a few low dry shrubs and no grass. Lengths here are metres.
+The rock that Velociraptor is found in was wind-blown sand: red to pale orange, rippled, with layers that dip by 25
+degrees (Dingus 2008); 31 is the slope that Loope 1999 calculate with for the steep side of a dune. Fossil roots show
+that plants grew there (Dashzeveg 2005), but not which ones: the shrubs and the missing grass are a choice. Lengths here
+are meters.
 """
 
 import bpy
 import numpy as np
 
-from adult import TOES
+from adult import TOES, number
 from sculptkit import atlas, studio
 from sculptkit.pattern import noise
 from sculptkit.surface import step
@@ -18,7 +20,7 @@ SUN = (17, 28)
 #: The ways the wind blows that made the dunes and the ripples. They lie across it, their steep sides away from it.
 DUNE_WIND, WIND = np.array([0.94, -0.342]), np.array([0.45, 0.893])
 HAZE = (0.74, 0.62, 0.52)
-#: Where the haze begins, how many metres it takes to thicken, and how bright it is.
+#: Where the haze begins, how many meters it takes to thicken, and how bright it is.
 AIR = (14.0, 260.0, 0.62)
 
 
@@ -83,8 +85,8 @@ def materials(folder, skin):
             specular=0.28, flesh=0.0, sheen=0.10, shine=(0.06, 0.12),
         ),
         "claws": studio.skin_material(
-            "horn", image("claws_color"), relief("claws"), float(skin["claws_depth"]), rough=(0.52, 0.30),
-            specular=0.50, flesh=0.0, shine=(0.30, 0.30),
+            "horn", image("claws_color"), relief("claws"), float(skin["claws_depth"]), rough=(0.55, 0.38),
+            specular=0.40, flesh=0.0, shine=(0.30, 0.30),
         ),
         "eyes": studio.plain_material("eye", image("eyes_color"), 0.30, coat=1.0),
     }  # fmt: skip
@@ -121,7 +123,7 @@ def finish(mesh, f, skin, name):
 
 
 def _flat(x, y, size, octaves=1, seed=0):
-    """Noise over the ground. x, y and size are metres."""
+    """Noise over the ground. x, y and size are meters."""
     return noise(np.column_stack([x, y, np.zeros_like(x)]), size, octaves, seed)
 
 
@@ -147,17 +149,21 @@ def ripples(x, y):
 
 
 def tracks():
-    """Where the feet stand and where they stood before: places, side and how much the wind has filled the print."""
+    """Where the feet stand and where they stood before: places, side and how much the wind has filled the print.
+
+    The strides and the narrow track are those of the walk. Standing, the feet are farther apart.
+    """
     out = [(0.0, 0.0, 1, 0.0), (0.0, 0.0, -1, 0.0)]
-    stride = 0.62
+    stride, inward = number("movement", "stride") / 1000, (number("movement", "track") / 2 - TOES[3][0][1]) / 1000
     for k in range(1, 9):
         side = 1 if k % 2 else -1
-        out.append((-0.5 * stride * k - 0.03 * (k % 3), -0.012 * side, side, min(0.10 + 0.07 * k, 0.75)))
+        uneven = 0.007 * np.sin(2.4 * k)
+        out.append((-0.5 * stride * k + uneven, inward * side, side, min(0.10 + 0.07 * k, 0.75)))
     return out
 
 
 def prints(x, y):
-    """The marks of the feet: how deep they are pressed in and how far the sand is pushed up beside them, in metres.
+    """The marks of the feet: how deep they are pressed in and how far the sand is pushed up beside them, in meters.
 
     Two toes and the round pad behind them leave a mark. The second toe, held up, only touches with its root.
     """
@@ -324,7 +330,7 @@ def ground(seed=8):
     wood = studio.hazy(
         studio.noisy_material("dry_wood", (0.105, 0.072, 0.048), (0.33, 0.245, 0.165), 0.05, 0.9, 0.001), HAZE, *AIR
     )
-    chalk = studio.noisy_material("chalk", (0.42, 0.33, 0.26), (0.72, 0.62, 0.52), 0.02, 0.95, 0.001)
+    chalk = studio.noisy_material("chalk", (0.36, 0.26, 0.19), (0.56, 0.44, 0.34), 0.02, 0.95, 0.001)
     kinds = [shrub(rng, wood) for _ in range(4)]
     for px, py in studio.ring(rng, 120, 2.6, 60, 1.25):
         if abs(py) < 1.5 and -3 < px < 6 or _flat(np.array([px]), np.array([py]), 9.0, 2, 31)[0] < -0.02:
@@ -351,7 +357,7 @@ def light():
     return studio.daylight(*SUN, power=4.4, sky=0.115, color=(1.0, 0.80, 0.58), pale=0.75, width=1.2)
 
 
-#: Point to look at in metres, distance, azimuth, elevation, lens and f-stop, as in studio.camera(). The last renders.
+#: Point to look at in meters, distance, azimuth, elevation, lens and f-stop, as in studio.camera(). The last renders.
 CAMERAS = {
     "camera_face": ((0.580, 0.0, 0.664), 1.5, 62, 3, 145, 18),
     "camera_wing": ((0.105, 0.09, 0.292), 1.6, 84, 4, 100, 16),

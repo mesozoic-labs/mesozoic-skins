@@ -7,7 +7,7 @@ each. So the rays walk through a grid of small boxes that know which triangles t
 import numpy as np
 from numba import njit, prange
 
-BOX = 3.0  # Millimetres.
+BOX = 3.0  # Millimeters.
 
 
 @njit(cache=True)

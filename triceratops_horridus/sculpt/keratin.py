@@ -1,7 +1,7 @@
 """Paint everything that is horn: brow horns, nose horn, cheek horns, both halves of the beak, and the hooves.
 
-Horn grows from its root and wears off at its end. So it is fibrous along its length, shows faint rings of growth near
-the root, is darkest where it is thickest and oldest, and is scratched and polished where it touches things.
+Horn grows from its root and wears off at its end. Fibers along its length, faint rings near the root, a dark tip,
+scratches and polish are chosen, after cattle and rhinoceroses.
 """
 
 import numpy as np
@@ -112,7 +112,7 @@ class Horn:
         broad = noise(r, 16, 3, 15)
         if beak.any():
             broad[beak] = noise(p[beak], 38, 3, 15)
-        # Faint rings of growth, close together and strongest at the root.
+        # Faint rings, close together and strongest at the root.
         line = along + 5 * noise(q * np.float32([0.25, 0.25, 0.0]) + 9 * seed[:, None], 6, 2, 16)
         rings = noise(np.column_stack([line, 90 * seed, 0 * line]).astype(np.float32), 9.0, 2, 17)
         rings = rings + 0.7 * noise(np.column_stack([line, 90 * seed + 40, 0 * line]).astype(np.float32), 27.0, 1, 18)

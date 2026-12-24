@@ -53,7 +53,7 @@ BALL = EYE_RADIUS + 0.2
 _out, _up = np.deg2rad(number("head", "gaze"))
 #: Where the left eye looks, in the skull's frame. The angles count from the way ahead and from the level.
 LOOK = HEAD.axes @ [np.cos(_out) * np.cos(_up), np.sin(_out) * np.cos(_up), np.sin(_up)]
-#: How long and how high the opening of the nostril is, in millimetres.
+#: How long and how high the opening of the nostril is, in millimeters.
 NOSTRIL = number("head", "nostril_size")
 #: The opening of the ear, behind the jaw joint and below the brow's line. Loose tufts cover it.
 EAR = np.array([-6.0, 36.0, 27.0])
@@ -182,7 +182,7 @@ def lids():
 LID = 0.9
 #: The sheet of the lids: how many points it has around the eye; at which angles its first rows lie around the rolled
 #: edge, from the eyeball (180) over the opening's side (90) outward; and how far outside the edge the others lie. The
-#: last ones dip under the skin of the head by so many millimetres, where feathers hide it.
+#: last ones dip under the skin of the head by so many millimeters, where feathers hide it.
 AROUND = 132
 ROLL = (165, 138, 111, 84, 57, 30, 5)
 ROWS = (1.4, 1.9, 2.5, 3.2, 3.9, 4.7, 5.5, 6.4, 7.4, 8.5, 9.7)
@@ -192,8 +192,8 @@ DIP = (0, 0, 0, 0, 0, 0, 0, 0.05, 0.2, 0.5, 1.0)
 def almond(turns, grow=0.0):
     """The outline of the opening between the lids at angles from the back corner over the top: across and up.
 
-    The front corner is drawn out toward the snout, a little down, and over it the upper lid runs straight. That, not
-    the brow, gives a bird of prey its look. It must not reach farther around the ball, or the face would hide it.
+    The front corner is drawn out toward the snout, a little down, and over it the upper lid runs straight. It must not
+    reach farther around the ball, or the face would hide it.
     """
     wide, tall = number("head", "lids") / 2 + grow
     x, y = wide * np.cos(turns), tall * np.sin(turns)

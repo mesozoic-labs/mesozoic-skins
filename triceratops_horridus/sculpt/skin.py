@@ -130,7 +130,7 @@ def paint_piece(form, name, size):
 
 
 def save(folder, name, images, quality=93):
-    """Write the images of one mesh. Returns how much height in metres black to white spans in the relief."""
+    """Write the images of one mesh. Returns how much height in meters black to white spans in the relief."""
     folder.mkdir(parents=True, exist_ok=True)
     images = dict(images)
     images["relief"] = np.round(images["relief"] / STEP) * STEP

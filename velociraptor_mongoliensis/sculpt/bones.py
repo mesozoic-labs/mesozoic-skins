@@ -1,20 +1,24 @@
 """The skeleton inside the flesh, for the check that it fits and for the picture that shows it.
 
-bones.npz holds 16 outlines that were traced from published figures, in millimetres:
+bones.npz holds 16 outlines that were traced from published figures, in millimeters:
 
 femur_front, femur_out   thigh bone of IGM 100/986 from the outer side and the front: Norell & Makovicky 1999, fig. 10D
-                         and 10C, 12.7 pixels to the millimetre by the printed bar.
-tibia_front, tibia_out   shin bone of IGM 100/986, the same: fig. 11B and 11A, 10.05 pixels to the millimetre.
+                         and 10C, 12.7 pixels to the millimeter by the printed bar.
+tibia_front, tibia_out   shin bone of IGM 100/986, the same: fig. 11B and 11A, 10.05 pixels to the millimeter.
 ilium, pubis, ischium    hip bones of IGM 100/985 from the side: Norell & Makovicky 1997, fig. 12, 11.4 pixels to the
-                         millimetre, so that the ilium has the 132.8 mm of the paper's table. All were enlarged to the
-                         lengths in IGM 100/986: ilium and pubis by 145.8/132.8, the ischium by 115.1/97.7.
+                         millimeter, so that the ilium has the 132.8 mm of the paper's table. All were enlarged to the
+                         lengths in IGM 100/986: ilium and pubis by 145.8/132.8, the ischium by 115.1/97.7. Above the
+                         hip socket the ilium is made higher by 42/37.1, because in IGM 100/986 it rises 42 mm above the
+                         middle of the socket (Norell & Makovicky 1999, fig. 17A). The pubis is not drawn from its
+                         outline: pelvis() builds it from tubes.
 skull_top, skull_low, jaw_low, orbit, naris, antorbital_fenestra, maxillary_fenestra, infratemporal_fenestra,
 mandibular_fenestra      skull and lower jaw of MPC-D 100/25 from the right side: Turner 2012, fig. 28A, 9.125 pixels
-                         to the millimetre by the printed bar. Not scaled: its thigh bone is as long as in IGM 100/986.
+                         to the millimeter by the printed bar. Not scaled: its thigh bone is as long as in IGM 100/986.
 
 Limb bones run from their upper end to the lower one, hip bones start in the middle of the hip socket and the skull at
-the jaw joint. The skull's widths are measured too (see WIDE). The other bones are simple shapes with measured lengths.
-Ribs, belly ribs and the details of the vertebrae are only drawn to complete the picture.
+the jaw joint. Three widths of the skull are measured too, the others follow its picture (see WIDE). The other bones are
+simple shapes with the lengths of adult.json, many of which are estimated. Ribs, belly ribs and the details of the
+vertebrae are only drawn to complete the picture.
 """
 
 from pathlib import Path
@@ -412,7 +416,7 @@ def skull(f, spacing=1.0):
 
 
 def meshes():
-    """The skeleton as (name, vertices, triangles), in millimetres."""
+    """The skeleton as (name, vertices, triangles), in millimeters."""
     out = []
     for name, parts, voxel, low, high in (
         ("axis", (backbone, ribs, pelvis), 1.7, (-835, -80, 312), (490, 80, 705)),

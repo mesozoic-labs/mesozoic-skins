@@ -158,7 +158,7 @@ def _rows(run, way, slack=0.12):
 
 
 def quill(line, up, width, lean, blunt=(0.30, 0.42), thickness=1.1, camber=0.02, most=None):
-    """One closed flight feather, laid out like the kit's feathers.blade() but with a rounder tip.
+    """One closed flight feather with a round tip: its upper and its under side, joined at the edges.
 
     lean is the share of the width on the leading side. blunt says over which share of the length the leading and the
     trailing vane round off toward the tip. camber is how far the vane curves down toward its edges, as a share of the

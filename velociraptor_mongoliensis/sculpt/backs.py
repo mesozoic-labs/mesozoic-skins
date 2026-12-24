@@ -62,7 +62,7 @@ def _views(out, heights, turns, spacing):
 
 
 def gaps(out, spacing=1.0):
-    """How much one would see through each triangle of the coat, in square millimetres, from all viewers together."""
+    """How much one would see through each triangle of the coat, in square millimeters, from all viewers together."""
     count, coat = sum(len(out[f"{k}_f"]) for k in MESHES), len(out["plumage_f"])
     # Another feather behind it is not half as bad as the background or the plain body under the coat.
     harm = np.full(count + 1, 0.25)
@@ -76,7 +76,7 @@ def gaps(out, spacing=1.0):
 
 
 def shown(out, whole, spacing=1.0):
-    """The most that any viewer sees of each feather, in square millimetres. whole says which triangles of the coat are
+    """The most that any viewer sees of each feather, in square millimeters. whole says which triangles of the coat are
     the feathers themselves and not their single barbs or second faces."""
     count = len(out["feather_length"])
     owner = np.where(whole, out["plumage_owner"][out["plumage_f"][:, 0]], count)

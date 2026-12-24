@@ -142,7 +142,7 @@ def toe_rows(ground):
 
 
 def _graded(ground, skin, place, width):
-    """Let the scales next to those of the rows grow toward them, as round the large scales of living lizards.
+    """Let the scales next to those of the rows grow toward them. This is chosen.
 
     Changes the values of the skin. Without this the large ones would look as if they were glued on.
     """

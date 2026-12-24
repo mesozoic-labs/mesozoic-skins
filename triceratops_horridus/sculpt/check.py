@@ -26,7 +26,7 @@ from sculptkit import surface
 from sculptkit.parts import joined
 from spec import SPEC, foot_frame, head_frame, joint, turned_jaw
 
-#: Density in kg/m3 of each part, as Dempsey et al. 2025 give them: lungs and air sacs make the trunk and the neck lighter.
+#: Density in kg/m3 of each part, as Dempsey et al. 2025 assume them, to allow for lungs and airways.
 DENSITY = {"head": 1000, "neck": 800, "trunk": 850, "tail": 1000, "limbs": 1000, "frill and horns": 2000}
 
 
@@ -100,7 +100,7 @@ def ground(v, part):
 
 
 def _evidence_head(points):
-    """Places of the mesh in the head frame of the evidence, in metres: X forward along the upper teeth, Z up."""
+    """Places of the mesh in the head frame of the evidence, in meters: X forward along the upper teeth, Z up."""
     frame = SPEC["head_evidence"]["frame"]
     p = head_frame().back(points) - frame["origin"]
     a = np.deg2rad(frame["turn"])
@@ -111,7 +111,7 @@ def _evidence_head(points):
 
 
 def head_width(made):
-    """Half width of the head at the places of the evidence. Rows of (X, Z, evidence, mesh) in metres."""
+    """Half width of the head at the places of the evidence. Rows of (X, Z, evidence, mesh) in meters."""
     v, f = _evidence_head(made["hide"][0]), made["hide"][1]
     beak, g = _evidence_head(made["horn"][0]), made["horn"][1]
     rows = []
@@ -128,7 +128,7 @@ def head_width(made):
 
 
 def places(made):
-    """Where the features of the head ended up. Rows of (name, evidence, mesh) in metres."""
+    """Where the features of the head ended up. Rows of (name, evidence, mesh) in meters."""
     known = SPEC["head_evidence"]["landmarks"]
     horn = made["horn"][0][made["horn"][0][:, 1] >= -1] / 1000
     local = _evidence_head(1000 * horn)
@@ -143,7 +143,7 @@ def places(made):
         "nose horn, tip of the sheath": horn[nose][local[nose][:, 2].argmax()],
         "cheek horn, tip with horn cap": horn[cheek][local[cheek][:, 1].argmax()],
         "frill, top at the middle": frill[frill[:, 2].argmax()],
-        "eyeball, centre": head_frame()(face.EYE) / 1000,
+        "eyeball, center": head_frame()(face.EYE) / 1000,
         "ear opening": ear.mean(0),
         "corner of the mouth (skin)": head_frame()(face.LIP[-1]) / 1000,
     }
@@ -159,7 +159,7 @@ def _along(points, base, tip, count=14):
 
 
 def measure(made):
-    """{name: value in metres, cubic metres or tonnes} for everything in SPEC["evidence"]."""
+    """{name: value in meters, cubic meters or tonnes} for everything in SPEC["evidence"]."""
     hide, skin = made["hide"]
     local, horn = head_frame().back(hide), head_frame().back(made["horn"][0])
     snout = horn[(np.abs(horn[:, 1]) < 60) & (horn[:, 0] > -300)]
@@ -216,7 +216,7 @@ def measure(made):
 
 
 def outline(made):
-    """The skin at the stations of the evidence. Rows of (name, evidence, mesh) in metres."""
+    """The skin at the stations of the evidence. Rows of (name, evidence, mesh) in meters."""
     hide, skin = made["hide"]
     v = np.vstack([hide, made["claws"][0]])
     f = np.vstack([skin, made["claws"][1] + len(hide)])

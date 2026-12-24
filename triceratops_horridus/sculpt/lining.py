@@ -1,6 +1,7 @@
 """Paint the inside of the mouth: palate and floor, the tongue, and one row of teeth in each half of the jaws.
 
-The numbers of the teeth come from the evidence. Everything else here is chosen: no soft part of a mouth is preserved.
+The distance and height of the teeth follow Hatcher et al. 1907, pp. 43-45, Fig. 44 (YPM 1821). Everything else here is
+chosen: no soft part of a mouth is preserved.
 """
 
 import numpy as np

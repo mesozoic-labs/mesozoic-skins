@@ -36,7 +36,7 @@ NECK_CUT, FOOT_CUT = -3120 + 88 * 61, -4 + 88 * 4
 #: Nothing of the head lies behind this, and nothing of the neck shows in front of that.
 HEAD_FROM, NECK_TO = 2350, 2900
 #: Triangles of the lining of the mouth, and of whatever horn or skin covers.
-LINING, COVERED = 14.8, 18.0
+LINING, COVERED = 16.0, 18.0
 #: Boxes for previews, with a voxel size in mm that shows the forms there.
 REGIONS = {
     "all": (LOW, HIGH, 16.0),
@@ -143,15 +143,14 @@ def tolerance(points):
     return np.where(local[:, 0] > -1060, 0.25, np.where(points[:, 0] > 2300, 0.4, 0.55))
 
 
-def _horn_fields():
+@cache
+def horn_fields():
     """The field of each piece of horn, a box round it in mm, whether it lies on the midline, and whether it is the lower
     beak, which moves.
     """
     frame = head_frame()
-    for name in horn.CONES:
-        yield *horn.sheath(name, frame), name == "nose_horn", False
-    for name, (make, _) in horn.BEAKS.items():
-        yield *make(frame), True, name == "lower_beak"
+    cones = [(*horn.sheath(name, frame), name == "nose_horn", False) for name in horn.CONES]
+    return cones + [(*make(frame), True, name == "lower_beak") for name, (make, _) in horn.BEAKS.items()]
 
 
 def _covered(skin, size):
@@ -190,7 +189,7 @@ def solid():
     Those of horns and hooves are the ones of the left side.
     """
     hooves = [box for part in ("hind_foot", "hand") for box in feet.hooves(foot_frame(part), part).values()]
-    return [(hide(4.0), LOW, HIGH), *(piece[:3] for piece in _horn_fields()), *hooves]
+    return [(hide(4.0), LOW, HIGH), *(piece[:3] for piece in horn_fields()), *hooves]
 
 
 def eyes():
@@ -232,8 +231,9 @@ def skin(field, say):
         return np.where(hollow > -1.2, 0.8, tolerance(places))
 
     v, f = mesh.carve(wide, boxes, size, error, say=say)
-    v, share, hollow = wide.closed(v)
-    inside = (hollow > field(v) + 6)[f].all(1)
+    places, _, hollow = wide.closed(v)
+    v, f, inside = mesh.cut(v, f, hollow - field(places) - 6)
+    v, share, _ = wide.closed(v)
     for own in (False, True):  # Neither part has islands in the other.
         rest = inside if own else ~inside
         _, piece = surface.pieces(f[rest], len(v))

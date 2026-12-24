@@ -1,6 +1,7 @@
 """The skeleton: the scanned bones in their living pose, and the bodies and joints that will move the skin.
 
-The bones come from the mount of the Triceratops "Hatcher" (Smithsonian, CC0). Their pose follows the joints in adult.json.
+The bones are made from the scan of the mount of the Triceratops "Hatcher" (Smithsonian, CC0). Their pose follows the
+joints in adult.json.
 """
 
 import json
@@ -31,8 +32,8 @@ def turned(v, through, axis, turn, moved):
 def body():
     """The bones of the left side and of the midline, without the head, in mm: {name: (vertices, triangles)}.
 
-    They stand as in the evidence, except the two bones of the thumb. There its hoof bone lies on its edge, as no hoof
-    bone that carries weight does. adult.json tells how both are turned. That pose is chosen.
+    They stand as adult.json tells. Two bones of the thumb are turned on the way: in the scan its hoof bone lies on its
+    edge, as no hoof bone that carries weight does. That pose is chosen.
     """
     with np.load(HERE / "body_bones.npz", allow_pickle=False) as stored:
         d = dict(stored)
@@ -46,7 +47,10 @@ def body():
 
 
 def _core(around=32):
-    """The bony core of the left brow horn. The scanned cores are the flattest known and are not used."""
+    """The bony core of the left brow horn.
+
+    The horns of the scanned skull rise the least of six skulls. Only their thickness and length are used.
+    """
     at, diameter = np.array(SPEC["brow_horn"]["core"], float).T
     horn_line = horn.CONES["brow_horn"]()
     share = np.interp(at, horn_line.at, horn_line.long + horn_line.high) / diameter

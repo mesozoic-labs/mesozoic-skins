@@ -1,8 +1,9 @@
-"""The scanned skull and lower jaw as distance grids: half of each, in millimetres of the real skull.
+"""The scanned skull and lower jaw as distance grids: half of each, in millimeters of the real skull.
 
 head_bones.npz comes from the Smithsonian's scan of the Triceratops "Hatcher" (USNM PAL 500000, CC0). The right half of
 the skull is the better one and is mirrored. The museum had enlarged the skull by 15 percent; that is undone here. The
-lower jaw is closed. Skull frame: x = 0 at the front of the beak and negative behind it, z = 0 at the tooth line.
+lower jaw is closed, its rear ends are moved outward to meet the skull, and the brow horns are turned inward by 5
+degrees. The skull frame is that of about.skull_frame in adult.json.
 """
 
 from functools import cache
@@ -100,7 +101,7 @@ def swing(x, y, z):
 def swung(stored, inward, down):
     """The skull with the lower ends of its cheek horns moved inward and down by so many mm at most.
 
-    No other skull has cheek horns that stand as wide as those of the scanned one.
+    In the four other skulls that were compared the cheek horns do not stand as wide as in the scanned one.
     """
 
     def source(x, y, z):

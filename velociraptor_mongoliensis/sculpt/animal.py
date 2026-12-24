@@ -182,7 +182,7 @@ def sunk(sleeve, points):
 
 
 def under(field, sink, low, high, voxel, open_=0.0):
-    """A plain closed body below the surface the feathers grow from, open_ millimetres open around the eyes.
+    """A plain closed body below the surface the feathers grow from, open_ millimeters open around the eyes.
 
     sink(field, places) says how far below, or it is one number.
     """
@@ -213,7 +213,7 @@ def stacked(pieces):
 
 
 def build(seed=7, say=print):
-    """Every mesh of the resting animal, in millimetres, as one flat dictionary of arrays."""
+    """Every mesh of the resting animal, in millimeters, as one flat dictionary of arrays."""
     rng = np.random.default_rng(seed)
     flesh = form()
     out = {}

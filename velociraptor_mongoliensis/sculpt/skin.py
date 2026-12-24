@@ -128,7 +128,7 @@ def coat(form, body, around, size, rng):
         carry={"across": across, "along": along, "owner": owner.astype(float), "open": seen, "place": uv},
     )  # fmt: skip
     close = vanes.Close()
-    barbs = close.place(length, width, loose, owner, across, along, rng)
+    barbs = close.place(length, width, loose, painter.kind(), owner, across, along, rng)
     # The barbs carry the relief, so the coat needs no relief image of its own.
     return {"uv": uv, "n": normal, "barbs": barbs, "scale": scale}, {
         "color": finished(images)["color"],
@@ -304,12 +304,12 @@ def paint(form, out, scale=1.0, only=None, say=print):
         arrays, images = job(size)
         skin |= {f"{name}_{key}": value for key, value in arrays.items()}
         skin[f"{name}_depth"] = write(folder, name, images)
-        say(f"{name}: {size} pixels, {arrays['scale']:.2f} to a millimetre")
+        say(f"{name}: {size} pixels, {arrays['scale']:.2f} to a millimeter")
     return skin
 
 
 def write(folder, name, images):
-    """Save the images of one mesh. Returns the height in metres that black to white spans in the relief."""
+    """Save the images of one mesh. Returns the height in meters that black to white spans in the relief."""
     save(folder / f"{name}_color.jpg", images["color"])
     if "barbs" in images:
         save(folder / "barbs.png", images["barbs"])

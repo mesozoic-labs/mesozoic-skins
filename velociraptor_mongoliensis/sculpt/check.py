@@ -324,7 +324,7 @@ def report(form, say=print):
     soles = [area[down & (middle[:, 2] < z)].sum() / 100 for z in (0.1, 0.5)]
     say(
         f"lowest place of the skin {form['hide_v'][:, 2].min():.2f}. Of each foot {soles[0]:.1f} square cm lie on the "
-        f"ground and {soles[1]:.1f} within half a millimetre of it"
+        f"ground and {soles[1]:.1f} within half a millimeter of it"
     )
 
 

@@ -12,9 +12,9 @@ from sculptkit import surface
 from sculptkit.surface import from_segments, step
 from skeleton import TOE_BONES
 
-#: Where the bones along the spine hand over to the next one, from the tail to the head: which way the border faces above
-#: the spine and below it, in degrees from straight ahead, and how many mm to either side of it the skin bends. The hips
-#: reach far back below the root of the tail, so the borders there run down and back.
+#: Where the bones along the spine hand over to the next one, from the tail to the head: which way the border faces
+#: above the spine and below it, in degrees from straight ahead, and how many mm to either side of it the skin bends.
+#: The hips reach far back below the root of the tail, so the borders there run down and back.
 SPINE_BORDERS = (
     ("tail_5", 0, 0, 80), ("tail_4", 0, 0, 85), ("tail_3", 0, -6, 60), ("tail_2", 0, -27, 42), ("tail_1", 0, -50, 38),
     ("chest", 0, 0, 70), ("neck", 15, 55, 42), ("neck_2", 40, 62, 36), ("neck_3", 45, 55, 40), ("skull", 8, -4, 26),
@@ -96,8 +96,8 @@ def _ankle(q):
 
 
 def _leg(q):
-    """How much a place on the left leg, or on the flank and belly around it, follows the leg, and the part of that which
-    belongs to the shank and what hangs on it."""
+    """How much a place on the left leg, or on the flank and belly around it, follows the leg, and the part of that
+    which belongs to the shank and what hangs on it."""
     line = np.array([JOINTS["hip"], JOINTS["knee"], JOINTS["ankle"]]) * (1, 0, 1)
     away = from_segments(q * (1, 0, 1), line[:-1], line[1:])[0].min(1)
     p = q - JOINTS["hip"]
@@ -107,8 +107,8 @@ def _leg(q):
     own = step(down, -55, 60) * (1 - step(away - 30, 0, reach)) * step(q[:, 1], 0, 40)
     # Between the legs it reaches farther down, because there one leg pulls it forward and the other one back.
     own = np.maximum(own, 1 - step(q[:, 2], 270 - 45 * (1 - step(q[:, 1], 30, 60)), 312))
-    # Behind the knee the calf and the thigh share a wide stretch of skin. In front it is short, and the skin of the belly
-    # there belongs to the thigh.
+    # Behind the knee the calf and the thigh share a wide stretch of skin. In front it is short, and the skin of the
+    # belly there belongs to the thigh.
     k = q - JOINTS["knee"]
     before = step(k[:, 0], -22, 22)
     way = np.array([[0.158, -0.987]]) * (1 - before[:, None]) + np.array([[-0.57, -0.82]]) * before[:, None]
@@ -177,8 +177,8 @@ def arm(p, bones):
 def fan(p, bones):
     """The flight feathers of the wing and the long coverts on them, by the place of the root.
 
-    When the wing opens, each feather of the forearm turns by 0.35 of the wrist's angle near the elbow up to 0.7 near the
-    wrist. The first of the hand still lag a little behind it. So all of them spread like the sticks of a fan.
+    When the wing opens, each feather of the forearm turns by 0.35 of the wrist's angle near the elbow up to 0.7 near
+    the wrist. The first of the hand still lag a little behind it. So all of them spread like the sticks of a fan.
     """
     q, sides = _sides(p)
     share = np.clip(FOREARM.share(q), 0, 1)
@@ -297,8 +297,8 @@ def _give(p, tract):
     """How far each feather bends with the skin under it, from 0 (stiff) to 1 (as if painted on), by its middle.
 
     Where the skin between belly and thigh slopes one way while the bones turn the other way, stiff ones would stand off
-    like open shutters and show the plain body. The skin inside the folded elbow opens to nearly three times its length,
-    so the feathers there have to go along, those on the front rim of the wing half as far. On the outer side of the elbow
+    like open shutters and show the plain body. The skin inside the folded elbow opens to three times its length, so
+    the feathers there have to go along, those on the front rim of the wing half as far. On the outer side of the elbow
     they would crumple, so they stay stiff.
     """
     q, _ = _sides(p)
@@ -369,8 +369,8 @@ def together(bones):
 def masses(bones):
     """What each bone carries: mass in kg, its center from the joint and the box with the same inertia, both in mm.
 
-    The finished flesh is weighed in small cubes, each for the bone that it lies on. Paired bones come without the letter
-    of their side, for the left one.
+    The finished flesh is weighed in small cubes, each for the bone that it lies on. Paired bones come without the
+    letter of their side, for the left one.
     """
     import animal
     import check

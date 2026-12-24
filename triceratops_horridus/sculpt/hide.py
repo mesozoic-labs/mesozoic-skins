@@ -127,7 +127,7 @@ class Hide:
 
         kind, own = self.mosaic.kind[number], self.own[number]
         color = self.color[number]
-        # A scale has one color, but over the large ones of the rows the pattern runs on.
+        # Each scale gets one color, but over the large ones of the rows the pattern runs on.
         lone = kind >= ROW
         color[lone] = mix(color[lone], spot.tone[lone], np.full(1, 0.7))
         # Tops are worn paler, the fine relief catches dirt in its hollows.

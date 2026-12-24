@@ -72,7 +72,10 @@ def main():
     p.add_argument("out", type=Path)
     p.add_argument("--size", type=float, default=1.0)
     p.add_argument("--only", nargs="*")
-    p.add_argument("--bones", help="the standing bones of the evidence in full detail, for the check of the form")
+    p.add_argument(
+        "--bones",
+        help="a file with the standing bones in full detail, for the check of the form; it is not in the repository",
+    )
     a = p.parse_args()
     a.out.mkdir(parents=True, exist_ok=True)
     STAGES[a.stage](a.out, a)

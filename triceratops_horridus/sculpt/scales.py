@@ -101,7 +101,7 @@ class Ground:
         return points - height[:, None] * normal, normal, height, near[:, 0]
 
     def sow(self, dense, seed):
-        """Points strewn at random over the skin. dense tells for each vertex how many lie on a square millimetre.
+        """Points strewn at random over the skin. dense tells for each vertex how many lie on a square millimeter.
 
         Returns the points, the skin's direction, the nearest vertex and some random numbers for each.
         """

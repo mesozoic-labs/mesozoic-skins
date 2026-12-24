@@ -162,8 +162,8 @@ def _limbs(side, flip):
         f"{side}_arm", JOINTS["elbow"], (("elbow", elbow),), [JOINTS["elbow"], JOINTS["wrist"]], (22,)
     )
     knuckle = HAND(FINGERS[2][1])
-    # The flight feathers of the forearm turn half as far as the hand when the wing opens. Two bodies that always turn by
-    # the same angle carry them, one from the elbow and one from the wrist: between them each feather keeps its root.
+    # The flight feathers of the forearm turn half as far as the hand when the wing opens. Two bodies that always turn
+    # by the same angle carry them, one from the elbow and one from the wrist: between them each feather keeps its root.
     for name, place in (("quills", "elbow"), ("quills_2", "wrist")):
         out[f"{side}_{name}"] = limb(f"{side}_forearm", JOINTS[place], ((name, wrist),), [JOINTS[place]] * 2, ())
     out[f"{side}_hand"] = limb(

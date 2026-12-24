@@ -311,6 +311,49 @@ def split(field, v, f, size, error, moved):
     return np.vstack([v, v[np.array(cut)].mean(1)]), np.array(out), new
 
 
+def cut(v, f, side):
+    """Cut a mesh along the line where side, a number for each vertex, is 0. Also tells which triangles lie above 0."""
+    side, middle = np.clip(side, -99.0, 99.0), np.clip(side, -99.0, 99.0)[f].sum(1)
+    ends = np.unique(np.sort(np.concatenate([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]]), axis=1), axis=0)
+
+    def crossing(pairs):
+        pairs = pairs[side[pairs[:, 0]] * side[pairs[:, 1]] < 0]
+        way = side[pairs[:, 0]] / (side[pairs[:, 0]] - side[pairs[:, 1]])
+        return pairs, way, v[pairs[:, 0]] + way[:, None] * (v[pairs[:, 1]] - v[pairs[:, 0]])
+
+    # A vertex close to the line moves onto it. Otherwise tiny triangles would arise.
+    pairs, way, places = crossing(np.vstack([ends, ends[:, ::-1]]))
+    order = np.argsort(way)
+    moved, first = np.unique(pairs[order[way[order] < 0.2], 0], return_index=True)
+    v = v.copy()
+    v[moved], side[moved] = places[order[first]], 0
+    pairs, _, places = crossing(ends)
+    new = np.arange(len(v), len(v) + len(pairs))
+    count, v = len(v), np.vstack([v, places])
+    keys = pairs[:, 0] * count + pairs[:, 1]
+
+    def between(a, b):
+        return new[np.searchsorted(keys, np.minimum(a, b) * count + np.maximum(a, b))]
+
+    sign = np.sign(side[f]).astype(int)
+    across, zero = (sign.min(1) < 0) & (sign.max(1) > 0), (sign == 0).any(1)
+    out, above = [f[~across]], [np.where(sign.any(1), sign.sum(1), middle)[~across] > 0]
+    for has in (True, False):  # The line runs through a corner and the side opposite, or it cuts one corner off.
+        some = across & (zero == has)
+        lone = (sign[some] == (0 if has else -sign[some].sum(1, keepdims=True))).argmax(1)
+        a, b, c = (f[some][np.arange(len(lone)), (lone + k) % 3] for k in range(3))
+        if has:
+            p = between(b, c)
+            made = ((a, b, p), b), ((a, p, c), c)
+        else:
+            p, q = between(a, b), between(a, c)
+            made = ((a, p, q), a), ((p, b, c), b), ((p, c, q), b)
+        for corners, own in made:
+            out.append(np.column_stack(corners))
+            above.append(side[own] > 0)
+    return v, np.vstack(out), np.concatenate(above)
+
+
 def _borders(f):
     """The open borders of a mesh, each as a ring of vertices in the order in which its triangles name them."""
     ends = np.concatenate([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]])

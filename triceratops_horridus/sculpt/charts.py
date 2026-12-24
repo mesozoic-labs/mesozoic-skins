@@ -13,7 +13,7 @@ from sculptkit import atlas, surface
 
 #: Where the image of the head ends, in mm: x at the height z, on a line that leans with the front of the shoulder.
 SEAM_X, SEAM_Z, SEAM_LEAN = 2080.0, 1450.0, 0.12
-#: Pixels to a millimetre of each piece against the finest of its image.
+#: Pixels to a millimeter of each piece against the finest of its image.
 FINE = {
     "body": {
         "flank": 1.0,
@@ -41,7 +41,7 @@ def under_horn(points, jaw=None):
     """
     out = np.full(len(points), -1e3)
     for side in (1, -1):
-        for field, low, high, middle, moves in animal._horn_fields():
+        for field, low, high, middle, moves in animal.horn_fields():
             p = points * (1, side, 1)
             near = ((p > low) & (p < high)).all(1)
             if jaw is not None:

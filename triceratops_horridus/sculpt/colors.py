@@ -1,7 +1,7 @@
 """The colors of the hide, chosen and not known: dark above and paler below, a dark face, two rust fields on the frill.
 
-The pattern is worked out for the middle of each scale, because in a living animal every scale has one color. So the
-borders of all patches run between the scales, as they do in lizards and tortoises.
+The pattern is worked out for the middle of each scale, so each scale gets one color and the borders of all patches run
+between the scales. This is chosen.
 """
 
 import numpy as np

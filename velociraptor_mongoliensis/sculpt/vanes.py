@@ -24,6 +24,8 @@ BARB = {"body": 0.95, "flight": 0.80, "close": 0.42}
 #: How far a barb runs along the shaft for each millimeter away from it: in a closed vane, in down, and in the short
 #: feathers above the ankle, which look like hair.
 LEAN = {"vane": 1.05, "down": 2.0, "hair": 4.5}
+#: How far apart the finest barbs of the last two lie, in millimeters.
+CLOSE = {"down": 0.46, "hair": 0.38}
 
 
 def height(along):
@@ -75,17 +77,19 @@ def barbs(u, t, number, width, length, loose, chance, spacing, lean=LEAN["vane"]
     return 0.6 * fine + (0.62 - 0.40 * loose) * clump, split, shaft
 
 
-def strands(u, t, number, width, length, inset, lean, ends, apart, pixel):
+def strands(u, t, number, width, length, inset, lean, ends, apart, pixel, fray=0.40):
     """The barbs of down and of hair-like feathers, each by itself: how light it is, around 0, and how far a place lies
     between them, where the next feather shows.
 
-    inset is how far in from the outline a place lies, and ends how far in from there the shortest barbs stop. apart is
-    the distance from barb to barb, square to them. All of these and pixel are millimeters.
+    inset is how far in from the outline a place lies, and ends how far in from there the barbs begin to part. apart is
+    the distance from barb to barb, square to them. All of these and pixel are millimeters. fray is how much of its
+    thickness a barb loses up to the outline.
     """
     off = np.abs(u)
     a, s = off * width / 2, t * length
-    x = (s - a * (lean + 0.3 * off)) / (apart * np.hypot(1, lean))
-    x = x + 0.55 * noise(np.column_stack([s / 6, 2 * u, number * 5.37]), 1, 2, 24)
+    # They leave the shaft at a wider angle and bend toward the tip, each a little in its own way.
+    x = (s - a * lean * (0.72 + 0.42 * off)) / (apart * np.hypot(1, lean))
+    x = x + 0.80 * noise(np.column_stack([s / 6, 2 * u, number * 5.37]), 1, 2, 24)
     which = np.floor(x)
 
     def chance(seed):
@@ -93,11 +97,12 @@ def strands(u, t, number, width, length, inset, lean, ends, apart, pixel):
         return np.modf(np.abs(np.sin(turn)) * 43758.5453)[0].astype(np.float32)
 
     soft = np.clip(0.6 * pixel / apart, 0.10, 0.30)
-    # Most barbs reach the outline, and a few stop far short of it. Each tapers toward its end.
-    left = inset - ends * chance(1.0) ** 1.6
-    half = (0.5 + soft) * step(left, -0.2, 0.35 * ends + 1.2)
-    gap = step(np.abs(x - which - 0.5), half - soft, half + soft)
-    return (1.5 * (chance(2.0) - 0.5) + 0.25 * noise(np.column_stack([x, s / 9, number]), 1, 1, 25)), gap
+    # Toward the outline each gets thinner, and one in three ends before it.
+    left = inset - ends * np.clip(3 * chance(1.0) - 2, 0, 1)
+    half = (0.5 + soft) * (1 - fray * (1 - step(left, 0, ends))) * step(left, -0.4, 0.4)
+    middle = np.abs(x - which - 0.5)
+    tone = 1.4 * (chance(2.0) - 0.5) + 0.25 * noise(np.column_stack([x, s / 9, number]), 1, 1, 25)
+    return tone + 0.15 - 2.2 * middle**2, step(middle, half - soft, half + soft)
 
 
 def edge(u, t, start=0.62):
@@ -135,13 +140,13 @@ class Outline:
     """How far in from the frayed outline of its feather a place lies. Pale rims follow it into every notch."""
 
     def __init__(self, uv, size, fine):
-        """uv are the corners of the feathers' triangles, and fine is how many pixels each has for a millimetre."""
+        """uv are the corners of the feathers' triangles, and fine is how many pixels each has for a millimeter."""
         mask = np.zeros((size, size), bool)
         _cover(np.asarray(uv, float), mask)
         self.away, self.fine = distance_transform_edt(mask).astype(np.float32), fine
 
     def __call__(self, place, feather):
-        """In millimetres, for places in the image and the feathers that they belong to."""
+        """In millimeters, for places in the image and the feathers that they belong to."""
         size = len(self.away)
         column, row = np.clip((place * size).astype(int), 0, size - 1).T
         return (self.away[size - 1 - row, column] - 0.5) / self.fine[feather]
@@ -168,6 +173,10 @@ class Coat:
         self.hair = self.apart * (1 - step(self.root[:, 2], 215, 262))
         self.downy = self.apart * step(self.loose, 0.58, 0.95) * (1 - self.hair)
 
+    def kind(self):
+        """How the barbs of each feather lie: the names in LEAN."""
+        return np.select([self.hair > 0.5, self.downy > 0.5], ["hair", "down"], "vane")
+
     def __call__(self, spot):
         k = np.rint(spot.owner).astype(int)
         u, t, r = spot.across, spot.along, self.chance[k]
@@ -186,18 +195,18 @@ class Coat:
         shift = (r[:, 8:11] - 0.5) * np.minimum(1.6 + 0.16 * single * length, 7)[:, None]
         where, roots, facing = spot.p + shift, self.root[k] + shift, spot.n
         if apart.any():
-            # A bar crosses its own feather, bends a little with the barbs, and does not run on to the next one.
-            along = np.clip(t - 0.35 * a / length, 0, 1) + (more[:, 0] - 0.5) * np.minimum(0.25, 9 / length)
+            # A bar crosses its own feather, bends with the barbs, and does not run on to the next one.
+            along = np.clip(t - 0.45 * a / length, 0, 1) + (more[:, 0] - 0.5) * np.minimum(0.45, 20 / length)
             line = self.root[k] + along[:, None] * self.shaft[k] + shift
             where, roots = mix(where, line, apart), mix(roots, self.middle[k] + shift, apart)
             facing = mix(facing, self.facing[k], apart)
-        base, streak, rim, center, spots = markings.coat(self.body, where, facing, roots, apart)
+        base, streak, rim, center, spots, bar = markings.coat(self.body, where, facing, roots)
         wing, worn = np.isin(self.tract[k], ("arm", "covert")), np.tile(TONE["rim"], (len(k), 1))
         # The long coverts have crisp, even edges like the flight feathers. The smaller ones before them are worn.
         small = (wing * (1 - step(length, 80, 100))).astype(np.float32)
         if wing.any():
             base[wing], rim[wing], center[wing] = self._wing(spot, k, u, t, wing)
-            streak[wing], spots[wing], worn[wing] = 0, 0, TONE["edge"]
+            streak[wing], spots[wing], bar[wing], worn[wing] = 0, 0, 0, TONE["edge"]
 
         # The middle of a feather is dark, darkest along the shaft, and its outermost millimeters are pale.
         border = np.interp(width, [3, 12, 24], [0.30, 1.1, 2.1]).astype(np.float32)
@@ -206,6 +215,9 @@ class Coat:
         lance = (1 - step(np.abs(u) - 0.12 * tone, 0.26, 0.74)) * step(t + 0.05 * tone, 0.36, 0.60)
         lance *= step(inset + 0.3 * border * tone, 1.1 * border, 2.6 * border)
         color = mix(base, TONE["center"], 0.86 * center * lance * (0.80 + 0.35 * r[:, 15]))
+        # The bars leave a margin free, and they are not equally dark on any two feathers.
+        bar = bar * (1.30 - 0.50 * more[:, 5]) * (1 - 0.70 * step(rho + 0.10 * tone, 0.76, 0.98))
+        color = mix(color, TONE["mark"], np.minimum(bar, 0.88))
         spec = number("pattern", "streaks")
         line = np.exp(-((a / np.maximum(spec["width"] * width / 2 * (1.5 - 0.6 * t), 0.22)) ** 2.5))
         line *= step(t, 0.35, 0.60) * (1 - step(t, 0.90, 1.0))
@@ -226,8 +238,8 @@ class Coat:
         soft = np.maximum(hair, downy)
         if soft.any():
             tone, gap = self._soft(k, u, t, inset, tone, gap, pixel)
-        color = color * (1 + (0.20 - 0.05 * loose + 0.10 * soft) * tone)[:, None]
-        color = mix(color, base * (0.72 - 0.24 * soft)[:, None], gap)
+        color = color * (1 + (0.20 - 0.05 * loose + 0.05 * downy + 0.10 * hair) * tone)[:, None]
+        color = mix(color, base * (0.72 - 0.20 * soft)[:, None], gap)
         # Down, in the shade of the feathers above. On pale feathers it is pale too.
         root = 1 - step(t + 0.05 * tone, 1 - 2.2 * self.shown[k], 1 - 1.05 * self.shown[k])
         fluff = (0.76 * base + 0.16 * TONE["down"]) * (1 + 0.45 * noise(spot.p, 0.9, 2, 63))[:, None]
@@ -253,14 +265,14 @@ class Coat:
 
     def _fringe(self, k, u, t, inset, border, tone, rim):
         """How much of the pale fringe is left behind the neck and on the wing. It lies around the tip, fades inward and
-        along the sides, and is wider on one side. Some feathers have lost theirs."""
+        along the sides, and is wider on one side. Some feathers of the wing have lost theirs."""
         more, wing = self.more[k], np.isin(self.tract[k], ("arm", "covert"))
         left = np.where(wing, np.clip(1.5 * more[:, 4] - 0.40, 0, 1), 0.25 + 0.85 * more[:, 4]).astype(np.float32)
         tip = step(t + 0.10 * u * (more[:, 5] - 0.5) + 0.03 * tone, np.where(wing, 0.70, 0.45), 0.99)
         wide = border * np.where(wing, 1.5 * tip, 0.40 + 0.75 * tip) * (0.6 + 0.8 * more[:, 6])
         wide = wide * (1 + 0.7 * np.sign(u) * step(np.abs(u), 0.0, 0.5) * (more[:, 5] - 0.5)) + 1e-3
         pale = 1 - step(inset + 0.35 * wide * tone, 0.0, 1.5 * wide)
-        return rim * left * pale * np.where(wing, 1, 0.35 + 0.65 * tip)
+        return rim * left * pale * np.where(wing, 1 - 0.9 * step(np.abs(u), 0.35, 0.90), 0.35 + 0.65 * tip)
 
     def _soft(self, k, u, t, inset, tone, gap, pixel):
         """What barbs() tells, for feathers whose barbs lie apart: how light each is, and how dark the gaps are. The
@@ -269,17 +281,14 @@ class Coat:
         own = np.flatnonzero(soft > 0)
         k, u, t, inset, pixel, soft = k[own], u[own], t[own], inset[own], pixel[own], soft[own]
         hair, width, length = (a[k].astype(np.float32) for a in (self.hair, self.width, self.length))
-        lean = np.where(hair > 0.5, LEAN["hair"], LEAN["down"]).astype(np.float32)
-        fine, lock = np.where(hair > 0.5, 0.75, 1.05), np.where(hair > 0.5, 2.0, 3.6)
-        strand, between = strands(
-            u, t, k, width, length, inset, lean, 0.20 * width, np.maximum(fine, 2.2 * pixel), pixel
-        )
-        wave, open_ = strands(
-            u, t, k + 0.5, width, length, inset, lean, 0.42 * width, np.maximum(lock, 4 * pixel), pixel
-        )
+        lean = (np.where(hair > 0.5, LEAN["hair"], LEAN["down"]) * (0.75 + 0.5 * self.more[k, 6])).astype(np.float32)
+        fine = np.maximum(np.where(hair > 0.5, 0.75, 1.05), 2.2 * pixel)
+        lock = np.maximum(np.where(hair > 0.5, 2.0, 3.6), 4 * pixel)
+        strand, between = strands(u, t, k, width, length, inset, lean, 0.22 * width, fine, pixel)
+        wave, parted = strands(u, t, k + 0.5, width, length, inset, lean, 0.34 * width, lock, pixel, 0.32)
         tone, gap = tone.copy(), gap.copy()
         tone[own] = mix(tone[own], strand + 0.35 * wave, soft)
-        gap[own] = mix(gap[own], np.maximum(0.60 * between, 0.88 * open_), soft)
+        gap[own] = mix(gap[own], np.maximum(0.50 * between, mix(0.74, 0.88, hair) * parted), soft)
         return tone, gap
 
     def _threads(self, color, base, p, k, t, r):
@@ -378,15 +387,18 @@ class Close:
     where the vane is open.
     """
 
-    #: Length and width in millimetres of the feathers that are drawn, how loose they are, and how many of each.
-    SORTS = [(5, 1.5, 0.5, 6), (9, 2.4, 0.5, 6), (14, 4.0, 0.5, 6), (22, 6.2, 0.3, 4), (22, 6.2, 0.75, 4),
-             (33, 9.0, 0.5, 4), (33, 9.0, 0.95, 5), (46, 12.5, 0.5, 5), (46, 12.5, 0.95, 5), (56, 13.5, 0.6, 5),
-             (75, 18.0, 0.12, 4), (120, 19.5, 0.12, 4), (158, 21.0, 0.12, 4)]  # fmt: skip
+    #: Length and width in millimeters of the feathers that are drawn, how loose they are, how many of each, and how
+    #: their barbs lie.
+    SORTS = [(5, 1.5, 0.5, 6, "vane"), (9, 2.4, 0.5, 6, "vane"), (14, 4.0, 0.5, 6, "vane"), (22, 6.2, 0.3, 4, "vane"),
+             (22, 6.2, 0.75, 4, "vane"), (33, 9.0, 0.5, 4, "vane"), (33, 9.0, 0.95, 5, "down"),
+             (46, 12.5, 0.5, 5, "vane"), (46, 12.5, 0.95, 5, "down"), (56, 13.5, 0.6, 5, "vane"),
+             (75, 18.0, 0.12, 4, "vane"), (120, 19.5, 0.12, 4, "vane"), (158, 21.0, 0.12, 4, "vane"),
+             (13, 3.3, 0.65, 6, "hair"), (22, 7.0, 0.65, 5, "hair"), (36, 10.0, 0.75, 3, "hair")]  # fmt: skip
 
     def __init__(self, size=2048, seed=4):
         rng = np.random.default_rng(seed)
         self.sort = np.repeat(np.arange(len(self.SORTS)), [s[3] for s in self.SORTS])
-        length, width, loose = np.array(self.SORTS, float)[self.sort, :3].T
+        length, width, loose = np.array([s[:3] for s in self.SORTS], float)[self.sort].T
         self.corner, self.span, self.scale = lay_out(width, length, np.ones(len(length)), np.arange(len(length)), size)
         self.image = np.zeros((size, size, 3), np.float32)
         self.image[:] = (0.5, 0.35, 0.0)
@@ -395,21 +407,27 @@ class Close:
             x, y = np.meshgrid(np.arange(x0 - 1, x1 + 1), np.arange(y0 - 1, y1 + 1))
             u = np.clip((x + 0.5 - x0) / (x1 - x0) * 2 - 1, -1, 1).ravel()
             t = np.interp((y + 0.5 - y0).ravel() / (y1 - y0), [0, STRIP, 1], [0, HIDDEN, 1])
-            full = np.ones(len(u))
+            full, kind = np.ones(len(u)), self.SORTS[self.sort[i]][4]
             tone, split, shaft = barbs(u, t, i * full, width[i] * full, length[i] * full, loose[i] * full,
                                        np.tile(rng.random(8), (len(u), 1)), BARB["close"])  # fmt: skip
             open_ = loose[i] * step(edge(u, t), 0.40, 1.0) * step(tone, 0.0, 0.25)
             gap = np.maximum(split, 0.9 * open_)
+            if kind != "vane":
+                inset = (1 - np.minimum(edge(u, t), 1)) * width[i] / 2
+                tone, gap = strands(u, t, i * full, width[i] * full, length[i] * full, inset, LEAN[kind] * full,
+                                    0.25 * width[i], CLOSE[kind], 1 / self.scale)  # fmt: skip
             rows, columns = (size - 1 - y.ravel()).astype(int), x.ravel().astype(int)
             good = (rows >= 0) & (rows < size) & (columns >= 0) & (columns < size)
             high = np.clip(0.35 + 0.30 * tone + 0.55 * shaft * min(1, width[i] / 9) - 0.35 * gap, 0, 1)
             self.image[rows[good], columns[good]] = np.column_stack([np.clip(0.5 + 0.6 * tone, 0, 1), high, gap])[good]
 
-    def place(self, length, width, loose, owner, across, along, rng):
-        """UVs in the shared image for points on feathers. Half of them are turned over, so that fewer look alike."""
-        sorts = np.array(self.SORTS, float)
+    def place(self, length, width, loose, kind, owner, across, along, rng):
+        """UVs in the shared image for points on feathers. Half of them are turned over, so that fewer look alike. kind
+        says for each feather how its barbs lie."""
+        sorts = np.array([s[:4] for s in self.SORTS], float)
         away = (np.log(length[:, None] / sorts[:, 0]) ** 2 + 0.5 * np.log(width[:, None] / sorts[:, 1]) ** 2
                 + 0.5 * (loose[:, None] - sorts[:, 2]) ** 2)  # fmt: skip
+        away[kind[:, None] != np.array([s[4] for s in self.SORTS])] = np.inf
         first = np.concatenate([[0], np.cumsum(sorts[:, 3])])[:-1]
         best = away.argmin(1)
         pick = (first[best] + rng.random(len(length)) * sorts[best, 3]).astype(int)

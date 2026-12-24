@@ -72,13 +72,12 @@ def tail_bands(p):
     return np.maximum(regular, broad), step(-run, -end - 5, -end + 5)
 
 
-def coat(body, p, n, roots=None, apart=0.0):
+def coat(body, p, n, roots=None):
     """The color of the plumage at places p with outward directions n. roots are the places where their feathers grow:
-    the shades from back to belly change from feather to feather and do not cut across them. apart goes up to 1 where p
-    follows the shafts of the feathers, so that each carries bars of its own. These have clearer edges.
+    the shades from back to belly change from feather to feather and do not cut across them.
 
     Also returns how strong the marks of single feathers are there: dark streaks on the shaft, pale rims, dark middles,
-    and round spots before the tip.
+    round spots before the tip, and the bars of flank and thigh.
     """
     side = np.abs(p[:, 1])
     x, z = p[:, 0], p[:, 2]
@@ -106,21 +105,23 @@ def coat(body, p, n, roots=None, apart=0.0):
     # The legs are colored outside and cream inside. Toward the bare foot they fade.
     facing = n[:, 1] * np.sign(p[:, 1])
     leg = step(side, 24, 44) * (1 - step(z, 335, 420)) * (1 - step(x, 135, 195)) * step(x, -115, -55)
+    leg = np.maximum(leg, 1 - step(z, 225, 262))
     outside = step(facing + 0.15 * noise(p, 30, 2, 13), -0.30, 0.40)
-    limb = mix(TONE["cream"], mix(TONE["sand"], TONE["back"], step(z, 230, 340)), outside)
-    limb = mix(limb, TONE["wash"], 0.55 * (1 - step(z, 130, 250)))
+    limb = mix(TONE["cream"], mix(TONE["sand"], TONE["back"], 0.6 * step(z, 230, 340)), outside)
+    # Below the knee the short, hair-like feathers are duller, and darker toward the foot.
+    limb = mix(limb, 0.55 * TONE["wash"] + 0.45 * TONE["down"], 0.75 * (1 - step(z, 150, 270)))
+    limb = mix(limb, TONE["center"], 0.42 * (1 - step(z + 14 * noise(p, 16, 2, 14), 88, 178)))
     out = mix(out, limb, leg)
 
-    # Bars fan out over the flank and the thigh, so that they run across the feathers of both.
+    # Bars fan out over the flank and the thigh, so that they cross the feathers of both.
     bars = number("pattern", "bars")
     turn = np.rad2deg(np.arctan2(z - bars["fan"][1], x - bars["fan"][0]))
     wave = np.cos(2 * np.pi * (turn / bars["apart"] + 0.24 * noise(p, 75, 2, 31) + 0.10 * noise(p, 22, 2, 32)))
     edge = np.cos(np.pi * bars["share"])
-    flank = step(here, -0.78, -0.42) * (1 - step(here, 0.16, 0.52)) * (1 - leg)
+    flank = step(here, -0.78, -0.42) * (1 - step(here, 0.20, 0.56)) * (1 - leg)
     where = np.maximum(flank, leg * outside * step(z, 205, 275)) * step(x, -150, -85) * (1 - step(x, 205, 275))
     where *= (1 - neck) * np.clip(0.95 + 0.7 * noise(p, 90, 2, 33), 0.4, 1)
-    soft = 0.32 - 0.16 * apart
-    out = mix(out, TONE["mark"], bars["strength"] * where * step(wave, edge - soft, edge + soft))
+    bar = bars["strength"] * where * step(wave, edge, edge + 0.32)
 
     dark, end = tail_bands(p)
     out = mix(out, TONE["tip"], 0.8 * end * tail)
@@ -138,7 +139,7 @@ def coat(body, p, n, roots=None, apart=0.0):
     rim = above * (0.90 - 0.45 * neck) * (1 - 0.5 * tail)
     center = above * (0.85 - 0.45 * neck)
     spots = np.maximum(breast, 0.5 * front) * (1 - step(u, SPINE.head - 120, SPINE.head - 60))
-    return np.clip(out, 0, 1), np.clip(streak, 0, 1), rim, center, spots
+    return np.clip(out, 0, 1), np.clip(streak, 0, 1), rim, center, spots, bar
 
 
 def _head(p, out):

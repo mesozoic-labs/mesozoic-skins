@@ -2,7 +2,7 @@
 
 python clay.py MESH.npz OUT.png side hero head_side ...   views of a finished or a preview mesh
 python clay.py MESH.npz OUT.png side --bones              the skeleton inside the body, both with an outline
-python clay.py MESH.npz OUT.png sheet                     the contact sheet for a review
+python clay.py MESH.npz OUT.png sheet                     a contact sheet of the whole animal
 python clay.py MESH.npz OUT.png details                   a second sheet with the parts that decide
 python clay.py head OUT.png head_side head_34 --voxel 7   sculpt one region of animal.REGIONS quickly and look at it
 """
@@ -126,7 +126,7 @@ def _figure(picture):
 
 
 def _see_through(path, made, view, size, samples):
-    """The skeleton inside the body, both with an outline, and a bar of one metre."""
+    """The skeleton inside the body, both with an outline, and a bar of one meter."""
     body = {name: (*mesh, FLESH if name == "hide" else COLORS[name]) for name, mesh in made.items()}
     inside = {name: (*mesh, BONE) for name, mesh in skeleton.standing().items()}
     flesh, bone = (np.asarray(_shot(path, meshes, view, size, samples), float) for meshes in (body, inside))
@@ -159,7 +159,7 @@ def shoot(path, made, views, size=(900, 560), samples=16, columns=2, bones=False
 
 
 def sheet(path, made, rows, samples=32):
-    """All the views that a review needs in one picture."""
+    """Views of the whole animal in one picture."""
     strips, single = [], f"{path}.row.png"
     for size, views in rows:
         shoot(single, made, views, size, samples, columns=len(views))

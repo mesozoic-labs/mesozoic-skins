@@ -8,10 +8,10 @@ from scipy.spatial import cKDTree
 
 from sculptkit import feathers
 
-#: How far apart two feathers lie at least, in millimetres and as a share of the smaller one's width.
+#: How far apart two feathers lie at least, in millimeters and as a share of the smaller one's width.
 CLEAR, SHARE = 0.10, 0.012
 
-#: How far a feather may be bent up and down, in millimetres and in addition for each millimetre of its length.
+#: How far a feather may be bent up and down, in millimeters and in addition for each millimeter of its length.
 MOST = np.array([[0.7, 0.020], [0.5, 0.013]])
 
 #: How readily a feather is lifted, leans over, bends along its shaft, arches across, and twists.

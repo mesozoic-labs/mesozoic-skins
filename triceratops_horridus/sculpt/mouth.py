@@ -4,7 +4,8 @@ The sculpt has its mouth closed and its lips touch. A mesh laid on it would grow
 the animal with its mouth wide open, and each of its vertices is then carried back to where it lies when the mouth is
 closed: Opened. The cut runs from the beak to the corner of the mouth. Behind the corner the skin stretches.
 
-Everything here is in the skull frame. The roof and the floor of the mouth are heights over the plane of the upper teeth.
+Everything here is in the skull frame, the heights of the roof and the floor of the mouth too: see about.skull_frame in
+adult.json.
 """
 
 from functools import cache
@@ -71,8 +72,8 @@ def _heights(rows, lips):
 
 @cache
 def _maps():
-    """Over the plane of the teeth: how far inside its border the mouth is there, height and half width of the cut, and how
-    steep it is in x and in y.
+    """At places in x and y: how far inside its border the mouth is there, height and half width of the cut, and how steep
+    it is in x and in y.
     """
     c = SPEC["mouth"]
     roof, floor = _heights(c["roof"], face.LIP[0, 0]), _heights(c["floor"], c["lower_lip_from"])
@@ -105,19 +106,24 @@ def _parted(inside, x):
 
 
 @cache
-def _cheek_horn():
+def _held():
+    """A map of the places round the left cheek horn: its corner and spacing in mm, and how free the skin is there."""
     field, low, high = horn.sheath("cheek_horn", Frame((0, 0, 0)))
-    return field, low - HELD[1], high + HELD[1]
+    low, high, spacing = low - HELD[1], high + HELD[1], 5.0
+    count = np.ceil((high - low) / spacing).astype(int) + 1
+    free = step(field(low + spacing * np.indices(count).reshape(3, -1).T), *HELD)
+    return low, spacing, free.reshape(count).astype(np.float32)
 
 
 def _free(points):
     """0 where the cheek horn holds the skin, 1 where the skin can follow the jaw."""
-    field, low, high = _cheek_horn()
-    left, out = points * np.where(points[:, 1:2] < 0, (1, -1, 1), (1, 1, 1)), np.ones(len(points))
-    near = np.flatnonzero(((left > low) & (left < high)).all(1))
-    if len(near):
-        out[near] = step(field(left[near]), *HELD)
-    return out
+    low, spacing, free = _held()
+    at = [
+        (points[:, 0] - low[0]) / spacing,
+        (np.abs(points[:, 1]) - low[1]) / spacing,
+        (points[:, 2] - low[2]) / spacing,
+    ]
+    return map_coordinates(free, at, order=1, cval=1.0)
 
 
 def share(points):

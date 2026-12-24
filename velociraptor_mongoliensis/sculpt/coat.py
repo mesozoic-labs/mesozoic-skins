@@ -178,7 +178,7 @@ def lay(field, root, along, length, width, lift, shape="middle", rng=None, loose
 
     lift is how high the tip stands over the field, arch how high the shaft stands over the edges, as a share of the
     width. roll is how many degrees each feather leans over the one below it, toward the back. sink is how deep its root
-    is hidden, in lifts, and deep the least of it in millimetres. loose says how frayed its end is, and wild how much
+    is hidden, in lifts, and deep the least of it in millimeters. loose says how frayed its end is, and wild how much
     neighbors differ: each points a little its own way, and tufts of them drift together. part is how many degrees the
     threads of a tuft part. Returns points (feathers, points of each, 3), one feather's faces, and across, along, length
     and width.
@@ -576,7 +576,7 @@ def settle(kinds, near, over, parts, clear=1.0, most=2.0, rounds=4):
 
 
 def ears(field, rng):
-    """The tufts of loose threads over the openings of the ears, which let sound through and keep sand out."""
+    """The tufts of loose threads over the openings of the ears."""
     size, middle = plumage.SIZES["ear"], HEAD(head.EAR)
     _, along = plumage.growth(middle[None])
     normal = field.normal(middle[None])

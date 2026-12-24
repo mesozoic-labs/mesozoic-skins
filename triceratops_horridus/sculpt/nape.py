@@ -1,10 +1,10 @@
 """The join of neck and frill.
 
-The muscles of the neck end on the back of the skull, and skin runs from the neck onto the rear face of the frill. A
-broad rim of the frill stays free: on a skull of Triceratops the marks of blood vessels cover 20 cm of its rear face,
-and only what lies further in was covered by muscle. Above, the skin crosses in a wide round hollow. Down the side the
-hollow narrows to a valley, and a loose fold of the neck closes it inside the free lower corner. Below, the skin of the
-throat runs on softly from the jaws to the neck.
+The muscles of the neck end on the back of the skull, and skin runs from the neck onto the rear face of the frill. At
+the top a broad rim of the frill stays free: on a skull of T. prorsus (YPM 1822) the marks of blood vessels cover 20 cm
+of its rear face, and only what lies further in was covered by muscle. Narrowing it down the sides is chosen. Above, the
+skin crosses in a wide round hollow. Down the side the hollow narrows to a valley, and a loose fold of the neck closes
+it inside the free lower corner. Below, the skin of the throat runs on softly from the jaws to the neck.
 
 Everything here is in the animal's own axes, because the join belongs to the neck as much as to the head.
 """

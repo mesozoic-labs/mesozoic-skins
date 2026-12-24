@@ -7,7 +7,8 @@ from scipy.special import ndtri
 from layout import LARGE
 from sculptkit import surface
 
-#: For a scale 115 mm wide: the height of its cone and half the width of the cone's foot in mm (bell2022, HMNS PV.1506).
+#: For a scale 115 mm wide: the height of its cone and half the width of the cone's foot in mm. Chosen: bell2022 prints
+#: cones of 10 to 30 mm on HMNS PV.1506, and on a cast (bhi_replica) their foot is 35 to 45 mm wide.
 HIGH, HALF = (12.0, 26.0), (22.5, 33.0)
 #: How round the tip is, and how far from the middle of the scale it may stand, in mm.
 BLUNT, ASIDE = 9.0, 5.0

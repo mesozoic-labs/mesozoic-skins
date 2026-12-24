@@ -36,8 +36,8 @@ def thigh(f):
     f.tube(
         [PELVIS([-70, 18, -40]), THIGH(0.55, -28, -2), SHANK(0.16, -17, -7)], [17, 17.5, 8], blend=17, flat=[11, 14, 8]
     )
-    # The muscles that bend the knee run as one broad sheet from the rear end of the hip blade and from the ischium to
-    # the back of the shin. Over them the thigh flows into the side of the hips.
+    # Taken here as one broad sheet, a choice: the muscles that bend the knee, from the rear end of the hip blade and
+    # from the ischium to the back of the shin. Over them the thigh flows into the side of the hips.
     upper = [(-60, 38, 478), (-30, 56, 462), (4, 68, 416), (45, 69, 358), (82, 58, 308)]
     middle = [(-78, 42, 438), (-46, 58, 419), (-8, 65, 387), (36, 64, 342), (80, 56, 302)]
     lower = [(-96, 35, 395), (-63, 45, 382), (-22, 50, 362), (28, 55, 330), (78, 54, 296)]
