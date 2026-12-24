@@ -9,13 +9,17 @@ to try things out.
 """
 
 import argparse
+import os
 import sys
 import time
 from pathlib import Path
 
-import numpy as np
-
+# The joints are found by solving thousands of small equations. With several threads for each, they took a hundred times
+# as long on a busy computer. NumPy reads this when it is imported.
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools"))
+
+import numpy as np
 
 import animal
 import check
