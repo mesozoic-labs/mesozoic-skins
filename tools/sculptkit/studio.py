@@ -50,7 +50,8 @@ def daylight(height=34, direction=22, power=4.2, sky=0.14, color=(1.0, 0.89, 0.7
     nodes, links = world.node_tree.nodes, world.node_tree.links
     texture = nodes.new("ShaderNodeTexSky")
     texture.sun_disc = False
-    texture.sun_elevation, texture.sun_rotation = np.deg2rad(height), np.deg2rad(direction)
+    # The sky counts the direction of its sun from +y and clockwise.
+    texture.sun_elevation, texture.sun_rotation = np.deg2rad(height), np.deg2rad(90 - direction)
     faded = nodes.new("ShaderNodeHueSaturation")
     faded.inputs["Saturation"].default_value = pale
     links.new(texture.outputs[0], faded.inputs["Color"])
