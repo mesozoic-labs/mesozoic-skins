@@ -13,19 +13,19 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools"))
 
-import bpy  # noqa: E402, F401  (mathutils comes with it)
-from mathutils.bvhtree import BVHTree  # noqa: E402
+import bpy  # noqa: F401  (mathutils comes with it)
+from mathutils.bvhtree import BVHTree
 
-import animal  # noqa: E402
-import arms  # noqa: E402
-import bones  # noqa: E402
-import claws  # noqa: E402
-import head  # noqa: E402
-import legs  # noqa: E402
-import plumage  # noqa: E402
-import pokes  # noqa: E402
-import skeleton  # noqa: E402
-from adult import (  # noqa: E402
+import animal
+import arms
+import bones
+import claws
+import head
+import legs
+import plumage
+import pokes
+import skeleton
+from adult import (
     FINGERS,
     FOOT,
     FOREARM,
@@ -40,8 +40,9 @@ from adult import (  # noqa: E402
     UPPER_ARM,
     number,
 )
-from sculptkit.field import Field  # noqa: E402
-from sculptkit.rig import owners  # noqa: E402
+from sculptkit import steps
+from sculptkit.field import Field
+from sculptkit.rig import owners
 
 #: Where the viewers stand who count the holes in the coat, in degrees: how high above the animal, and around it. All
 #: stand at least 11 degrees away from those of pokes.leave_out(). From their places the count would only test itself.
@@ -96,7 +97,7 @@ def weigh(field, spacing=6.0):
     q = q[field(q) < 0]
     table = skeleton.bodies()
     names = np.array(list(table))
-    owner = names[owners(q / 1000, table)[0]]
+    owner = names[owners(q / 1000, table)]
     dense = SPEC["flesh"]["densities"]["value"]
     kind = {"skull": "head", "pelvis": "trunk", "chest": "trunk"}
     kind = [kind.get(n, n.split("_")[0] if n.startswith(("neck", "tail")) else "limbs") for n in owner]
@@ -385,4 +386,4 @@ def report(form, say=print):
 
 
 if __name__ == "__main__":
-    report(np.load(Path(sys.argv[1]) / "form.npz"))
+    report(steps.load(steps.folder(__doc__) / "form.npz"))

@@ -103,7 +103,7 @@ def carried(made):
 
 def _pixel(v, f, uv, size):
     """The size of a pixel on the skin round each vertex, in mm."""
-    own = np.repeat(charts.pixels(v, f, uv, size)[0], 3)
+    own = np.repeat(atlas.pixels(v, f, uv, size), 3)
     return np.bincount(f.ravel(), own, len(v)) / np.maximum(np.bincount(f.ravel(), minlength=len(v)), 1)
 
 

@@ -290,7 +290,7 @@ def scattered(field, v, f, rng, density=1.0):
         s = plumage.growth(q)[0]
         return s[:, 1], plumage.ROW * s[:, 2]
 
-    p, _, _ = pattern.scatter(v, f, lambda q: np.sqrt(np.prod(room(q), axis=0) / density), rng)
+    p, _ = pattern.scatter(v, f, lambda q: np.sqrt(np.prod(room(q), axis=0) / density), rng)
     root = even(field, field.project(p, 0.0, rounds=3), lambda q: surface.nearest(v, q, flow), room)
     # Those of tail_end() close the end of the tail. Any that grew there would fold around it.
     root = root[root[:, 0] > TAIL_END + 34]
@@ -299,7 +299,7 @@ def scattered(field, v, f, rng, density=1.0):
     part = f[dense[f].min(1) > 0.012]
     p = v[:0]
     if len(part):
-        p, _, _ = pattern.scatter(v, part, lambda q: np.maximum(surface.nearest(v, q, dense), 0.01) ** -0.5, rng)
+        p, _ = pattern.scatter(v, part, lambda q: np.maximum(surface.nearest(v, q, dense), 0.01) ** -0.5, rng)
     tuft = np.arange(len(root) + len(p)) >= len(root)
     root = np.vstack([root, field.project(p, 0.0, rounds=3)])
     size = plumage.growth(root)[0]
@@ -777,7 +777,7 @@ def arm_coat(arm, cover, press, rng, density=1.1):
     part = f[use[f].all(1)]
     kept = np.unique(part)
     index[kept] = np.arange(len(kept))
-    p, _, _ = pattern.scatter(v[kept], index[part], lambda q: np.sqrt(np.prod(room(q), axis=0) / density), rng)
+    p, _ = pattern.scatter(v[kept], index[part], lambda q: np.sqrt(np.prod(room(q), axis=0) / density), rng)
     root = even(field, field.project(p, 0.0, rounds=3), lambda q: surface.nearest(v, q, flow), room)
     root = root[grown(root, field.normal(root), least=rng.uniform(0.40, 0.80, len(root)))]
     spots = planted(root, surface.nearest(v, root, flow), surface.nearest(v, root, size))

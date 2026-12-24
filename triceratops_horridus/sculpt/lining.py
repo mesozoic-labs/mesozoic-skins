@@ -75,7 +75,7 @@ class Lining:
         color = mix(color, tooth, crown)
         # The skin runs on over the lips before the moist lining begins, so none of it shows in a closed mouth.
         moist = step(spot.inside + 7 * coarse, 9, 26)
-        color = mix(mix(TONE["mask"], TONE["cheek"], np.full(1, 0.5)) * (0.9 + 0.1 * fine)[:, None], color, moist)
+        color = mix(mix(TONE["mask"], TONE["cheek"], 0.5) * (0.9 + 0.1 * fine)[:, None], color, moist)
         relief = 1.3 * crown + (0.35 + 0.35 * tongue) * fine * (1 - crown) + 0.5 * coarse * (1 - crown) + 0.55 * folds
         depth = step(-x + 0.5 * np.abs(y), 330, 640)
         rough = 0.62 - 0.35 * moist + 0.05 * coarse - 0.04 * crown

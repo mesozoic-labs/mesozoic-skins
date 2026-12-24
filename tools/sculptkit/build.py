@@ -11,7 +11,7 @@ import numpy as np
 from . import atlas, rig, tracks
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-import build_starter  # noqa: E402
+import build_starter
 
 
 def bind(obj, weights, bodies, armature):
@@ -40,14 +40,20 @@ def start(rig_file, hide):
     return armature, meta, table
 
 
-def add_skin(name, v, f, uv, weights, material, armature, bodies):
-    """One mesh of the skin, in meters. uv has one row per corner of each triangle, or one per vertex."""
-    obj = atlas.make_mesh(name, v, f, bpy.data.collections["Skin"])
-    uv = uv[f] if uv.ndim == 2 else uv
-    obj.data.uv_layers.new(name="UVMap").uv.foreach_set("vector", uv.astype(np.float32).ravel())
+def add_skin(name, v, f, uv, weights, material, armature, bodies, normals=None):
+    """One mesh of the skin, in meters. uv and normals are those of atlas.make_mesh()."""
+    obj = atlas.make_mesh(name, v, f, bpy.data.collections["Skin"], uv, normals)
     obj.data.materials.append(material)
     bind(obj, weights, bodies, armature)
     return obj
+
+
+def whole_skin(v, f, weights, bodies, armature):
+    """The skin in one piece, for the light copy that finish() makes. The piece itself is not saved."""
+    piece = atlas.make_mesh("hide", v, f)
+    bind(piece, weights, bodies, armature)
+    bpy.context.scene.collection.objects.unlink(piece)
+    piece.data.user_clear()
 
 
 def finish(path, armature, meta, table, reference="hide", keep=0.15):
@@ -75,14 +81,7 @@ def finish(path, armature, meta, table, reference="hide", keep=0.15):
     bpy.context.view_layer.objects.active = armature  # So that the Action Editor shows its animations.
     armature.select_set(True)
     bpy.context.scene.view_layers[0].update()
-    bpy.ops.wm.save_as_mainfile(filepath=str(Path(path).resolve()), compress=True)
-
-
-def pose(armature, action, frame):
-    """Show one frame of an animation, for example before a render."""
-    armature.animation_data.action = bpy.data.actions[action]
-    armature.animation_data.action_slot = bpy.data.actions[action].slots[0]
-    bpy.context.scene.frame_set(frame)
+    build_starter.save(path)
 
 
 def display_model(pack, motion, write):

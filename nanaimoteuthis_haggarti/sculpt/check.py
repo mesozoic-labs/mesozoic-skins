@@ -10,16 +10,16 @@ from scipy.spatial import cKDTree
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools"))
 
-import adult  # noqa: E402
-import arms  # noqa: E402
-import beak  # noqa: E402
-import body  # noqa: E402
-import rigging  # noqa: E402
-import skeleton  # noqa: E402
-import suckers  # noqa: E402
-import web  # noqa: E402
-from crossing import edges, itself, meets, pierced  # noqa: E402
-from sculptkit import surface  # noqa: E402
+import adult
+import arms
+import beak
+import body
+import rigging
+import skeleton
+import suckers
+import web
+from crossing import edges, itself, meets, pierced
+from sculptkit import steps, surface
 
 UP, LEFT = skeleton.UP, skeleton.LEFT
 #: Where the ridges of the web are counted, in mm from the mouth.
@@ -417,7 +417,7 @@ def shell(probe):
 
 
 def main(out):
-    form = np.load(Path(out) / "form.npz")
+    form = steps.load(out / "form.npz")
     v, f, part, far = (form[f"hide_{n}"] for n in ("v", "f", "part", "far"))
     probe = Probe(v, f)
     long = (v[:, 0].max() - skeleton.MOUTH[0]) / 1000 + _length("left_1", v, part, far)
@@ -460,4 +460,4 @@ def table():
 
 
 if __name__ == "__main__":
-    main(sys.argv[1])
+    main(steps.folder(__doc__))

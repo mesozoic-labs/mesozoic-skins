@@ -52,17 +52,14 @@ def lay_out(width, length, margin=2, size=4096):
 
 
 def merged(kinds):
-    """Many feathers as one mesh. kinds holds (points (n, k, 3), faces of one, values (n, k, ...), more values, ...).
+    """Many feathers as one mesh. kinds holds (points (n, k, 3), faces of one).
 
-    Returns vertices, faces, the number of each vertex's feather, and the values, one row per vertex.
+    Returns vertices, faces and the number of each vertex's feather.
     """
     v, f, owner, start, first = [], [], [], 0, 0
-    for points, faces, *_ in kinds:
+    for points, faces in kinds:
         n, k = points.shape[:2]
         v.append(points.reshape(-1, 3)), owner.append(np.repeat(np.arange(n), k) + first)
         f.append((faces[None] + (np.arange(n) * k)[:, None, None]).reshape(-1, 3) + start)
         start, first = start + n * k, first + n
-    values = [
-        np.concatenate([a.reshape(-1, *a.shape[2:]) for a in more]) for more in zip(*(kind[2:] for kind in kinds))
-    ]
-    return np.vstack(v), np.vstack(f), np.concatenate(owner), *values
+    return np.vstack(v), np.vstack(f), np.concatenate(owner)

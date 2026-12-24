@@ -11,13 +11,6 @@ import mujoco
 import numpy as np
 
 
-def _onward(poses):
-    """The way of one loop in meters: from the first pose to the last and one more step, the mean of the first and last."""
-    if len(poses) < 2:
-        return np.zeros(3)
-    return poses[-1][:3] - poses[0][:3] + (poses[1][:3] - poses[0][:3] + poses[-1][:3] - poses[-2][:3]) / 2
-
-
 def _beside(model):
     """A function that moves the cameras that stand in the world by a way. So they travel evenly beside the animal, and
     one sees it sway."""
@@ -29,10 +22,10 @@ def _beside(model):
     return move
 
 
-def watch(model, poses, fps, body, distance, repeats):
+def watch(model, poses, way, fps, body, distance, repeats):
     import mujoco.viewer
 
-    data, way, move, before = mujoco.MjData(model), _onward(poses), _beside(model), 0
+    data, move, before = mujoco.MjData(model), _beside(model), 0
 
     def traveled(count):
         """How far the cameras have come after so many pictures."""
@@ -59,12 +52,12 @@ def watch(model, poses, fps, body, distance, repeats):
             time.sleep(0.5 / max(fps, 24))
 
 
-def film(model, poses, fps, path, camera, size):
+def film(model, poses, way, fps, path, camera, size):
     import imageio.v2 as imageio
 
     # MuJoCo refuses pictures that are larger than the model allows, which is 1920 x 1080.
     width, height = model.vis.global_.offwidth, model.vis.global_.offheight = size
-    data, way, move = mujoco.MjData(model), _onward(poses), _beside(model)
+    data, move = mujoco.MjData(model), _beside(model)
     options = {"fps": fps, "quality": 8, "macro_block_size": 2} if path.suffix != ".png" else {}
     with mujoco.Renderer(model, height, width) as renderer, imageio.get_writer(path, **options) as writer:
         for i, pose in enumerate(poses):
@@ -114,11 +107,12 @@ def run(
         parser.error("There is no demo_skin folder yet. Export the skin first, as the README describes under Export")
     model = mujoco.MjModel.from_xml_path(str(folder / "adult.xml"))
     if args.still:
-        poses, fps = model.key(args.still).qpos[None], 1.0
+        poses, way, fps = model.key(args.still).qpos[None], np.zeros(3), 1.0
     else:
         with np.load(folder / motion) as recorded:
-            poses, fps = recorded["qpos"], 1 / float(recorded["times"][1])
+            (*poses, last), fps = recorded["qpos"], 1 / float(recorded["times"][1])
+        way = last[:3] - poses[0][:3]  # The last pose is the first one again, where the next loop begins.
     if args.film:
-        film(model, poses, fps, args.film, args.camera, args.size)
+        film(model, poses, way, fps, args.film, args.camera, args.size)
     else:
-        watch(model, poses, fps, body, distance, repeats)
+        watch(model, poses, way, fps, body, distance, repeats)

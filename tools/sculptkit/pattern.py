@@ -1,4 +1,4 @@
-"""Patterns that skin is painted with: noise, wrinkles, scales and rows of plates. Lengths are millimetres."""
+"""Patterns that skin is painted with: noise, wrinkles and scales. Lengths are millimeters."""
 
 import numpy as np
 from numba import njit, prange
@@ -36,7 +36,7 @@ def _noise(p, seed):
     return out
 
 
-#: Turns space a little between octaves, so that the grid behind the noise never shows.
+#: Turns space by 90 degrees round a slanted axis between octaves, so that the grid behind the noise never shows.
 _TURN = np.array([[0.00, 0.80, 0.60], [-0.80, 0.36, -0.48], [-0.60, -0.48, 0.64]], np.float32)
 
 
@@ -49,6 +49,11 @@ def noise(p, size, octaves=1, seed=0, stretch=(1, 1, 1)):
         weight += 0.5**o
         q = q @ _TURN
     return total / weight
+
+
+def flat(x, y, size, octaves=1, seed=0):
+    """The same noise over the ground."""
+    return noise(np.column_stack([x, y, np.zeros_like(x)]), size, octaves, seed)
 
 
 def wander(p, size, reach, seed=0, octaves=2):
@@ -100,7 +105,7 @@ def along(p, path):
 def mix(a, b, t):
     """From a to b as t goes from 0 to 1, for colors or numbers."""
     a, b, t = np.asarray(a, np.float32), np.asarray(b, np.float32), np.asarray(t, np.float32)
-    return a + (b - a) * (t[:, None] if max(a.ndim, b.ndim) > 1 or b.shape == (3,) else t)
+    return a + (b - a) * (t[..., None] if max(a.ndim, b.ndim) > 1 or b.shape == (3,) else t)
 
 
 def color(text):
@@ -115,11 +120,8 @@ def shade(tone, stops):
     return np.column_stack([np.interp(tone, at, colors[:, i]) for i in range(3)]).astype(np.float32)
 
 
-def scatter(v, f, width, rng, rounds=14, around=None):
-    """Points spread evenly over a mesh, about width(points) apart. Returns the points, their widths and their triangles.
-
-    around holds larger things that are already there, as centers and widths. The points keep clear of them.
-    """
+def scatter(v, f, width, rng, rounds=14):
+    """Points spread evenly over a mesh, about width(points) apart. Returns the points and their widths."""
     corner = v[f]
     area = np.linalg.norm(np.cross(corner[:, 1] - corner[:, 0], corner[:, 2] - corner[:, 0]), axis=1) / 2
     share = area / (0.87 * width(corner.mean(1)) ** 2)
@@ -129,11 +131,6 @@ def scatter(v, f, width, rng, rounds=14, around=None):
     a[flip], b[flip] = 1 - a[flip], 1 - b[flip]
     p = (1 - a - b)[:, None] * corner[pick, 0] + a[:, None] * corner[pick, 1] + b[:, None] * corner[pick, 2]
     ground, normal, size = cKDTree(v), normals(v, f), width(p)
-    big = None if around is None or not len(around[0]) else cKDTree(around[0])
-    if big is not None:  # Those under a large thing would only crowd its rim.
-        distance, near = big.query(p, workers=-1)
-        free = distance > 0.5 * around[1][near]
-        p, size, pick = p[free], size[free], pick[free]
     for turn in range(rounds):
         if turn == rounds - 4:  # Take one out of every pair that is still too close, and let the rest close up.
             pairs = cKDTree(p).query_pairs(0.72 * size.max(), output_type="ndarray")
@@ -141,44 +138,27 @@ def scatter(v, f, width, rng, rounds=14, around=None):
             free = np.ones(len(p), bool)
             for i, j in pairs[apart < 0.36 * (size[pairs[:, 0]] + size[pairs[:, 1]])]:
                 free[j] &= not free[i]
-            p, size, pick = p[free], size[free], pick[free]
+            p, size = p[free], size[free]
         distance, near = cKDTree(p).query(p, k=8, workers=-1)
         push = p[:, None] - p[near[:, 1:]]
         gap = np.maximum(distance[:, 1:, None], 1e-6)
         p = p + 0.32 * (push / gap * np.maximum(1.15 * size[:, None, None] - gap, 0)).sum(1) / 2
-        if big is not None:
-            distance, near = big.query(p, workers=-1)
-            clear = 0.5 * around[1][near] + 0.5 * size
-            p += np.maximum(clear - distance, 0)[:, None] * (p - around[0][near]) / np.maximum(distance, 1e-6)[:, None]
         _, foot = ground.query(p, workers=-1)
         p -= ((p - v[foot]) * normal[foot]).sum(1, keepdims=True) * normal[foot]
-    if big is not None:
-        distance, near = big.query(p, workers=-1)
-        clear = distance > 0.5 * around[1][near] + 0.3 * size
-        p, size, pick = p[clear], size[clear], pick[clear]
-    return p, size, pick
+    return p, size
 
 
 class Mosaic:
     """Scales that tile the skin without gaps. Larger scales take more room from their neighbors."""
 
-    def __init__(self, centers, width, large=None, seed=0):
-        """large holds the centers and widths of any big scales that lie between the ordinary ones."""
-        self.count = len(centers)
-        if large is not None and len(large[0]):
-            centers, width = np.vstack([centers, large[0]]), np.concatenate([width, large[1]])
-        self.centers, self.width = np.asarray(centers, float), np.asarray(width, float)
-        self.small = cKDTree(self.centers[: self.count])
-        self.large = cKDTree(self.centers[self.count :]) if len(self.centers) > self.count else None
+    def __init__(self, centers, width, seed=0):
+        self.centers, self.width, self.tree = np.asarray(centers, float), np.asarray(width, float), cKDTree(centers)
         self.random = np.random.default_rng(seed).random(len(self.centers)).astype(np.float32)
 
     def __call__(self, p):
         """For each point: its scale's number, the distance to that scale's border and the direction to its center."""
         p = np.asarray(p, np.float32)
-        _, near = self.small.query(p, k=min(5, self.count), workers=-1)
-        if self.large is not None:
-            _, more = self.large.query(p, k=min(2, len(self.centers) - self.count), workers=-1)
-            near = np.column_stack([near, more.reshape(len(p), -1) + self.count])
+        _, near = self.tree.query(p, k=min(5, len(self.centers)), workers=-1)
         c = self.centers[near].astype(np.float32)
         power = ((p[:, None] - c) ** 2).sum(2) - (0.5 * self.width[near].astype(np.float32)) ** 2
         own = power.argmin(1)[:, None]
@@ -194,20 +174,3 @@ def dome(edge, width, shoulder=0.4, flat=0.0):
     t = np.clip(edge / width, 0, 0.5) * 2
     round_top = 0.35 * step(t, 0.0, shoulder) + 0.65 * (1 - (1 - t) ** 2)
     return round_top + (step(t, 0.0, 0.9 * shoulder) - round_top) * flat
-
-
-def plates(p, path, axis, spacing, reach, seam, fade=1.0, seed=23, bow=0.32):
-    """One row of broad scales along a path, as birds have over their toes.
-
-    axis is a smoother copy of the path that the plates are counted along. Returns how much each point belongs to the
-    row, the height of its plate from 0 to 1, how deep in a seam it lies and the plate's number.
-    """
-    at, _ = along(p, axis)
-    _, off = along(p, path)
-    count = at + 0.30 * spacing * noise(p, 6 * spacing, 1, seed) + bow * spacing * (off / reach) ** 2
-    phase = (count / spacing) % 1.0
-    run = np.linalg.norm(np.diff(axis, axis=0), axis=1).sum()
-    member = (1 - step(off, 0.5 * reach, reach)) * step(np.minimum(at, run - at), 0.0, max(fade, 1e-3) * spacing)
-    cut = 1 - step(np.minimum(phase, 1 - phase) * spacing, 0.0, seam)
-    height = (0.4 + 0.6 * np.sin(np.pi * phase) ** 0.5) * (1 - cut)
-    return member, height, cut, np.floor(count / spacing)

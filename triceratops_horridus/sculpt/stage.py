@@ -10,7 +10,7 @@ stand, the puddles, the colors and the light are chosen. Lengths here are meters
 import numpy as np
 
 from sculptkit import studio
-from sculptkit.pattern import noise
+from sculptkit.pattern import flat, noise
 from sculptkit.surface import step
 from spec import SPEC, foot_frame
 
@@ -33,11 +33,6 @@ PUDDLES = (
     (6.4, -1.9, 1.7, 0.8),
     (-24, -17, 15, 7),
 )
-
-
-def _flat(x, y, size, octaves=1, seed=0):
-    """Noise over the ground."""
-    return noise(np.column_stack([x, y, np.zeros_like(x)]), size, octaves, seed)
 
 
 def soles():
@@ -76,10 +71,10 @@ def prints(x, y, feet=None):
         middle = circles[:, :2].mean(0)
         near = np.flatnonzero((np.abs(x - middle[0]) < 0.75) & (np.abs(y - middle[1]) < 0.75))
         away = np.min([np.hypot(x[near] - a, y[near] - b) - r for a, b, r in circles], axis=0)
-        away += 0.022 * _flat(x[near], y[near], 0.16, 2, 41)
+        away += 0.022 * flat(x[near], y[near], 0.16, 2, 41)
         inside = 1 - step(away, -0.006, 0.022)
         rim = 0.024 * 0.8**ago * np.exp(-(((away - 0.050) / 0.036) ** 2))
-        rim *= 1 + 1.3 * _flat(x[near], y[near], 0.24, 2, 42)
+        rim *= 1 + 1.3 * flat(x[near], y[near], 0.24, 2, 42)
         floor = WATER - 0.012 + 0.002 * ago if ago else -0.004
         high[near] = high[near] * (1 - inside) + floor * inside + rim * (1 - inside)
         clear[near] *= 1 - inside
@@ -101,15 +96,15 @@ def flatten(x, y, z, step):
 def height(x, y):
     """The ground everywhere. Where the animal stands and walks it is almost level."""
     path = 1 - step(np.abs(y), 1.2, 3.0)
-    land = 0.045 * _flat(x, y, 4.2, 3, 5) + 0.030 * _flat(x, y, 14, 2, 6) + 0.05 * step(np.hypot(x, y), 12, 60)
+    land = 0.045 * flat(x, y, 4.2, 3, 5) + 0.030 * flat(x, y, 14, 2, 6) + 0.05 * step(np.hypot(x, y), 12, 60)
     hollow = np.zeros(len(x))
     for a, b, long, wide in PUDDLES:
-        away = np.hypot((x - a) / long, (y - b) / wide) + 0.45 * _flat(x, y, 0.55 * wide + 0.4, 3, 7)
+        away = np.hypot((x - a) / long, (y - b) / wide) + 0.45 * flat(x, y, 0.55 * wide + 0.4, 3, 7)
         hollow = np.maximum(hollow, 1 - step(away, 0.35, 1.25))
-    more = step(_flat(x, y, 9, 2, 9), 0.20, 0.48) * step(np.hypot(x - 1, y), 6, 14)
+    more = step(flat(x, y, 9, 2, 9), 0.20, 0.48) * step(np.hypot(x - 1, y), 6, 14)
     land = land * (1 - 0.8 * path) - 0.085 * np.maximum(hollow, more) * (1 - path)
     pressed, clear, _ = prints(x, y)
-    fine = 0.010 * _flat(x, y, 0.30, 3, 8) + 0.006 * _flat(x, y, 0.09, 2, 10)
+    fine = 0.010 * flat(x, y, 0.30, 3, 8) + 0.006 * flat(x, y, 0.09, 2, 10)
     return clear * (GROUND + land + fine * (1 - 0.4 * path)) + pressed
 
 
@@ -125,19 +120,8 @@ def _mud():
     """Gray-brown silt: dark, smooth and shining where it is wet, pale and cracked where it has begun to dry."""
     material = studio.noisy_material("mud", (0.062, 0.046, 0.031), (0.185, 0.138, 0.090), 0.55, bump=0.004,
                                      detail=11, ends=(0.38, 0.70))  # fmt: skip
-    nodes, links = material.node_tree.nodes, material.node_tree.links
+    nodes, links, math = material.node_tree.nodes, material.node_tree.links, studio.math(material)
     shader, where = nodes["Principled BSDF"], next(n for n in nodes if n.type == "TEX_COORD")
-
-    def math(operation, *values):
-        node = nodes.new("ShaderNodeMath")
-        node.operation = operation
-        for socket, value in zip(node.inputs, values):
-            if isinstance(value, (int, float)):
-                socket.default_value = value
-            else:
-                links.new(value, socket)
-        return node.outputs[0]
-
     wet = nodes.new("ShaderNodeAttribute")
     wet.attribute_name = "wet"
     wet = wet.outputs["Fac"]
@@ -412,14 +396,11 @@ def ground(seed=5):
     rng = np.random.default_rng(seed)
     x = _lines(((-9, -3.2, 0.06), (-3.2, 7.2, 0.019), (7.2, 9, 0.06)), 900)
     y = _lines(((-6, -0.95, 0.06), (-0.95, 0.95, 0.019), (0.95, 7, 0.06)), 900)
-    gx, gy = (a.ravel() for a in np.meshgrid(x, y, indexing="ij"))
-    gz, n, m = height(gx, gy), len(x), len(y)
-    i = np.arange((n - 1) * m).reshape(n - 1, m)[:, :-1].ravel()
-    mesh = studio.shape("ground", np.column_stack([gx, gy, gz]), np.column_stack([i, i + m, i + m + 1, i + 1]), _mud())
-    wet = (1 - step(gz - WATER, 0.004, 0.045 + 0.03 * _flat(gx, gy, 1.3, 2, 12))).clip(0, 1)
-    wet = np.maximum(wet, DAMP * prints(gx, gy)[2])
-    mesh.attributes.new("wet", "FLOAT", "POINT").data.foreach_set("value", wet.astype(np.float32))
-    studio.put(mesh, (0, 0, 0))
+    mud = studio.terrain(x, y, height, _mud())
+    x, y = np.stack(np.meshgrid(x, y, indexing="ij")).reshape(2, -1)
+    wet = 1 - step(height(x, y) - WATER, 0.004, 0.045 + 0.03 * flat(x, y, 1.3, 2, 12))
+    wet = np.maximum(wet, DAMP * prints(x, y)[2])
+    mud.data.attributes.new("wet", "FLOAT", "POINT").data.foreach_set("value", wet.astype(np.float32))
     water = studio.hazy(studio.noisy_material("water", (0.030, 0.024, 0.016), (0.040, 0.032, 0.022), 3.0, rough=0.035,
                                               bump=0.0010, specular=0.5), HAZE, *AIR)  # fmt: skip
     studio.put(studio.shape("water", 900 * np.array([(-1, -1, 0), (1, -1, 0), (1, 1, 0), (-1, 1, 0)]), [(0, 1, 2, 3)], water),
@@ -464,7 +445,7 @@ def ground(seed=5):
     def wild(count, near, far, power, patch, least=0.0):
         """Random places in patches, off the animal's way."""
         p = studio.ring(rng, count, near, far, power) + (1.0, 0.0)
-        grown = _flat(p[:, 0], p[:, 1], patch, 2, 31 + int(patch)) > least
+        grown = flat(p[:, 0], p[:, 1], patch, 2, 31 + int(patch)) > least
         return p[grown & (np.abs(p[:, 1]) > 1.35 + 0.3 * np.sin(1.3 * p[:, 0]))]
 
     low, high = wild(2600, 1.6, 45, 1.25, 3.0, 0.02), wild(420, 6, 70, 1.0, 7.0, -0.05)
@@ -497,7 +478,7 @@ def ground(seed=5):
         kinds.append(_leaves(at, way, size, wide, rng.normal(0, 0.2, count), LEAF * (1, 1, 0.45)))
         spread.append([studio.shape("litter", *kinds[k], fallen[k % 4])])
     p = studio.ring(rng, 2300, 0.8, 24, 1.0) + (1.0, 0.0)
-    p = p[_flat(p[:, 0], p[:, 1], 3.4, 2, 77) > -0.08]
+    p = p[flat(p[:, 0], p[:, 1], 3.4, 2, 77) > -0.08]
     trodden = (np.abs(p[:, 0] + 0.7) < 9.5) & (np.abs(p[:, 1]) < 2.2)  # From its oldest print to the end of its walk.
     scatter(spread, p[~trodden], (0.8, 1.2), 0.0, 0.0)
     v, faces, kind = _trodden(rng, kinds, p[trodden])

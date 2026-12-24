@@ -13,10 +13,9 @@ import numpy as np
 from scipy.interpolate import CubicSpline, PchipInterpolator
 
 from adult import FOOT, SPEC, TOES, number
-from sculptkit import rig
+from sculptkit import rig, surface
 from skeleton import TOE_BONES
 
-GRAVITY = 9.81
 CARRY = (3, 4)  # Only these toes stand on the ground.
 LEG = ("hip_pitch", "hip_roll", "hip_yaw", "knee", "ankle", "ankle_roll")
 NECK = [f"{part}_{way}" for part in ("neck", "neck_2", "neck_3") for way in ("pitch", "yaw")]
@@ -34,12 +33,6 @@ def _waves(rows, t):
     return sum(size * np.cos(2 * np.pi * (often * t / _movement("strides") - peak)) for often, size, peak in rows)
 
 
-def _ease(x):
-    """From 0 to 1 while x goes from 0 to 1, starting and ending gently."""
-    x = np.clip(x, 0, 1)
-    return x**3 * (10 - 15 * x + 6 * x * x)
-
-
 def _looks(t):
     """How far the looks aside turn each joint, as {joint: degrees}.
 
@@ -49,8 +42,8 @@ def _looks(t):
     out = {}
     for look in SPEC["movement"]["looks"]["value"]:
         for joint, (size, late, ease) in look["turns"].items():
-            begun = _ease((t - look["from"] - late) / ease)
-            over = _ease((t - look["to"] - late) / (ease * look["back"]))
+            begun = surface.ease((t - look["from"] - late) / ease)
+            over = surface.ease((t - look["to"] - late) / (ease * look["back"]))
             out[joint] = out.get(joint, 0.0) + size * begun * (1 - over)
     return out
 
@@ -110,7 +103,7 @@ class Foot:
         for i, share in enumerate(shares):
             foot, more = float(self.pitch(share)), roll(share)
             if share <= rise:
-                up = land["toes_up"] * (1 - _ease(share / land["until"]))
+                up = land["toes_up"] * (1 - surface.ease(share / land["until"]))
                 turns[i] = [self.lie(t, foot) + [0, 0, more[2]] - up for t in CARRY]
                 middle[i] = self.middle
                 if up:
@@ -167,39 +160,6 @@ class Foot:
     def __call__(self, share):
         """At a share of the stride: place in the print, pitch of the foot, pitches of both toes."""
         return self.path(share), float(self.pitch(share)), self.turns(share)
-
-
-def push(model, poses, travel, seconds):
-    """Where the ground has to push so that this loop is possible, and where the center of mass is, both over time.
-
-    Everything counts: the weight of all parts, their acceleration and the change of their spin.
-    """
-    data, n = mujoco.MjData(model), len(poses)
-    at, turned = np.empty((n, model.nbody, 3)), np.empty((n, model.nbody, 3, 3))
-    for i, q in enumerate(poses):
-        data.qpos[:] = q
-        mujoco.mj_kinematics(model, data)
-        mujoco.mj_comPos(model, data)
-        at[i], turned[i] = data.xipos, data.ximat.reshape(-1, 3, 3)
-    mass, travel = model.body_mass, np.asarray(travel, float)
-
-    def slope(x, moved=0.0):
-        ahead, back = np.roll(x, -1, 0), np.roll(x, 1, 0)
-        ahead[-1] += moved
-        back[0] -= moved
-        return (ahead - back) / (2 * seconds)
-
-    speed = slope(at, travel)
-    relative = np.einsum("kbij,kblj->kbil", np.roll(turned, -1, 0), np.roll(turned, 1, 0))
-    spin = np.stack([relative[..., 2, 1] - relative[..., 1, 2], relative[..., 0, 2] - relative[..., 2, 0],
-                     relative[..., 1, 0] - relative[..., 0, 1]], -1) / (4 * seconds)  # fmt: skip
-    own = np.einsum("kbij,bj,kblj,kbl->kbi", turned, model.body_inertia, turned, spin)
-    middle = np.einsum("b,kbi->ki", mass, at) / mass.sum()
-    force = np.einsum("b,kbi->ki", mass, slope(speed)) + [0, 0, GRAVITY * mass.sum()]
-    moment = slope((np.cross(at - middle[:, None], speed * mass[:, None]) + own).sum(1))
-    x = middle[:, 0] - (moment[:, 1] + middle[:, 2] * force[:, 0]) / force[:, 2]
-    y = middle[:, 1] + (moment[:, 0] - middle[:, 2] * force[:, 1]) / force[:, 2]
-    return np.column_stack([x, y]), middle
 
 
 class Legs:
@@ -360,14 +320,14 @@ class Walk:
         # wave of the push. What is faster than 14 a second stays as it is.
         w = 2 * np.pi * np.fft.rfftfreq(self.count, 1 / self.fps)
         high = _waves(_movement("hip_height")[:1], 0) / 1000
-        stiff = 1 + (np.sin(w / self.fps) * self.fps) ** 2 * high / GRAVITY
+        stiff = 1 + (np.sin(w / self.fps) * self.fps) ** 2 * high / rig.GRAVITY
         stiff = stiff * np.exp((w / (2 * np.pi * 14)) ** 4)
         even = np.outer(self.time, self.travel[:2]) / self.strides
         path = even + (want - even).mean(0) - [0.12, 0]
         for i in range(rounds):
             self.legs.worst = (0.0, "")
             poses = self._poses(path)
-            miss = want - push(self.model, poses, self.travel, 1 / self.fps)[0]
+            miss = want - rig.push(self.model, poses, self.travel, 1 / self.fps)[0]
             if say:
                 far, (reach, where) = 1000 * np.abs(miss).max(0), self.legs.worst
                 say(f"round {i + 1}: the push misses by {far[0]:.1f} mm ahead and {far[1]:.1f} mm aside, "

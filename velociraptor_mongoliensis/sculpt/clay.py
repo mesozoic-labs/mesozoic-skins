@@ -13,16 +13,15 @@ from pathlib import Path
 
 import numpy as np
 from PIL import Image, ImageDraw
-from scipy.ndimage import binary_dilation, binary_erosion
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools"))
 
-import animal  # noqa: E402
-import bones  # noqa: E402
-import plumage  # noqa: E402
-from adult import HEAD, number  # noqa: E402
-from sculptkit import studio, surface  # noqa: E402
-from sculptkit.field import Field  # noqa: E402
+import animal
+import bones
+import plumage
+from adult import HEAD, number
+from sculptkit import studio, surface
+from sculptkit.field import Field
 
 #: Target in mm, distance in mm, azimuth (0 = from the front, 90 = from the animal's left), elevation, lens.
 VIEWS = {
@@ -92,7 +91,8 @@ SHEETS = {
     ),
 }  # fmt: skip
 #: Where the light stands for views that would otherwise lie in the animal's own shadow: azimuth and height in degrees.
-#: Seen from the side the body is lit from behind, which shows every raised feather, but the face from in front.
+#: Close views of the body from the side are lit from behind, which shows every raised feather. The whole animal and the
+#: face are lit from in front.
 LIGHTS = {
     "side": (36, 38), "right": (-36, 38), "head": (36, 34), "cheek": (28, 32), "eye": (22, 30), "throat": (40, 12),
     "chin": (28, 8), "hand_in": (4, 6), "foot_top": (62, 24),
@@ -125,11 +125,6 @@ def shot(path, meshes, view, size, samples):
     return np.asarray(Image.open(path).convert("RGB")).astype(float)
 
 
-def _figure(picture):
-    """Where a picture shows something, and not only the even sky behind it."""
-    return binary_erosion(binary_dilation(np.abs(picture - picture[2, 2]).max(-1) > 5))
-
-
 def see_through(form, path, view, size, samples):
     """The skeleton inside the bare body. A line shows how far the coat reaches."""
     coated = animal_meshes(form)
@@ -141,24 +136,12 @@ def see_through(form, path, view, size, samples):
     white = {name: (v, f, (0.80, 0.75, 0.62)) for name, v, f in bones.meshes()}
     flesh, bone = (shot(path, meshes, view, size, samples) for meshes in (bare, white))
     coat = shot(path, coated, view, size, 1)  # Only its outline is used.
-    whole, body, inside = _figure(coat), _figure(flesh), _figure(bone)
-    picture = np.full(flesh.shape, 228.0)
-    picture[whole] = (206, 199, 188)
-    picture[body] = 0.6 * flesh[body] + 0.4 * np.array([222, 176, 156])
-    picture[inside] = bone[inside] * (1.13, 1.08, 0.95)
-    for shape, color in ((whole, (84, 74, 62)), (inside, (92, 62, 48))):
-        picture[binary_dilation(shape) & ~binary_erosion(shape)] = color
-    page = Image.fromarray(np.clip(picture, 0, 255).astype(np.uint8))
-    pen, (_, distance, _, _, lens) = ImageDraw.Draw(page), view
-    left, low = 30, size[1] - 30
-    pen.line([(left, low), (left + 200 * max(size) * lens / 36 / distance, low)], fill=(60, 52, 44), width=4)
-    pen.text((left, low - 28), "200 mm", fill=(60, 52, 44), font_size=20)
-    page.save(path)
+    studio.see_through(flesh, bone, view, 200, coat).save(path)
 
 
 def outlines(form, path, scale=1.35):
     """The coat and the skin from the side and above. Dots show the evidence's skin, rings the coat over it."""
-    left, right = -1020, 715
+    left, right = -1040, 715
 
     def panel(shapes, across, low, high, flip=1):
         page = Image.new("RGB", (int((right - left) * scale), int((high - low) * scale)), (240, 238, 233))
@@ -215,18 +198,15 @@ def outlines(form, path, scale=1.35):
 
 
 def contact_sheet(form, path, rows, samples):
-    """Pictures of several sizes on one page."""
-    page = Image.new("RGB", (max(sum(cell[2] for cell in row[1:]) for row in rows), sum(row[0] for row in rows)))
-    pen, top = ImageDraw.Draw(page), 0
+    """Pictures of several sizes on one page, each with its name in the corner."""
+    page = []
     for height, *cells in rows:
-        left = 0
+        page.append([])
         for label, view, width in cells:
             picture = shot(path, animal_meshes(form), VIEWS[view], (width, height), samples)
-            page.paste(Image.fromarray(picture.astype(np.uint8)), (left, top))
-            pen.text((left + 12, top + 8), label, fill=(30, 34, 40), font_size=20)
-            left += width
-        top += height
-    page.save(path)
+            page[-1].append(Image.fromarray(picture.astype(np.uint8)))
+            ImageDraw.Draw(page[-1][-1]).text((12, 8), label, fill=(30, 34, 40), font_size=20)
+    studio.page(page).save(path)
 
 
 def main():
@@ -242,7 +222,6 @@ def main():
     if (a.bones or {*a.views} & {*SHEETS, "outline"}) and len(a.views) > 1 or a.bones and a.views[0] not in VIEWS:
         p.error("a sheet, the outline and a picture with --bones each stand alone")
     (width, height), form = (int(n) for n in a.size.split("x")), np.load(a.form)
-    a.picture = str(Path(a.picture).resolve())  # Blender does not know the folder that this script was started in.
     if a.views[0] == "outline":
         outlines(form, a.picture)
         return

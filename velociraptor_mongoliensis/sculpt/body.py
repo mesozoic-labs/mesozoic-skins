@@ -11,12 +11,6 @@ def rows(name):
     return table[np.argsort(table[:, 0])].T
 
 
-def slices(f, x, top, wide, low, half, square, blend):
-    """Sweep upright slices of the body along the middle of it."""
-    path = np.column_stack([x, np.zeros_like(x), wide])
-    f.sweep(path, np.column_stack([half, top - wide, wide - low, np.broadcast_to(square, x.shape)]), blend=blend)
-
-
 def rounded(path, sections, start=0.0, end=0.0, steps=5):
     """Close the ends of a sweep with domes instead of flat cuts. start and end are their heights."""
     path, sections = np.asarray(path, float), np.asarray(sections, float)

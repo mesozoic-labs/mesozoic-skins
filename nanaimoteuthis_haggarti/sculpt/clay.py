@@ -2,8 +2,8 @@
 
 python clay.py OUT/form.npz picture.png view [view ...] [--size WxH] [--samples N] [--columns N]
 
-VIEWS has the names of the views. In place of one there may be a whole sheet: "whole" shows the animal from all sides and the web
-between its arms, "details" everything close.
+VIEWS has the names of the views. A sheet stands alone in their place: "whole" shows the animal from all sides and the
+web between its arms, "details" everything close.
 """
 
 import argparse
@@ -11,15 +11,14 @@ import os
 import sys
 from pathlib import Path
 
-import bpy
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 from scipy.spatial import cKDTree
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools"))
 
-import skeleton  # noqa: E402
-from sculptkit import studio, surface  # noqa: E402
+import skeleton
+from sculptkit import studio, surface
 
 #: Lamps as turned in Blender, and their power: from above on its right, on its left and behind it on its left, from below, and
 #: two that shine from behind into the web.
@@ -129,21 +128,6 @@ COLORS = {
 }  # fmt: skip
 
 
-def _round_shadows(shoot):
-    """Without this the edge of a shadow on a small round thing follows its flat triangles and looks torn."""
-
-    def shot(*how, **more):
-        for thing in bpy.context.scene.objects:
-            if thing.type == "MESH":
-                thing.cycles.shadow_terminator_geometry_offset, thing.cycles.shadow_terminator_offset = 0.6, 0.05
-        shoot(*how, **more)
-
-    return shot
-
-
-studio.shoot = _round_shadows(studio.shoot)
-
-
 def _nearest(v):
     """The arm that each point is nearest to."""
     lines = [arm.point[arm.along < 1200] for arm in skeleton.arms().values()]
@@ -199,24 +183,21 @@ def picture(path, form, view, size, samples):
 
 def sheet(path, form, rows, wide=WIDE, samples=24):
     """Several views in one picture. rows holds the height of each row and its views, which share the width evenly."""
-    out = Image.new("RGB", (wide, sum(high for high, *_ in rows)))
-    # Blender would look for a short path beside its own file.
-    single, top = os.path.abspath(f"{path}.one.png"), 0
-    for high, *views in rows:
-        for i, view in enumerate(views):
-            size = (wide // len(views), high)
-            out.paste(picture(single, form, view, size, samples), (i * size[0], top))
-        top += high
+    single = f"{path}.one.png"
+    page = [[picture(single, form, view, (wide // len(row), high), samples) for view in row] for high, *row in rows]
     os.remove(single)
-    out.save(path)
+    studio.page(page).save(path)
 
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("form"), p.add_argument("picture"), p.add_argument("views", nargs="+")
+    p.add_argument("form"), p.add_argument("picture")
+    p.add_argument("views", nargs="+", choices=[*VIEWS, *SHEETS], metavar="view")
     p.add_argument("--size", default="800x520"), p.add_argument("--samples", type=int, default=24)
     p.add_argument("--columns", type=int, default=3)
     a = p.parse_args()
+    if {*a.views} & {*SHEETS} and len(a.views) > 1:
+        p.error("a sheet stands alone")
     if a.views[0] in SHEETS:
         sheet(a.picture, a.form, SHEETS[a.views[0]], samples=a.samples)
     else:

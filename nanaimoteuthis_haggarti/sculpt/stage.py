@@ -133,24 +133,16 @@ def animal(form, skin, folder, collection=None):
     for name in SKIN:
         f = skin[f"{name}_f"]
         used, corner = np.unique(f, return_inverse=True)
-        out[name] = _mesh(name, v[used], corner.reshape(-1, 3), skin[f"{name}_uv"], skin["normal"][used], collection)
+        # The skin is cut into three meshes. With the normals of the whole one, no cut shows in the light.
+        uv, normal = skin[f"{name}_uv"], skin["normal"][used]
+        out[name] = atlas.make_mesh(name, v[used], corner.reshape(-1, 3), collection, uv, normal)
         for given, values in (("flesh", skin["flesh"]), ("thin", skin["thin"]), ("rest", v)):
             _give(out[name], given, values[used])
         out[name].data.materials.append(_skin(name, folder, float(skin[f"{name}_depth"])))
     for name in ("suckers", "cirri", "eyes", "beak"):
-        f = form[f"{name}_f"]
-        out[name] = _mesh(name, form[f"{name}_v"] / 1000, f, skin[f"{name}_uv"][f], None, collection)
+        out[name] = atlas.make_mesh(name, form[f"{name}_v"] / 1000, form[f"{name}_f"], collection, skin[f"{name}_uv"])
         out[name].data.materials.append(_small(name, folder))
     return out
-
-
-def _mesh(name, v, f, uv, normal, collection):
-    made = atlas.make_mesh(name, v, f, collection)
-    made.data.uv_layers.new(name="UVMap").uv.foreach_set("vector", uv.astype(np.float32).ravel())
-    if normal is not None:
-        # The skin is cut into three meshes. With the normals of the whole one, no cut shows in the light.
-        made.data.normals_split_custom_set_from_vertices(normal.astype(np.float32).tolist())
-    return made
 
 
 def _give(made, name, values):

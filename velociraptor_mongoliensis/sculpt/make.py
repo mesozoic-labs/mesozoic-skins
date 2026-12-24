@@ -10,14 +10,11 @@ After exporting OUT/animal.blend with tools/export_skin.py:
 
 python make.py model OUT PACK    the MuJoCo model that shows the skin pack, beside the pack
 
-With --size 0.5 the images get half as many pixels on each side, and --only paints single meshes again. Both are there
-to try things out.
+To try things out, --size 0.5 or 0.25 paints smaller images, and --only paints single meshes again.
 """
 
-import argparse
 import os
 import sys
-import time
 from pathlib import Path
 
 # The joints are found by solving thousands of small equations. With several threads for each, they took a hundred times
@@ -27,11 +24,14 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools"))
 
 import numpy as np
 
-import animal  # noqa: E402
-import check  # noqa: E402
-from adult import number  # noqa: E402
+import animal
+import check
+from adult import number
+from sculptkit.steps import load, paint, run
 
 SPECIES, LENGTH = "velociraptor_mongoliensis", "1.5 m long, 1.7 m with its tail feathers"
+#: The meshes that the step skin can paint alone.
+PAINTED = ("hide", "plumage", "quills", "claws", "eyes")
 #: Cameras for MuJoCo: where they stand when the walk begins and what they look at, in meters, and their angle of view.
 CAMERAS = {
     "beside": ((-0.18, 4.49, 0.67), (-0.18, 0, 0.436), 13.2),
@@ -39,73 +39,56 @@ CAMERAS = {
 }
 
 
-def clock():
-    """Print lines with the seconds since now in front."""
-    start = time.time()
-    return lambda line: print(f"{time.time() - start:4.0f} s  {line}", flush=True)
-
-
-def load(file):
-    with np.load(file) as archive:
-        return {name: archive[name] for name in archive.files}
-
-
-def make_form(out, _):
-    form = animal.build(say=clock())
-    np.savez(out / "form.npz", **form)
+def make_form(options, say):
+    form = animal.build(say=say)
+    np.savez(options.out / "form.npz", **form)
     check.report(form)
 
 
-def make_rig(out, _):
+def make_rig(options, say):
     import gait
     import rigging
     import skeleton
     from sculptkit import rig
 
-    say, form, bones = clock(), load(out / "form.npz"), skeleton.bodies()
-    masses = rigging.masses(form, bones)
-    say(f"{len(bones)} bones that weigh {masses[:, 0].sum():.1f} kg")
-    bones = rigging.loaded(bones, masses)
+    out, form = options.out, load(options.out / "form.npz")
+    bones = rigging.loaded(form, skeleton.bodies())
+    say(f"{len(bones)} bones that weigh {sum(bone.mass for bone in bones.values()):.1f} kg")
     rig.write_model(out / "bones.xml", SPECIES, "The bones without their skin.", bones)
     model = rig.load(out / "bones.xml")
     foot = gait.Foot(*gait.sole(form, rigging.weights(form, bones), bones))
     walk = gait.Walk(model, foot)
     rig.write_rig(
-        out, model, walk(say=say), SPECIES, f"adult, {LENGTH}",
+        out, model, walk(say=say), walk.travel[0], SPECIES, f"adult, {LENGTH}",
         along=rigging.beside, together=rigging.together(bones), fps=walk.fps,
     )  # fmt: skip
-    np.savez_compressed(out / "rig.npz", **load(out / "rig.npz"), masses=masses)  # The step model needs them again.
     np.savez(out / "stills.npz", standing=gait.standing(model, foot), wings_open=gait.wings_open(model))
 
 
-def make_skin(out, options):
+def make_skin(options, say):
     import skin
 
-    with np.load(out / "form.npz") as archive:
-        form = {name: archive[name] for name in archive.files}
-    file = out / "skin.npz"
-    kept = {}
-    if options.only and file.exists():
-        with np.load(file) as archive:
-            kept = {name: archive[name] for name in archive.files}
-    painted = skin.paint(form, out, options.size, options.only, say=clock())
-    np.savez(file, **(kept | painted))
-    check.pixels(form, painted)
+    painted = paint(skin, options, say)
+    check.pixels(load(options.out / "form.npz"), painted)
 
 
-def make_blend(out, _):
+def make_blend(options, say):
     import rigging
     import skeleton
     import stage
     from sculptkit import build, studio, tracks
 
-    say, form, skin, bones = clock(), load(out / "form.npz"), load(out / "skin.npz"), skeleton.bodies()
+    out, bones = options.out, skeleton.bodies()
+    form, skin = load(out / "form.npz"), load(out / "skin.npz")
     weights = rigging.weights(form, bones)
     armature, meta, table = build.start(out / "rig.npz", (form["hide_v"] / 1000, weights["hide"]))
     for name, material in stage.materials(out / "textures", skin).items():
         v, f = form[f"{name}_v"] / 1000, form[f"{name}_f"]
-        part = build.add_skin(name, v, f, skin[f"{name}_uv"], weights[name], material, armature, list(bones)).data
-        stage.finish(part, skin, name)
+        part = build.add_skin(
+            name, v, f, skin[f"{name}_uv"], weights[name], material, armature, list(bones), skin.get(f"{name}_n")
+        ).data
+        if f"{name}_free" in skin:
+            part.attributes.new("free", "FLOAT", "POINT").data.foreach_set("value", skin[f"{name}_free"])
         if f"{name}_barbs" in skin:
             place = skin[f"{name}_barbs"][f].astype(np.float32)
             part.uv_layers.new(name="barbs").uv.foreach_set("vector", place.ravel())
@@ -119,19 +102,13 @@ def make_blend(out, _):
         studio.camera(name, *view, anchor=anchor)
     say("stage")
     build.finish(out / "animal.blend", armature, meta, table)
-    say("saved")
 
 
 def surroundings():
     """What the display model needs besides bones, skins and poses: the ground, its shadows and the cameras."""
-    world = []
-    for name, (at, target, angle) in CAMERAS.items():
-        back = np.subtract(at, target)
-        right = np.cross((0, 0, 1), back)
-        up = np.cross(back, right)
-        axes = np.concatenate([right / np.linalg.norm(right), up / np.linalg.norm(up)])
-        place, axes = (" ".join(f"{x:.4g}" for x in row) for row in (at, axes))
-        world.append(f'<camera name="{name}" pos="{place}" xyaxes="{axes}" fovy="{angle}"/>')
+    from sculptkit import rig
+
+    world = [rig.camera(name, *how) for name, how in CAMERAS.items()]
     # The pattern of the ground is as long as a third of the extent. Ten of them fit into the way of one loop, so nobody
     # sees where a film of it starts over.
     way = number("movement", "strides") * number("movement", "stride") / 1000
@@ -139,16 +116,15 @@ def surroundings():
     return {"frame": ((0, 0, 0.4), 0.3 * way), "shadow": 6, "shadowsize": 4096, "world": world}
 
 
-def make_model(out, options):
+def make_model(options, say):
     import rigging
     import skeleton
     from sculptkit import build, rig
 
-    if options.pack is None:
-        sys.exit("Which skin pack? python make.py model OUT PACK")
+    out = options.out
     note = f"A display model of an adult Velociraptor mongoliensis, {LENGTH}, written by sculpt/make.py."
     around = surroundings() | {"keys": list(load(out / "stills.npz").items())}
-    bones = rigging.loaded(skeleton.bodies(), load(out / "rig.npz")["masses"])
+    bones = rigging.loaded(load(out / "form.npz"), skeleton.bodies())
 
     def write(path, pack, skins):
         rig.write_model(path, f"{SPECIES}_adult", note, bones, pack=pack, skins=skins, **around)
@@ -156,20 +132,7 @@ def make_model(out, options):
     build.display_model(options.pack, out / "walk.npz", write)
 
 
-STAGES = {"form": make_form, "rig": make_rig, "skin": make_skin, "blend": make_blend, "model": make_model}
-
-
-def main():
-    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("stage", choices=STAGES)
-    p.add_argument("out", type=Path)
-    p.add_argument("pack", type=Path, nargs="?", help="the folder that tools/export_skin.py wrote, for the step model")
-    p.add_argument("--size", type=float, default=1.0)
-    p.add_argument("--only", nargs="*")
-    a = p.parse_args()
-    a.out.mkdir(parents=True, exist_ok=True)
-    STAGES[a.stage](a.out, a)
-
+STEPS = {"form": make_form, "rig": make_rig, "skin": make_skin, "blend": make_blend, "model": make_model}
 
 if __name__ == "__main__":
-    main()
+    run(__doc__, STEPS, PAINTED)

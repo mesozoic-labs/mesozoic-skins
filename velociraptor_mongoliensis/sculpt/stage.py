@@ -12,7 +12,7 @@ import numpy as np
 import vanes
 from adult import TOES, number
 from sculptkit import studio
-from sculptkit.pattern import noise
+from sculptkit.pattern import flat
 from sculptkit.surface import step
 
 #: The sun's height and direction in degrees: 0 is ahead of the animal, 90 to its left. It stands low and shines across
@@ -44,16 +44,7 @@ def feather_material(name, color, barbs, edge, uv="barbs", rough=0.72):
     parts.location = (-620, -100)
     links.new(close.outputs[0], parts.inputs[0])
 
-    def math(operation, first, second, third=None):
-        node = nodes.new("ShaderNodeMath")
-        node.operation = operation
-        for socket, value in zip(node.inputs, (first, second, third)):
-            if isinstance(value, bpy.types.NodeSocket):
-                links.new(value, socket)
-            elif value is not None:
-                socket.default_value = value
-        return node.outputs[0]
-
+    math = studio.math(material)
     tone = math("MULTIPLY_ADD", parts.outputs[0], 0.42, 0.79)
     tone = math("MULTIPLY", tone, math("MULTIPLY_ADD", parts.outputs[2], -0.24, 1.0))
     scaled = nodes.new("ShaderNodeVectorMath")
@@ -120,39 +111,25 @@ def materials(folder, skin):
     return out
 
 
-def finish(mesh, skin, name):
-    """Give a mesh of feathers the normals that let the light run on from one to the next, and the length of the free
-    ends of their barbs."""
-    if f"{name}_n" in skin:
-        mesh.normals_split_custom_set_from_vertices(skin[f"{name}_n"].astype(np.float32))
-    if f"{name}_free" in skin:
-        mesh.attributes.new("free", "FLOAT", "POINT").data.foreach_set("value", skin[f"{name}_free"])
-
-
-def _flat(x, y, size, octaves=1, seed=0):
-    """Noise over the ground. x, y and size are meters."""
-    return noise(np.column_stack([x, y, np.zeros_like(x)]), size, octaves, seed)
-
-
 def dunes(x, y):
     """The large shapes: low, long dunes around a flat hollow where the animal is."""
     s, across = DUNE_WIND[0] * x + DUNE_WIND[1] * y, DUNE_WIND[0] * y - DUNE_WIND[1] * x
-    s = s + 5.0 * _flat(across, 0 * s, 34, 2, 5) + 1.2 * _flat(x, y, 11, 2, 6)
+    s = s + 5.0 * flat(across, 0 * s, 34, 2, 5) + 1.2 * flat(x, y, 11, 2, 6)
     phase = ((s + 19.0) / 38.0) % 1.0
     # A long climb with the wind, a crisp crest, and a slip face at the angle of rest.
     profile = np.where(phase < 0.86, (phase / 0.86) ** 1.6, 1 - step((phase - 0.86) / 0.14, 0.0, 1.0) ** 0.8)
     away = np.hypot(x - 1.0, y)
-    height = np.interp(away, [15, 40, 140], [1.7, 2.6, 7.0]) * (0.85 + 0.6 * _flat(across, s, 45, 2, 7)) * profile
-    return height * step(away, 6.0, 20.0) + 0.05 * _flat(x, y, 2.6, 2, 8) * step(away, 0.8, 3.0)
+    height = np.interp(away, [15, 40, 140], [1.7, 2.6, 7.0]) * (0.85 + 0.6 * flat(across, s, 45, 2, 7)) * profile
+    return height * step(away, 6.0, 20.0) + 0.05 * flat(x, y, 2.6, 2, 8) * step(away, 0.8, 3.0)
 
 
 def ripples(x, y):
     """Wind ripples about 9 cm apart: from 0 in their troughs to 1 on their crests."""
-    s = WIND[0] * x + WIND[1] * y + 0.055 * _flat(x, y, 0.42, 2, 11) + 0.10 * _flat(x, y, 1.7, 1, 12)
+    s = WIND[0] * x + WIND[1] * y + 0.055 * flat(x, y, 0.42, 2, 11) + 0.10 * flat(x, y, 1.7, 1, 12)
     phase = (s / 0.088) % 1.0
     saw = np.where(phase < 0.72, phase / 0.72, (1 - phase) / 0.28)
     # Round troughs and crisp crests.
-    return saw**1.35 * np.clip(0.85 + 0.5 * _flat(x, y, 0.5, 2, 13), 0.35, 1.1)
+    return saw**1.35 * np.clip(0.85 + 0.5 * flat(x, y, 0.5, 2, 13), 0.35, 1.1)
 
 
 def tracks():
@@ -189,7 +166,7 @@ def prints(x, y, where=None):
                 away = np.minimum(away, np.linalg.norm(q - a - t[:, None] * (b - a), axis=1) - half)
         for place, half in ((TOES[3][0][:2] + (1.0, 3.0), 13.0), (TOES[2][0][:2] + (4.0, 0.0), 6.0)):
             away = np.minimum(away, np.linalg.norm(q - place, axis=1) - half)
-        away += 1.6 * _flat(*(q.T), 9, 2, 21 + int(1000 * abs(px)))
+        away += 1.6 * flat(*(q.T), 9, 2, 21 + int(1000 * abs(px)))
         pressed = -0.0075 * (1 - step(away, -4.5, 3.0)) + 0.0032 * np.exp(-(((away - 7.5) / 5.5) ** 2))
         deep[near] += pressed * (1 - filled)
         clear[near] *= 1 - (1 - step(away, 6, 34)) * (1 - 0.6 * filled)
@@ -263,16 +240,6 @@ def sand():
     shader = nodes["Principled BSDF"]
     where = next(n for n in nodes if n.type == "TEX_COORD")
 
-    def math(operation, *values):
-        node = nodes.new("ShaderNodeMath")
-        node.operation = operation
-        for socket, value in zip(node.inputs, values):
-            if isinstance(value, bpy.types.NodeSocket):
-                links.new(value, socket)
-            else:
-                socket.default_value = value
-        return node.outputs[0]
-
     turned = nodes.new("ShaderNodeMapping")
     turned.vector_type = "POINT"
     turned.inputs["Rotation"].default_value[2] = -float(np.arctan2(WIND[1], WIND[0]))
@@ -290,6 +257,7 @@ def sand():
     links.new(where.outputs["Object"], grains.inputs["Vector"])
     tone = nodes.new("ShaderNodeSeparateColor")
     links.new(grains.outputs["Color"], tone.inputs[0])
+    math = studio.math(material)
     raised = math("MULTIPLY_ADD", math("MULTIPLY", wave.outputs[1], far.outputs["Fac"]), 0.010,
                   math("MULTIPLY", grains.outputs["Distance"], -0.00022))  # fmt: skip
     bump = nodes.new("ShaderNodeBump")
@@ -364,14 +332,9 @@ def ground(seed=8):
     """The dunes with everything that lies and grows on them. Returns the ground alone."""
     rng = np.random.default_rng(seed)
     x, y = lines((-2.62, 0.24, 0.0042), (-3.0, 4.0), 150.0), lines((-0.125, 0.125, 0.0042), (-0.95, 0.95), 150.0)
-    gx, gy = (a.ravel() for a in np.meshgrid(x, y, indexing="ij"))
-    n, m = len(x), len(y)
-    i = np.arange((n - 1) * m).reshape(n - 1, m)[:, :-1].ravel()
-    mesh = studio.shape(
-        "ground", np.column_stack([gx, gy, height(gx, gy)]), np.column_stack([i, i + m, i + m + 1, i + 1]), sand()
-    )
-    mesh.attributes.new("far", "FLOAT", "POINT").data.foreach_set("value", _wide(gx, gy).astype(np.float32))
-    alone = studio.put(mesh, (0, 0, 0))
+    alone = studio.terrain(x, y, height, sand())
+    far = _wide(*np.stack(np.meshgrid(x, y, indexing="ij")).reshape(2, -1))
+    alone.data.attributes.new("far", "FLOAT", "POINT").data.foreach_set("value", far.astype(np.float32))
 
     def level(x, y):
         return height(np.atleast_1d(np.float64(x)), np.atleast_1d(np.float64(y)))[0]
@@ -382,7 +345,7 @@ def ground(seed=8):
     chalk = studio.noisy_material("chalk", (0.36, 0.26, 0.19), (0.56, 0.44, 0.34), 0.02, 0.95, 0.001)
     kinds = [shrub(rng, wood) for _ in range(4)]
     for px, py in studio.ring(rng, 120, 2.6, 60, 1.25):
-        if abs(py) < 1.5 and -3 < px < 6 or _flat(np.array([px]), np.array([py]), 9.0, 2, 31)[0] < -0.02:
+        if abs(py) < 1.5 and -3 < px < 6 or flat(np.array([px]), np.array([py]), 9.0, 2, 31)[0] < -0.02:
             continue
         size = rng.uniform(0.30, 0.85)
         made = studio.put(

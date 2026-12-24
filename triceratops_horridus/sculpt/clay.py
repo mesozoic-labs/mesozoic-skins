@@ -13,8 +13,7 @@ import sys
 from pathlib import Path
 
 import numpy as np
-from PIL import Image, ImageDraw
-from scipy.ndimage import binary_dilation, binary_erosion
+from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools"))
 import animal
@@ -120,61 +119,31 @@ def _shot(path, colored, view, size, samples):
     return Image.open(path).convert("RGB")
 
 
-def _figure(picture):
-    """Where a picture shows something, and not only the even sky behind it."""
-    return binary_erosion(binary_dilation(np.abs(picture - picture[2, 2]).max(-1) > 5))
-
-
 def _see_through(path, made, view, size, samples):
-    """The skeleton inside the body, both with an outline, and a bar of one meter."""
+    """The skeleton inside the body."""
     body = {name: (*mesh, FLESH if name == "hide" else COLORS[name]) for name, mesh in made.items()}
     inside = {name: (*mesh, BONE) for name, mesh in skeleton.standing().items()}
     flesh, bone = (np.asarray(_shot(path, meshes, view, size, samples), float) for meshes in (body, inside))
-    whole, solid = _figure(flesh), _figure(bone)
-    picture = np.full(flesh.shape, 228.0)
-    picture[whole] = 0.6 * flesh[whole] + 0.4 * np.array([222, 176, 156])
-    picture[solid] = bone[solid] * (1.13, 1.08, 0.95)
-    for shape, color in ((whole, (84, 74, 62)), (solid, (92, 62, 48))):
-        picture[binary_dilation(shape) & ~binary_erosion(shape)] = color
-    page = Image.fromarray(np.clip(picture, 0, 255).astype(np.uint8))
-    pen, (_, distance, _, _, lens), left, low = ImageDraw.Draw(page), view, size[0] // 60, size[1] - size[0] // 60
-    pen.line([(left, low), (left + 1000 * max(size) * lens / 36 / distance, low)], fill=(60, 52, 44), width=4)
-    pen.text((left, low - 30), "1 m", fill=(60, 52, 44), font_size=20)
-    return page
+    return studio.see_through(flesh, bone, view, 1000)
 
 
-def shoot(path, made, views, size=(900, 560), samples=16, columns=2, bones=False):
-    """One picture with a view in each of its cells, of the animal or of the skeleton inside it."""
-    colored = {name: (*mesh, COLORS[name]) for name, mesh in made.items()}
-    shots, single = [], f"{path}.one.png"
-    for view in views:
-        view = VIEWS[view] if isinstance(view, str) else view
-        shots.append((_see_through if bones else _shot)(single, made if bones else colored, view, size, samples))
-    os.remove(single)
-    columns = min(columns, len(shots))
-    sheet = Image.new("RGB", (size[0] * columns, size[1] * -(-len(shots) // columns)))
-    for i, shot in enumerate(shots):
-        sheet.paste(shot, (size[0] * (i % columns), size[1] * (i // columns)))
-    sheet.save(path)
-
-
-def sheet(path, made, rows, samples=32):
-    """Views of the whole animal in one picture."""
-    strips, single = [], f"{path}.row.png"
+def shoot(path, made, rows, samples=16, bones=False):
+    """Pictures on one page, of the animal or of the skeleton inside it. rows holds the size of the pictures in each row
+    and their views."""
+    colored, single = {name: (*mesh, COLORS[name]) for name, mesh in made.items()}, f"{path}.one.png"
+    page = []
     for size, views in rows:
-        shoot(single, made, views, size, samples, columns=len(views))
-        strips.append(Image.open(single).convert("RGB"))
+        views = [VIEWS[view] if isinstance(view, str) else view for view in views]
+        draw, meshes = (_see_through, made) if bones else (_shot, colored)
+        page.append([draw(single, meshes, view, size, samples) for view in views])
     os.remove(single)
-    whole = Image.new("RGB", (strips[0].width, sum(strip.height for strip in strips)))
-    for i, strip in enumerate(strips):
-        whole.paste(strip, (0, sum(s.height for s in strips[:i])))
-    whole.save(path)
+    studio.page(page).save(path)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("mesh", help="a mesh file or the name of a region")
-    parser.add_argument("out", type=os.path.abspath)  # Blender does not save to a bare file name.
+    parser.add_argument("out")
     parser.add_argument("views", nargs="+", choices=[*VIEWS, *SHEETS], metavar="view")
     parser.add_argument("--voxel", type=float)
     parser.add_argument("--size", default="700x440")
@@ -186,7 +155,5 @@ if __name__ == "__main__":
         parser.error("a sheet stands alone and has no --bones")
     made = animal.meshes(args.mesh, args.voxel)[0] if args.mesh in animal.REGIONS else load(args.mesh)
     size = tuple(int(n) for n in args.size.split("x"))
-    if args.views[0] in SHEETS:
-        sheet(args.out, made, SHEETS[args.views[0]], args.samples)
-    else:
-        shoot(args.out, made, args.views, size, args.samples, args.columns, args.bones)
+    rows = [(size, args.views[i : i + args.columns]) for i in range(0, len(args.views), args.columns)]
+    shoot(args.out, made, SHEETS.get(args.views[0]) or rows, args.samples, args.bones)

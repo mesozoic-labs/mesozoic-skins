@@ -2,7 +2,8 @@
 
 Bodies that the training model in mesozoic-labs also has keep its names, and most of their joints lie in the same
 places. Three in the tail lie 25 to 38 mm farther forward here, and the feet stand 40 mm closer together. The chest, the
-two upper joints of the neck, the outer parts of the toes, the thumb and the fingers are extra.
+two upper joints of the neck, the outer parts of the toes, the thumb, the fingers and two bodies on each forearm, which
+carry its flight feathers, are extra.
 """
 
 import sys
@@ -12,7 +13,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools"))
 
-from adult import (  # noqa: E402
+from adult import (
     FINGERS,
     FOOT,
     FOREARM,
@@ -26,7 +27,7 @@ from adult import (  # noqa: E402
     UPPER_ARM,
     number,
 )
-from sculptkit.rig import Bone, ordered  # noqa: E402
+from sculptkit.rig import Bone, ordered
 
 #: Vertebrae at the joints of the rig, counted from the front of the neck and of the tail.
 NECK, TAIL = (0, 3, 6), (0, 4, 9, 16, 25)

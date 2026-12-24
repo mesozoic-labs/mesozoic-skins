@@ -138,7 +138,7 @@ def paint(p, spot, own, color, relief, rough):
     color *= ((1 - 0.05 * shade) * (1 + 0.62 * pale))[:, None]
     color[:] = mix(color, TONE["black"] * 1.5, 0.93 * margin)
     relief *= 1 - 0.8 * margin
-    rough[:] = mix(rough[:, None], np.full(1, 0.22), margin)[:, 0]
+    rough[:] = mix(rough, 0.22, margin)
     # The nostril is a dark hole. Moist red skin shows only as a narrow rim, and the skin round it is dark.
     round_nose = 1 - step(spot.nose + 5 * noise(p, 22, 2, 49), 30, 62)
     color *= (1 - 0.22 * round_nose)[:, None]
@@ -147,7 +147,7 @@ def paint(p, spot, own, color, relief, rough):
     color[:] = mix(color, TONE["nostril"], 0.4 * step(hole, 24, 32) * (1 - step(hole, 34, 42)))
     color[:] = mix(color, 0.28 * TONE["nostril"], 0.97 * deep)
     relief *= 1 - deep
-    rough[:] = mix(rough[:, None], np.full(1, 0.38), np.maximum(0.6 * round_nose, deep))[:, 0]
+    rough[:] = mix(rough, 0.38, np.maximum(0.6 * round_nose, deep))
     # The seam of the lips is dark, and the skin along it finer.
     lips = np.exp(-((spot.lip / 7.0) ** 2))
     color[:] = mix(color, 0.45 * TONE["mask"], 0.85 * lips)

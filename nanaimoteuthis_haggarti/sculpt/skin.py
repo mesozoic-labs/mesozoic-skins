@@ -425,7 +425,7 @@ class Painter:
         # The fine grain of pigment cells. No video shows a finned octopus changing color, and the sources disagree whether
         # they can. When the web opens, the skin between the arms is stretched, and the grain with it. So it is fainter there.
         c += np.outer(1.2 * (1 - 0.45 * loose) * creases.grain(s.p, 9, 41), (1, 0.1, 0.1))
-        # Freckles are chosen: in the evidence only one living Grimpoteuthis has speckles.
+        # Freckles are chosen. A fresh Grimpoteuthis imperator had red spots on its mantle and funnel.
         freckles = creases.dots(s.p, 5.5, s.freckled, 43)
         c += np.outer(freckles * (1 - 0.6 * s.turned), (-3.2, 1.8, 1.0))
         # Pigment gathers in the grooves, and less light gets there.
@@ -458,7 +458,7 @@ def paint(form, out, share=1.0, only=None, say=print):
         relief = images["relief"].reshape(few, size // few, few, size // few).mean((1, 3))
         depth = atlas.save_images(folder, name, {"color": images["color"], "relief": relief})
         made |= {f"{name}_f": f, f"{name}_uv": uv, f"{name}_depth": depth}
-        fine = np.median(charts.pixels(hide["v"], f, uv, size)[dense == 1])
+        fine = np.median(atlas.pixels(hide["v"], f, uv, size)[dense == 1])
         say(f"{name}: {len(f)} triangles, {atlas.covered(uv):.0%} of the image used, {fine:.2f} mm to a pixel")
     places, images = details.paint(form)
     for name, image in images.items():

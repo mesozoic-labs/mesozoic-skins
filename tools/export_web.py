@@ -28,21 +28,22 @@ import bpy
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # Blender does not look for modules beside a script.
-from export_skin import ExportError, find_meshes, find_rig, read_material, used_material  # noqa: E402
+from export_skin import ExportError, find_meshes, find_rig, read_material, used_material
 
-#: The website's budget for one animal. The defaults below stay well under it.
+#: The tool stops if a file gets larger than this. With the defaults below, only the Velociraptor's does.
 MAX_BYTES = 5_000_000
 TRIANGLES, TEXTURE = 150_000, 4096
 WEBP_QUALITY = 80
 
 
-def thinner(share):
-    """Options of gltfpack: keep this share of the triangles, but move the surface by at most 0.1% of its size.
+def thinner(share, copies):
+    """Options of gltfpack for these meshes: keep this share of the triangles, but move the surface by at most 0.1% of
+    its size.
 
     Open edges stay as they are, because another mesh may begin there, as that of the mouth does in the hide. Feathers
-    are nearly all edge and could not get thinner that way.
+    are nearly all edge and could not get thinner that way. So with a coat among the meshes, the edges of all may move.
     """
-    whole = all(copy.data.materials[0].use_backface_culling for copy in bpy.context.scene.objects)
+    whole = all(copy.data.materials[0].use_backface_culling for copy in copies)
     return "-si", str(share), "-se", "0.001", *(("-slb",) if whole else ())
 
 
@@ -138,7 +139,9 @@ def thin_others(names, triangles, packer, folder):
         copy.select_set(name not in names)
     raw, thin = folder / "others.glb", folder / "thin.glb"
     save(raw, use_selection=True, export_materials="NONE")
-    pack(packer, raw, thin, *thinner(min(1, (triangles - kept) / (sum(count.values()) - kept))), "-noq", "-kn", "-kv")
+    share = min(1, (triangles - kept) / (sum(count.values()) - kept))
+    others = [copy for name, copy in copies.items() if name not in names]
+    pack(packer, raw, thin, *thinner(share, others), "-noq", "-kn", "-kv")
     bpy.ops.import_scene.gltf(filepath=str(thin))
     for found in bpy.context.selected_objects:
         copy = copies[found.name.removeprefix("web_").rsplit(".", 1)[0]]
@@ -163,8 +166,8 @@ def export(blend, output, triangles, width, gltfpack, keep=()):
             thin_others(keep, triangles, packer, Path(folder))
         save(raw, export_image_format="WEBP", export_image_quality=WEBP_QUALITY)
         # Thin out the triangles, unless that is done. Then compress what is left.
-        share = 1 if keep else min(1, triangles / before)
-        pack(packer, raw, packed, *thinner(share), "-vp", "16", "-vt", "14", "-cc", "-ce", "ext")
+        options = thinner(1 if keep else min(1, triangles / before), bpy.context.scene.objects)
+        pack(packer, raw, packed, *options, "-vp", "16", "-vt", "14", "-cc", "-ce", "ext")
         data = packed.read_bytes()
     if len(data) > MAX_BYTES:
         raise ExportError(f"The file has {len(data):,} bytes, more than {MAX_BYTES:,}. Lower --triangles or --texture.")
@@ -172,7 +175,7 @@ def export(blend, output, triangles, width, gltfpack, keep=()):
     output.write_bytes(data)
     gltf = json.loads(data[20 : 20 + struct.unpack_from("<I", data, 12)[0]])
     faces = sum(gltf["accessors"][part["indices"]]["count"] for mesh in gltf["meshes"] for part in mesh["primitives"])
-    print(f"Wrote {output}: {faces // 3:,} of {before:,} triangles. For the website's list of models:")
+    print(f"Wrote {output}: {faces // 3:,} of {before:,} triangles. For the website:")
     facts = {"file": output.name, "size": len(data), "sha256": hashlib.sha256(data).hexdigest(), "meters": size}
     print(json.dumps(facts, indent=2))
 

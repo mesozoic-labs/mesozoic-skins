@@ -11,11 +11,8 @@ NAMES = {"claws": "hooves"}
 def _put(name, v, f, uv, normal=None):
     """A mesh of the triangles f and only the vertices these use. normal keeps the light even across a seam."""
     used, corner = np.unique(f, return_inverse=True)
-    made = atlas.make_mesh(NAMES.get(name, name), v[used] / 1000, corner.reshape(-1, 3))
-    made.data.uv_layers.new(name="UVMap").uv.foreach_set("vector", np.asarray(uv, np.float32).ravel())
-    if normal is not None:
-        made.data.normals_split_custom_set_from_vertices(np.asarray(normal[used], np.float32))
-    return made
+    normal = None if normal is None else normal[used]
+    return atlas.make_mesh(NAMES.get(name, name), v[used] / 1000, corner.reshape(-1, 3), uv=uv, normals=normal)
 
 
 def materials(folder, skin):

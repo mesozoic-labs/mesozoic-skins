@@ -247,6 +247,8 @@ def outline(made):
         )
     for leg, near in (("hind", (-800, 700)), ("fore", (1000, 2150))):
         for z, *edges in known[leg]:
+            if leg == "hind" and z > 0.8:  # The belly would count as leg there.
+                continue
             p = cut(v, f, 2, max(1000 * z, 12))
             p = p[(p[:, 1] > 60) & (p[:, 0] > near[0]) & (p[:, 0] < near[1])]
             rows.append((f"{leg} {z:4.2f}", edges, (p[:, 0].min(), p[:, 0].max(), p[:, 1].min(), p[:, 1].max())))

@@ -199,7 +199,7 @@ def loaded(made, bones):
     for part, p in check.parts(*check.fill(meshes, CELL)).items():
         density, local, p = check.density(part, p), head_frame().back(p), p / 1000
         if part in near:
-            owner = rig.owners(p, {name: bones[name] for name in near[part]})[0]
+            owner = rig.owners(p, {name: bones[name] for name in near[part]})
             owner = np.array([names.index(name) for name in near[part]])[owner]
         elif part == "neck":
             owner = np.full(len(p), names.index("cervicals"))

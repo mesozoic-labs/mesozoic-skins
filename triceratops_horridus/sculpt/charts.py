@@ -140,11 +140,3 @@ def lay_out(v, f, kind, name, image, least=0.35):
     label = atlas.tidy(corner, label, len(used), smallest=260, share=0.05)
     fine = np.array([FINE[image][kind[name == n][0]] for n in names])[label]
     return atlas.unwrap(v[used] / 1000, corner, label, density=fine, margin=0.0012, least=least), names[label]
-
-
-def pixels(v, f, uv, size):
-    """How many mm of skin one pixel covers on each triangle."""
-    e1, e2 = v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]]
-    d1, d2 = (uv[:, 1] - uv[:, 0]) * size, (uv[:, 2] - uv[:, 0]) * size
-    skin = np.linalg.norm(np.cross(e1, e2), axis=1)
-    return np.sqrt(skin / np.maximum(np.abs(d1[:, 0] * d2[:, 1] - d1[:, 1] * d2[:, 0]), 1e-9)), skin / 2

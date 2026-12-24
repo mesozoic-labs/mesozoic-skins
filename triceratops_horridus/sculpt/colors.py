@@ -60,7 +60,7 @@ def pattern(q, share, names, chance, kind, points):
     # The insides of the legs are as pale as the belly, the outsides darken a little toward the ground.
     limb = part("outer thigh", "web before thigh and groin", "shin", "knee", "ankle", "top of the foot and toes", "upper arm", "forearm", "armpit and inside of the elbow", "back of the hand", "sole")  # fmt: skip
     inside = step(-q.n[:, 1], -0.1, 0.55)
-    leg = mix(np.tile(TONE["flank"], (len(points), 1)), mix(TONE["flank"], TONE["belly"], np.full(1, 0.75)), inside)
+    leg = mix(np.tile(TONE["flank"], (len(points), 1)), mix(TONE["flank"], TONE["belly"], 0.75), inside)
     leg = leg * (1 - 0.16 * (1 - step(q.z, 250, 900)))[:, None]
     color = mix(color, leg, limb)
     # The head: a dark mask from the snout to the eye, paler cheeks and jaws.
@@ -72,9 +72,7 @@ def pattern(q, share, names, chance, kind, points):
         0.85 * (1 - step(away + 40 * noise(points, 90, 3, 53), 70, 215)),
     )
     skin = mix(np.tile(TONE["cheek"], (len(points), 1)), TONE["mask"], 0.88 * mask)
-    skin = mix(
-        skin, mix(TONE["cheek"], TONE["belly"], np.full(1, 0.45)), part("throat and lower jaw") * step(-up, 0.0, 0.7)
-    )
+    skin = mix(skin, mix(TONE["cheek"], TONE["belly"], 0.45), part("throat and lower jaw") * step(-up, 0.0, 0.7))
     color = mix(color, skin, head)
     # The frill, warmer, with its two fields. Near their edge single scales already have the other color.
     frill = part("frill, upper surface", "frill edge", "frill, under side")

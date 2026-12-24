@@ -1,11 +1,11 @@
-"""Parts that are modeled apart from the skin: eyes, claws, horns, and anything turned on a lathe."""
+"""Parts that are modeled apart from the skin: eyes, anything turned on a lathe, and loose stiff pieces such as hooves."""
 
 import numpy as np
 from scipy.spatial import cKDTree
 
 from . import atlas
 from .pattern import noise
-from .surface import normals, pieces, step
+from .surface import pieces, step
 
 
 def mirrored(v, f, *more):
@@ -97,7 +97,6 @@ def eye_image(
     white=(0.085, 0.06, 0.045),
     pupil=17.0,
     iris=46.0,
-    slit=1.0,
     size=1024,
     seed=5,
     fibers=0.65,
@@ -105,8 +104,7 @@ def eye_image(
 ):
     """An iris with radial fibers, from the color inner at the pupil to outer at its dark rim, inside the color white.
 
-    pupil and iris are angles from the line of sight in degrees. slit is the pupil's height as a share of its width: 1 is
-    round, 0.3 a level bar. shadow is how much the brow darkens the top of the iris.
+    pupil and iris are angles from the line of sight in degrees. shadow is how much the brow darkens the top of the iris.
     """
     y, x = np.mgrid[0:size, 0:size]
     x, y = (x + 0.5) / size * 2 - 1, 1 - (y + 0.5) / size * 2
@@ -117,13 +115,7 @@ def eye_image(
         return noise(p * scale + np.array([0, 0, 1]) * (away.ravel() / depth)[:, None], 1, 3, s).reshape(size, size)
 
     streaks, patches = n(26, 14, seed) + 0.5 * n(60, 9, seed + 1), n(3, 14, seed + 2)
-    # The pupil's edge in each direction, for a bar with rounded ends.
-    edge = (
-        pupil * (np.abs(np.cos(turn)) ** 3 + np.abs(np.sin(turn) / slit) ** 3) ** (-1 / 3)
-        if slit < 1
-        else np.full_like(away, pupil)
-    )
-    t = np.clip((away - edge) / (iris - edge), 0, 1)
+    t = np.clip((away - pupil) / (iris - pupil), 0, 1)
     color = (
         np.asarray(inner, float)
         + (np.asarray(outer, float) - np.asarray(inner, float)) * step(t, 0.15, 0.95)[..., None]
@@ -132,31 +124,10 @@ def eye_image(
     color = color * (1 - 0.80 * step(t, 0.72, 1.0))[..., None]
     color = color * (0.45 + 0.55 * step(t, 0.0, 0.14))[..., None]
     color = color * (1 - shadow * step(y * 180 / iris, 0.2, 1.1))[..., None]
-    dark = 1 - step(away + 0.6 * streaks, edge - 1, edge + 1)
+    dark = 1 - step(away + 0.6 * streaks, pupil - 1, pupil + 1)
     color = color * (1 - dark)[..., None] + 0.012 * dark[..., None]
     beyond = step(away, iris - 2, iris + 3)[..., None]
     return atlas.as_bytes(color * (1 - beyond) + np.asarray(white, float) * beyond)
-
-
-def rooted(v, f, bases):
-    """How far along its length each vertex of a claw, horn or tooth lies, from 0 at its base to 1 at its tip.
-
-    bases holds one point per part, at the middle of its root. Also returns two charts per part that open flat.
-    """
-    total, which = pieces(f, len(v))
-    bases, normal = np.asarray(bases, float), normals(v, f)
-    along, label = np.zeros(len(v)), np.zeros(len(f), int)
-    for piece in range(total):
-        own = which == piece
-        p = v[own]
-        root = bases[np.linalg.norm(bases - p.mean(0), axis=1).argmin()]
-        tip = p[np.linalg.norm(p - root, axis=1).argmax()]
-        axis = (tip - root) / np.linalg.norm(tip - root)
-        along[own] = np.clip((p - root) @ axis / ((tip - root) @ axis), -0.3, 1)
-        flat = np.linalg.svd(p - p.mean(0), full_matrices=False)[2][2]
-        faces = own[f[:, 0]]
-        label[faces] = 2 * piece + (normal[f[faces]].mean(1) @ flat > 0)
-    return along, atlas.straighten(f, label, len(v))
 
 
 def rigid_weights(v, f, hide, hide_weights):

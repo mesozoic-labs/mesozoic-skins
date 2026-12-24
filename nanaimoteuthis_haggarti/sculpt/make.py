@@ -10,17 +10,14 @@ After exporting OUT/animal.blend with tools/export_skin.py:
 
 python make.py model OUT PACK    the MuJoCo model that shows the skin pack, beside the pack
 
-To try things out, --size 0.5 paints the large images with half as many pixels on each side, and --only paints some of them:
-body, outside or inside.
+To try things out, --size 0.5 or 0.25 paints smaller images, and --only paints some of them again.
 
 The first build after a fresh checkout compiles the kit's functions and may differ from later ones by a vertex or two.
 """
 
-import argparse
 import os
 import re
 import sys
-import time
 from pathlib import Path
 
 # The cirri are bent by solving thousands of small equations. With several threads for each, they took a hundred times as
@@ -30,11 +27,15 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools"))
 
 import numpy as np
 
-import animal  # noqa: E402
-import beak  # noqa: E402
-import check  # noqa: E402
-import eyes  # noqa: E402
-import suckers  # noqa: E402
+import animal
+import beak
+import check
+import eyes
+import suckers
+from sculptkit import steps
+
+#: The large images. The step skin can paint each of them alone.
+SKIN = ("body", "outside", "inside")
 
 
 def small_parts(hide):
@@ -59,13 +60,7 @@ def make_form(options, say):
 def make_skin(options, say):
     import skin
 
-    with np.load(options.out / "form.npz", allow_pickle=True) as archive:
-        form = {name: archive[name] for name in archive.files}
-    file, kept = options.out / "skin.npz", {}
-    if options.only and file.exists():
-        with np.load(file) as archive:
-            kept = {name: archive[name] for name in archive.files}
-    np.savez(file, **(kept | skin.paint(form, options.out, options.size, options.only, say)))
+    steps.paint(skin, options, say)
 
 
 SPECIES = "nanaimoteuthis_haggarti"
@@ -88,7 +83,7 @@ def make_rig(options, say):
     rig.write_model(options.out / "bones.xml", SPECIES, "The bodies without their skin.", bones)
     model = rig.load(options.out / "bones.xml")
     motion, groups = swim.motion(model), rigging.sweep()
-    rig.write_rig(options.out, model, motion, SPECIES, "adult, 8 m long", "swim", together=groups)
+    rig.write_rig(options.out, model, motion, swim.loop_way(), SPECIES, "adult, 8 m long", "swim", together=groups)
 
 
 def handles(armature):
@@ -216,13 +211,10 @@ def make_blend(options, say):
 
     import rigging
     import stage
-    from sculptkit import atlas, build
+    from sculptkit import build
 
-    arrays = []
-    for name in ("form", "skin"):
-        with np.load(options.out / f"{name}.npz", allow_pickle=True) as archive:
-            arrays.append({key: archive[key] for key in archive.files})
-    (form, skin), bodies = arrays, list(rigging.bones())
+    form, skin = steps.load(options.out / "form.npz"), steps.load(options.out / "skin.npz")
+    bodies = list(rigging.bones())
     weights = rigging.everything(form, bodies)
     say("weights")
     armature, meta, table = build.start(options.out / "rig.npz", (form["hide_v"] / 1000, weights["hide"]))
@@ -230,11 +222,7 @@ def make_blend(options, say):
         # The skin is cut into three meshes, one for each large image.
         rows = weights["hide"][np.unique(skin[f"{name}_f"])] if name in stage.SKIN else weights[name]
         build.bind(part, rows, bodies, armature)
-    # The light copy of the skin is made from all of it in one piece. That piece itself does not get into the file.
-    whole = atlas.make_mesh("hide", form["hide_v"] / 1000, form["hide_f"])
-    build.bind(whole, weights["hide"], bodies, armature)
-    bpy.context.scene.collection.objects.unlink(whole)
-    whole.data.user_clear()
+    build.whole_skin(form["hide_v"] / 1000, form["hide_f"], weights["hide"], bodies, armature)
     handles(armature)
     scenery(armature)
     say("meshes and stage")
@@ -246,8 +234,6 @@ def make_model(options, say):
     import swim
     from sculptkit import build, rig
 
-    if options.pack is None:
-        sys.exit("Which skin pack? python make.py model OUT PACK")
     model, (assets, flakes) = rig.load(options.out / "bones.xml"), swim.flakes()
     note = "A display model of an adult Nanaimoteuthis haggarti, 8 m long with outstretched arms, written by sculpt/make.py."
 
@@ -264,13 +250,4 @@ def make_model(options, say):
 STEPS = {"form": make_form, "skin": make_skin, "rig": make_rig, "blend": make_blend, "model": make_model}
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("step", choices=STEPS)
-    parser.add_argument("out", type=Path)
-    parser.add_argument("pack", type=Path, nargs="?", help="the exported skin pack, for the step model")
-    parser.add_argument("--size", type=float, default=1.0)
-    parser.add_argument("--only", nargs="*")
-    options, start = parser.parse_args(), time.time()
-    options.out.mkdir(parents=True, exist_ok=True)
-    STEPS[options.step](options, lambda line: print(f"{time.time() - start:5.0f} s  {line}", flush=True))
-    print(f"{options.step}: {time.time() - start:.0f} s")
+    steps.run(__doc__, STEPS, SKIN)

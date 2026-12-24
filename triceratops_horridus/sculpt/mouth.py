@@ -18,6 +18,7 @@ import face
 import horn
 from frames import Frame
 from sculptkit import surface
+from sculptkit.field import Field
 from sculptkit.surface import step
 from spec import SPEC, head_frame, joint, turned_jaw
 
@@ -200,10 +201,5 @@ class Opened:
         out[near] = np.maximum(a, b) + np.maximum(ROUND - np.abs(a - b), 0) ** 2 / (4 * ROUND)
         return out
 
-    def gradient(self, points):
-        """Four samples at the corners of a tetrahedron, as the kit takes them."""
-        total, reach = np.zeros((len(points), 3)), 0.5 * self.grain
-        for corner in ((1, -1, -1), (-1, -1, 1), (-1, 1, -1), (1, 1, 1)):
-            corner = np.array(corner, float)
-            total += self(points + reach * corner)[:, None] * corner
-        return total / (4 * reach)
+    # Four samples around each place, as for every other field.
+    gradient = Field.gradient

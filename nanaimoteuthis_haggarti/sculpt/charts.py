@@ -180,15 +180,4 @@ def flat(v, f, label, share, margin=0.002, least=0.4):
     label = atlas.tidy(corner, label, len(used), smallest=60, share=0.03)
     label = atlas.straighten(corner, label, len(used), rounds=6)
     label = atlas.tidy(corner, label, len(used), smallest=60, share=0.03)
-    # All of a piece gets the same number of pixels to a millimeter.
-    count = np.maximum(np.bincount(label), 1)
-    density = (np.bincount(label, share) / count)[label]
-    return atlas.unwrap(v[used] / 1000, corner, label, density=density, margin=margin, least=least), label
-
-
-def pixels(v, f, uv, size):
-    """How many mm of skin one pixel covers on each triangle."""
-    e1, e2 = v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]]
-    d1, d2 = (uv[:, 1] - uv[:, 0]) * size, (uv[:, 2] - uv[:, 0]) * size
-    skin = np.linalg.norm(np.cross(e1, e2), axis=1)
-    return np.sqrt(skin / np.maximum(np.abs(d1[:, 0] * d2[:, 1] - d1[:, 1] * d2[:, 0]), 1e-9))
+    return atlas.unwrap(v[used] / 1000, corner, label, density=share, margin=margin, least=least), label

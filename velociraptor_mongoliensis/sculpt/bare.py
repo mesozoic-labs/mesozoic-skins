@@ -105,7 +105,7 @@ def rows(v):
 
 
 def plates(p, path, axis, apart, reach, seed):
-    """One row of broad plates, much as pattern.plates() draws it, for a toe that folds back on itself.
+    """One row of broad plates along a path, as birds have over their toes, for a toe that folds back on itself.
 
     There the plates fan out. The seams between them do not: they stay as narrow as elsewhere. Returns how much each
     place belongs to the row, how high it lies on its plate, how deep in a seam, the number of the plate, and how far
@@ -173,7 +173,7 @@ class Bare:
             used = np.unique(own)
             index = np.full(len(v), -1)
             index[used] = np.arange(len(used))
-            p, size, _ = pattern.scatter(v[used], index[own], lambda q, name=name: width(q, name), rng)
+            p, size = pattern.scatter(v[used], index[own], lambda q, name=name: width(q, name), rng)
             self.mosaic[i] = pattern.Mosaic(p, size, seed=int(rng.integers(1 << 30)))
             if name.endswith("foot"):
                 self.rows[i] = rows(left(v[used]))
@@ -201,9 +201,7 @@ class Bare:
 
         middle = v[f].mean(1)
         there = f[(edge(middle) > (-6.9 if hand else -20)) & (edge(middle) < (3 if name == "head" else 9))]
-        root, _, _ = pattern.scatter(
-            v, there, lambda q: np.interp(edge(q), [-20, -9, -2, 5], [5.5, 3.4, 1.9, 1.5]), rng
-        )
+        root, _ = pattern.scatter(v, there, lambda q: np.interp(edge(q), [-20, -9, -2, 5], [5.5, 3.4, 1.9, 1.5]), rng)
         far, out = edge(root), normal[tree.query(root)[1]]
         way = HAND.along * mirror if hand else plumage.growth(root)[1]
         way = way + rng.normal(0, 0.16, (len(root), 3))
@@ -340,7 +338,7 @@ class Bare:
         coat = markings.coat(self.body, spot.p, spot.n)[0]
         bump = np.exp(-((np.minimum(far, 9) / 0.42) ** 2)).astype(np.float32)
         color = color * (1 + 0.22 * bump * (1 - 1.7 * step(-far, -0.16, 0)))[:, None]
-        dark = mix(TONE["center"] * 0.62, coat * 0.55, np.full(len(coat), 0.30))
+        dark = mix(TONE["center"] * 0.62, coat * 0.55, 0.30)
         return mix(color, dark, 0.86 * cover), (relief + 0.075 * bump + 0.03 * cover).astype(np.float32)
 
     def foot(self, spot, i):

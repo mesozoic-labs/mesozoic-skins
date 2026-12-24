@@ -427,9 +427,9 @@ def _filled(v, f):
     return field
 
 
-def masses(form, bones):
-    """What each bone carries, one row for each: its mass in kg, the center of that from the joint and the sides of the
-    box with the same inertia, both in meters.
+def loaded(form, bones):
+    """The same bones with what each of them carries: its mass in kg, the center of that from the joint and the sides of
+    the box with the same inertia, both in meters.
 
     The finished flesh is weighed in small cubes, each for the bone that it lies on. An upper arm carries only what lies
     within its own thickness: the flesh of shoulder and breast around it belongs to the chest. Left and right weigh the
@@ -445,27 +445,19 @@ def masses(form, bones):
     ahead, aside = ((places - UPPER_ARM.a) @ way for way in (UPPER_ARM.front, UPPER_ARM.out))
     slim = np.hypot(2 * ahead / np.interp(share, at, deep), 2 * aside / np.interp(share, at, wide)) < 1
     owner[(owner == "arm") & ~slim] = "chest"
-    rows = []
+    out = {}
     for name, bone in bones.items():
         part, sign = _one_side(name), -1 if name.startswith("r_") else 1
         if part in FEATHERS:
-            rows.append((FEATHERS[part], 0, 0, 0, 0.10, 0.02, 0.10))
+            out[name] = replace(bone, mass=FEATHERS[part], middle=(0, 0, 0), size=(0.10, 0.02, 0.10))
             continue
         m, p, paired = mass[owner == part], places[owner == part] / 1000, part != name
         middle = m @ p / m.sum() * (1, paired, 1)  # Bones on the midline balance there.
         size = np.sqrt(12 * (m @ (p - middle) ** 2) / m.sum() + (CUBE / 1000) ** 2)
         whole = m.sum() / (1 + paired) - (sum(FEATHERS.values()) if part == "forearm" else 0)
-        rows.append((whole, *(middle * (1, sign, 1) - bone.at), *size))
-    return np.array(rows)
+        out[name] = replace(bone, mass=whole, middle=tuple(middle * (1, sign, 1) - bone.at), size=tuple(size))
+    return out
 
 
 def _one_side(name):
     return name.removeprefix("l_").removeprefix("r_")
-
-
-def loaded(bones, rows):
-    """The same bones with what they carry, as masses() gives it."""
-    return {
-        name: replace(bone, mass=row[0], middle=tuple(row[1:4]), size=tuple(row[4:]))
-        for (name, bone), row in zip(bones.items(), rows, strict=True)
-    }

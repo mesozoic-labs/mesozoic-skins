@@ -14,12 +14,14 @@ import mujoco
 import numpy as np
 from scipy.spatial.transform import Rotation
 
-from sculptkit import rig
+from sculptkit import rig, surface
 from spec import SPEC
 
-FPS, GRAVITY, TURN = rig.FPS, 9.81, 2 * np.pi
+FPS, TURN = rig.FPS, 2 * np.pi
 WALK = SPEC["movement"]["walk"]
 STRIDES, FRAMES, DOWN, ORDER = WALK["strides"], WALK["frames"], WALK["down"], WALK["order"]
+#: How far the whole walk goes, in meters.
+WAY = WALK["stride"] * STRIDES
 #: The joints that carry a foot to its place, in the order of the leg. Blade and toes have their own course.
 LEG = {
     kind: (f"{kind}_upper_swing", f"{kind}_upper_spread", f"{kind}_upper_turn", *lower)
@@ -38,12 +40,6 @@ EFFORT = np.array((2, 2, 2, 1, 0.7, 1, 0.6))
 HARD = (6, 20, 60)
 #: How far a joint in the air stays inside its limits, in radians.
 ROOM = np.deg2rad(3)
-
-
-def _ease(x):
-    """From 0 to 1 without a jerk. It starts and ends at rest."""
-    x = np.clip(x, 0, 1)
-    return x**3 * (10 - 15 * x + 6 * x * x)
 
 
 def _saw(t, back):
@@ -178,9 +174,9 @@ class Walk:
         """
         kind, count = foot.split("_")[1], np.floor(self.t - after + 1e-9)
         c, share = WALK[kind], (self.t - after - count) / DOWN
-        lands = c["lands"] * (1 - _ease(share / c["flat"]))
+        lands = c["lands"] * (1 - surface.ease(share / c["flat"]))
         pitch, toes = (
-            np.deg2rad(lands + most * _ease((share - leaves) / (rests - leaves)))
+            np.deg2rad(lands + most * surface.ease((share - leaves) / (rests - leaves)))
             for leaves, rests, most in (c["heel"], c["tips"])
         )
         rolled, up = self.soles[kind](toes)
@@ -194,7 +190,7 @@ class Walk:
             side, kind = foot.split("_")
             c, count = WALK[kind], np.floor(self.t - after + 1e-9)
             s = (self.t - after - count) / DOWN
-            load = np.where((s > 0) & (s < 1), _ease(s / c["loads"]) * _ease((1 - s) / c["unloads"]), 0)
+            load = np.where((s > 0) & (s < 1), surface.ease(s / c["loads"]) * surface.ease((1 - s) / c["unloads"]), 0)
             load = load * (share if kind == "fore" else 1 - share)
             here = self.prints(foot, count)
             here[:, 0] += np.interp(s, *np.array(c["push"], float).T)
@@ -288,7 +284,7 @@ class Walk:
         side, kind = foot.split("_")
         m, d, down, c, uneven = self.model, self.data, self.feet[foot][3], WALK[kind], WALK["uneven"]
         ids = [m.joint(f"{side}_{name}").id for name in (*LEG[kind], f"{LAST[kind]}_bend")]
-        toes, loop = m.body(f"{side}_{LAST[kind]}").id, np.array((WALK["stride"] * STRIDES, 0))
+        toes, loop = m.body(f"{side}_{LAST[kind]}").id, np.array((WAY, 0))
         columns, (low, high) = m.jnt_qposadr[ids], m.jnt_range[ids].T
         low, high, hinges = low + ROOM, high - ROOM, len(ids)
         for step, first in enumerate(np.flatnonzero(~down & np.roll(down, 1))):
@@ -301,7 +297,7 @@ class Walk:
             for name, fold in c["fold"].items():
                 least[:, LEG[kind].index(name)] = np.deg2rad(fold) * arch
             course = self.feet[foot][0][window, :2] + around[:, None] * loop
-            share = _ease(np.arange(1, frames + 1) / (frames + 1))[:, None]
+            share = surface.ease(np.arange(1, frames + 1) / (frames + 1))[:, None]
             x, y = ((1 - share) * course[2] + share * course[-3] - around[air, None] * loop).T
             # Each rule: a body, places on it, a direction, and how far these have to be at least in this direction.
             rules = [(body, points, (0, 0, 1), clear * arch) for body, points in self.lowest[foot]]
@@ -325,39 +321,17 @@ class Walk:
             q[np.ix_(window, columns)] = _softest(q[np.ix_(window, columns)], judge)
 
     def balance(self, poses):
-        """The path of the center of mass, and where the ground has to push so that the body moves like this."""
-        m, dt = self.model, 1 / FPS
-        at, quat = rig.frames(m, poses)
-        turned = Rotation.from_quat(quat.reshape(-1, 4)[:, [1, 2, 3, 0]]).as_matrix().reshape(*quat.shape[:2], 3, 3)
-        mass, inertia = m.body_mass[1:], m.body_inertia[1:]
-
-        def rate(x, more=0.0):
-            """The change in a second of what repeats after the loop, but for more."""
-            ahead, back = np.roll(x, -1, 0), np.roll(x, 1, 0)
-            ahead[-1] += more
-            back[0] -= more
-            return (ahead - back) / (2 * dt)
-
-        middles = at + np.einsum("kbij,bj->kbi", turned, m.body_ipos[1:])
-        middle = np.einsum("b,kbi->ki", mass, middles) / mass.sum()
-        speed = rate(middles, np.array((WALK["stride"] * STRIDES, 0, 0)))
-        turn = np.einsum("kbij,kblj->kbil", np.roll(turned, -1, 0), np.roll(turned, 1, 0))
-        spin = [turn[..., 2, 1] - turn[..., 1, 2], turn[..., 0, 2] - turn[..., 2, 0], turn[..., 1, 0] - turn[..., 0, 1]]
-        own = np.einsum("kbij,bj,kblj,kbl->kbi", turned, inertia, turned, np.stack(spin, -1) / (4 * dt))
-        force = np.einsum("b,kbi->ki", mass, rate(speed)) + (0, 0, GRAVITY * mass.sum())
-        moment = rate((np.cross(middles - middle[:, None], speed * mass[:, None]) + own).sum(1))
-        x = middle[:, 0] - (moment[:, 1] + middle[:, 2] * force[:, 0]) / force[:, 2]
-        y = middle[:, 1] + (moment[:, 0] - middle[:, 2] * force[:, 1]) / force[:, 2]
-        return middle, np.stack([x, y], 1)
+        """Where the ground has to push so that the body moves like this, and the path of the center of mass."""
+        return rig.push(self.model, poses, (WAY, 0, 0), 1 / FPS)
 
     def carried(self, push, height):
         """The path of a mass at this height over a ground that pushes at these places: push = x - height / g * x''."""
         wave = TURN * np.fft.fftfreq(len(push), 1 / FPS)[:, None]
-        return np.real(np.fft.ifft(np.fft.fft(push, axis=0) / (1 + height / GRAVITY * wave**2), axis=0))
+        return np.real(np.fft.ifft(np.fft.fft(push, axis=0) / (1 + height / rig.GRAVITY * wave**2), axis=0))
 
     def __call__(self, rounds=6, say=print):
         """One pose for each frame of the loop."""
-        middle, _ = self.balance(self.legs(np.column_stack([self.way, self.height]))[0])
+        _, middle = self.balance(self.legs(np.column_stack([self.way, self.height]))[0])
         ahead = (middle[:, 0] - self.way[:, 0]).mean()
         # The hands carry as much as they must for the push to lie under the weight on average.
         low, high = 0.2, 0.8
@@ -368,7 +342,7 @@ class Walk:
         path = self.way + self.carried(goal - self.way, middle[:, 2].mean()) - (middle[:, :2] - self.way)
         for i in range(rounds):
             poses, miss = self.legs(np.column_stack([path, self.height]), poses)
-            middle, push = self.balance(poses)
+            push, middle = self.balance(poses)
             off = goal - push
             if i < rounds - 1:
                 path = path + self.carried(off, middle[:, 2].mean())

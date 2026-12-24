@@ -142,7 +142,7 @@ class Hide:
         color = self.color[number]
         # Each scale gets one color, but over the large ones of the rows the pattern runs on.
         lone = kind >= ROW
-        color[lone] = mix(color[lone], spot.tone[lone], np.full(1, 0.85))
+        color[lone] = mix(color[lone], spot.tone[lone], 0.85)
         # Tops are worn paler, the fine relief catches dirt in its hollows.
         color = color * (0.95 + 0.11 * step(x, 0.25, 1.0) + 0.12 * grain + 0.06 * noise(p, 14, 2, 29))[:, None]
         color *= (0.965 - 0.20 * lines)[:, None]
@@ -151,7 +151,7 @@ class Hide:
         color[kind == TOE] *= 1.07
         # The one on the snout is on its way to horn.
         snout = kind == SNOUT
-        color[snout] = mix(color[snout], TONE["beak"] * 1.15, np.full(1, 0.45))
+        color[snout] = mix(color[snout], TONE["beak"] * 1.15, 0.45)
         deep = np.exp(-((np.maximum(edge, 0) / np.maximum(1.0 * gap, 0.55 * spot.pixel)) ** 1.8))
         # Domes have dark grooves between them. The seams between flat plates are narrow and hardly darker than the skin.
         dark = np.clip(1.15 * deep, 0, 1) * (0.86 + 0.14 * fold) * (1 - 0.60 * self.flat[number])

@@ -15,6 +15,12 @@ def step(x, low=0, high=1):
     return t * t * (3 - 2 * t)
 
 
+def ease(x):
+    """From 0 to 1 while x does the same, without a jerk: speed and acceleration start and end at 0."""
+    x = np.clip(x, 0, 1)
+    return x**3 * (10 - 15 * x + 6 * x * x)
+
+
 @njit(cache=True, parallel=True)
 def _stretch(rough, ratio, shape):
     """Fill a fine grid with the nearest coarse samples."""
@@ -167,7 +173,7 @@ def _split(faces, marks, count):
 
 
 def refine(field, vertices, faces, target, rounds=2):
-    """Split edges longer than target(points) and pull the new vertices onto the surface."""
+    """Split edges longer than 1.4 times target(points) and pull the new vertices onto the surface."""
     for _ in range(rounds):
         ends = np.stack([faces, np.roll(faces, -1, axis=1)], -1)
         middle = vertices[ends].mean(2)

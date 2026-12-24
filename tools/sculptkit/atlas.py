@@ -12,8 +12,11 @@ from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components
 
 
-def make_mesh(name, v, f, collection=None):
-    """A smooth-shaded Blender mesh."""
+def make_mesh(name, v, f, collection=None, uv=None, normals=None):
+    """A smooth-shaded Blender mesh. uv has one row per corner of each triangle, or one per vertex.
+
+    normals has one row per vertex. They keep the light even where two meshes meet.
+    """
     mesh = bpy.data.meshes.new(name)
     mesh.vertices.add(len(v))
     mesh.vertices.foreach_set("co", np.asarray(v, np.float32).ravel())
@@ -25,6 +28,11 @@ def make_mesh(name, v, f, collection=None):
     mesh.shade_smooth()
     obj = bpy.data.objects.new(name, mesh)
     (collection or bpy.context.scene.collection).objects.link(obj)
+    if uv is not None:
+        uv = uv[f] if uv.ndim == 2 else uv
+        mesh.uv_layers.new(name="UVMap").uv.foreach_set("vector", uv.astype(np.float32).ravel())
+    if normals is not None:
+        mesh.normals_split_custom_set_from_vertices(np.asarray(normals, np.float32))
     return obj
 
 
@@ -76,7 +84,8 @@ def straighten(f, label, count, rounds=12):
 def unwrap(v, f, label, density=None, margin=0.002, least=0.4):
     """Per-corner UVs, shape (triangles, 3, 2), for a surface in meters cut into charts by a label per triangle.
 
-    density gives some triangles more pixels than others. least is the share of the image that must end up used.
+    density gives some charts more pixels than others: a number per triangle, of which each chart takes the mean of its own.
+    least is the share of the image that must end up used.
     """
     obj = make_mesh("unwrap", v, f)
     mesh = obj.data
@@ -97,6 +106,8 @@ def unwrap(v, f, label, density=None, margin=0.002, least=0.4):
     bpy.ops.uv.average_islands_scale()
     uv = np.empty(2 * len(mesh.loops), np.float32)
     if density is not None:
+        # A chart holds together only if all of it grows alike.
+        density = (np.bincount(label, density) / np.maximum(np.bincount(label), 1))[label]
         bpy.ops.object.mode_set(mode="OBJECT")
         layer = mesh.uv_layers["UVMap"].uv
         layer.foreach_get("vector", uv)
@@ -120,24 +131,12 @@ def covered(uv):
     return np.abs(e[:, 0, 0] * e[:, 1, 1] - e[:, 0, 1] * e[:, 1, 0]).sum() / 2
 
 
-def stretch(v, f, uv):
-    """How unevenly each triangle is laid out: 1 where the image keeps its shape and size, more where it is distorted.
-
-    The first number is the shape's distortion, the second its scale against the average.
-    """
+def pixels(v, f, uv, size):
+    """How many mm of skin one pixel covers on each triangle."""
     e1, e2 = v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]]
-    x = np.linalg.norm(e1, axis=1)
-    ax = (e1 * e2).sum(1) / np.maximum(x, 1e-12)
-    ay = np.linalg.norm(np.cross(e1, e2), axis=1) / np.maximum(x, 1e-12)
-    d1, d2 = uv[:, 1] - uv[:, 0], uv[:, 2] - uv[:, 0]
-    # The matrix from the surface to the image.
-    a = d1 / np.maximum(x, 1e-12)[:, None]
-    b = (d2 - d1 * (ax / np.maximum(x, 1e-12))[:, None]) / np.maximum(ay, 1e-12)[:, None]
-    total, det = (a * a).sum(1) + (b * b).sum(1), np.abs(a[:, 0] * b[:, 1] - a[:, 1] * b[:, 0])
-    gap = np.sqrt(np.maximum(total**2 - 4 * det**2, 0))
-    high, low = np.sqrt((total + gap) / 2), np.sqrt(np.maximum((total - gap) / 2, 1e-18))
-    size = np.sqrt(det)
-    return high / low, size / np.median(size)
+    d1, d2 = (uv[:, 1] - uv[:, 0]) * size, (uv[:, 2] - uv[:, 0]) * size
+    skin = np.linalg.norm(np.cross(e1, e2), axis=1)
+    return np.sqrt(skin / np.maximum(np.abs(d1[:, 0] * d2[:, 1] - d1[:, 1] * d2[:, 0]), 1e-9))
 
 
 @njit(cache=True, parallel=True)
@@ -160,7 +159,7 @@ def _rasterize(uv, size, face, bary):
 
 
 def _slopes(v, f, uv, size):
-    """For each triangle, the direction and rate in which the surface moves per pixel to the right and per pixel up."""
+    """For each triangle, how fast the place in the image moves to the right and up, in pixels per mm of skin."""
     e1, e2 = v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]]
     d1, d2 = (uv[:, 1] - uv[:, 0]) * size, (uv[:, 2] - uv[:, 0]) * size
     det = d1[:, 0] * d2[:, 1] - d1[:, 1] * d2[:, 0]
@@ -171,9 +170,7 @@ def _slopes(v, f, uv, size):
     return (tu * vv[:, None] - tv * both[:, None]) / scale, (tv * uu[:, None] - tu * both[:, None]) / scale
 
 
-def bake(
-    v, f, uv, size, painter, normal, carry=None, openness=None, light=(0.35, 0.0, 0.94), depth=0.55, chunk=2_000_000
-):
+def bake(v, f, uv, size, painter, normal, carry=None, openness=None, depth=0.55, chunk=2_000_000):
     """Paint a mesh into square images. Lengths, and so the relief, are in millimeters.
 
     painter(spot) gets arrays with one row per pixel: spot.p is the place on the surface and spot.n its normal, and each
@@ -181,8 +178,9 @@ def bake(
     (rows of 3, sRGB from 0 to 1), "relief" (mm, positive is raised) and any other single-channel images it likes.
 
     Returns the same images, and "lit": the color with the relief's shading and the shadows in folds painted in, for
-    MuJoCo, whose renderer has no bump maps. openness comes from surface.shelter(). Only "lit" uses it, because Blender
-    works shadows out by itself. depth says how strong the shading is. With None there is no "lit".
+    MuJoCo, whose renderer has no bump maps. depth is how strong that shading is, and with None there is no "lit".
+    openness comes from surface.shelter(). Only "lit" uses it, because Blender works shadows out by itself. chunk is how
+    many pixels are painted at once.
     """
     face, bary = np.full((size, size), -1, np.int32), np.zeros((size, size, 2), np.float32)
     _rasterize(np.asarray(uv, np.float64), size, face, bary)
@@ -215,7 +213,7 @@ def bake(
     gu, gv = _slopes(v, f, uv, size)
     slope_u, slope_v = np.zeros_like(relief), np.zeros_like(relief)
     slope_u[:, 1:-1], slope_v[1:-1] = (relief[:, 2:] - relief[:, :-2]) / 2, (relief[:-2] - relief[2:]) / 2
-    light, shade = np.asarray(light, np.float32), np.ones(size * size, np.float32)
+    light, shade = np.array([0.35, 0.0, 0.94], np.float32), np.ones(size * size, np.float32)
     openness = np.ones(len(v), np.float32) if openness is None else np.asarray(openness, np.float32)
     for start in range(0, len(where), chunk):
         index = where[start : start + chunk]

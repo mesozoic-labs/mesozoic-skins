@@ -8,17 +8,17 @@ from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools"))
 
-import charts  # noqa: E402
-import check  # noqa: E402
-import tones  # noqa: E402
-from sculptkit import atlas, surface  # noqa: E402
+import charts
+import check
+import tones
+from sculptkit import atlas, steps, surface
 
 
 class Skin:
     """The three large images on the sculpture."""
 
     def __init__(self, out):
-        self.form, self.skin = np.load(out / "form.npz"), np.load(out / "skin.npz")
+        self.form, self.skin = steps.load(out / "form.npz"), steps.load(out / "skin.npz")
         self.v, self.names = self.form["hide_v"], ("body", "outside", "inside")
         self.color = {n: np.asarray(Image.open(out / f"textures/{n}_color.png").convert("RGB")) for n in self.names}
 
@@ -52,7 +52,7 @@ def fineness(skin):
     for name, low in zip(skin.names, (1.0, 2.0, 3.4)):
         f, uv, dense = skin.skin[f"{name}_f"], skin.skin[f"{name}_uv"], parts[name][2]
         size = len(skin.color[name])
-        fine, area = charts.pixels(skin.v, f, uv, size), skin.area(f)
+        fine, area = atlas.pixels(skin.v, f, uv, size), skin.area(f)
         for part, own, high in (
             ("", dense == 1, low),
             (" in the tube round the mouth", dense < 1, low / charts.COARSE),
@@ -149,10 +149,10 @@ def colors(skin, count=60_000):
 
 
 def main(out):
-    skin = Skin(Path(out))
+    skin = Skin(out)
     fineness(skin), seams(skin), colors(skin)
     check.table()
 
 
 if __name__ == "__main__":
-    main(sys.argv[1])
+    main(steps.folder(__doc__))

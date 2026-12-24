@@ -13,20 +13,20 @@ from scipy.ndimage import gaussian_filter
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools"))
 
-import arms  # noqa: E402
-import backs  # noqa: E402
-import body  # noqa: E402
-import claws  # noqa: E402
-import coat  # noqa: E402
-import head  # noqa: E402
-import layers  # noqa: E402
-import legs  # noqa: E402
-import plumage  # noqa: E402
-import pokes  # noqa: E402
-import wings  # noqa: E402
-from adult import HAND, HEAD, TOES, number  # noqa: E402
-from sculptkit import feathers, parts, surface  # noqa: E402
-from sculptkit.field import Field  # noqa: E402
+import arms
+import backs
+import body
+import claws
+import coat
+import head
+import layers
+import legs
+import plumage
+import pokes
+import wings
+from adult import HAND, HEAD, TOES, number
+from sculptkit import feathers, parts, surface
+from sculptkit.field import Field
 
 LOW, HIGH = (-852, -130, -2), (720, 130, 780)
 #: The level of the ground, and how round the edges of the soles are that it presses flat.

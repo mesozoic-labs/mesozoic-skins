@@ -280,9 +280,7 @@ def hide_charts(form):
     loose = np.isin(np.char.rpartition(part.astype(str), "_")[:, 2], ("head", "foot", "hand", "under"))
     f_, label_ = f[loose], label[loose]
     label[loose] = atlas.straighten(f_, atlas.tidy(f_, label_, len(v), smallest=400), len(v), rounds=6)
-    # Every triangle of a chart gets the same share of pixels.
-    names, first = np.unique(label, return_index=True)
-    return label, fine[first][np.searchsorted(names, label)]
+    return label, fine
 
 
 def hide(form, body, around, size, rng):

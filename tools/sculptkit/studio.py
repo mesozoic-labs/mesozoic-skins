@@ -5,6 +5,8 @@ import os
 import bpy
 import numpy as np
 from mathutils import Vector
+from PIL import Image, ImageDraw
+from scipy.ndimage import binary_dilation, binary_erosion
 
 
 def stage():
@@ -62,7 +64,7 @@ def daylight(height=34, direction=22, power=4.2, sky=0.14, color=(1.0, 0.89, 0.7
 
 def picture(path, space="sRGB"):
     """Load an image file and keep it inside the .blend."""
-    image = bpy.data.images.load(str(path), check_existing=True)
+    image = bpy.data.images.load(str(path))
     image.colorspace_settings.name = space
     data = path.read_bytes()
     image.filepath_raw = "/" * 1023  # Fill the whole field, or the end of a private path stays in the file.
@@ -146,6 +148,24 @@ def plain_material(name, image, rough, coat=0.0, specular=0.5, shine=(0.3, 0.45)
     return material
 
 
+def math(material):
+    """A function that adds a math node to the material and returns its output. It takes the operation, then what goes
+    into the node: outputs of other nodes, numbers, or None for the value that stands there."""
+    nodes, links = material.node_tree.nodes, material.node_tree.links
+
+    def add(operation, *values):
+        node = nodes.new("ShaderNodeMath")
+        node.operation = operation
+        for socket, value in zip(node.inputs, values):
+            if isinstance(value, bpy.types.NodeSocket):
+                links.new(value, socket)
+            elif value is not None:
+                socket.default_value = value
+        return node.outputs[0]
+
+    return add
+
+
 def hazy(material, color=(0.56, 0.62, 0.66), clear_to=25.0, thickness=180.0, power=0.62):
     """Fade a surface of the stage into the air with distance. The animal has to stand closer than clear_to meters.
 
@@ -156,18 +176,9 @@ def hazy(material, color=(0.56, 0.62, 0.66), clear_to=25.0, thickness=180.0, pow
     surface = out.inputs["Surface"].links[0].from_socket
     camera, air, both = (nodes.new(f"ShaderNode{kind}") for kind in ("CameraData", "Emission", "MixShader"))
     air.inputs[0].default_value, air.inputs[1].default_value = (*color, 1), power
-
-    def math(operation, first, second=None, third=None):
-        node = nodes.new("ShaderNodeMath")
-        node.operation = operation
-        links.new(first, node.inputs[0])
-        for socket, value in zip(node.inputs[1:], (second, third)):
-            if value is not None:
-                socket.default_value = value
-        return node.outputs[0]
-
-    seen = math("MULTIPLY_ADD", camera.outputs["View Distance"], -1 / thickness, clear_to / thickness)
-    links.new(math("EXPONENT", math("MINIMUM", seen, 0.0)), both.inputs[0])
+    add = math(material)
+    seen = add("MULTIPLY_ADD", camera.outputs["View Distance"], -1 / thickness, clear_to / thickness)
+    links.new(add("EXPONENT", add("MINIMUM", seen, 0.0)), both.inputs[0])
     links.new(air.outputs[0], both.inputs[1])
     links.new(surface, both.inputs[2])
     links.new(both.outputs[0], out.inputs["Surface"])
@@ -230,24 +241,12 @@ def put(mesh, place, size=1.0, turn=0.0, lean=(0, 0)):
     return obj
 
 
-def terrain(height, material, reach, name="ground", count=420, power=2.6, middle=(0, 0)):
-    """A square of ground from height(x, y), fine in the middle and coarse toward its edge at reach meters."""
-    g = np.sign(np.linspace(-1, 1, count)) * np.abs(np.linspace(-1, 1, count)) ** power * reach
-    x, y = (a.ravel() for a in np.meshgrid(g + middle[0], g + middle[1], indexing="ij"))
-    i = np.arange((count - 1) * count).reshape(count - 1, count)[:, :-1].ravel()
+def terrain(x, y, height, material, name="ground"):
+    """Ground from height(x, y) over a grid whose lines lie at x and at y, in meters. Set them close where it shows."""
+    count, places = len(y), np.stack(np.meshgrid(x, y, indexing="ij"), -1).reshape(-1, 2)
+    i = np.arange((len(x) - 1) * count).reshape(-1, count)[:, :-1].ravel()
     faces = np.column_stack([i, i + count, i + count + 1, i + 1])
-    return put(shape(name, np.column_stack([x, y, height(x, y)]), faces, material), (0, 0, 0))
-
-
-def stone(rng, material, name="stone"):
-    """A rounded, lumpy pebble about 2 m across before scaling."""
-    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=3, radius=1)
-    ball = bpy.context.object
-    c = np.array([v.co for v in ball.data.vertices])
-    f = [tuple(p.vertices) for p in ball.data.polygons]
-    bpy.data.objects.remove(ball)
-    c = c * (1 + 0.11 * np.sin(c @ rng.normal(size=(3, 3)) * 2.2).sum(1, keepdims=True))
-    return shape(name, c * rng.uniform([0.8, 0.6, 0.35], [1.2, 1.0, 0.6]), f, material)
+    return put(shape(name, np.column_stack([places, height(*places.T)]), faces, material), (0, 0, 0))
 
 
 def ring(rng, count, near, far, power=1.0):
@@ -256,12 +255,12 @@ def ring(rng, count, near, far, power=1.0):
     return np.column_stack([r * np.cos(a), r * np.sin(a)])
 
 
-def follow(armature, body, height=False):
-    """A point that travels with a bone, over the ground or also up and down. Cameras on it keep the animal in view."""
+def follow(armature, body):
+    """A point that travels with a bone over the ground, but not up and down. Cameras on it keep the animal in view."""
     anchor = bpy.data.objects.new("camera_anchor", None)
     anchor.empty_display_size = 0.4
     track = anchor.constraints.new("COPY_LOCATION")
-    track.target, track.subtarget, track.use_z = armature, body, height
+    track.target, track.subtarget, track.use_z = armature, body, False
     stage().objects.link(anchor)
     return anchor
 
@@ -293,9 +292,45 @@ def shoot(path, size=None, samples=None):
         s.render.resolution_x, s.render.resolution_y = size
     if samples:
         s.cycles.samples = samples
-    before, s.render.filepath = s.render.filepath, str(path)
+    # Blender would look for a short path beside its own file.
+    before, s.render.filepath = s.render.filepath, os.path.abspath(path)
     bpy.ops.render.render(write_still=True)
     s.render.filepath = before
+
+
+def page(rows):
+    """Pictures on one page. rows holds lists of those that stand side by side."""
+    high = [max(one.height for one in row) for row in rows]
+    whole = Image.new("RGB", (max(sum(one.width for one in row) for row in rows), sum(high)))
+    for top, row in zip(np.cumsum([0, *high]), rows):
+        for left, one in zip(np.cumsum([0, *(one.width for one in row)]), row):
+            whole.paste(one, (int(left), int(top)))
+    return whole
+
+
+def _figure(picture):
+    """Where a picture shows something, and not only the even sky behind it."""
+    return binary_erosion(binary_dilation(np.abs(picture - picture[2, 2]).max(-1) > 5))
+
+
+def see_through(flesh, bone, view, bar, coat=None):
+    """The skeleton inside the body, from clay pictures of the two as arrays, both with an outline.
+
+    A picture of a coat lends the page its outline too. view is that of the pictures, and bar how many mm the line at the
+    edge shows.
+    """
+    body, inside, (high, wide, _) = _figure(flesh), _figure(bone), flesh.shape
+    whole, picture = body if coat is None else _figure(coat), np.full(flesh.shape, 228.0)
+    picture[whole] = (206, 199, 188)
+    picture[body] = 0.6 * flesh[body] + 0.4 * np.array([222, 176, 156])
+    picture[inside] = bone[inside] * (1.13, 1.08, 0.95)
+    for shown, color in ((whole, (84, 74, 62)), (inside, (92, 62, 48))):
+        picture[binary_dilation(shown) & ~binary_erosion(shown)] = color
+    sheet = Image.fromarray(np.clip(picture, 0, 255).astype(np.uint8))
+    pen, (_, distance, _, _, lens), left, low = ImageDraw.Draw(sheet), view, wide // 60, high - wide // 60
+    pen.line([(left, low), (left + bar * max(wide, high) * lens / 36 / distance, low)], fill=(60, 52, 44), width=4)
+    pen.text((left, low - 30), "1 m" if bar == 1000 else f"{bar} mm", fill=(60, 52, 44), font_size=20)
+    return sheet
 
 
 def clay(path, meshes, views, size=(900, 560), samples=24, columns=2, light=((0.75, 0.25, 0.5), 3.2)):
@@ -304,8 +339,6 @@ def clay(path, meshes, views, size=(900, 560), samples=24, columns=2, light=((0.
     meshes maps names to (vertices, triangles) or (vertices, triangles, color). views are (target in mm, distance in mm,
     azimuth, elevation, lens), as for camera().
     """
-    from PIL import Image
-
     from .atlas import make_mesh
 
     bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -326,20 +359,9 @@ def clay(path, meshes, views, size=(900, 560), samples=24, columns=2, light=((0.
         obj.data.materials.append(material)
     shots, single = [], f"{path}.tmp.png"
     for target, distance, azimuth, elevation, lens in views:
-        camera(
-            "clay",
-            np.asarray(target, float) / 1000,
-            distance / 1000,
-            azimuth,
-            elevation,
-            lens,
-            clip=(distance / 20000, distance / 50),
-        )
+        near, target, clip = distance / 1000, np.asarray(target, float) / 1000, (distance / 20000, distance / 50)
+        camera("clay", target, near, azimuth, elevation, lens, clip=clip)
         shoot(single)
         shots.append(Image.open(single).convert("RGB"))
     os.remove(single)
-    columns = min(columns, len(shots))
-    sheet = Image.new("RGB", (size[0] * columns, size[1] * -(-len(shots) // columns)))
-    for i, shot in enumerate(shots):
-        sheet.paste(shot, (size[0] * (i % columns), size[1] * (i // columns)))
-    sheet.save(path)
+    page([shots[i : i + columns] for i in range(0, len(shots), columns)]).save(path)
