@@ -62,7 +62,8 @@ def watch(model, poses, fps, body, distance, repeats):
 def film(model, poses, fps, path, camera, size):
     import imageio.v2 as imageio
 
-    width, height = size
+    # MuJoCo refuses pictures that are larger than the model allows, which is 1920 x 1080.
+    width, height = model.vis.global_.offwidth, model.vis.global_.offheight = size
     data, way, move = mujoco.MjData(model), _onward(poses), _beside(model)
     options = {"fps": fps, "quality": 8, "macro_block_size": 2} if path.suffix != ".png" else {}
     with mujoco.Renderer(model, height, width) as renderer, imageio.get_writer(path, **options) as writer:
@@ -102,8 +103,10 @@ def run(
         help=f"Hold one pose instead of moving: {' or '.join(stills)}",
     )
     parser.add_argument("--film", type=Path, help="Save a .mp4, or a .png with --still, instead of opening a window")
-    parser.add_argument("--camera", default=cameras[0], choices=cameras)
-    parser.add_argument("--size", type=int, nargs=2, default=[1920, 1080], metavar=("WIDTH", "HEIGHT"))
+    parser.add_argument("--camera", default=cameras[0], choices=cameras, help="The camera for --film")
+    parser.add_argument(
+        "--size", type=int, nargs=2, default=[1920, 1080], metavar=("WIDTH", "HEIGHT"), help="Pixels of the film"
+    )
     args = parser.parse_args()
     if args.film and bool(args.still) != (args.film.suffix == ".png"):
         parser.error("Use --film with a .mp4 for the motion, or with --still and a .png for a picture")
