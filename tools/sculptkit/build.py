@@ -8,7 +8,7 @@ from pathlib import Path
 import bpy
 import numpy as np
 
-from . import atlas, rig
+from . import atlas, rig, tracks
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import build_starter  # noqa: E402
@@ -65,6 +65,8 @@ def finish(path, armature, meta, table, reference="hide", keep=0.15):
     layers = bpy.context.view_layer.layer_collection.children
     layers["Reference"].hide_viewport = True
     build_starter.animate(meta, table, armature)
+    if "way" in armature:  # The ground takes the prints of the walk.
+        tracks.key_way(meta, table)
     if "Stage" in layers:
         layers["Stage"].hide_viewport = True
     render = bpy.context.scene.render

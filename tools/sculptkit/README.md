@@ -15,6 +15,7 @@ its own `sculpt/` folder that use this kit. Sculpting is in **millimeters at lif
 | `rig.py` | Bones, skin weights (`owners`, `slab`, `weigh`), the MuJoCo display model, posing (`Reach`), and the files for Blender and MuJoCo |
 | `studio.py` | Photographs in Blender: light, materials, ground, cameras, and quick `clay` pictures while sculpting |
 | `build.py` | Put the `.blend` together, and the display model beside its skin pack |
+| `tracks.py` | The ground of the `.blend` takes a print wherever a foot of the recorded walk comes down. For that an animal's `stage.py` says in a function `press` what one step does to the ground, and its `make.py` gives it to `tread()` before `build.finish()` |
 | `viewer.py` | Watch or film the display model |
 
 ## How the skin gets its weights
