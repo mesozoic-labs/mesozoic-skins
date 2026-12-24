@@ -8,7 +8,7 @@
   "known": "Only lower jaws are known. The numbers under 'jaws' that are called measured come from the largest one. Everything else is a reconstruction: estimated after living finned octopuses, above all Cirrothauma magna, the longest one measured, or chosen",
   "sources": {
    "ikegami2026": "Ikegami et al. 2026, Science 392:406-410, doi 10.1126/science.aea6285 (full text; supplement not opened)",
-   "tanabe2015": "Tanabe, Misaki & Ubukata 2015, Acta Palaeontologica Polonica 60:27-38, doi 10.4202/app.00057.2013",
+   "tanabe2015": "Tanabe, Misaki & Ubukata 2015, Acta Palaeontologica Polonica 60:27-38, doi 10.4202/app.00052.2013",
    "ziegler2021": "Ziegler & Sagorny 2021, BMC Biology 19:81, doi 10.1186/s12915-021-01000-9 (Grimpoteuthis imperator)",
    "ziegler_sagorny2023": "Ziegler & Sagorny 2023, Marine Biology 170:152, doi 10.1007/s00227-023-04276-3 (the same animals fresh and preserved)",
    "guerra1998": "Guerra et al. 1998, Bulletin of Marine Science 63:51-81 (Cirrothauma magna; tables and drawings as copied on tolweb.org)",
@@ -493,7 +493,7 @@
   }
  },
  "colors": {
-  "about": "No color is preserved in these fossils. Chosen after living finned octopuses, above all Cirroctopus and Grimpoteuthis: plain mauve-red, dark above, paler below, very dark inside the web. sRGB from 0 to 255 as seen in white light, without the blue of the water. The faint freckles are chosen as well: of the living relatives only one Grimpoteuthis shows speckles",
+  "about": "No color is preserved in these fossils. Chosen after living finned octopuses, above all Cirroctopus and Grimpoteuthis: plain mauve-red, dark above, paler below, very dark inside the web. sRGB from 0 to 255 as seen in white light, without the blue of the water. The faint freckles are chosen as well: a fresh Grimpoteuthis imperator had red spots on its mantle and funnel (ziegler_sagorny2023)",
   "back": {
    "value": [122, 74, 86],
    "basis": "chosen",
@@ -787,7 +787,7 @@
    "basis": "measured",
    "confidence": "high",
    "source": "the same jaw seen from the mouth, ikegami2026 Fig. 3",
-   "note": "across, up. Across counts toward the animal's right, because in life the hood is below"
+   "note": "across, up. Across counts toward the animal's left as it swims, mantle first"
   },
   "lower_front_edge": {
    "value": [

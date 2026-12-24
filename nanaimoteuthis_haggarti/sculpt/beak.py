@@ -196,7 +196,7 @@ def _jaw(outer, inner, across, leaves, gap, between, thick, lost=0.0):
 
 
 def _worn(line):
-    """An old animal's biting edge, ground down more on its left."""
+    """An old animal's biting edge, ground down more on its right as it swims, mantle first."""
     run = np.concatenate([[0], np.linalg.norm(np.diff(line, axis=0), axis=1).cumsum()])
     # What is lost goes from the edge toward the hood, back and down.
     way = np.gradient(line[:, :2], axis=0)
@@ -241,7 +241,7 @@ def lower():
     )
     behind = np.column_stack([rear, _half_width("lower_front", rear[:, 1] + 3)])
     behind[0, 2] = 0
-    left, right = _line(edge, _worn), _line(edge)
+    left, right = _line(edge), _line(edge, _worn)
     outer = _plate(
         lambda at, side: np.where(side[..., None] > 0, left(at), right(at)),
         _line(_middle(np.vstack([hood[:31], rear[:1]]))),

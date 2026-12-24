@@ -30,12 +30,12 @@ Set up as the [front page](../../README.md#build-the-large-files) says. Then, fr
 ```bash
 SCULPT=nanaimoteuthis_haggarti/sculpt OUT=build/nanaimoteuthis_haggarti
 venv/bin/python $SCULPT/make.py form $OUT     # sculpt the shape and measure it: form.npz
-venv/bin/python $SCULPT/make.py rig $OUT      # joints, how the skin follows them, swimming: rig.npz, swim.npz
+venv/bin/python $SCULPT/make.py rig $OUT      # joints, swimming, a sweep through all joints: rig.npz, swim.npz
 venv/bin/python $SCULPT/make.py skin $OUT     # lay the skin out flat and paint it: skin.npz, textures/
-venv/bin/python $SCULPT/make.py blend $OUT    # everything in one file: animal.blend
+venv/bin/python $SCULPT/make.py blend $OUT    # fix the skin to the joints, everything in one file: animal.blend
 ```
 
-This takes about 20 minutes on four cores and 2.7 GB of memory. The animal has 511,000 triangles. Each build
+This takes about 9 minutes on four cores and up to 2.5 GB of memory. The animal has 511,000 triangles. Each build
 overwrites `animal.blend`, so keep a file that you painted by hand under another name. After the
 [export](../../README.md#export) of the skin,
 `venv/bin/python $SCULPT/make.py model $OUT nanaimoteuthis_haggarti/demo_skin` rewrites `adult.xml` and `swim.npz`.
@@ -85,12 +85,12 @@ Most ranges in `adult.json` were worked out for this model and are not published
 | Length | 8.0 m with the arms laid straight, 7.4 m as sculpted | Chosen, inside the range of Ikegami et al. 2026. See [below](#where-the-sources-disagree) |
 | Weight | About 3.6 tonnes as sculpted, about 4.2 with all of its web | Estimated from the volume, 3.5 and 4.1 cubic meters. No published weight of a large finned octopus was found. The only long-bodied ones found with both length and weight, seven *Stauroteuthis gilchristi* up to 0.6 m long, would make 1.5 to 3.2 tonnes at 8.0 m, but their mantles are much smaller (Tree of Life, tolweb.org) |
 | Lower jaw, as found | About 87 mm wide. From the point it is 78 mm to the end of the hood, its outer plate, and 90 mm to the rear end of its crest, the ridge along its middle | Measured, KMNH IvP 902,001: Tanabe et al. 2015. Outlines traced from Ikegami et al. 2026 |
-| Lower jaw, wear | Blunt: about 11 mm of the point are gone. The left biting edge is ground lower than the right | The lost point is estimated: Ikegami et al. 2026 work it out from the fine lines on the surface of this jaw. The edges are measured on their picture. It shows the jaw upside down, so they call this edge the right one. The places of small chips are chosen |
+| Lower jaw, wear | Blunt: about 11 mm of the point are gone. Seen as it swims, mantle first, the right biting edge is ground lower than the left | The lost point is estimated: Ikegami et al. 2026 work it out from the fine lines on the surface of this jaw. The edges are measured on their picture. The places of small chips are chosen |
 | Lower jaw, restored | The tips of the wings, which rise beside the mouth, the side walls at the rear, and the rear edge of the hood. With them the jaw is about 15 cm long from the point to its far corner | Estimated. Wing tips and rear walls are lost in this fossil and follow the drawing of Ikegami et al. 2026, who used other jaws too. The edge of the hood follows a ridge in their photograph |
 | Upper jaw | 16 cm long, bites inside the lower one | Estimated, none is known. Shape of *Grimpoteuthis imperator*: Ziegler and Sagorny 2021 |
 | Arms | 5.5 to 5.8 m long, 24 cm wide a fifth of the way out, 13 cm at four fifths, about 1.2 times as high as wide. Four pairs, none on the midline above or below | Estimated. The longest arm is what remains of the 8.0 m beyond the mouth. The shares of the four pairs and the taper follow *Cirrothauma magna* (Guerra et al. 1998), made a tenth narrower so that eight arms fit round the mouth. Height from sections of *Stauroteuthis syrtensis* and *Cirroctopus glacialis* (Vecchione and Young 1997). Living species have web on the midlines: O'Shea 1999 |
-| Web, reach | 5.2 m from the mouth between the upper arms, 4.1 m between the lower ones. The last half meter of each arm is free | Estimated. *Cirrothauma magna*, drawn in Guerra et al. 1998 and photographed alive (NOAA EX2104) |
-| Web, thickness and folds | About 30 mm thick a third of the way out, 18 mm halfway, 7 mm near the edge. Between 1 and 2 m from the mouth it is shut and stands in 23 to 24 ridges, with valleys 5 to 8.5 cm deep. Near the rim fewer, broader folds are left | Thickness chosen, so that it can fold between the closed arms. Number of ridges estimated from living *Cirrothauma magna* (NOAA EX2104), which gives 20 to 22. Their depth is chosen |
+| Web, reach | 5.2 m from the mouth between the upper arms, 4.1 m between the lower ones. The last 35 to 40 cm of six arms are free, and about 75 cm of the lowest two | Estimated. *Cirrothauma magna*, drawn in Guerra et al. 1998 and photographed alive (NOAA EX2104) |
+| Web, thickness and folds | About 30 mm thick a third of the way out, 18 mm halfway, 7 mm near the edge. Between 1 and 2 m from the mouth it is shut and stands in 23 to 24 ridges, with valleys 5 to 8.5 cm deep. Near the rim fewer, broader folds are left | Thickness chosen, so that it can fold between the closed arms. Number and depth of the ridges chosen too: their spacing in the photograph of a living *Cirrothauma magna* (NOAA EX2104) would give 20 to 22 |
 | Suckers | One row of 73 on each arm, up to 7 cm across. Short cylinders near the mouth, then dishes on stalks, then barrels | Estimated. *Cirrothauma magna*: Guerra et al. 1998 |
 | Cirri | 59 pairs on each arm, up to about 0.65 m long | Estimated. A third of the mantle length, as in a fresh *Cirrothauma magna*: Ziegler and Sagorny 2023 |
 | Mantle and head | Mantle 1.9 m long from its tip to the eyes, 1.05 m wide and 0.94 m high. Head as wide and 0.88 m high | Estimated. Total length divided by 4.2: Ikegami et al. 2026. Height from living *Cirrothauma magna* (NOAA EX2104). Width from living *Cirroteuthis muelleri* (NOAA Hidden Ocean) and museum *Cirrothauma magna* (Guerra et al. 1998) |
@@ -101,9 +101,9 @@ Most ranges in `adult.json` were worked out for this model and are not published
 | Skin | Smooth, with fine wrinkles around the eyes, on the web and on the fins | Chosen. *Cirrothauma magna* and *Cirroteuthis muelleri* look smooth as they swim (NOAA EX2104 and Hidden Ocean). Rings around the eye as in *Opisthoteuthis* (NOAA still 2021) |
 | Color | Mauve-red, dark above, paler below, darkest inside the web. Pale suckers, brown cirri. A pale patch lies under each eye and at the root of each fin, and a deep red seam runs along the edge of the fin toward the mantle tip | Chosen after *Cirroctopus hochbergi* (O'Shea 1999) and preserved *Grimpoteuthis tuftsi* (Voss and Pearcy 1990). Suckers and cirri after *Cirrothauma magna* (Guerra et al. 1998), the red rims of the suckers after a *Cirrothauma* from New Zealand (O'Shea 1999) |
 | Pose | Gliding, mantle first. Arms and web trail behind as a folded tube that opens at its end | Chosen after living *Cirrothauma magna* (NOAA EX2104), *Cirrothauma murrayi* (NOAA EX1502) and *Cirroteuthis muelleri* (NOAA Hidden Ocean) |
-| Fin stroke | Both fins beat together: up for 33 percent of a stroke, hold for 16, down for 31, hold for 20. The root of a fin swings from 44 degrees below the side of the body to 47 above it, and its soft tip and rear edge follow a little later | Estimated. In a filmed *Grimpoteuthis*, one with some damage on an arm and a fin, both fins beat together: up 33 percent of the time, hold 16, down 31, hold 20 (NOAA EX1703) |
+| Fin stroke | Both fins beat together: up for 33 percent of a stroke, hold for 16, down for 31, hold for 20. The root of a fin swings from 44 degrees below the side of the body to 47 above it, and its soft tip and rear edge follow a little later | Estimated. In a filmed *Grimpoteuthis*, one with some damage on an arm and a fin, both fins beat together: up 33 percent of the time, hold 16, down 31, hold 20 (NOAA EX1703). How much later the rear edge follows is chosen |
 | Swimming speed | 12 seconds for a stroke, 0.15 m/s | Chosen. Small living finned octopuses take about 3 to 9 seconds a stroke when they swim or hang in the water, up to 15 while they feed just above the seafloor, and 2 to 4 when they take off: Vecchione and Young 1997, Golikov et al. 2023, NOAA Hidden Ocean and EX1703. No measured speed of one that swims with its fins was found |
-| Body and arms in motion | The mantle points 15 degrees up and nods by 4.5 degrees in each stroke. The arms trail behind and sway, by about 4 cm near the head and up to 19 cm near their tips. Two of them slowly unroll, and their tips move by about half a meter. The rim of the web billows | Tilt estimated: in the film NOAA EX1703 the body points about 15 degrees up, and the arms hold nearly still. The rest is chosen |
+| Body and arms in motion | The mantle points 15 degrees up and nods by 4.5 degrees in each stroke. The arms trail behind and sway, by about 4 cm near the head and up to 19 cm near their tips. Two of them slowly unroll, and their tips move by about half a meter. The rim of the web billows | Tilt and nod estimated: in the film NOAA EX1703 the body points about 15 degrees up and nods by 4.6 degrees in a stroke, while the arms hold nearly still. The rest is chosen |
 
 ### Where the sources disagree
 
@@ -134,8 +134,8 @@ Not known, so chosen:
 - **The mouth:** its lips, a ring 22 cm across and wide enough for the jaws, and how far it is open.
 - **Color and the height of wrinkles.** Neither is preserved. *Cirrothauma magna* itself ranges from pale white to
   purple, and its arms and mantle are partly see-through (Guerra et al. 1998, NOAA EX2104). The pale patches are two to
-  three times as long as in living relatives, but only their middle stands out. The faint freckles are made up: in the
-  sources only one living *Grimpoteuthis* has speckles.
+  three times as long as in living relatives, but only their middle stands out. The faint freckles are chosen
+  too: a fresh *Grimpoteuthis imperator* had red spots on its mantle and funnel (Ziegler and Sagorny 2023).
 - **Pose,** and every difference between left and right except in the lower jaw.
 - **Movement.** Nobody has seen this animal move. The speed, the drift of arms and web, the waves in the cirri and the
   pose with the open web are drawn by eye. With the web wide open, two cirri of one arm come through it by about half a
@@ -150,7 +150,7 @@ The folder holds no scan and no picture by others, only lines in `adult.json` tr
 | In `adult.json` | Traced from, and what was changed | Rights to the picture |
 | --- | --- | --- |
 | `jaws.lower_*` | Ikegami et al. 2026, Figs. 1B and 3. Turned to the position in life, size unchanged | © the authors, some rights reserved, licensee AAAS |
-| `jaws.upper_*` | Ziegler and Sagorny 2021, Fig. 2. Enlarged and cut to fit the lower jaw | CC BY 4.0 |
+| `jaws.upper_*` | Ziegler and Sagorny 2021, Fig. 2. Enlarged and cut to fit the lower jaw | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | `arms.width`, `web.depth`, `suckers.row`, `cirri.line`, `shell` | Drawings of Guerra et al. 1998 on tolweb.org. Enlarged, all but the curve of a cirrus. The arms made a tenth narrower | © Bulletin of Marine Science |
 | `fin.outline` | Drawing of Aldred et al. 1983 on tolweb.org. Enlarged and stretched | © the authors |
 | `fin.thickness`, `arms.height_over_width` | Vecchione and Young 1997, Fig. 4. Mean of two species, the thickness enlarged | © the publisher or authors |
@@ -172,7 +172,7 @@ The folder holds no scan and no picture by others, only lines in `adult.json` tr
 | NOAA still 2021 | NOAA Ocean Exploration, Windows to the Deep 2021, dive 9: photograph of a living Opisthoteuthis sp. at 959 m |
 | O'Shea 1999 | O'Shea S 1999. The Marine Fauna of New Zealand: Octopoda (Mollusca: Cephalopoda). NIWA Biodiversity Memoir 112, 280 pp. |
 | Schmitz et al. 2013 | Schmitz L, Motani R, Oufiero CE, Martin CH, McGee MD, Gamarra AR, Lee JJ, Wainwright PC 2013. Allometry indicates giant eyes of giant squid are not exceptional. BMC Evolutionary Biology 13:45. https://doi.org/10.1186/1471-2148-13-45 |
-| Tanabe et al. 2015 | Tanabe K, Misaki A, Ubukata T 2015. Late Cretaceous record of large soft-bodied coleoids based on lower jaw remains from Hokkaido, Japan. Acta Palaeontologica Polonica 60(1):27-38. https://doi.org/10.4202/app.00057.2013 |
+| Tanabe et al. 2015 | Tanabe K, Misaki A, Ubukata T 2015. Late Cretaceous record of large soft-bodied coleoids based on lower jaw remains from Hokkaido, Japan. Acta Palaeontologica Polonica 60(1):27-38. https://doi.org/10.4202/app.00052.2013 |
 | Tree of Life, tolweb.org | Young RE, Vecchione M and others. Tree of Life Web Project, pages of the Cirrata. http://tolweb.org/Cirrata |
 | Vecchione and Young 1997 | Vecchione M, Young RE 1997. Aspects of the functional morphology of cirrate octopods: locomotion and feeding. Vie et Milieu 47(2):101-110 |
 | Voss and Pearcy 1990 | Voss GL, Pearcy WG 1990. Deep-water octopods (Mollusca: Cephalopoda) of the northeastern Pacific. Proceedings of the California Academy of Sciences 47(3):47-94 |
