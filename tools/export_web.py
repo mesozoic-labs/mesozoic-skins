@@ -37,9 +37,28 @@ WEBP_QUALITY = 80
 
 
 def thinner(share):
-    """Options of gltfpack: keep this share of the triangles, but move the surface by at most 0.1% of its size, and keep
-    the edges of open meshes. Otherwise there would be gaps where two meshes meet."""
-    return "-si", str(share), "-se", "0.001", "-slb"
+    """Options of gltfpack: keep this share of the triangles, but move the surface by at most 0.1% of its size."""
+    return "-si", str(share), "-se", "0.001", *(("-slb",) if meet() else ())
+
+
+def meet():
+    """Whether one skin is cut into several meshes, so that open edges of two of them lie on each other.
+
+    Then gltfpack has to leave all open edges as they are, or gaps would open there. Feathers are open meshes too, and
+    nearly all edge: they could not get thinner that way.
+    """
+    ends = []
+    for copy in bpy.context.scene.objects:
+        mesh = copy.data
+        places, edges = np.empty(3 * len(mesh.vertices), np.float32), np.empty(2 * len(mesh.edges), np.int32)
+        used = np.empty(len(mesh.loops), np.int32)
+        mesh.vertices.foreach_get("co", places)
+        mesh.edges.foreach_get("vertices", edges)
+        mesh.loops.foreach_get("edge_index", used)
+        single = np.bincount(used, minlength=len(mesh.edges)) == 1
+        ends.append(np.unique(places.reshape(-1, 3)[edges.reshape(-1, 2)[single].ravel()].round(6), axis=0))
+    ends = np.vstack(ends)
+    return len(np.unique(ends, axis=0)) < len(ends)
 
 
 def web_material(name, entry, image, width):
