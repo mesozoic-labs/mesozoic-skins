@@ -1,7 +1,7 @@
-"""The rig's skeleton: where every joint lies, how far it turns, and which flesh moves with it. In metres.
+"""The rig's skeleton: where every joint lies, how far it turns, and which flesh moves with it. In meters.
 
 Bodies that the training model in mesozoic-labs also has keep its names. The chest, the two upper joints of the neck,
-the outer halves of the toes, the thumb and the fingers are extra.
+the outer parts of the toes, the thumb and the fingers are extra.
 """
 
 import sys
@@ -30,6 +30,25 @@ from sculptkit.rig import Bone, ordered  # noqa: E402
 #: Vertebrae at the joints of the rig, counted from the front of the neck and of the tail.
 NECK, TAIL = (0, 3, 6), (0, 4, 9, 16, 25)
 CHEST = 6  # The trunk bends a little behind this many back vertebrae.
+#: The moving parts of the toes, each with the joint of the toe that it hangs on, counted from the base. A toe with more
+#: joints than parts bends at the first one and at its claw.
+TOE_BONES = {
+    2: (("toe_d2", 0), ("tip_d2", 1), ("toe_claw", 2)),
+    3: (("toe_d3", 0), ("tip_d3", 1), ("claw_d3", 3)),
+    4: (("toe_d4", 0), ("tip_d4", 1), ("claw_d4", 4)),
+}
+#: Joints that take their limits from an entry of another name in adult.json.
+SHARED_LIMITS = {
+    "toe_d2_joint": "second_toe_base", "tip_d2_joint": "second_toe_middle", "toe_claw_joint": "second_toe_claw",
+    "toe_d3_joint": "toes_base", "tip_d3_joint": "toes_middle", "claw_d3_joint": "toes_claw",
+    "toe_d4_joint": "toes_base", "tip_d4_joint": "toes_middle", "claw_d4_joint": "toes_claw",
+    "toe_d2_spread": "toes_spread", "toe_d4_spread": "toes_spread", "quills_2": "quills",
+}  # fmt: skip
+
+
+def _limits(name):
+    """How far a joint turns in degrees, or one row for each of several joints, from movement in adult.json."""
+    return number("movement", name).tolist()
 
 
 def _mm(v):
@@ -37,7 +56,7 @@ def _mm(v):
 
 
 def _line(points, radii):
-    """Cylinders along a line of places in millimetres."""
+    """Cylinders along a line of places in millimeters."""
     return tuple((_mm(a), _mm(b), round(float(r) / 1000, 5)) for a, b, r in zip(points[:-1], points[1:], radii))
 
 
@@ -48,7 +67,8 @@ def bodies():
     out = {
         "pelvis": Bone(None, _mm(PELVIS.origin),
                        flesh=_line([(-190, 0, 425), (-60, 0, 412), at["trunk"][CHEST]], (62, 100))),
-        "chest": Bone("pelvis", _mm(at["trunk"][CHEST]), (("chest_pitch", "y", -6, 6), ("chest_yaw", "z", -6, 6)),
+        "chest": Bone("pelvis", _mm(at["trunk"][CHEST]),
+                      (("chest_pitch", "y", *_limits("chest_pitch")), ("chest_yaw", "z", *_limits("chest_yaw"))),
                       _line([at["trunk"][CHEST], (262, 0, 430), at["neck"][0]], (104, 100))),
     }  # fmt: skip
     # The neck in three parts. at["neck"] runs from the back up to the head.
@@ -56,27 +76,36 @@ def bodies():
     for i, name in enumerate(("neck", "neck_2", "neck_3")):
         a = NECK[i]
         b = NECK[i + 1] if i < 2 else 9
-        limits = ((-22, 24), (-24, 26), (-26, 30))[i]
-        joints = ((f"{name}_pitch", "y", *limits), (f"{name}_yaw", "z", -24, 24))
+        joints = tuple(
+            (f"{name}_{way}", axis, *_limits(f"neck_{way}")[i]) for way, axis in (("pitch", "y"), ("yaw", "z"))
+        )
         middle = [
             np.array(p) + SPINE(SPINE.at(p[0]), -5) - SPINE(SPINE.at(p[0])) for p in (at["neck"][a], at["neck"][b])
         ]
         out[name] = Bone(parent, _mm(at["neck"][a]), joints, _line(middle, ((56, 40, 34)[i],)))
         parent = name
-    joints = (("head_pitch", "y", -32, 38), ("head_yaw", "z", -35, 35), ("head_roll", "x", -25, 25))
+    joints = tuple(
+        (f"head_{way}", axis, *_limits(f"head_{way}")) for way, axis in (("pitch", "y"), ("yaw", "z"), ("roll", "x"))
+    )
     out["skull"] = Bone("neck_3", _mm(JOINTS["head"]), joints, _line([JOINTS["head"], JOINTS["snout"]], (52,)))
     # The tail bends mostly at its root. Bony rods stiffen the rest, though it still swings sideways.
     parent = "pelvis"
     for i in range(5):
         a, b = TAIL[i], TAIL[i + 1] if i < 4 else -1
-        pitch, yaw = ((-16, 20), (-6, 6), (-3, 3), (-2, 2), (-2, 2))[i], (18, 14, 12, 12, 12)[i]
-        joints = ((f"tail_{i + 1}_pitch", "y", *pitch), (f"tail_{i + 1}_yaw", "z", -yaw, yaw))
+        joints = tuple(
+            (f"tail_{i + 1}_{way}", axis, *_limits(f"tail_{way}")[i]) for way, axis in (("pitch", "y"), ("yaw", "z"))
+        )
         out[f"tail_{i + 1}"] = Bone(
             parent, _mm(at["tail"][a]), joints, _line([at["tail"][a], at["tail"][b]], ((58, 36, 24, 18, 14)[i],))
         )
         parent = f"tail_{i + 1}"
     for side, sign in (("l", 1), ("r", -1)):
         out |= _limbs(side, np.array([1, sign, 1.0]))
+    masses = number("movement", "masses")
+    for name, bone in out.items():
+        paired, sign = name[:2] in ("l_", "r_"), -1 if name[:2] == "r_" else 1
+        bone.mass, middle, size = masses[name[2:] if paired else name]
+        bone.middle, bone.size = _mm(np.multiply(middle, (1, sign, 1))), _mm(size)
     return ordered(out)
 
 
@@ -93,7 +122,7 @@ def _limbs(side, flip):
         return Bone(
             parent,
             _mm(at * flip),
-            tuple((f"{side}_{n}", _axis(a, flip), *r) for n, a, *r in joints),
+            tuple((f"{side}_{n}", _axis(a, flip), *_limits(SHARED_LIMITS.get(n, n))) for n, a in joints),
             _line([p * flip for p in line], radii),
         )
 
@@ -107,44 +136,44 @@ def _limbs(side, flip):
     hip, knee, ankle, toes = (JOINTS[k] for k in ("hip", "knee", "ankle", "toes"))
     out = {
         f"{side}_thigh": limb("pelvis", hip,
-                              (("hip_pitch", "y", -40, 45), ("hip_roll", "x", -12, 14), ("hip_yaw", "z", -12, 12)),
+                              (("hip_pitch", "y"), ("hip_roll", "x"), ("hip_yaw", "z")),
                               [THIGH(-0.12, 0, 22), THIGH(0.5, 0, 10), knee], (66, 46)),
-        f"{side}_tibia": limb(f"{side}_thigh", knee, (("knee", "y", -45, 62),),
+        f"{side}_tibia": limb(f"{side}_thigh", knee, (("knee", "y"),),
                               [SHANK(0.0, -8), SHANK(0.45, -5), ankle], (38, 24)),
-        f"{side}_metatarsus": limb(f"{side}_tibia", ankle, (("ankle", "y", -62, 34), ("ankle_roll", "x", -10, 10)),
+        f"{side}_metatarsus": limb(f"{side}_tibia", ankle, (("ankle", "y"), ("ankle_roll", "x")),
                                    [ankle, FOOT(0.96)], (24,)),
     }  # fmt: skip
-    names = {2: ("toe_d2", "tip_d2", "toe_claw"), 3: ("toe_d3", "tip_d3"), 4: ("toe_d4", "tip_d4")}
-    limits = {2: ((-60, 65), (-14, 164), (-70, 30)), 3: ((-70, 40), (-45, 35)), 4: ((-70, 40), (-45, 35))}
-    for toe, bones in names.items():
-        places = TOES[toe]
+    for toe, bones in TOE_BONES.items():
         parent = f"{side}_metatarsus"
-        for i, (name, (low, high)) in enumerate(zip(bones, limits[toe])):
-            line = places[i : i + 2] if i + 1 < len(bones) else places[i:]
-            joints = ((f"{name}_joint", "y", low, high),)
-            if i == 0 and toe != 3:
-                joints += ((f"{name}_spread", "z", -10, 12),)
-            out[f"{side}_{name}"] = limb(parent, places[i], joints, list(line), (11,) * (len(line) - 1))
+        ends = [first for _, first in bones[1:]] + [len(TOES[toe]) - 1]
+        for (name, first), last in zip(bones, ends):
+            line = list(TOES[toe][first : last + 1])
+            joints = ((f"{name}_joint", "y"),)
+            if first == 0 and toe != 3:
+                joints += ((f"{name}_spread", "z"),)
+            out[f"{side}_{name}"] = limb(parent, line[0], joints, line, (11,) * (len(line) - 1))
             parent = f"{side}_{name}"
     # The elbow bends about the axis across both arm bones. The wrist only folds the hand sideways, toward the ulna.
     elbow = np.cross(UPPER_ARM.axis, FOREARM.axis)
     wrist = np.cross(FOREARM.axis, HAND.along)
-    shoulder = (("shoulder_pitch", "y", -45, 60), ("shoulder_roll", "x", -10, 65), ("shoulder_yaw", "z", -35, 0))
+    shoulder = (("shoulder_pitch", "y"), ("shoulder_roll", "x"), ("shoulder_yaw", "z"))
     out[f"{side}_arm"] = limb("chest", JOINTS["shoulder"], shoulder, [JOINTS["shoulder"], JOINTS["elbow"]], (24,))
     out[f"{side}_forearm"] = limb(
-        f"{side}_arm", JOINTS["elbow"], (("elbow", elbow, -85, 5),), [JOINTS["elbow"], JOINTS["wrist"]], (22,)
+        f"{side}_arm", JOINTS["elbow"], (("elbow", elbow),), [JOINTS["elbow"], JOINTS["wrist"]], (22,)
     )
     knuckle = HAND(FINGERS[2][1])
+    # The flight feathers of the forearm turn half as far as the hand when the wing opens. Two bodies that always turn by
+    # the same angle carry them, one from the elbow and one from the wrist: between them each feather keeps its root.
+    for name, place in (("quills", "elbow"), ("quills_2", "wrist")):
+        out[f"{side}_{name}"] = limb(f"{side}_forearm", JOINTS[place], ((name, wrist),), [JOINTS[place]] * 2, ())
     out[f"{side}_hand"] = limb(
-        f"{side}_forearm", JOINTS["wrist"], (("wrist", wrist, -80, 5),), [JOINTS["wrist"], knuckle], (19,)
+        f"{side}_forearm", JOINTS["wrist"], (("wrist", wrist),), [JOINTS["wrist"], knuckle], (19,)
     )
     curl = np.cross(HAND.along, HAND.palm)
     thumb = [HAND(p) for p in FINGERS[1][1:]]
     fingers = [HAND(p) for p in FINGERS[2][1:]]
-    out[f"{side}_thumb"] = limb(f"{side}_hand", thumb[0], (("thumb", curl, -40, 50),), thumb, (10,) * (len(thumb) - 1))
-    out[f"{side}_fingers"] = limb(
-        f"{side}_hand", fingers[0], (("fingers", curl, -35, 55),), fingers, (14,) * (len(fingers) - 1)
-    )
+    out[f"{side}_thumb"] = limb(f"{side}_hand", thumb[0], (("thumb", curl),), thumb, (10,) * (len(thumb) - 1))
+    out[f"{side}_fingers"] = limb(f"{side}_hand", fingers[0], (("fingers", curl),), fingers, (14,) * (len(fingers) - 1))
     return out
 
 

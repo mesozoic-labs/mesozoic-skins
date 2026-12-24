@@ -70,8 +70,3 @@ class Horn:
             0.040 * rings * (1 - 0.6 * step(t, 0.4, 0.9)) + 0.045 * grain + 0.018 * fine + 0.06 * broad - 0.03 * scratch
         )
         return {"color": np.clip(color, 0.015, 0.9), "relief": relief}
-
-
-def iris():
-    """The colors of the eye for parts.eye_image(): at the pupil, at the rim, and around the iris."""
-    return {"inner": TONE["iris"], "outer": TONE["iris_rim"], "white": TONE["lid"] * 0.8}

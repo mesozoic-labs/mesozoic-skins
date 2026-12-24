@@ -4,7 +4,7 @@ from types import SimpleNamespace
 
 import numpy as np
 from numba import njit
-from scipy.ndimage import distance_transform_edt, gaussian_filter, map_coordinates, maximum_filter
+from scipy.ndimage import distance_transform_edt, gaussian_filter, map_coordinates, maximum_filter, maximum_filter1d
 from scipy.spatial import cKDTree
 
 from adult import ANGLES, FOREARM, HAND, JOINTS, SPINE, number, way
@@ -67,13 +67,16 @@ JOINT_Y = float(FOREARM(0.6)[1])
 
 
 @njit(cache=True)
-def _settle(height, p, f, room):
-    """Go over the cells of a height map that triangles cover, and a little beyond their edges.
-
-    With room below zero it raises the map to the triangles. Otherwise it returns how much they have to rise together to
-    lie on the map, with that much room between them.
-    """
-    most = 0.0
+def _spread(p, f, along):
+    """The cells of a map that triangles cover, and those a little beyond their edges: two numbers for each cell, the
+    height of the triangle there, and the place along the feather."""
+    low, high = np.empty((len(f), 2), np.int64), np.empty((len(f), 2), np.int64)
+    for t in range(len(f)):
+        for k in range(2):
+            low[t, k] = int(np.floor(min(p[f[t, 0], k], p[f[t, 1], k], p[f[t, 2], k]))) - 1
+            high[t, k] = int(np.ceil(max(p[f[t, 0], k], p[f[t, 1], k], p[f[t, 2], k]))) + 2
+    room = ((high - low)[:, 0] * (high - low)[:, 1]).sum()
+    at, height, place, n = np.empty((room, 2), np.int64), np.empty(room), np.empty(room), 0
     for t in range(len(f)):
         a, b, c = p[f[t, 0]], p[f[t, 1]], p[f[t, 2]]
         area = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
@@ -81,22 +84,20 @@ def _settle(height, p, f, room):
         if abs(area) < 0.3 * max(long):
             continue  # The thin edge of a closed feather. The faces beside it cover the same cells.
         more = [0.8 * d / abs(area) for d in long]
-        first, last = np.floor(np.minimum(np.minimum(a, b), c)), np.ceil(np.maximum(np.maximum(a, b), c))
-        for i in range(int(first[0]) - 1, int(last[0]) + 2):
-            for j in range(int(first[1]) - 1, int(last[1]) + 2):
+        for i in range(low[t, 0], high[t, 0]):
+            for j in range(low[t, 1], high[t, 1]):
                 u = ((b[0] - i) * (c[1] - j) - (b[1] - j) * (c[0] - i)) / area
                 v = ((c[0] - i) * (a[1] - j) - (c[1] - j) * (a[0] - i)) / area
                 w = 1 - u - v
                 if u < -more[0] or v < -more[1] or w < -more[2]:
                     continue
-                share = np.maximum(np.array([u, v, w]), 0)
-                share /= share.sum()
-                z = share[0] * a[2] + share[1] * b[2] + share[2] * c[2]
-                if room < 0:
-                    height[i, j] = max(height[i, j], z)
-                else:
-                    most = max(most, height[i, j] + room - z)
-    return most
+                u, v, w = max(u, 0.0), max(v, 0.0), max(w, 0.0)
+                u, v, w = u / (u + v + w), v / (u + v + w), w / (u + v + w)
+                at[n, 0], at[n, 1] = i, j
+                height[n] = u * a[2] + v * b[2] + w * c[2]
+                place[n] = u * along[f[t, 0]] + v * along[f[t, 1]] + w * along[f[t, 2]]
+                n += 1
+    return at[:n, 0], at[:n, 1], height[:n], place[:n]
 
 
 class Pile:
@@ -106,15 +107,20 @@ class Pile:
         self.low, self.cell = np.array([*low, 0.0]), np.array([cell, cell, 1.0])
         self.height = np.full(np.ceil((np.asarray(high) - low) / cell).astype(int) + 1, -np.inf)
 
-    def _cells(self, p):
-        return (p - self.low) / self.cell
+    def spread(self, p, f, along=None):
+        """The cells under a feather, with its height and the place along it in each."""
+        along = np.zeros(len(p)) if along is None else np.clip(along, 0, 1)
+        i, j, z, s = _spread((p - self.low) / self.cell, np.ascontiguousarray(f), along)
+        return (i, j), z, s
 
     def add(self, p, f):
-        _settle(self.height, self._cells(p), np.ascontiguousarray(f), -1.0)
+        at, z, _ = self.spread(p, f)
+        np.maximum.at(self.height, at, z)
 
     def lift(self, p, f, room=0.15):
         """How much a stiff feather has to rise so that it lies on the pile, with some room between them."""
-        return _settle(self.height, self._cells(p), np.ascontiguousarray(f), room)
+        at, z, _ = self.spread(p, f)
+        return max((self.height[at] + room - z).max(), 0.0)
 
     def cover(self, reach=6.0, soft=5.0):
         """A smooth surface that lies on the whole pile, as a function of places on the map."""
@@ -123,7 +129,7 @@ class Pile:
         cell = self.cell[0]
         over = maximum_filter(self.height[tuple(near)], int(2 * reach / cell) + 1)
         over = gaussian_filter(over, soft / cell)
-        return lambda p: map_coordinates(over, self._cells(p)[:, :2].T, order=1, mode="nearest")
+        return lambda p: map_coordinates(over, ((p - self.low) / self.cell)[:, :2].T, order=1, mode="nearest")
 
 
 def _shaft(root, heading, length, bend, points=36):
@@ -219,12 +225,12 @@ def remiges():
 
 def wing(fan, rng):
     """The left wing: flight feathers as closed blades, coverts on them as single sheets, and the surface they form."""
-    blades, sheets, cover = [], [], []
+    blades, sheets, cover = [], {"greater": [], "median": [], "lesser": []}, []
     quills = remiges()
     coverts, layers = number("wing", "coverts"), number("wing", "layers")
     tilt, lower = np.tan(np.deg2rad(layers["roll"])), layers["primaries_lower"]
 
-    def sheet(root, heading, length, width, over, lined=False, below=0.0, bend=-7.0, sink=1.6):
+    def sheet(row, root, heading, length, width, over, lined=False, below=0.0, bend=-7.0, sink=1.6):
         """One covert. A lined one has a second face below, for places where the wing is seen from inside.
 
         over is its height on the surface of the coverts. Toward its tip it goes down by as much as below says.
@@ -241,12 +247,13 @@ def wing(fan, rng):
         y, _ = fan("coverts", place[:, 0], place[:, 1])
         y = y + over * (0.35 + 0.65 * s) - below * step(s, 0.05, 0.6) - sink * (s < 0.01)
         y = y + tilt * 0.8 * x * width / 2 - 0.018 * width * x**2
-        for low, faces in ((0.0, f), (0.25, f[:, ::-1]))[: 1 + lined]:
-            sheets.append((np.column_stack([place[:, 0], y - low, place[:, 1]]), faces, x, s, length, width))
+        sheets[row].append((np.column_stack([place[:, 0], y, place[:, 1]]), f, x, s, length, width, lined))
 
     for i, (kind, root, heading, length, width, lean) in enumerate(quills):
         length = length * rng.uniform(0.97, 1.03)
-        line = _shaft(root, heading + rng.uniform(-1, 1), length, -9.0)
+        # The secondaries lie so close in the folded wing that they may differ less, or they would cross.
+        wild = 1.0 if kind == "p" else 0.4
+        line = _shaft(root, heading + wild * rng.uniform(-1, 1), length, -9.0)
         y, n = fan("quills", line[:, 0], line[:, 1])
         path = np.column_stack([line[:, 0], y - lower * (kind == "p"), line[:, 1]])
         ahead = np.gradient(path, axis=0)
@@ -256,10 +263,9 @@ def wing(fan, rng):
         blades.append(
             quill(path, up, width * rng.uniform(0.97, 1.03), lean, blunt=(0.24, 0.44) if kind == "p" else (0.17, 0.24))
         )
-        near = line[: len(line) // 2 : 3]
-        cover.append(np.column_stack([near[:, 0], fan("coverts", near[:, 0], near[:, 1])[0], near[:, 1]]))
+        cover.append(line[: 3 * len(line) // 4 : 3])  # As far as the greater coverts reach.
         name = "secondary" if kind == "s" else "primary"
-        for row, over in (("greater", 0.4), ("median", 1.5)):
+        for row, over in (("greater", 0.2), ("median", 0.8)):
             share, wide, number_ = coverts[f"{row}_{name}"]
             for k in range(int(np.ceil(number_ - 0.2))):
                 if rng.random() < number_ / np.ceil(number_ - 0.2):
@@ -268,8 +274,9 @@ def wing(fan, rng):
                     shift = min(shift, 12.0 * (len(quills) - 2 - i) + 3.0)
                     slide = FOREARM.axis if kind == "s" else HAND.along
                     sheet(
+                        row,
                         root + 3 * way(heading + 180)[[0, 2]] + shift * slide[[0, 2]] * 0.5,
-                        heading + rng.normal(0, 0.6),
+                        heading + wild * rng.normal(0, 0.6),
                         share * length * rng.uniform(0.95, 1.05),
                         wide,
                         over,
@@ -290,15 +297,50 @@ def wing(fan, rng):
                 root = limb(along / reach, -5.5)
                 heading = ANGLES["lower"] - np.interp(along / reach, [0, 1], [150, 136])
             sheet(
+                "lesser",
                 root[[0, 2]],
                 heading + rng.normal(0, 3),
                 small * length * rng.uniform(0.92, 1.08),
                 small * width * rng.uniform(0.95, 1.1),
-                2.2,
+                1.0,
                 lined=limb is None and along > 60,
                 below=0.9 * lower * step(along, 20, 60) * (limb is None),
             )
-    return blades, sheets, np.array(cover)
+    blades, sheets, top = _piled(blades, sheets)
+    x, z = np.moveaxis(np.array(cover), -1, 0)
+    y = top(np.column_stack([x.ravel(), z.ravel(), 0 * x.ravel()])).reshape(x.shape)
+    return blades, sheets, np.stack([x, y, z], -1)
+
+
+def _piled(blades, sheets, lining=0.25, room=(0.2, 0.08), stretches=40):
+    """Lay the feathers of a wing on each other, so that none passes through its neighbor where one sees it.
+
+    Of the flight feathers the outermost lies lowest, and so in each row of coverts, which lie on them row by row. Each
+    bends out only where it shows and lies too deep. room is how much then lies between two flight feathers or two
+    coverts, and lining how far below a covert the second face lies that some have. Also returns the smooth surface over
+    all of them.
+    """
+    pile, out = Pile((-160, 30), (345, 485)), np.array([0.0, 1.0, 0.0])
+    order = [(v, f, uv[:, 1], room[0]) for v, f, uv in blades[::-1]]
+    order += [(p, f, s, room[1] + lining * lined) for row in sheets.values() for p, f, _, s, *_, lined in row[::-1]]
+    cells = [pile.spread(p[:, [0, 2, 1]], f, s) for p, f, s, _ in order]
+    last = np.full(pile.height.shape, -1)
+    for n, (at, _, _) in enumerate(cells):
+        last[at] = n
+    middle, laid = (np.arange(stretches) + 0.5) / stretches, []
+    for n, ((p, _, along, least), (at, z, s)) in enumerate(zip(order, cells)):
+        most, shows = np.zeros(stretches), last[at] == n
+        part = np.minimum((s * stretches).astype(int), stretches - 1)
+        np.maximum.at(most, part[shows], (pile.height[at] + least - z)[shows])
+        most = gaussian_filter(maximum_filter1d(most, 7, mode="nearest"), 1.5, mode="nearest")
+        np.maximum.at(pile.height, at, z + np.interp(s, middle, most))
+        laid.append(p + np.interp(along, middle, most)[:, None] * out)
+    flight = [(v, f, uv) for v, (_, f, uv) in zip(laid[len(blades) - 1 :: -1], blades)]
+    coverts, rows_ = [], [c for row in sheets.values() for c in row[::-1]]
+    for p, (_, f, x, s, length, width, lined) in zip(laid[len(blades) :], rows_):
+        for low, faces in ((0.0, f), (lining, f[:, ::-1]))[: 1 + lined]:
+            coverts.append((p - low * out, faces, x, s, length, width))
+    return flight, coverts, pile.cover(2.0, 4.0)
 
 
 def pressed(kinds, fan, left, right, soft=2.5):
@@ -326,7 +368,8 @@ def pressed(kinds, fan, left, right, soft=2.5):
 
 
 def tail(body, rng, roll=8.0):
-    """The feathers of the tail, one row on each side, their coverts, and the surface of the first ones on the left.
+    """The feathers of the tail, one row on each side, their coverts, the surface of the first ones on the left, and how
+    high the coverts reach above and below.
 
     They are laid down one after another, from the tip of the tail forward, and each is lifted just enough to lie on
     what is there already. So each feather lies on the one behind it, and at the tip the left ones lie on the right
@@ -336,21 +379,21 @@ def tail(body, rng, roll=8.0):
     span = SPINE.tail_base - SPINE.tail_tip
     pairs, first, coverts = (number("tail_feathers", name) for name in ("pairs", "first_pairs", "coverts"))
     above, below = (Pile((SPINE(SPINE.tail_tip)[0] - 230, -130), (SPINE(SPINE.tail_base)[0], 130)) for _ in range(2))
-    blades, places = [], []
+    blades, places, before = [], [], np.random.default_rng(3)
     for i in reversed(range(len(pairs))):
         share, length, width, angle = pairs[i]
-        if i < first["pairs"]:
-            angle = np.interp(i, [0, first["pairs"] - 1], [first["angle"], pairs[first["pairs"] - 1][3]])
         u = SPINE.tail_base - share * span
         back, skin = -way(SPINE.angle(u)), np.interp(SPINE(u)[0], x, half)
         # Its root sits in the flesh, but its length counts from the skin.
         place, deep = SPINE(u, 1.0) + (0, 0.8 * skin, 0), 0.2 * skin / np.sin(np.deg2rad(1.05 * angle))
         tilt = np.tan(np.deg2rad(np.interp(share, [0.85, 1], [roll, 2.0])))
         lean = np.interp(share, [0, 0.88, 1], [1 / 3, 1 / 3, 0.5])
+        # The first pairs stand off the tail more stiffly than those behind them.
+        bent = np.interp(i, [0, 3], [0.20, 0.45])
 
-        def shaft(length, turn, points=30, place=place, angle=angle, back=back):
+        def shaft(length, turn, points=30, place=place, angle=angle, back=back, bent=bent):
             """A shaft that turns back toward its tip, and the way to its leading side."""
-            a = np.deg2rad(angle * (1.10 - 0.35 * np.linspace(0, 1, points)) + turn)
+            a = np.deg2rad(angle * (1.10 - bent * np.linspace(0, 1, points)) + turn)
             ahead = np.cos(a)[:, None] * back + np.sin(a)[:, None] * np.array([0, 1.0, 0])
             path = np.vstack([[0, 0, 0], np.cumsum((ahead[1:] + ahead[:-1]) / 2, axis=0)])
             path = place + path * length / (points - 1)
@@ -361,7 +404,8 @@ def tail(body, rng, roll=8.0):
             turn, own = rng.normal(0, 0.6), rng.uniform(0.97, 1.03)
             line = shaft(length + deep, turn)[0]
             inside = (length + deep) * np.argmax(np.append(body(line) > 0, True)) / len(line)
-            path, lead = shaft(min(length * own + deep, inside + first["shown"] + first["more_for_each"] * i), turn)
+            shown = first["shown"] + np.dot(first["more_for_each"], (i, i * i))
+            path, lead = shaft(min(length * own + deep, inside + shown), turn)
             # Only the vanes of the last pair reach over the middle.
             most = path[:, 1] / lead[:, 1] + 99 * (i == len(pairs) - 1)
             v, f, uv = quill(
@@ -371,10 +415,16 @@ def tail(body, rng, roll=8.0):
             v[:, 2] += above.lift(v, f)
             above.add(v, f), below.add(v * (1, 1, -1), f)
             blades.append((side, (v, f, uv)))
-            # Between the first pairs stand more coverts, so that the rows begin densely.
-            for shift in (0, 15.0) if i < first["pairs"] else (0,):
+            # Between the first pairs stand more coverts, and before them two shorter and flatter ones, so that the rows
+            # grow out of the coat and do not begin with an edge.
+            for shift in (0,) if i >= first["pairs"] else (15.0, 0) if i else (15.0, 0, -13.0, -26.0):
+                early, between = max(-shift, 0) / 26, max(shift, 0) / 15
+                chance = rng if not early else before
                 for row, (reach, wide, *over) in coverts.items():
-                    path, lead = shaft(deep + reach * rng.uniform(0.93, 1.07), turn + rng.normal(0, 1.0))
+                    reach = (1 - 0.35 * early - 0.08 * between) * reach
+                    path, lead = shaft(
+                        deep + reach * chance.uniform(0.93, 1.07), turn - 13 * early + chance.normal(0, 1.0)
+                    )
                     places.append((side, row, path + shift * back, lead, reach, wide * width, over))
     covers, sheets_ = {1: above.cover(), -1: below.cover()}, []
     for side, row, path, lead, reach, width, over in places:
@@ -391,12 +441,14 @@ def tail(body, rng, roll=8.0):
         rise += 0.5 * (side > 0) * step(-(mid + out[:, None] * lead[k])[:, 1], -4, 0)
         p[:, 2] = low * (covers[low](p) + np.maximum(rise, 0.1))
         sheets_.append((p, f[:, :: side * low], q, t, reach, width))
+        (above if low > 0 else below).add(p * (1, 1, low), sheets_[-1][1])
     start = [(p[::5], lead[::5], width) for side, row, p, lead, _, width, _ in places if side > 0 and row == "long"]
     path, lead, width = start[-1]
     start = np.array([path + 0.5 * width * lead] + [path for path, *_ in start[-1:-9:-1]])
     start[..., 2] = (covers[1](start.reshape(-1, 3)) - covers[-1](start.reshape(-1, 3))).reshape(start.shape[:2]) / 2
     # From the root of the tail back, as the pairs are listed.
-    return [[b for s, b in blades[::-1] if s == side] for side in (1, -1)], sheets_, start
+    lid = {1: above.cover(1.5, 1.5), -1: below.cover(1.5, 1.5)}
+    return [[b for s, b in blades[::-1] if s == side] for side in (1, -1)], sheets_, start, lid
 
 
 def _sagged(p):

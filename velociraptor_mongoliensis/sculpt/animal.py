@@ -10,7 +10,6 @@ from pathlib import Path
 
 import numpy as np
 from scipy.ndimage import gaussian_filter
-from scipy.spatial import cKDTree
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools"))
 
@@ -20,6 +19,7 @@ import body  # noqa: E402
 import claws  # noqa: E402
 import coat  # noqa: E402
 import head  # noqa: E402
+import layers  # noqa: E402
 import legs  # noqa: E402
 import plumage  # noqa: E402
 import wings  # noqa: E402
@@ -85,7 +85,7 @@ def _only(v, f, keep):
 
 
 def _fine(name, points, size):
-    """Edge lengths for skin(): finer around eyes, nostrils and mouth and in the folds between fingers and toes."""
+    """Edge lengths for skin(): finer around nostrils and mouth and in the folds between fingers and toes."""
     if name == "foot":
         return size * np.interp(np.linalg.norm(points - FOLD, axis=1), [14, 22], [0.5, 1.0])
     if name == "hand":
@@ -96,24 +96,23 @@ def _fine(name, points, size):
             near = np.minimum(near, np.interp(away, [9, 15], [0.55, 1.0]))
         return near * size
     left = np.column_stack([points[:, 0], np.abs(points[:, 1]), points[:, 2]])
-    seam, p = cKDTree(head.lid()[0]).query(left)[0], HEAD.local(left)
+    p, nose = HEAD.local(left), np.linalg.norm(left - NOSE, axis=1)
     eye = np.linalg.norm(p - head.EYE - 15 * head.LOOK, axis=1)
-    nose = np.linalg.norm(p - (188, 11, 25), axis=1)
     lips = (p[:, 0] > 46) & (np.abs(p[:, 2] - head.side(np.clip(p[:, 0], 60, 206), 7)) < 3.4)
     tip = (p[:, 0] > 198) & (p[:, 2] < 8)
-    near = [seam < 2.4, eye < 17, lips | tip, (eye < 22) | (nose < 12)]
-    return size * np.select(near, [0.26, 0.45, 0.55, 0.7], 1.0)
+    return size * np.select([nose < 7, lips | tip, (eye < 26) | (nose < 12)], [0.26, 0.55, 0.7], 1.0)
 
 
-#: Where the raised second toe folds back against the foot, where the skin between the second and third finger ends, and
-#: around which places the grids of skin() are finer.
+#: Where the raised second toe folds back against the foot, where the skin between the second and third finger ends, the
+#: left nostril, and how the grids of skin() are finer around them: the reach, the share of the usual step, the places
+#: on each axis.
 FOLD = 0.5 * (TOES[2][0] + TOES[2][2]) + (-3.0, 0.0, -1.0)
 WEB = HAND([104.0, -5.0, 6.0])
-_eye = HEAD(head.EYE) + 15 * (head.LOOK @ HEAD.axes)
+NOSE = HEAD([number("head", "nostril")[0] - 1.0, 9.5, number("head", "nostril")[1]])
 CLOSE = {
-    "head": (15.0, (_eye[0],), (_eye[1], -_eye[1]), (_eye[2],)),
-    "foot": (8.0, (FOLD[0],), (FOLD[1],), (FOLD[2] - 8, FOLD[2] + 7)),
-    "hand": (6.0, (WEB[0],), (WEB[1],), (WEB[2],)),
+    "head": (5.0, 0.5, (NOSE[0],), (NOSE[1], -NOSE[1]), (NOSE[2],)),
+    "foot": (8.0, 0.5, (FOLD[0],), (FOLD[1],), (FOLD[2] - 8, FOLD[2] + 7)),
+    "hand": (6.0, 0.5, (WEB[0],), (WEB[1],), (WEB[2],)),
 }
 
 
@@ -125,9 +124,9 @@ def _drawn(low, high, places, reach, finer):
     return (lambda u: np.interp(u, even, s)), even[-1]
 
 
-def _closely(field, low, high, voxel, target, reach, *places):
-    """A piece of skin from a grid that is twice as fine around places that are thinner than its usual cells."""
-    maps = [_drawn(a, b, p, reach, 0.5) for a, b, p in zip(low, high, places)]
+def _closely(field, low, high, voxel, target, reach, finer, *places):
+    """A piece of skin from a grid that is finer around places that are thinner than its usual cells."""
+    maps = [_drawn(a, b, p, reach, finer) for a, b, p in zip(low, high, places)]
 
     def place(q):
         return np.column_stack([m(q[:, i]) for i, (m, _) in enumerate(maps)])
@@ -147,14 +146,16 @@ def skin(field, hull, sleeve):
     for name, (low, high, voxel, size) in SKIN.items():
         target = lambda p, name=name, size=size: _fine(name, p, size)  # noqa: E731
         v, f = _closely(field, low, high, voxel, target, *CLOSE[name])
-        coat_, sink = (sleeve, SINK["sleeve"]) if name == "hand" else (hull, SINK["hull"])
-        keep = coat_(v) > -sink - 0.5
+        keep = (sleeve(v) + sunk(sleeve, v) if name == "hand" else hull(v) + SINK["hull"]) > -0.5
         if name == "hand":
             keep &= (v - HAND.origin) @ HAND.along > -14
         else:
             left = np.column_stack([v[:, 0], np.abs(v[:, 1]), v[:, 2]])
             eye = np.linalg.norm(left - HEAD(head.EYE), axis=1)
             keep &= (plumage.margin(left) < {"head": 20, "foot": 60}[name]) | (eye < CLEAR + 5)
+            # Around the eye the sheet of the lids takes over.
+            near = eye < CLEAR + 5
+            keep[near] &= head.outside(left[near]) > head.ROWS[-2] - 1.2
         v, f = surface.largest(*_only(v, f, keep))
         sides = (1,) if name == "head" else (1, -1)
         for side in sides:
@@ -174,12 +175,21 @@ SINK = {"hull": 3.6, "sleeve": 1.8}
 CLEAR = 27.0
 
 
+def sunk(sleeve, points):
+    """How far below the surface of the arm's coat its plain body lies: deeper from 12 mm before the coat ends, so that
+    between its last feathers one sees the skin."""
+    return SINK["sleeve"] + 3.0 * (1 - plumage.sleeved(points + 12 * HAND.along, sleeve.normal(points)))
+
+
 def under(field, sink, low, high, voxel, open_=0.0):
-    """A plain closed body a little below the surface the feathers grow from, open_ millimetres open around the eyes."""
+    """A plain closed body below the surface the feathers grow from, open_ millimetres open around the eyes.
+
+    sink(field, places) says how far below, or it is one number.
+    """
 
     def lower(p):
         away = np.linalg.norm(p * np.where(p[:, 1:2] < 0, (1, -1, 1), 1) - HEAD(head.EYE), axis=1)
-        return np.maximum(field(p) + sink, open_ - away)
+        return np.maximum(field(p) + (sink(field, p) if callable(sink) else sink), open_ - away)
 
     return surface.largest(*surface.extract(lower, low, high, voxel))
 
@@ -221,16 +231,17 @@ def build(seed=7, say=print):
     fan = wings.Fan(hull, sleeve)
     # No two wings are quite alike.
     left, right = (wings.wing(fan, rng) for _ in range(2))
-    (left_tail, right_tail), tail_coverts, tail_start = wings.tail(hull, rng)
+    (left_tail, right_tail), tail_coverts, tail_start, tail_lid = wings.tail(hull, rng)
     press = lambda k: wings.pressed(k, fan, left[0], right[0])  # noqa: E731
-    kinds = coat.body_coat(hull, hv, hf, sleeve, press, left[2], tail_start, rng)
+    kinds, draped = coat.body_coat(hull, hv, hf, sleeve, press, left[2], tail_start, tail_lid, rng)
     tract = [("body", k) for k in kinds]
     for side, (blades, _, cover) in ((1, left), (-1, right)):
         press = lambda k, blades=blades: wings.pressed(k, fan, blades, blades)  # noqa: E731
         tract += [("arm", k if side == 1 else coat.flipped(k)) for k in coat.arm_coat(sleeve, cover, press, rng)]
     tract += [("covert", k) for k in wings.sheets(left[1] + wings.mirrored(right[1]))]
     tract += [("tail", k) for k in wings.sheets(tail_coverts)]
-    tract += [("lash", k) for k in coat.lashes(rng)]
+    layers.parted(draped, [feathers.merged([(k.points, k.faces) for name, k in tract if name != "body"])])
+    tract += [("body", k) for k in draped] + [("lash", k) for k in coat.lashes(rng)]
     kinds = [k for _, k in tract]
     pv, pf, owner = feathers.merged([(k.points, k.faces) for k in kinds])
     out["feather_tract"] = np.concatenate([np.full(len(k.root), name) for name, k in tract])
@@ -257,13 +268,13 @@ def build(seed=7, say=print):
 
     pieces = skin(flesh, hull, sleeve)
     bare = [("under", *under(hull, SINK["hull"], LOW, HIGH, 14.0, CLEAR))]
-    a = under(sleeve, SINK["sleeve"], (90, 20, 150), (320, 130, 440), 6.0)
+    a = under(sleeve, sunk, (90, 20, 150), (320, 130, 440), 6.0)
     bare += [("under", *a), ("under", a[0] * (1, -1, 1), a[1][:, ::-1])]
     pieces = [(v, f, name) for name, v, f in bare] + pieces
     for name in claws.NAMES:
         v, f = claws.cuticle(name)
         pieces += [(v, f, "l_cuticle"), (v * (1, -1, 1), f[:, ::-1], "r_cuticle")]
-    v, f = claws.ring(*head.lid(), flat=1.0)
+    v, f = head.ring(flesh)
     pieces += [(v, f, "l_lid"), (v * (1, -1, 1), f[:, ::-1], "r_lid")]
     start, vs, fs, names = 0, [], [], []
     for v, f, name in pieces:

@@ -127,7 +127,8 @@ def flesh(f, toe):
         high += [0.5 * (deep[i] + deep[i + 1]) * 0.90 + 1.4 - 0.5 * lean, deep[i + 1] + 1.6 - lean]
         half += [0.5 * (wide[i] + wide[i + 1]) * (0.91 if toe == 2 else 0.98), wide[i + 1]]
     if toe in (3, 4):
-        half = np.array(half) * np.interp(np.arange(len(half)), [0, len(half) - 2, len(half) - 1], [0.95, 0.88, 0.80])
+        half = np.array(half) * np.interp(np.arange(len(half)), [0, len(half) - 2, len(half) - 1], [0.95, 0.86, 0.74])
+        high[-1] -= 0.9  # Thin skin lies over the root of the claw.
     if toe == 2:
         # The bone that is folded back keeps to itself. A narrow cleft parts it from the foot.
         f.tube(path[:3], high[:3], blend=5, flat=half[:3], flat_axis=side)
@@ -168,4 +169,4 @@ def flesh(f, toe):
         f.ellipsoid((TOES[4][0][0] + 2, TOES[4][0][1], 9.0), (11.5, 8.6, 10.5), blend=6)
         # Skin rounds out the corner between this pad and the root of the raised toe.
         f.ellipsoid(TOES[2][0] + (1.5, 4.0, -17.0), (13, 9.6, 11), blend=7)
-    cuff(f, name, *((1.5, 5) if toe == 2 else (1.1, 2.5)))
+    cuff(f, name, *{1: (1.1, 2.5), 2: (1.5, 5)}.get(toe, (0.8, 2.0)))

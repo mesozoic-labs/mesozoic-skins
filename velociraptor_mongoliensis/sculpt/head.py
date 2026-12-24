@@ -23,8 +23,8 @@ SECTIONS = np.array([
     [ 18,  70.6, 19.0, 5.8, 40.6, 39.0, 39.0, -4.2, 37.4, 34.8, 28.8, -16.6, -20.4],
     [ 34,  70.6, 20.6, 5.6, 36.8, 38.5, 36.6, -4.0, 34.6, 32.0, 26.6, -19.4, -23.0],
     [ 50,  68.6, 21.2, 4.8, 32.2, 37.0, 33.0, -4.4, 31.0, 28.6, 23.8, -21.4, -24.6],
-    [ 66,  65.0, 20.2, 4.2, 27.6, 34.0, 29.0, -4.4, 27.4, 24.8, 20.6, -21.9, -24.9],
-    [ 82,  60.0, 17.5, 3.6, 22.2, 30.0, 24.2, -4.2, 22.8, 20.4, 16.6, -21.6, -24.3],
+    [ 66,  65.0, 20.2, 4.2, 27.6, 34.0, 28.2, -4.4, 26.8, 24.4, 20.4, -21.9, -24.9],
+    [ 82,  60.0, 17.5, 3.6, 22.2, 30.0, 22.6, -4.2, 21.6, 19.8, 16.4, -21.6, -24.3],
     [ 95,  55.2, 13.8, 3.0, 18.0, 27.0, 20.4, -4.4, 19.2, 17.2, 13.6, -21.0, -23.4],
     [110,  50.2, 11.3, 2.3, 14.8, 24.0, 16.8, -4.9, 15.8, 14.6, 11.5, -20.3, -22.2],
     [126,  44.8, 10.3, 1.9, 13.3, 21.0, 15.0, -5.6, 14.1, 13.1, 10.4, -20.4, -22.1],
@@ -53,6 +53,8 @@ BALL = EYE_RADIUS + 0.2
 _out, _up = np.deg2rad(number("head", "gaze"))
 #: Where the left eye looks, in the skull's frame. The angles count from the way ahead and from the level.
 LOOK = HEAD.axes @ [np.cos(_out) * np.cos(_up), np.sin(_out) * np.cos(_up), np.sin(_up)]
+#: How long and how high the opening of the nostril is, in millimetres.
+NOSTRIL = number("head", "nostril_size")
 #: The opening of the ear, behind the jaw joint and below the brow's line. Loose tufts cover it.
 EAR = np.array([-6.0, 36.0, 27.0])
 
@@ -142,6 +144,7 @@ def skin(f, points, out=(0, 1, 0)):
 
 def add(f):
     f.volume(*solid(), blend=11)
+    f.bump(HEAD(EAR), (10, 7, 9), -1.4)  # The ear lies a little lower than the cheek around it.
     brow(f)
     eye(f)
     snout(f)
@@ -150,11 +153,11 @@ def add(f):
 
 def brow(f):
     """The bony brow: a flat shelf with a pointed outer corner just ahead of the eye, then the rim of the socket."""
-    f.tube(HEAD([[108, 11.0, 46.4], [94, 16.2, 50.6], [82, 22.4, 53.6], [70, 25.2, 57.0], [56, 27.6, 59.6],
+    f.tube(HEAD([[108, 11.0, 46.4], [94, 15.6, 50.6], [82, 20.6, 53.8], [70, 24.0, 57.0], [56, 27.6, 59.6],
                  [43, 30.4, 58.6], [33, 32.6, 53.4], [27, 34.0, 44.0]]),
-           [1.0, 2.6, 4.0, 3.9, 3.4, 3.0, 2.4, 1.4], blend=8)  # fmt: skip
+           [1.0, 2.4, 3.4, 3.6, 3.4, 3.0, 2.4, 1.4], blend=8)  # fmt: skip
     # The shelf is the lacrimal, level with the roof of the skull. Its corner is the head's widest place before the eye.
-    shelf = [[106, 11.0, 47.6], [83, 26.6, 57.7], [75, 23.8, 58.4], [62, 25.5, 59.6],
+    shelf = [[106, 11.0, 47.6], [83, 23.6, 57.7], [75, 22.4, 58.4], [62, 25.5, 59.6],
              [62, 12, 61.5], [84, 9, 56.6], [104, 6, 49.6]]  # fmt: skip
     f.plate(HEAD(shelf), [[0, 1, 5], [0, 5, 6], [1, 2, 5], [2, 4, 5], [2, 3, 4]], 2.8, blend=3.5)
     # Jaw muscles bulge behind the socket and above the arch at the back of the skull. In front of them the
@@ -177,19 +180,27 @@ def lids():
 
 #: How far outside the opening the middle of the lids' rolled edge lies.
 LID = 0.9
+#: The sheet of the lids: how many points it has around the eye; at which angles its first rows lie around the rolled
+#: edge, from the eyeball (180) over the opening's side (90) outward; and how far outside the edge the others lie. The
+#: last ones dip under the skin of the head by so many millimetres, where feathers hide it.
+AROUND = 132
+ROLL = (165, 138, 111, 84, 57, 30, 5)
+ROWS = (1.4, 1.9, 2.5, 3.2, 3.9, 4.7, 5.5, 6.4, 7.4, 8.5, 9.7)
+DIP = (0, 0, 0, 0, 0, 0, 0, 0.05, 0.2, 0.5, 1.0)
 
 
 def almond(turns, grow=0.0):
     """The outline of the opening between the lids at angles from the back corner over the top: across and up.
 
-    The front corner is drawn out to a point toward the snout, a little down, and over it the upper lid runs straight.
-    That, and not the brow, gives a bird of prey its look.
+    The front corner is drawn out toward the snout, a little down, and over it the upper lid runs straight. That, not
+    the brow, gives a bird of prey its look. It must not reach farther around the ball, or the face would hide it.
     """
     wide, tall = number("head", "lids") / 2 + grow
     x, y = wide * np.cos(turns), tall * np.sin(turns)
     front = np.cos((turns - np.deg2rad(188)) / 2) ** 24
     over = np.exp(-(((turns - np.deg2rad(138)) / np.deg2rad(30)) ** 2))
-    return x - 3.0 * front, y * (1 - 0.17 * over) - 1.2 * front
+    under_ = np.exp(-(((turns - np.deg2rad(222)) / np.deg2rad(24)) ** 2))
+    return x - 1.1 * front, y * (1 - 0.17 * over - 0.10 * under_) - 1.0 * front
 
 
 def lid(around=84):
@@ -210,37 +221,62 @@ def lid(around=84):
     return center + reach[:, None] * away, away, inward, thick
 
 
-def opening(spacing=0.7, reach=21.0):
-    """What is cut out between the lids, as a grid of distances with its corner and spacing. Left side.
+def ring(f):
+    """The lids and the bare ring around the eye as one sheet: out of the ball, over the rolled edge and along the skin.
 
-    Its edge lies inside the rounded lids that animal.build() lays around it.
+    f is the skin of the head. Returns the points and triangles of the left side. There are len(ROLL) + len(ROWS) points
+    from the eyeball outward at each of AROUND places around the eye.
     """
     center, (look, across, up) = HEAD(EYE), lids()
-    turns = np.linspace(0, 2 * np.pi, 1440, endpoint=False)
-    edge = np.stack(almond(turns, LID + 0.35), 1)
-    low = center + 15 * look - reach
-    q = low + spacing * np.stack(np.meshgrid(*[np.arange(int(2 * reach / spacing) + 1)] * 3, indexing="ij"), -1)
-    p = np.stack([(q - center) @ across, (q - center) @ up], -1)
-    d, _ = cKDTree(edge).query(p.reshape(-1, 2), workers=2)
-    # It is star-shaped about its middle, so the angle tells which place on the edge to compare with.
+    turns = np.linspace(0, 2 * np.pi, AROUND, endpoint=False)
+    edge, away, inward, thick = lid(AROUND)
+    a = np.deg2rad(ROLL)[:, None, None]
+    rows = [*(edge + thick[:, None] * (np.cos(a) * away + np.sin(a) * inward))]
+    for far, sink in zip(ROWS, DIP):
+        x, y = almond(turns, LID + far)
+        p = f.trace(center + 30 * look + x[:, None] * across + y[:, None] * up, look, reach=32)
+        rows.append(f.project(p, -sink, rounds=2))
+    v = np.stack(rows, 1)
+    # Where the roll meets the skin the sheet runs on without a step.
+    first = len(ROLL)
+    for _ in range(3):
+        v[:, first - 1 : first + 3] += 0.5 * (
+            (v[:, first - 2 : first + 2] + v[:, first : first + 4]) / 2 - v[:, first - 1 : first + 3]
+        )
+    around, across_ = np.meshgrid(np.arange(AROUND), np.arange(v.shape[1] - 1), indexing="ij")
+    p = np.arange(AROUND * v.shape[1]).reshape(v.shape[:2])
+    q = np.roll(p, -1, 0)
+    a, b, c, d = p[around, across_], p[around, across_ + 1], q[around, across_ + 1], q[around, across_]
+    f_ = np.concatenate([np.stack([a, b, c], -1).reshape(-1, 3), np.stack([a, c, d], -1).reshape(-1, 3)])
+    v = v.reshape(-1, 3)
+    out = np.cross(v[f_[:, 1]] - v[f_[:, 0]], v[f_[:, 2]] - v[f_[:, 0]]) @ look
+    return v, f_ if out.sum() > 0 else f_[:, ::-1]
+
+
+def outside(points):
+    """How far outside the edge of the lids places lie, seen along the line of sight. Left side."""
+    _, across, up = lids()
+    q = np.asarray(points, float) - HEAD(EYE)
+    x, y = q @ across, q @ up
+    turns = np.linspace(0, 2 * np.pi, 720, endpoint=False)
+    edge = np.stack(almond(turns, LID), 1)
     turn, size = np.arctan2(edge[:, 1], edge[:, 0]) % (2 * np.pi), np.hypot(*edge.T)
     order = np.argsort(turn)
-    far = np.interp(np.arctan2(p[..., 1], p[..., 0]), turn[order], size[order], period=2 * np.pi)
-    flat = np.where(np.hypot(p[..., 0], p[..., 1]) < far, -1, 1) * d.reshape(far.shape)
-    return np.maximum(flat, 3.0 - (q - center) @ look), low, spacing
+    inside = np.hypot(x, y) < np.interp(np.arctan2(y, x), turn[order], size[order], period=2 * np.pi)
+    return np.where(inside, -1, 1) * cKDTree(edge).query(np.stack([x, y], -1))[0]
 
 
 def eye(f):
     center, (look, across, up) = HEAD(EYE), lids()
-    wide, tall = number("head", "lids") / 2
     yaw, pitch = np.rad2deg(np.arctan2(look[1], look[0])), np.rad2deg(np.arcsin(look[2]))
     # The skin dips toward the eye from all sides, so that thin lids lie on the ball.
     f.ellipsoid(center + 38.7 * look, (30, 30, 20.4), blend=4, yaw=yaw, pitch=pitch, roll=9, cut=True)
+    # In front of it the face runs down to the lids, so that the animal can look past its own snout.
+    f.ellipsoid(HEAD([74.5, 46.9, 35.5]), (27, 26, 15), blend=4, pitch=number("head", "pitch"), cut=True)
     f.ellipsoid(center, (EYE_RADIUS + 1.5,) * 3, blend=2.5)
     # The bony rim of the socket stays covered where the hollow comes closest to it, and where the brow meets the crown.
     f.bump(HEAD([44.5, 30.5, 51.0]), (9, 7, 6), 1.4)
     f.bump(HEAD([31, 27.0, 60.5]), (19, 6, 7), 1.9)
-    f.volume(*opening(), blend=0.8, cut=True, side=0)
 
     def fold(low, high, grow, width, depth):
         """A fold of the lid around part of the opening, in degrees from the back corner over the top."""
@@ -257,7 +293,7 @@ def eye(f):
     s = np.linspace(0, 1, 6)[:, None]
     x, y = almond(np.deg2rad(188.0), LID)
     corner = center + 30 * look + (x - 1.2 - 5.0 * s) * across + (y - 0.4 - 2.6 * s) * up
-    f.crease(f.trace(corner, look, reach=26), 1.3, 0.55 * np.sin(np.pi * (0.12 + 0.88 * s[:, 0])) + 0.02)
+    f.crease(f.trace(corner, look, reach=32), 1.3, 0.45 * np.sin(np.pi * (0.12 + 0.88 * s[:, 0])) + 0.02)
 
 
 def snout(f):
@@ -268,16 +304,19 @@ def snout(f):
     f.crease(
         skin(f, [[118, 0, 8], [96, 0, 7], [76, 0, 5.5], [56, 0, 5], [38, 0, 7]]), 3.0, [-0.2, -0.7, -0.9, -0.8, -0.2]
     )
-    # The nostril opens forward and out, low in the front of its bony window. The skin rolls into it over a soft rim.
+    # The nostril opens forward and out, low in the front of its bony window: a narrow oval with a low rim and steep
+    # walls. It widens a little inside, so that it lies in its own shade.
     x, z = number("head", "nostril")
-    at = skin(f, [[x, 0, z]])[0]
-    f.bump(at, (10, 7, 8), 1.0, pitch=number("head", "pitch") + 18)
-    f.ellipsoid(
-        at + np.array([0, 1.7, 0]), (5.4, 3.0, 3.1), blend=5.0, yaw=8, pitch=number("head", "pitch") + 24, cut=True
-    )
-    f.ellipsoid(
-        at + np.array([-0.6, -0.4, 0]), (3.7, 3.4, 1.9), blend=1.6, yaw=8, pitch=number("head", "pitch") + 24, cut=True
-    )
+    at, tilt = skin(f, [[x, 0, z]])[0], number("head", "pitch") + 24
+    f.bump(at, (10, 7, 8), 1.0, pitch=tilt - 6)
+    turn = np.linspace(0, 2 * np.pi, 25)
+    wide, tall = np.array(NOSTRIL) / 2 + 0.9
+    turned = np.deg2rad(tilt)
+    a, b = wide * np.cos(turn), tall * np.sin(turn)
+    oval = np.column_stack([a * np.cos(turned) - b * np.sin(turned), 0 * a, a * np.sin(turned) + b * np.cos(turned)])
+    f.crease(f.trace(at + oval, (0, 1, 0), reach=12), 1.0, -0.34 - 0.10 * np.sin(turn))
+    f.ellipsoid(at + (-0.7, -1.4, 0.1), (NOSTRIL[0] / 2 * 1.04, 3.8, NOSTRIL[1] / 2 * 1.05), blend=0.9, yaw=8,
+                pitch=tilt, cut=True)  # fmt: skip
 
 
 def mouth(f):

@@ -7,10 +7,11 @@ toward someone behind or below the animal, they would look through it.
 import numpy as np
 from numba import njit
 
+from adult import number
 from sculptkit import surface
 
 #: How many triangles the animal may have in all. What the rest of it leaves is for these faces.
-MOST = 519_000
+MOST = int(number("mesh", "triangles"))
 #: Where viewers stand, in degrees: how high above the animal, and around it.
 HEIGHTS, TURNS = (-45, -25, -10, 0, 12, 25, 40), range(0, 360, 30)
 #: The meshes that hide something behind them. The coat is the first.
@@ -40,19 +41,14 @@ def _draw(p, f, front, face, back, sheet):
                     back[y, x], sheet[y, x] = z, t
 
 
-def gaps(out, spacing=1.0):
-    """How much one would see through each triangle of the coat, in square millimetres, from all viewers together."""
+def _views(out, heights, turns, spacing):
+    """Draw the whole animal for viewers all around it: how near the closest front and back are in each pixel, and which
+    triangles they belong to. The triangles are counted through all MESHES."""
     first = np.cumsum([0] + [len(out[f"{k}_v"]) for k in MESHES])
     v = np.vstack([out[f"{k}_v"] for k in MESHES])
     f = np.vstack([out[f"{k}_f"] + n for k, n in zip(MESHES, first)])
-    coat = len(out["plumage_f"])
-    # Another feather behind it is not half as bad as the background or the plain body under the coat.
-    harm = np.full(len(f) + 1, 0.25)
-    harm[coat:][: len(out["hide_f"])][out["hide_part"][out["hide_f"][:, 0]] == "under"] = 1.0
-    harm[-1] = 1.0
-    seen = np.zeros(len(f))
-    for height in HEIGHTS:
-        for turn in TURNS:
+    for height in heights:
+        for turn in turns:
             up, around = np.deg2rad([height, turn])
             toward = np.array([np.cos(around) * np.cos(up), np.sin(around) * np.cos(up), np.sin(up)])
             right = np.array([-np.sin(around), np.cos(around), 0.0])
@@ -62,9 +58,33 @@ def gaps(out, spacing=1.0):
             front, back = np.full((2, *size), -1e9)
             face, sheet = np.full((2, *size), -1)
             _draw(p, f, front, face, back, sheet)
-            through = back > front + 0.05
-            seen += np.bincount(sheet[through], harm[face[through]], len(f)) * spacing**2
+            yield front, face, back, sheet
+
+
+def gaps(out, spacing=1.0):
+    """How much one would see through each triangle of the coat, in square millimetres, from all viewers together."""
+    count, coat = sum(len(out[f"{k}_f"]) for k in MESHES), len(out["plumage_f"])
+    # Another feather behind it is not half as bad as the background or the plain body under the coat.
+    harm = np.full(count + 1, 0.25)
+    harm[coat:][: len(out["hide_f"])][out["hide_part"][out["hide_f"][:, 0]] == "under"] = 1.0
+    harm[-1] = 1.0
+    seen = np.zeros(count)
+    for front, face, back, sheet in _views(out, HEIGHTS, TURNS, spacing):
+        through = back > front + 0.05
+        seen += np.bincount(sheet[through], harm[face[through]], count) * spacing**2
     return seen[:coat]
+
+
+def shown(out, whole, spacing=1.0):
+    """The most that any viewer sees of each feather, in square millimetres. whole says which triangles of the coat are
+    the feathers themselves and not their single barbs or second faces."""
+    count = len(out["feather_length"])
+    owner = np.where(whole, out["plumage_owner"][out["plumage_f"][:, 0]], count)
+    most = np.zeros(count + 1)
+    for _, face, _, _ in _views(out, (-30, 0, 30), range(0, 360, 45), spacing):
+        here = owner[face[(face >= 0) & (face < len(owner))]]
+        most = np.maximum(most, np.bincount(here, minlength=count + 1) * spacing**2)
+    return most[:count]
 
 
 def add(out, away=0.05):

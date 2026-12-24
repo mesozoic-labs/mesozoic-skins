@@ -230,11 +230,18 @@ def heights(form, count=400):
 
 
 def grown(form):
-    """The usual length and width of the feathers of each part of the body."""
+    """The usual length and width of the feathers of each part of the body: half of its coat has larger ones."""
     body = form["feather_tract"] == "body"
     size = np.column_stack([form["feather_length"], form["feather_width"]])[body]
     part = plumage.part(form["feather_root"][body])
-    return {name: np.median(size[part == name], axis=0) for name in np.unique(part)}
+
+    def usual(size):
+        order = np.argsort(size, axis=0)
+        area = np.cumsum(np.prod(size, axis=1)[order], axis=0)
+        half = np.argmax(area >= area[-1] / 2, axis=0)
+        return np.take_along_axis(size, order, 0)[half, [0, 1]]
+
+    return {name: usual(size[part == name]) for name in np.unique(part)}
 
 
 def tips(form, field):

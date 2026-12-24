@@ -12,8 +12,9 @@ from sculptkit import atlas, studio
 from sculptkit.pattern import noise
 from sculptkit.surface import step
 
-#: The sun's height and direction in degrees: 0 is ahead of the animal, 90 to its left.
-SUN = (28, 78)
+#: The sun's height and direction in degrees: 0 is ahead of the animal, 90 to its left. It stands low and shines across
+#: the ripples.
+SUN = (17, 28)
 #: The ways the wind blows that made the dunes and the ripples. They lie across it, their steep sides away from it.
 DUNE_WIND, WIND = np.array([0.94, -0.342]), np.array([0.45, 0.893])
 HAZE = (0.74, 0.62, 0.52)
@@ -45,7 +46,7 @@ def feather_material(name, color, barbs, uv="barbs", rough=0.72):
                 socket.default_value = value
         return node.outputs[0]
 
-    tone = math("MULTIPLY_ADD", parts.outputs[0], 0.60, 0.70)
+    tone = math("MULTIPLY_ADD", parts.outputs[0], 0.42, 0.79)
     tone = math("MULTIPLY", tone, math("MULTIPLY_ADD", parts.outputs[2], -0.24, 1.0))
     scaled = nodes.new("ShaderNodeVectorMath")
     scaled.operation = "SCALE"
@@ -71,7 +72,7 @@ def materials(folder, skin):
     def relief(name):
         return image(f"{name}_relief", "Non-Color")
 
-    return {
+    out = {
         "hide": studio.skin_material(
             "bare_skin", image("hide_color"), relief("hide"), float(skin["hide_depth"]), rough=(0.80, 0.50),
             specular=0.35, flesh=0.10, shine=(0.12, 0.15),
@@ -87,6 +88,12 @@ def materials(folder, skin):
         ),
         "eyes": studio.plain_material("eye", image("eyes_color"), 0.30, coat=1.0),
     }  # fmt: skip
+    # Blender mirrors the sky in the wet eye. The others get a picture with a spot of light on it.
+    studio.texture_node(out["eyes"], image("eyes_mujoco"), (-400, 650), "MuJoCo")
+    # The film of tears is not quite smooth: the sun in it is a spot that one can see, and the horizon is no hard line.
+    wet = out["eyes"].node_tree.nodes["Principled BSDF"].inputs
+    wet["Coat Roughness"].default_value, wet["Coat IOR"].default_value = 0.07, 1.42
+    return out
 
 
 def standing(form, skin, folder):
@@ -135,7 +142,8 @@ def ripples(x, y):
     s = WIND[0] * x + WIND[1] * y + 0.055 * _flat(x, y, 0.42, 2, 11) + 0.10 * _flat(x, y, 1.7, 1, 12)
     phase = (s / 0.088) % 1.0
     saw = np.where(phase < 0.72, phase / 0.72, (1 - phase) / 0.28)
-    return step(saw, 0.0, 1.0) * np.clip(0.80 + 0.6 * _flat(x, y, 0.5, 2, 13), 0.25, 1.1)
+    # Round troughs and crisp crests.
+    return saw**1.35 * np.clip(0.85 + 0.5 * _flat(x, y, 0.5, 2, 13), 0.35, 1.1)
 
 
 def tracks():
@@ -188,12 +196,12 @@ def height(x, y):
     """The ground everywhere. Where the animal stands it is about 0."""
     pressed, clear = prints(x, y)
     shown = 1 - step(np.hypot(np.maximum(np.abs(x - 1.0) - 3.0, 0), np.maximum(np.abs(y) - 0.9, 0)), 0.2, 1.2)
-    return dunes(x, y) + shown * (0.0062 * clear * (ripples(x, y) - 0.45)) + 0.0025 * shown + pressed
+    return dunes(x, y) + shown * (0.0092 * clear * (ripples(x, y) - 0.40)) + 0.0037 * shown + pressed
 
 
 def sand():
     """Fine red to pale orange sand. Far away, where the grid is too wide for ripples, a bump map draws them."""
-    material = studio.noisy_material("sand", (0.345, 0.172, 0.090), (0.52, 0.292, 0.168), 0.9, rough=0.95, bump=0.004,
+    material = studio.noisy_material("sand", (0.345, 0.172, 0.090), (0.52, 0.292, 0.168), 0.9, rough=0.95, bump=0.0012,
                                      detail=10, ends=(0.36, 0.70), specular=0.12)  # fmt: skip
     nodes, links = material.node_tree.nodes, material.node_tree.links
     shader = nodes["Principled BSDF"]
@@ -220,22 +228,24 @@ def sand():
     links.new(turned.outputs[0], wave.inputs["Vector"])
     far = nodes.new("ShaderNodeAttribute")
     far.attribute_name = "far"
-    grains = nodes.new("ShaderNodeTexNoise")
-    grains.inputs["Scale"].default_value, grains.inputs["Detail"].default_value = 1100.0, 2.0
+    # Grains 0.4 mm across, each with a tone of its own.
+    grains = nodes.new("ShaderNodeTexVoronoi")
+    grains.inputs["Scale"].default_value = 2500.0
     links.new(where.outputs["Object"], grains.inputs["Vector"])
-    raised = math("MULTIPLY_ADD", math("MULTIPLY", wave.outputs[1], far.outputs["Fac"]), 0.007,
-                  math("MULTIPLY", grains.outputs[0], 0.0011))  # fmt: skip
+    tone = nodes.new("ShaderNodeSeparateColor")
+    links.new(grains.outputs["Color"], tone.inputs[0])
+    raised = math("MULTIPLY_ADD", math("MULTIPLY", wave.outputs[1], far.outputs["Fac"]), 0.010,
+                  math("MULTIPLY", grains.outputs["Distance"], -0.00022))  # fmt: skip
     bump = nodes.new("ShaderNodeBump")
     bump.inputs["Distance"].default_value = 1.0
     links.new(raised, bump.inputs["Height"])
     before = shader.inputs["Normal"].links[0].from_socket
     links.new(before, bump.inputs["Normal"])
     links.new(bump.outputs[0], shader.inputs["Normal"])
-    # Single grains are darker or paler.
     speckle = nodes.new("ShaderNodeVectorMath")
     speckle.operation = "SCALE"
     links.new(shader.inputs["Base Color"].links[0].from_socket, speckle.inputs[0])
-    links.new(math("MULTIPLY_ADD", grains.outputs[0], 0.75, 0.62), speckle.inputs["Scale"])
+    links.new(math("MULTIPLY_ADD", tone.outputs[0], 0.50, 0.75), speckle.inputs["Scale"])
     links.new(speckle.outputs[0], shader.inputs["Base Color"])
     return studio.hazy(material, HAZE, *AIR)
 
@@ -338,15 +348,14 @@ def ground(seed=8):
 
 
 def light():
-    lamp = studio.daylight(*SUN, power=3.7, sky=0.105, color=(1.0, 0.85, 0.67), pale=0.75, width=1.4)
-    return lamp
+    return studio.daylight(*SUN, power=4.4, sky=0.115, color=(1.0, 0.80, 0.58), pale=0.75, width=1.2)
 
 
 #: Point to look at in metres, distance, azimuth, elevation, lens and f-stop, as in studio.camera(). The last renders.
 CAMERAS = {
-    "camera_face": ((0.585, 0.0, 0.660), 1.25, 52, 3, 100, 16),
-    "camera_wing": ((0.085, 0.09, 0.300), 1.45, 84, 3, 100, 16),
-    "camera_foot": ((0.085, 0.045, 0.055), 0.90, 50, 13, 100, 22),
+    "camera_face": ((0.580, 0.0, 0.664), 1.5, 62, 3, 145, 18),
+    "camera_wing": ((0.105, 0.09, 0.292), 1.6, 84, 4, 100, 16),
+    "camera_foot": ((0.085, 0.045, 0.060), 1.0, 50, 13, 112, 22),
     "camera_tail": ((-0.62, 0.0, 0.445), 2.0, 104, 26, 85, 16),
-    "camera_whole": ((-0.09, 0.0, 0.375), 4.3, 50, 4.5, 70, 11),
+    "camera_whole": ((-0.09, 0.0, 0.360), 3.3, 52, 4.5, 75, 11),
 }

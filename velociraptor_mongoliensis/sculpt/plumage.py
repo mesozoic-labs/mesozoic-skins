@@ -158,9 +158,12 @@ def beside(p):
     look, across, up = head.lids()
     q = p - HEAD(head.EYE)
     a, b = q @ across, q @ up
+    turn = np.arctan2(b, a)
     far = LIDS.query(p.reshape(-1, 3), workers=2)[0].reshape(a.shape)
-    inside = np.hypot(a, b) < np.interp(np.arctan2(b, a), *ROUND, period=2 * np.pi)
-    return np.where(q @ look > 0, np.where(inside, -far, far) - RING, FAR)
+    inside = np.hypot(a, b) < np.interp(turn, *ROUND, period=2 * np.pi)
+    # Toward the snout the skin falls away from the line of sight, so there it takes more of it to look as wide.
+    ring = RING + 0.7 * np.cos((turn - np.pi) / 2) ** 12
+    return np.where(q @ look > 0, np.where(inside, -far, far) - ring, FAR)
 
 
 def above(p):
@@ -272,6 +275,8 @@ def _anchors():
         ("hip", (40, 62, 480), (-1, 0, -side)), ("tail_root", (-125, 0, 508), (-1, 0, -0.03)),
         ("tail_root", (-140, 40, 460), (-1, 0, -0.05)), ("shoulder", (292, 74, 470), (-1, 0, -0.42)),
         ("shoulder", (232, 86, 470), (-1, 0, -0.44)), ("shoulder", (170, 88, 450), (-1, 0, -0.42)),
+        ("shoulder", (255, 88, 430), (-1, 0, -0.44)), ("shoulder", (200, 92, 426), (-1, 0, -0.44)),
+        ("shoulder", (145, 92, 420), (-1, 0, -0.44)),
         ("breast", (352, 0, 455), (-0.45, 0, -0.9)), ("breast", (352, 20, 405), (-0.72, 0.1, -0.68)),
         ("breast", (315, 40, 362), (-1, 0.1, -0.32)), ("flank", (250, 84, 400), (-1, 0, -0.50)),
         ("flank", (190, 90, 385), (-1, 0, -0.55)), ("flank", (110, 84, 380), (-1, 0, -0.55)),

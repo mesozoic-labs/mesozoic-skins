@@ -6,9 +6,12 @@ the left side does not repeat the right one.
 """
 
 import numpy as np
+from numba import njit
+from scipy.ndimage import distance_transform_edt
 
 import markings
-from adult import number
+import plumage
+from adult import HEAD, SPINE, number
 from markings import TONE
 from sculptkit import feathers
 from sculptkit.pattern import mix, noise
@@ -16,8 +19,11 @@ from sculptkit.surface import step
 
 #: This much of each feather, from its root, lies hidden under others. In the image it is squeezed into a narrow strip.
 HIDDEN, STRIP = 0.42, 0.08
-#: Millimetres from one painted barb to the next. Real ones stand closer, but the image cannot show them.
+#: Millimeters from one painted barb to the next. Real ones stand closer, but the image cannot show them.
 BARB = {"body": 0.95, "flight": 0.80, "close": 0.42}
+#: How far a barb runs along the shaft for each millimeter away from it: in a closed vane, in down, and in the short
+#: feathers above the ankle, which look like hair.
+LEAN = {"vane": 1.05, "down": 2.0, "hair": 4.5}
 
 
 def height(along):
@@ -39,7 +45,7 @@ def lay_out(width, length, detail, neighbors, size, margin=2):
     return corner, span, scale
 
 
-def barbs(u, t, number, width, length, loose, chance, spacing):
+def barbs(u, t, number, width, length, loose, chance, spacing, lean=LEAN["vane"]):
     """The vane at places on feathers: u from -1 to 1 across and t from 0 at the root to 1 at the tip.
 
     chance has one row of eight random numbers for each place, the same all over one feather. Returns how light each
@@ -49,8 +55,9 @@ def barbs(u, t, number, width, length, loose, chance, spacing):
     a, s = off * width / 2, t * length
     # Barbs leave the shaft and bend toward the tip. Each keeps the place on the shaft that it comes from.
     start = (
-        s - a * (1.05 + 0.40 * off) + loose * 0.9 * noise(np.column_stack([s / 7, u * 1.5, number * 7.13]), 1, 2, 21)
+        s - a * (lean + 0.40 * off) + loose * 0.9 * noise(np.column_stack([s / 7, u * 1.5, number * 7.13]), 1, 2, 21)
     )
+    spacing = spacing * np.hypot(1, lean) / np.hypot(1, LEAN["vane"])
     side = np.where(u > 0, 40.0, 0.0)
     fine = noise(np.column_stack([start / spacing, side + 0.5 * off, number * 3.71]), 1, 1, 22)
     clump = noise(np.column_stack([start / (3.6 * spacing), side + 0.7 * off, number * 1.93]), 1, 2, 23)
@@ -64,7 +71,33 @@ def barbs(u, t, number, width, length, loose, chance, spacing):
         split = np.maximum(split, ((u > 0) == (k % 2)) * there * close * step(off, deep - 0.05, deep + 0.15))
     quill = 0.5 * np.minimum(0.9, 0.055 * width) * (1.25 - 0.8 * t)
     shaft = np.exp(-((a / np.maximum(quill, 0.05)) ** 2)) * (1 - step(t, 0.90, 0.99))
-    return 0.6 * fine + 0.7 * clump, split, shaft
+    # In downy feathers the barbs do not lie together in strands.
+    return 0.6 * fine + (0.62 - 0.40 * loose) * clump, split, shaft
+
+
+def strands(u, t, number, width, length, inset, lean, ends, apart, pixel):
+    """The barbs of down and of hair-like feathers, each by itself: how light it is, around 0, and how far a place lies
+    between them, where the next feather shows.
+
+    inset is how far in from the outline a place lies, and ends how far in from there the shortest barbs stop. apart is
+    the distance from barb to barb, square to them. All of these and pixel are millimeters.
+    """
+    off = np.abs(u)
+    a, s = off * width / 2, t * length
+    x = (s - a * (lean + 0.3 * off)) / (apart * np.hypot(1, lean))
+    x = x + 0.55 * noise(np.column_stack([s / 6, 2 * u, number * 5.37]), 1, 2, 24)
+    which = np.floor(x)
+
+    def chance(seed):
+        turn = which * 12.9898 + (u > 0) * 78.233 + number.astype(float) * 37.719 + seed
+        return np.modf(np.abs(np.sin(turn)) * 43758.5453)[0].astype(np.float32)
+
+    soft = np.clip(0.6 * pixel / apart, 0.10, 0.30)
+    # Most barbs reach the outline, and a few stop far short of it. Each tapers toward its end.
+    left = inset - ends * chance(1.0) ** 1.6
+    half = (0.5 + soft) * step(left, -0.2, 0.35 * ends + 1.2)
+    gap = step(np.abs(x - which - 0.5), half - soft, half + soft)
+    return (1.5 * (chance(2.0) - 0.5) + 0.25 * noise(np.column_stack([x, s / 9, number]), 1, 1, 25)), gap
 
 
 def edge(u, t, start=0.62):
@@ -72,83 +105,217 @@ def edge(u, t, start=0.62):
     return np.where(t < start, np.abs(u), np.hypot(u, (t - start) / (1 - start))).astype(np.float32)
 
 
-def shaded(color, openness):
-    """Darker where other feathers lie close above."""
-    return color * (0.50 + 0.50 * step(openness, 0.02, 0.62))[:, None]
+def shaded(color, openness, up, least=0.50):
+    """Darker where other feathers lie close above, and warmer below, where the light comes back from the sand.
+
+    up is the third part of the outward direction. least is what stays of the color in the narrowest gaps.
+    """
+    lit = color * (least + (1 - least) * step(openness, 0.02, 0.62))[:, None]
+    return lit * (1 + step(-up, -0.4, 0.8)[:, None] * (0.05, -0.04, -0.08))
+
+
+@njit(cache=True)
+def _cover(uv, mask):
+    """Mark the pixels whose middles the triangles cover."""
+    size = len(mask)
+    for corner in uv:
+        x, y = corner[:, 0] * size - 0.5, (1 - corner[:, 1]) * size - 0.5
+        area = (x[1] - x[0]) * (y[2] - y[0]) - (x[2] - x[0]) * (y[1] - y[0])
+        if abs(area) < 1e-9:
+            continue
+        for row in range(max(int(np.ceil(y.min())), 0), min(int(y.max()), size - 1) + 1):
+            for column in range(max(int(np.ceil(x.min())), 0), min(int(x.max()), size - 1) + 1):
+                b = ((x[2] - column) * (y[0] - row) - (x[0] - column) * (y[2] - row)) / area
+                c = ((x[0] - column) * (y[1] - row) - (x[1] - column) * (y[0] - row)) / area
+                if b >= 0 and c >= 0 and b + c <= 1:
+                    mask[row, column] = True
+
+
+class Outline:
+    """How far in from the frayed outline of its feather a place lies. Pale rims follow it into every notch."""
+
+    def __init__(self, uv, size, fine):
+        """uv are the corners of the feathers' triangles, and fine is how many pixels each has for a millimetre."""
+        mask = np.zeros((size, size), bool)
+        _cover(np.asarray(uv, float), mask)
+        self.away, self.fine = distance_transform_edt(mask).astype(np.float32), fine
+
+    def __call__(self, place, feather):
+        """In millimetres, for places in the image and the feathers that they belong to."""
+        size = len(self.away)
+        column, row = np.clip((place * size).astype(int), 0, size - 1).T
+        return (self.away[size - 1 - row, column] - 0.5) / self.fine[feather]
 
 
 class Coat:
     """The painter of the body's feathers and of the coverts, for atlas.bake()."""
 
-    def __init__(self, body, form, shown, rng):
-        """shown is how much of each feather its neighbors leave free, as a share of its length."""
+    def __init__(self, body, form, shown, threads, outline, middle, rng):
+        """shown is how much of each feather its neighbors leave free, as a share of its length. threads says which ones
+        are tufts of single threads. outline is an Outline. middle holds, for the half of each feather that shows, the
+        place of its middle, the direction it faces, and how far along the feather it lies."""
         self.body, self.length, self.width = body, form["feather_length"], form["feather_width"]
-        self.loose, self.tract = form["feather_loose"], form["feather_tract"]
-        self.shown = shown
+        self.loose, self.tract, self.root = form["feather_loose"], form["feather_tract"], form["feather_root"]
+        self.shown, self.threads, self.outline = shown, threads, outline
+        self.middle, self.facing, along = middle
+        self.shaft = (self.middle - self.root) / along[:, None]
         self.chance = rng.random((len(self.length), 16)).astype(np.float32)
+        self.more = np.random.default_rng(12).random((len(self.length), 8)).astype(np.float32)
+        # Behind the neck every feather has a color of its own. The small ones before it melt into each other.
+        trunk, u = np.isin(self.tract, ("body", "tail")), body.spine(self.root)[0]
+        self.apart = trunk * (1 - step(u, SPINE.neck_base - 45, SPINE.neck_base + 10))
+        # Those of the shank are short and look like hair. Those of the belly, the thigh and the rump are downy.
+        self.hair = self.apart * (1 - step(self.root[:, 2], 215, 262))
+        self.downy = self.apart * step(self.loose, 0.58, 0.95) * (1 - self.hair)
 
     def __call__(self, spot):
         k = np.rint(spot.owner).astype(int)
         u, t, r = spot.across, spot.along, self.chance[k]
+        inset = self.outline(spot.place, k).astype(np.float32)
         width, length, loose = (a[k].astype(np.float32) for a in (self.width, self.length, self.loose))
-        tone, split, shaft = barbs(u, t, k.astype(np.float32), width, length, loose, r[:, :8], BARB["body"])
-        rho = edge(u, t)
+        more, apart, hair, downy = (a[k].astype(np.float32) for a in (self.more, self.apart, self.hair, self.downy))
+        # Barbs finer than the pixels would only be noise.
+        pixel = (1 / self.outline.fine[k]).astype(np.float32)
+        spacing = np.maximum(BARB["body"], 2.5 * pixel)
+        tone, split, shaft = barbs(u, t, k.astype(np.float32), width, length, loose, r[:, :8], spacing)
+        a, rho = np.abs(u) * width / 2, 1 - np.clip(inset / (0.5 * width), 0, 1)
         # Small and downy feathers melt into each other. Large closed ones show one by one.
         single = np.interp(length, [8, 40], [0.35, 1.0]).astype(np.float32) * (1 - 0.45 * step(loose, 0.6, 1.0))
 
         # Each feather carries its own piece of the body's pattern, not quite in line with the next one's.
-        shift = (r[:, 8:11] - 0.5) * (single * np.minimum(0.16 * length, 7))[:, None]
-        base, streak, rim, center = markings.coat(self.body, spot.p + shift, spot.n)
-        wing = np.isin(self.tract[k], ("arm", "covert"))
+        shift = (r[:, 8:11] - 0.5) * np.minimum(1.6 + 0.16 * single * length, 7)[:, None]
+        where, roots, facing = spot.p + shift, self.root[k] + shift, spot.n
+        if apart.any():
+            # A bar crosses its own feather, bends a little with the barbs, and does not run on to the next one.
+            along = np.clip(t - 0.35 * a / length, 0, 1) + (more[:, 0] - 0.5) * np.minimum(0.25, 9 / length)
+            line = self.root[k] + along[:, None] * self.shaft[k] + shift
+            where, roots = mix(where, line, apart), mix(roots, self.middle[k] + shift, apart)
+            facing = mix(facing, self.facing[k], apart)
+        base, streak, rim, center, spots = markings.coat(self.body, where, facing, roots, apart)
+        wing, worn = np.isin(self.tract[k], ("arm", "covert")), np.tile(TONE["rim"], (len(k), 1))
+        # The long coverts have crisp, even edges like the flight feathers. The smaller ones before them are worn.
+        small = (wing * (1 - step(length, 80, 100))).astype(np.float32)
         if wing.any():
-            base[wing], rim[wing], center[wing], streak[wing] = self._wing(spot, k, u, t, wing)
+            base[wing], rim[wing], center[wing] = self._wing(spot, k, u, t, wing)
+            streak[wing], spots[wing], worn[wing] = 0, 0, TONE["edge"]
 
-        a = np.abs(u) * width / 2
+        # The middle of a feather is dark, darkest along the shaft, and its outermost millimeters are pale.
+        border = np.interp(width, [3, 12, 24], [0.30, 1.1, 2.1]).astype(np.float32)
+        # Fringes wear away, more on some feathers than on others, and not evenly along the edge.
+        border = border * np.clip(0.55 + 0.75 * r[:, 10] + 0.8 * noise(spot.p, 6, 2, 64), 0.35, 1.5)
+        lance = (1 - step(np.abs(u) - 0.12 * tone, 0.26, 0.74)) * step(t + 0.05 * tone, 0.36, 0.60)
+        lance *= step(inset + 0.3 * border * tone, 1.1 * border, 2.6 * border)
+        color = mix(base, TONE["center"], 0.86 * center * lance * (0.80 + 0.35 * r[:, 15]))
         spec = number("pattern", "streaks")
         line = np.exp(-((a / np.maximum(spec["width"] * width / 2 * (1.5 - 0.6 * t), 0.22)) ** 2.5))
-        line *= (
-            step(t, 0.35, 0.60)
-            * (1 - step(t, 0.90, 1.0))
-            * (0.55 + 0.45 * step(r[:, 11], 0.05, 0.5))
-            * (r[:, 11] > 0.08)
-        )
-        color = mix(base, base * [0.80, 0.79, 0.79], center * (1 - step(rho, 0.30, 0.85)) * step(t, 0.3, 0.6))
-        color = mix(color, TONE["mark"], spec["strength"] * streak * np.clip(line + 0.12 * tone * line, 0, 1))
-        color = mix(color, TONE["edge"], rim * step(rho + 0.10 * tone, 0.70, 0.99))
-        color = mix(color, TONE["shaft"], 0.42 * shaft * (1 - streak) * (1 - 0.7 * loose))
+        line *= step(t, 0.35, 0.60) * (1 - step(t, 0.90, 1.0))
+        some = np.maximum((0.55 + 0.45 * step(r[:, 11], 0.05, 0.5)) * (r[:, 11] > 0.08) * streak, 0.75 * center)
+        color = mix(color, TONE["mark"], spec["strength"] * some * np.clip(line + 0.12 * tone * line, 0, 1))
+        dot = np.exp(-((a / 1.6) ** 2) - (((1 - t) * length - 5.0) / 2.0) ** 2) * (r[:, 11] > 0.58)
+        color = mix(color, TONE["mark"], 0.80 * spots * dot)
+        # On the back some feathers have a dark line along the shaft.
+        color = mix(color, TONE["band"], 0.62 * apart * center * (more[:, 1] > 0.55) * line * np.exp(-((a / 0.9) ** 2)))
+        pale = 1 - step(inset + 0.35 * border * tone, 0.45 * border, 1.25 * border)
+        fringe = rim * pale * (1 - 0.6 * step(loose, 0.55, 0.95))
+        color = mix(color, worn, mix(fringe, self._fringe(k, u, t, inset, border, tone, rim), np.maximum(apart, small)))
+        color = mix(color, TONE["shaft"], 0.42 * shaft * (1 - np.maximum(streak, center)) * (1 - 0.7 * loose))
 
         # Loose feathers part into single barbs toward the edge. Between them the next feather shows, in the shade.
         open_ = loose * step(rho, 0.45, 1.0) * step(tone, 0.02, 0.34)
-        gap = np.maximum(split, 0.85 * open_)
-        color = color * (1 + 0.16 * tone)[:, None]
-        color = mix(color, base * 0.74, 0.70 * gap)
+        gap = 0.70 * np.maximum(split, 0.85 * open_)
+        soft = np.maximum(hair, downy)
+        if soft.any():
+            tone, gap = self._soft(k, u, t, inset, tone, gap, pixel)
+        color = color * (1 + (0.20 - 0.05 * loose + 0.10 * soft) * tone)[:, None]
+        color = mix(color, base * (0.72 - 0.24 * soft)[:, None], gap)
         # Down, in the shade of the feathers above. On pale feathers it is pale too.
-        root = 1 - step(t, 1 - 2.2 * self.shown[k], 1 - 1.05 * self.shown[k])
-        color = mix(color, 0.62 * base + 0.20 * TONE["down"], 0.90 * root)
+        root = 1 - step(t + 0.05 * tone, 1 - 2.2 * self.shown[k], 1 - 1.05 * self.shown[k])
+        fluff = (0.76 * base + 0.16 * TONE["down"]) * (1 + 0.45 * noise(spot.p, 0.9, 2, 63))[:, None]
+        color = mix(color, fluff, 0.90 * root * (1 - 0.8 * soft))
 
         # Feathers differ a little in value, warmth and wear.
-        color = color * (1 + 0.14 * single * (r[:, 12] - 0.5) + 0.10 * noise(spot.p, 34, 2, 61))[:, None]
-        warm = 0.055 * single * (r[:, 13] - 0.5) + 0.03 * noise(spot.p, 120, 2, 62)
+        place = mix(spot.p, self.root[k], np.maximum(apart, small))
+        color = color * (1 + 0.17 * single * (r[:, 12] - 0.5) + 0.10 * noise(place, 34, 2, 61))[:, None]
+        warm = 0.060 * single * (r[:, 13] - 0.5) + 0.03 * noise(place, 120, 2, 62)
         color = color * np.column_stack([1 + warm, np.ones(len(k)), 1 - 1.3 * warm])
-        worn = step(r[:, 14], 0.72, 1.0) * step(rho, 0.35, 1.0) * single
-        color = mix(color, color * 0.6 + 0.4 * TONE["edge"], 0.55 * worn)
-        relief = np.minimum(1, width / 9) * (0.055 * tone + 0.17 * shaft - 0.20 * gap)
-        return {"color": np.clip(shaded(color, spot.open), 0.02, 0.96), "relief": relief}
+        old = step(r[:, 14], 0.72, 1.0) * step(rho, 0.35, 1.0) * single * (1 - soft)
+        color = mix(color, color * 0.6 + 0.4 * worn, 0.55 * old)
+        # Each feather is darker where it comes out from under the others, and lightest at its tip.
+        free = 1.4 * self.shown[k]
+        rise = step(t, 1 - free, 1.0) - 0.45
+        color = color * (1 + (0.26 * downy + 0.16 * hair + 0.13 * small) * (0.6 + 0.8 * more[:, 2]) * rise)[:, None]
+        color = color * (1 + (0.20 * downy + 0.14 * hair + 0.16 * small) * (more[:, 3] - 0.5))[:, None]
+        self._threads(color, base, spot.p, k, t, r)
+        relief = np.minimum(1, width / 9) * (0.055 * tone + 0.17 * shaft - 0.28 * gap)
+        # In the coat the gaps are soft shade. Between the coverts of the wing, which lie close, they are darker.
+        least = np.where(wing, 0.50, 0.64).astype(np.float32)
+        return {"color": np.clip(shaded(color, spot.open, spot.n[:, 2], least), 0.02, 0.96), "relief": relief}
+
+    def _fringe(self, k, u, t, inset, border, tone, rim):
+        """How much of the pale fringe is left behind the neck and on the wing. It lies around the tip, fades inward and
+        along the sides, and is wider on one side. Some feathers have lost theirs."""
+        more, wing = self.more[k], np.isin(self.tract[k], ("arm", "covert"))
+        left = np.where(wing, np.clip(1.5 * more[:, 4] - 0.40, 0, 1), 0.25 + 0.85 * more[:, 4]).astype(np.float32)
+        tip = step(t + 0.10 * u * (more[:, 5] - 0.5) + 0.03 * tone, np.where(wing, 0.70, 0.45), 0.99)
+        wide = border * np.where(wing, 1.5 * tip, 0.40 + 0.75 * tip) * (0.6 + 0.8 * more[:, 6])
+        wide = wide * (1 + 0.7 * np.sign(u) * step(np.abs(u), 0.0, 0.5) * (more[:, 5] - 0.5)) + 1e-3
+        pale = 1 - step(inset + 0.35 * wide * tone, 0.0, 1.5 * wide)
+        return rim * left * pale * np.where(wing, 1, 0.35 + 0.65 * tip)
+
+    def _soft(self, k, u, t, inset, tone, gap, pixel):
+        """What barbs() tells, for feathers whose barbs lie apart: how light each is, and how dark the gaps are. The
+        barbs hang together in locks, and the vane opens between these from its edge."""
+        soft = np.maximum(self.hair[k], self.downy[k]).astype(np.float32)
+        own = np.flatnonzero(soft > 0)
+        k, u, t, inset, pixel, soft = k[own], u[own], t[own], inset[own], pixel[own], soft[own]
+        hair, width, length = (a[k].astype(np.float32) for a in (self.hair, self.width, self.length))
+        lean = np.where(hair > 0.5, LEAN["hair"], LEAN["down"]).astype(np.float32)
+        fine, lock = np.where(hair > 0.5, 0.75, 1.05), np.where(hair > 0.5, 2.0, 3.6)
+        strand, between = strands(
+            u, t, k, width, length, inset, lean, 0.20 * width, np.maximum(fine, 2.2 * pixel), pixel
+        )
+        wave, open_ = strands(
+            u, t, k + 0.5, width, length, inset, lean, 0.42 * width, np.maximum(lock, 4 * pixel), pixel
+        )
+        tone, gap = tone.copy(), gap.copy()
+        tone[own] = mix(tone[own], strand + 0.35 * wave, soft)
+        gap[own] = mix(gap[own], np.maximum(0.60 * between, 0.88 * open_), soft)
+        return tone, gap
+
+    def _threads(self, color, base, p, k, t, r):
+        """Threads have no vane: they are dark at the root and take the color around them toward the tip. On the head
+        they also do so toward the feathers that begin behind them."""
+        own = self.threads[k]
+        q = HEAD.local(np.column_stack([p[own, 0], np.abs(p[own, 1]), p[own, 2]]))
+        near = np.where(p[own, 2] > 556, step(plumage.behind(q), 2.0, 13.0), 0.0)
+        share = np.clip(0.25 + 0.55 * t[own] + 0.65 * near, 0, 1)
+        color[own] = mix(TONE["center"] * 0.75, base[own], share) * (0.85 + 0.3 * r[own, 12:13])
+        color[self.tract[k] == "lash"] = TONE["lid"] * 0.6
 
     def _wing(self, spot, k, u, t, wing):
-        """The coverts of the wing: warm brown, with a dark band before a pale tip. Inside the wing they are pale."""
+        """The coverts of the wing: warm brown, with a dark band before the tip. Inside the wing they are pale. Returns
+        their color, and how strong their pale rims and dark middles are."""
         k, u, t = k[wing], u[wing], t[wing]
-        p, r = spot.p[wing], self.chance[k]
+        p, r, more, length = spot.p[wing], self.chance[k], self.more[k], self.length[k]
         large = self.tract[k] == "covert"
         inside = step(-spot.n[wing, 1] * np.sign(p[:, 1]), -0.1, 0.5)
         base = mix(TONE["covert"], TONE["back"], np.where(large, 0.10, 0.42) + 0.25 * noise(p, 40, 2, 51))
         base = mix(base, TONE["vane"], 0.80 * inside)
-        size = np.interp(self.length[k], [12, 45], [0.0, 1.0])
-        at = t + 0.10 * u * u + 0.03 * (r[:, 9] - 0.5)
-        band = step(at, 0.76, 0.82) * (1 - step(at, 0.925, 0.96))
-        base = mix(base, TONE["band"], (0.82 * large + 0.35 * ~large) * size * band * (1 - 0.6 * inside))
-        base = mix(base, TONE["tip"], (0.85 * large + 0.35 * ~large) * size * step(at, 0.94, 0.985))
-        return base, np.where(large, 0.45, 0.60) * (1 - inside), np.where(large, 0.2, 0.5) * (1 - inside), 0.0
+        size = np.interp(length, [12, 45], [0.0, 1.0])
+        # Counted from the tip, along the barbs.
+        run = (1 - t) * length + 0.10 * np.abs(u) * self.width[k] + 2.0 * (r[:, 9] - 0.5)
+        deep = np.interp(length, [12, 45, 80], [3.0, 10.0, 14.0])
+        band = 1 - step(run, 0.80 * deep, 1.25 * deep)
+        # On the smaller ones it is weaker, not alike on any two, and fades into a brown tip.
+        small = 1 - step(length, 80, 100)
+        own = (
+            (0.35 + 0.65 * more[:, 7])
+            * (1 - 0.75 * (1 - step(run, 0.0, 0.42 * deep)))
+            * (1 - 0.45 * step(np.abs(u), 0.45, 1.0))
+        )
+        band = band * mix(np.ones(len(k)), own, small)
+        base = mix(base, TONE["band"], (0.86 * large + 0.40 * ~large) * size * band * (1 - 0.6 * inside))
+        return base, np.where(large, 0.85, 0.70) * (1 - 0.7 * inside), np.where(large, 0.15, 0.45) * (1 - inside)
 
 
 class Flight:
@@ -181,8 +348,8 @@ class Flight:
         turn = np.cos(np.pi * spec["share"])
         band = step(wave, turn - 0.22, turn + 0.22) * step(t, 0.10, 0.30)
         tip = (1 - t) * length + 0.10 * a + 1.2 * tone
-        # Before the pale tip each feather has a dark band of its own.
-        band = np.maximum(band, (1 - step(tip, spec["tip"] + 7, spec["tip"] + 11)) * 0.9)
+        # Before its narrow worn end each feather has a dark tip of its own.
+        band = np.maximum(band, (1 - step(tip, spec["tip"] + 9, spec["tip"] + 13)) * 0.95)
         end = 1 - step(tip, 0.72 * spec["tip"], 1.12 * spec["tip"])
         tail = self.kind[k] == "tail"
         if tail.any():
@@ -200,7 +367,7 @@ class Flight:
         warm = 0.05 * (r[:, 13] - 0.5)
         color = color * np.column_stack([1 + warm, np.ones(len(k)), 1 - 1.3 * warm])
         relief = 0.045 * tone + 0.30 * shaft - 0.28 * split
-        return {"color": np.clip(shaded(color, spot.open), 0.02, 0.96), "relief": relief}
+        return {"color": np.clip(shaded(color, spot.open, spot.n[:, 2]), 0.02, 0.96), "relief": relief}
 
 
 class Close:
