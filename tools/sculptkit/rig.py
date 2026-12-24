@@ -319,17 +319,25 @@ class Reach:
         return best, max(misses)
 
 
-def sweep(model, along=None):
-    """Every joint in turn from rest to both limits and back. along(joint, amount from -1 to 1) moves others with it."""
-    poses, joints = [model.qpos0.copy()], []
-    for joint in np.flatnonzero(model.jnt_type == mujoco.mjtJoint.mjJNT_HINGE):
-        joints.append(model.joint(joint).name)
-        low, high = model.jnt_range[joint]
+def sweep(model, along=None, together=None):
+    """Every joint in turn from rest to both limits and back. along(joint, amount from -1 to 1) moves others with it.
+
+    together names joints that move at the same time, as {label: [joint, ...]}. It keeps the sweep of an animal with many
+    joints alike short, such as the arms of an octopus. Every hinge has to be in it.
+    """
+    hinges = [model.joint(j).name for j in np.flatnonzero(model.jnt_type == mujoco.mjtJoint.mjJNT_HINGE)]
+    together = {name: [name] for name in hinges} if together is None else together
+    if missing := set(hinges).symmetric_difference(name for group in together.values() for name in group):
+        raise ValueError(f"The groups of the sweep do not fit the hinges of the model: {', '.join(sorted(missing))}")
+    poses = [model.qpos0.copy()]
+    for label, group in together.items():
+        ids = [model.joint(name).id for name in group]
+        at, (low, high) = model.jnt_qposadr[ids], model.jnt_range[ids].T
         for phase in np.sin(np.arange(1, SWEEP_FRAMES + 1) * 2 * np.pi / SWEEP_FRAMES):
-            q = pose(model, along(joints[-1], phase) if along else {})
-            q[model.jnt_qposadr[joint]] += phase * (high if phase > 0 else -low)
+            q = pose(model, along(label, phase) if along else {})
+            q[at] += phase * (high if phase > 0 else -low)
             poses.append(q)
-    return np.array(poses), joints
+    return np.array(poses), list(together)
 
 
 def frames(model, poses):
@@ -343,14 +351,17 @@ def frames(model, poses):
     return at, turned
 
 
-def write_rig(folder, model, motion, species, size, name="walk", along=None):
-    """Save NAME.npz with the motion for MuJoCo, and rig.npz with the skeleton and its animations for Blender."""
+def write_rig(folder, model, motion, species, size, name="walk", along=None, together=None, fps=FPS):
+    """Save NAME.npz with the motion for MuJoCo, and rig.npz with the skeleton and its animations for Blender.
+
+    motion holds one pose per row, fps of them for a second. along and together are those of sweep().
+    """
     folder = Path(folder)
-    np.savez_compressed(folder / f"{name}.npz", qpos=motion, times=np.arange(len(motion)) / FPS)
-    poses, joints = sweep(model, along)
+    np.savez_compressed(folder / f"{name}.npz", qpos=motion, times=np.arange(len(motion)) / fps)
+    poses, joints = sweep(model, along, together)
     (clip_pos, clip_quat), (motion_pos, motion_quat) = frames(model, poses), frames(model, motion)
     meta = {
-        "schema": "mesozoic.skin-rig/v1", "species": species, "embodiment": "anatomical", "size": size,
+        "schema": "mesozoic.skin-rig/v1", "species": species, "embodiment": "anatomical", "size": size, "fps": fps,
         "bodies": names(model), "parents": (model.body_parentid[1:] - 1).tolist(),
         "materials": [], "clip_joints": joints, "clip_frames_per_joint": SWEEP_FRAMES,
     }  # fmt: skip

@@ -192,7 +192,7 @@ def animate(meta, rig, armature):
     key_poses("range_of_motion", meta, rig, armature, rig["clip_pos"], rig["clip_quat"])
     for i, joint in enumerate(meta["clip_joints"]):
         scene.timeline_markers.new(joint, frame=1 + i * meta["clip_frames_per_joint"])
-    scene.render.fps = FPS
+    scene.render.fps = meta.get("fps", FPS)
     scene.frame_start, scene.frame_end = 1, len(rig["clip_pos"])
     scene.frame_set(1)
 

@@ -15,8 +15,10 @@ def watch(model, poses, fps, body, distance):
     import mujoco.viewer
 
     data = mujoco.MjData(model)
-    # Keep moving on when the recorded motion starts over.
-    onward = (poses[-1][:3] - poses[0][:3]) * len(poses) / max(len(poses) - 1, 1)
+    # Keep moving on when the recorded motion starts over: its way and one more step, the mean of its first and last.
+    onward = np.zeros(3)
+    if len(poses) > 1:
+        onward = poses[-1][:3] - poses[0][:3] + (poses[1][:3] - poses[0][:3] + poses[-1][:3] - poses[-2][:3]) / 2
     with mujoco.viewer.launch_passive(model, data, show_left_ui=False, show_right_ui=False) as window:
         window.cam.type, window.cam.trackbodyid = mujoco.mjtCamera.mjCAMERA_TRACKING, model.body(body).id
         window.cam.distance = distance
