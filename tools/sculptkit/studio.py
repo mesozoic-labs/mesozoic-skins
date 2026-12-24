@@ -64,6 +64,7 @@ def picture(path, space="sRGB"):
     image = bpy.data.images.load(str(path), check_existing=True)
     image.colorspace_settings.name = space
     data = path.read_bytes()
+    image.filepath_raw = "/" * 1023  # Fill the whole field, or the end of a private path stays in the file.
     image.filepath_raw = f"//textures/{path.name}"  # Where Blender puts it if someone unpacks it.
     image.pack(data=data, data_len=len(data))
     image.filepath_raw = ""  # The .blend holds the pixels, so forget where they came from.
