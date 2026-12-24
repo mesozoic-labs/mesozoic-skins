@@ -33,28 +33,39 @@ def of_head(points):
     return points[:, 0] > SEAM_X + SEAM_LEAN * (points[:, 2] - SEAM_Z)
 
 
-def under_horn(points):
-    """How many mm deep each point lies in horn. Below 0 it is free."""
+def under_horn(points, jaw=None):
+    """How many mm deep each point lies in horn. Below 0 it is free.
+
+    jaw tells how much each point goes with the lower jaw. Then the lower beak covers only what moves with it, and the
+    upper beak only what does not: the mouth opens.
+    """
     out = np.full(len(points), -1e3)
     for side in (1, -1):
-        for field, low, high, middle, *_ in animal._horn_fields():
+        for field, low, high, middle, moves in animal._horn_fields():
             p = points * (1, side, 1)
-            near = np.flatnonzero(((p > low) & (p < high)).all(1))
+            near = ((p > low) & (p < high)).all(1)
+            if jaw is not None:
+                near &= (jaw > 0.5) == moves
+            near = np.flatnonzero(near)
             if len(near) and not (middle and side < 0):
                 out[near] = np.maximum(out[near], -field(p[near]))
     return out
 
 
-def visible(v, f):
-    """The vertices that can be seen. Nobody sees what horn covers, nor the hollow of the closed mouth behind the beak."""
-    deep = under_horn(v)
+def visible(v, f, jaw):
+    """The vertices that can be seen, whether the mouth is closed or open. Nobody sees what horn covers.
+
+    Every triangle stays of which a part comes out of the horn, and behind it a narrow strip that runs on under the horn.
+    """
+    deep = under_horn(v, jaw)
     covered = deep > 1.5
     free = f[~covered[f].any(1)]
     _, piece = surface.pieces(free, len(v))
     seen = piece == np.bincount(piece[free[:, 0]]).argmax()
-    for _ in range(12):  # A narrow strip runs on under the horn.
+    out = seen & ~covered
+    for _ in range(12):
         seen |= np.isin(np.arange(len(v)), f[seen[f].any(1)]) & covered & (deep < 9)
-    return np.isin(np.arange(len(v)), f[seen[f].all(1)])
+    return np.isin(np.arange(len(v)), f[seen[f].all(1) | out[f].any(1)])
 
 
 def body(v, f, q, share):
@@ -84,7 +95,9 @@ def body(v, f, q, share):
     )
     inside = n[:, 1] < -0.15
     tail = place[:, 0] < -1230
-    belly = (part("belly", "round the vent") > 0.5) | ((n[:, 2] < -0.6) & (place[:, 2] > 700) & ~tail)
+    belly = (part("belly", "round the vent", "lips of the vent") > 0.5) | (
+        (n[:, 2] < -0.6) & (place[:, 2] > 700) & ~tail
+    )
     kind = np.full(len(f), "flank", "U24")
     kind[belly] = "belly"
     kind[tail] = "tail"
@@ -110,13 +123,7 @@ def head(v, f, q, share):
     edge = part("frill edge")
     lean = q.over[f].mean(1)
     kind = np.full(len(f), "neck", "U24")
-    face = part(
-        "cheek and cheek horn base",
-        "snout behind the beak",
-        "upper rim of the eye socket",
-        "round the nostril",
-        "eyelids",
-    )
+    face = part(*regions.FACE)
     jaw = part("throat and lower jaw")
     kind[face + jaw > 0.5] = "face"
     kind[(jaw > 0.5) & (n[:, 2] < -0.62)] = "jaw"

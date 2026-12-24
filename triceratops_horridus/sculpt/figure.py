@@ -5,7 +5,7 @@ import numpy as np
 
 from sculptkit import atlas, studio
 
-NAMES = {"body": "Body", "head": "Head", "horn": "Horn", "claws": "Hooves", "eyes": "Eyes"}
+NAMES = {"body": "Body", "head": "Head", "horn": "Horn", "claws": "Hooves", "mouth": "Mouth", "eyes": "Eyes"}
 
 
 def _put(name, v, f, uv, normal=None):
@@ -26,7 +26,7 @@ def materials(folder, skin):
         return path and studio.picture(path, space)
 
     made = {}
-    for name in ("body", "head", "horn", "claws"):
+    for name in ("body", "head", "horn", "claws", "mouth"):
         if image(name, "color") is None:
             continue
         horny = name in ("horn", "claws")
@@ -37,11 +37,11 @@ def materials(folder, skin):
             shine=(0.22, 0.35) if horny else (0.06, 0.10),
         )  # fmt: skip
     if image("eyes", "color"):
-        # The front of a living eye mirrors 2.5 percent of the light, which would be a coat of 0.62. Under an empty sky
-        # that lays a hard bright edge across the pupil. No lashes or trees break it up here, so it is weaker and softer.
-        made["eyes"] = studio.plain_material("Eyes", image("eyes", "color"), 0.35, coat=0.31, shine=(0.9, 0.9))
+        # The front of a living eye mirrors 2.5 percent of the light, which is a coat of 0.62.
+        made["eyes"] = studio.plain_material("Eyes", image("eyes", "color"), 0.35, coat=0.62, shine=(0.9, 0.9))
+        studio.texture_node(made["eyes"], image("eyes", "mujoco"), (-700, 650), "MuJoCo")
         shader = next(node for node in made["eyes"].node_tree.nodes if node.type == "BSDF_PRINCIPLED")
-        shader.inputs["Coat Roughness"].default_value = 0.14
+        shader.inputs["Coat Roughness"].default_value = 0.04
     return made
 
 

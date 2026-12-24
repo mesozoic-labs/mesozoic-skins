@@ -15,16 +15,34 @@ from sculptkit.rig import Bone, ordered
 from spec import SPEC, entries, head_frame, joint
 
 HERE = Path(__file__).resolve().parent
+#: The axis of every kind of joint. A positive turn lowers what lies ahead and carries what hangs down backward.
+AXES = dict.fromkeys(("pitch", "swing", "elbow", "wrist", "bend", "knee", "ankle"), "y")
+AXES |= {"yaw": "z", "turn": "z", "roll": "x", "spread": "x", "tilt": "x"}
+
+
+def turned(v, through, axis, turn, moved):
+    """A bone turned by turn degrees about an axis through a place, and then moved by some mm."""
+    x, y, z = np.array(axis, float) / np.linalg.norm(axis)
+    cross, a = np.array([[0, -z, y], [z, 0, -x], [-y, x, 0]]), np.deg2rad(turn)
+    rows = np.eye(3) + np.sin(a) * cross + (1 - np.cos(a)) * cross @ cross
+    return (v - through) @ rows.T + through + moved
 
 
 def body():
-    """The bones of the left side and of the midline, without the head, in mm: {name: (vertices, triangles)}."""
+    """The bones of the left side and of the midline, without the head, in mm: {name: (vertices, triangles)}.
+
+    They stand as in the evidence, except the two bones of the thumb. There its hoof bone lies on its edge, as no hoof
+    bone that carries weight does. adult.json tells how both are turned. That pose is chosen.
+    """
     with np.load(HERE / "body_bones.npz", allow_pickle=False) as stored:
         d = dict(stored)
     v = d["low"] + d["size"] * d["v"].astype(float) / 65535
     v = np.split(v, np.cumsum(d["bone_v"])[:-1])
     f = np.split(d["f"].astype(int), np.cumsum(d["bone_f"])[:-1])
-    return dict(zip(json.loads(str(d["names"])), zip(v, f)))
+    bones = dict(zip(json.loads(str(d["names"])), zip(v, f)))
+    for name, step in SPEC["hand"]["thumb"].items():
+        bones[name] = turned(bones[name][0], **step), bones[name][1]
+    return bones
 
 
 def _core(around=32):
@@ -46,7 +64,7 @@ def _core(around=32):
 def head():
     """The skull, the bony cores of its brow horns and the lower jaw, both sides, as the living head is held."""
     out, frame = {}, head_frame()
-    for name, stored in (("skull", parts_of_head.skull(whole=True)), ("jaw", parts_of_head.jaw())):
+    for name, stored in (("skull", parts_of_head.scan()), ("jaw", parts_of_head.jaw())):
         d, spacing = stored["distance"], stored["spacing"]
         zero = int(round(-stored["origin"][1] / spacing))
         d = np.concatenate([d[:, :zero:-1], d[:, zero:]], axis=1)
@@ -68,60 +86,53 @@ def standing():
     return out | head()
 
 
+def _joints(body, kind=None, mirrored=False):
+    """The joints of a body: (name, axis, low, high) for each. Their names begin with that of the body, because MuJoCo
+    wants every name only once."""
+    out = []
+    for name, (low, high) in SPEC["movement"]["limits"][kind or body].items():
+        if mirrored and AXES[name] != "y":
+            low, high = -high, -low
+        out.append((f"{body}_{name}", AXES[name], low, high))
+    return tuple(out)
+
+
 def bodies():
-    """The bodies of the rig, in metres. Limits are in degrees from the standing pose. Up and forward turn about -y."""
+    """The bodies of the rig, in meters. Limits are in degrees from the standing pose. Up and forward turn about -y.
+
+    The section "movement" of adult.json holds the limits and where they come from. rigging.loaded() adds the masses.
+    """
     at = {name: joint(name) / 1000 for name in entries("joints")}
     centra = {name: np.array((x, 0, z)) for name, (x, z) in SPEC["skeleton"]["centra"].items()}
     jaw = at["jaw_joint"] * (1, 0, 1)
     beak = head_frame()((-60, 0, 80)) / 1000
+    opens = (("dentary_open", "y", 0, SPEC["mouth"]["opens"]),)
     made = {
         "trunk": Bone(None, (0, 0, at["hip"][2]), (), (((-0.55, 0, 1.85), (1.95, 0, 1.45), 0.70),)),
-        "cervicals": Bone(
-            "trunk", centra["C7"], (("pitch", "y", -10, 12), ("yaw", "z", -14, 14)), ((centra["C7"], at["head"], 0.42),)
-        ),
-        "skull": Bone(
-            "cervicals",
-            at["head"],
-            (("pitch", "y", -28, 22), ("yaw", "z", -28, 28), ("roll", "x", -18, 18)),
-            ((at["head"], beak, 0.36),),
-        ),
-        "dentary": Bone("skull", jaw, (("open", "y", 0, 22),), ((jaw, beak - (0.1, 0, 0.12), 0.16),)),
+        "cervicals": Bone("trunk", centra["C7"], _joints("cervicals"), ((centra["C7"], at["head"], 0.42),)),
+        "skull": Bone("cervicals", at["head"], _joints("skull"), ((at["head"], beak, 0.36),)),
+        "dentary": Bone("skull", jaw, opens, ((jaw, beak - (0.1, 0, 0.12), 0.16),)),
     }
     tail = [centra["Ca1"], centra["Ca10"], centra["Ca22"], np.array((*SPEC["tail_tip"][:1], 0, SPEC["tail_tip"][1]))]
     for i in range(3):
-        limits = (("pitch", "y", -10, 10), ("yaw", "z", -16, 16))
-        made[f"caudals_{i + 1}"] = Bone(
-            "trunk" if i == 0 else f"caudals_{i}", tail[i], limits, ((tail[i], tail[i + 1], 0.3 - 0.1 * i),)
-        )
+        name, parent = f"caudals_{i + 1}", "trunk" if i == 0 else f"caudals_{i}"
+        made[name] = Bone(parent, tail[i], _joints(name, "caudals"), ((tail[i], tail[i + 1], 0.3 - 0.1 * i),))
     for side, sign in (("left", 1), ("right", -1)):
-        flip = np.array((1, sign, 1))
-        p = {name: place * flip for name, place in at.items()}
-        out = (-6, 14) if sign > 0 else (-14, 6)  # A leg swings farther outward than inward.
+        p = {name: place * (1, sign, 1) for name, place in at.items()}
+        # Muscles hold the blade. It glides over the ribs and turns about a place in its upper third.
+        p["blade"] = p["scapula_top"] + SPEC["movement"]["blade"]["turns_at"] * (p["shoulder"] - p["scapula_top"])
         limbs = [
-            (
-                "fore_upper",
-                "trunk",
-                "shoulder",
-                "elbow",
-                (("swing", "y", -38, 30), ("spread", "x", *out), ("turn", "z", -14, 14)),
-                0.24,
-            ),
-            ("fore_lower", "fore_upper", "elbow", "wrist", (("elbow", "y", -42, 26),), 0.17),
-            ("manus", "fore_lower", "wrist", "mcp3", (("wrist", "y", -30, 65), ("tilt", "x", -12, 12)), 0.17),
-            ("fingers", "manus", "mcp3", "finger3_tip", (("fingers", "y", -55, 25),), 0.16),
-            (
-                "hind_upper",
-                "trunk",
-                "hip",
-                "knee",
-                (("swing", "y", -34, 26), ("spread", "x", *out), ("turn", "z", -10, 10)),
-                0.33,
-            ),
-            ("hind_lower", "hind_upper", "knee", "ankle", (("knee", "y", -22, 48),), 0.21),
-            ("pes", "hind_lower", "ankle", "mtp3", (("ankle", "y", -38, 34), ("tilt", "x", -10, 10)), 0.20),
-            ("toes", "pes", "mtp3", "toe3_tip", (("toes", "y", -55, 25),), 0.20),
+            ("scapula", "trunk", "blade", "shoulder", 0.20),
+            ("fore_upper", "scapula", "shoulder", "elbow", 0.24),
+            ("fore_lower", "fore_upper", "elbow", "wrist", 0.17),
+            ("manus", "fore_lower", "wrist", "mcp3", 0.17),
+            ("fingers", "manus", "mcp3", "finger3_tip", 0.16),
+            ("hind_upper", "trunk", "hip", "knee", 0.33),
+            ("hind_lower", "hind_upper", "knee", "ankle", 0.21),
+            ("pes", "hind_lower", "ankle", "mtp3", 0.20),
+            ("toes", "pes", "mtp3", "toe3_tip", 0.20),
         ]
-        for name, parent, start, end, limits, radius in limbs:
-            parent = parent if parent == "trunk" else f"{side}_{parent}"
-            made[f"{side}_{name}"] = Bone(parent, p[start], limits, ((p[start], p[end], radius),))
+        for kind, parent, start, end, radius in limbs:
+            parent, name = parent if parent == "trunk" else f"{side}_{parent}", f"{side}_{kind}"
+            made[name] = Bone(parent, p[start], _joints(name, kind, sign < 0), ((p[start], p[end], radius),))
     return ordered(made)

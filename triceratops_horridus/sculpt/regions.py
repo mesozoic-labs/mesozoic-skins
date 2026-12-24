@@ -7,9 +7,11 @@ The patches follow from the lines of the animal, never from the mesh, so they mo
 from types import SimpleNamespace
 
 import numpy as np
+from scipy.spatial import cKDTree
 
 import body
 import face
+import horn
 from sculptkit import surface
 from sculptkit.field import Field
 from sculptkit.surface import step
@@ -20,6 +22,15 @@ NAMES = list(TABLE)
 #: What each region gives: name of the value, and how it is mixed where two regions meet. Lengths mix by their ratio.
 LENGTHS = ("size", "dome", "plate", "groove", "large", "apart")
 SHARES = {"domes": 0.0, "dense": 0.0, "long": 1.0}  # With what counts where a region gives none.
+#: The regions of the face, without the jaw.
+FACE = (
+    "cheek and cheek horn base", "snout behind the beak", "hollow of the nose", "upper rim of the eye socket",
+    "round the nostril", "eyelids", "round the ear", "foot of the horns",
+)  # fmt: skip
+
+
+#: The direction in which the upper side of the frill looks on the left, in the skull frame.
+OVER = np.array((0.5, 0.5, 0.7)) / np.linalg.norm((0.5, 0.5, 0.7))
 
 
 def _window(x, low, rise, fall, high):
@@ -29,12 +40,9 @@ def _window(x, low, rise, fall, high):
 
 def _profile():
     """The lowest and the highest line of neck, trunk and tail from the side: x, z below, z above."""
-    trunk = body.TRUNK[(body.TRUNK[:, 0] > -800) & (body.TRUNK[:, 0] < 1900)][:, [0, 2, 3]]
-    neck, tail = (
-        np.column_stack([a[:, 0], a[:, 1] - a[:, 4], a[:, 1] + a[:, 3]])
-        for a in (body.NECK[body.NECK[:, 0] > 2000], body.TAIL[body.TAIL[:, 0] < -900])
-    )
-    return np.vstack([tail, trunk, neck])
+    neck = body.NECK[body.NECK[:, 0] > 2000]
+    neck = np.column_stack([neck[:, 0], neck[:, 1] - neck[:, 4], neck[:, 1] + neck[:, 3]])
+    return np.vstack([body.TRUNK[body.TRUNK[:, 0] < 1900][:, [0, 2, 3]], neck])
 
 
 class Places:
@@ -55,17 +63,17 @@ class Places:
         self.free = trunk(points)
         frame = head_frame()
         self.head = frame.back(self.p)
-        over = np.array((0.5, 0.5, 0.7))
+        #: Distance in mm to the edge of the skin round the nearest horn.
+        self.horn = cKDTree(np.vstack([horn.foot(name) for name in horn.CONES])).query(self.head, workers=2)[0]
         #: Above 0 on the upper side of the frill, below 0 on its under side.
-        self.over = self.n @ frame.turn(over / np.linalg.norm(over))
+        self.over = self.n @ frame.turn(OVER)
 
 
 def _limbs(q):
     """How much a place belongs to the hind leg and to the arm, free of the trunk."""
-    off = step(q.free, 15, 130)
     below = 1 - step(q.height, -0.06, 0.02)
-    limb = np.maximum(off, below) * (1 - step(q.z, 1900, 2150))
-    return limb * (1 - step(q.x, 700, 900)), limb * _window(q.x, 900, 1100, 2150, 2300)
+    leg, arm = (np.maximum(step(q.free, *wide), below) * (1 - step(q.z, 1900, 2150)) for wide in ((15, 130), (5, 230)))
+    return leg * (1 - step(q.x, 700, 900)), arm * _window(q.x, 900, 1100, 2150, 2300)
 
 
 def _thigh(q):
@@ -76,10 +84,11 @@ def _thigh(q):
     return _window(share, -0.12, 0.14, 0.86, 1.12) * _window(q.z, 900, 1100, 1780, 2140) * step(q.n[:, 1], -0.25, 0.15)
 
 
-def _knee_web(q):
-    web = SPEC["folds"]["knee_web"]
-    grid = np.vstack([*web["upper"], web["left"], web["right"]]).astype(float)
-    low, high = grid.min(0), grid.max(0)
+def _web(q, name, more=0):
+    """The loose skin of a web: before the thigh, or behind the arm."""
+    web = SPEC["folds"][name]
+    grid = np.vstack([*web["grid"], *web.get("edges", {}).values()]).astype(float)
+    low, high = grid.min(0) - more, grid.max(0) + more
     return (
         _window(q.x, low[0] - 60, low[0] + 90, high[0] - 90, high[0] + 90)
         * _window(q.z, low[2] - 90, low[2] + 20, high[2] - 130, high[2] + 60)
@@ -108,7 +117,10 @@ def patches(q):
     knee, crook = joint("knee"), np.array((1560.0, 480, 880))
     cloak = -930 - 0.36 * np.clip(560 - hz, -200, 500)  # The front border of the frill, from the horn to the ear.
     on_head = step(hx, -1180, -1000)
-    ring, bare = eye_ring(q), _bare_frill(q)
+    ring, (upper, under) = eye_ring(q), _frill(q)
+    vent, side = SPEC["folds"]["vent"], q.head[:, [0, 2]]
+    behind = np.hypot(x - np.clip(x, vent["to"], vent["from"]), y)  # How far from the slit, seen from below.
+    hollow = (side - (-445, 252)) @ np.array([[0.95, 0.31], [-0.31, 0.95]]) / (165, 80)
     return {
         "back and upper flank": np.ones(len(x)),
         "middle line of the back": 1 - step(y, 45, 130),
@@ -123,10 +135,11 @@ def patches(q):
         "middle of the tail": 1 - step(x, -1430, -1090),
         "end of the tail": 1 - step(x, -2360, -2040),
         "under side of the tail": down * (1 - step(x, -900, -640)),
-        "round the vent": _near(np.column_stack([x, y]), (-510, 0), 110, 230) * step(-n[:, 2], 0.1, 0.5),
+        "round the vent": (1 - step(behind, 80, 190)) * step(-n[:, 2], 0.05, 0.4),
+        "lips of the vent": (1 - step(behind, 16, 52)) * step(-n[:, 2], 0.05, 0.4),
         "outer thigh": _thigh(q),
         "web before thigh and groin": np.maximum(
-            _knee_web(q), hind * step(-n[:, 1], 0.0, 0.45) * step(z, 720, 900) * (1 - step(z, 1500, 1800))
+            _web(q, "knee_web"), hind * step(-n[:, 1], 0.0, 0.45) * step(z, 720, 900) * (1 - step(z, 1500, 1800))
         ),
         "shin": hind * (1 - step(z, 800, 1010)),
         "knee": _near(np.column_stack([x, z]), knee[[0, 2]] + (70, -50), 150, 320) * step(q.free, 10, 90),
@@ -135,18 +148,24 @@ def patches(q):
         "upper arm": arm * (1 - step(z, 1180, 1430)),
         "forearm": arm * (1 - step(z, 740, 900)),
         "armpit and inside of the elbow": np.maximum(
-            _near(q.p, crook, 120, 270), arm * step(-n[:, 1], -0.05, 0.4) * _window(z, 740, 860, 1250, 1450)
+            _near(q.p, crook, 90, 360), arm * step(-n[:, 1], -0.05, 0.4) * _window(z, 740, 860, 1250, 1450)
         ),
+        "web behind the arm": _web(q, "arm_web", 40) * (1 - step(q.free, 60, 130)),
         "back of the hand": arm * (1 - step(z, 190, 450)),
         "sole": (1 - step(z, 4, 16)) * step(-n[:, 2], 0.5, 0.85),
-        "throat and lower jaw": step(x, 2540, 2790) * (1 - step(height, 0.30, 0.62)),
+        "throat and lower jaw": step(x, 2360, 2800) * (1 - step(height, 0.24, 0.70)),
         "cheek and cheek horn base": on_head * step(hz, -10, 45),
         "snout behind the beak": step(hx, -520, -400) * step(hz, -40, 30),
         "upper rim of the eye socket": on_head * step(hz + 0.35 * (hx + 800), 330, 440) * (1 - step(hx, -560, -430)),
-        "round the nostril": _near(q.head[:, [0, 2]], face.NOSTRIL[[0, 2]], 62, 120),
+        "hollow of the nose": on_head
+        * (1 - step(np.linalg.norm(hollow, axis=1), 0.62, 1.12))
+        * step(n[:, 1], 0.1, 0.5),
+        "round the nostril": _near(side, face.NOSTRIL[[0, 2]], 62, 120),
         "eyelids": 1 - step(ring, 62, 100),
-        "frill, under side": step(-hx, 1060, 1150) * step(-q.over, -0.2, 0.2) * bare,
-        "frill, upper surface": step(cloak - hx, -90, 90) * step(q.over, -0.2, 0.2) * bare,
+        "round the ear": _near(side, np.array(SPEC["ear"]["place"])[[0, 2]], 20, 74) * step(y, 180, 260),
+        "foot of the horns": on_head * (1 - step(q.horn, 14, 62)),
+        "frill, under side": step(-hx, 1060, 1150) * under,
+        "frill, upper surface": step(cloak - hx, -90, 90) * upper,
         "frill edge": (1 - step(_from_rim(q), 34, 80)) * step(-hx, 1060, 1150),
     }
 
@@ -157,14 +176,30 @@ def _skull():
     return head.skull()
 
 
-def _bare_frill(q):
-    """1 where skin lies right on the bone of the frill, 0 where the flesh of the neck lies between and elsewhere."""
+def _from_skull(places):
+    """Distance in mm to the bone of the skull, also outside the box in which it is stored."""
     import bones
 
-    near = q.x > 2150
-    out = np.zeros(len(q.x))
-    out[near] = 1 - step(bones.at(_skull(), q.head[near]), 26, 120)
-    return out
+    bone, places = _skull(), places * np.where(places[:, 1:2] < 0, (1, -1, 1), 1)
+    low = bone["origin"]
+    inside = np.clip(places, low, low + (np.array(bone["distance"].shape) - 1) * bone["spacing"])
+    return bones.at(bone, inside) + np.linalg.norm(places - inside, axis=1)
+
+
+def _frill(q):
+    """The upper and the under side of the frill: 1 where skin lies right on its bone, and less and less where the flesh
+    of the neck lies between.
+
+    The bone tells the two apart, because the side of the neck below the frill looks up and outward as well.
+    """
+    near = q.x > 1900
+    p, upper, under = q.head[near], np.zeros(len(q.x)), np.zeros(len(q.x))
+    away = _from_skull(p)
+    above = step(_from_skull(p + 40 * OVER) - _from_skull(p - 40 * OVER), -30, 30)
+    above *= step(q.over[near], -0.2, 0.2) * (1 - step(away, 30, 90))
+    bare = 1 - step(away, 12, 230)
+    upper[near], under[near] = bare * above, bare * (1 - above)
+    return upper, under
 
 
 def _from_rim(q):
@@ -189,8 +224,8 @@ def shares(q):
 
 def _way(q):
     """The direction in which long scales run: along the jaw, along the tail, and up the legs."""
-    tail = body.TAIL[body.TAIL[:, 0] < -600]
-    slope = np.interp(q.x, tail[:, 0], np.gradient(tail[:, 1], tail[:, 0]))
+    tail = body.TRUNK[body.TRUNK[:, 0] < -600]
+    slope = np.interp(q.x, tail[:, 0], np.gradient(tail[:, 2:4].mean(1), tail[:, 0]))
     way = np.zeros((len(q.x), 3))
     way[:, 2] = 1
     behind, before = q.x < -900, q.x > 2350

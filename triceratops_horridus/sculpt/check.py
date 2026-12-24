@@ -1,10 +1,12 @@
 """Measure the finished mesh and print it beside the evidence in adult.json.
 
-python check.py MESH.npz             sizes, outline, volume, mass and the bones under the skin
-python check.py MESH.npz --stations  every station of the outline as well
+python check.py MESH.npz               sizes, outline, volume, mass, torn places, hooves, beak and the bones under the skin
+python check.py MESH.npz --stations    every station of the outline as well
+python check.py MESH.npz --bones FILE  the bones of the evidence in full detail too, which are too large for the repository
 """
 
 import argparse
+import json
 import sys
 from pathlib import Path
 
@@ -15,9 +17,14 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools"))
 
 import animal
 import clay
+import face
 import head
+import horn
+import mesh
 import skeleton
-from spec import SPEC, head_frame, joint
+from sculptkit import surface
+from sculptkit.parts import joined
+from spec import SPEC, foot_frame, head_frame, joint, turned_jaw
 
 #: Density in kg/m3 of each part, as Dempsey et al. 2025 give them: lungs and air sacs make the trunk and the neck lighter.
 DENSITY = {"head": 1000, "neck": 800, "trunk": 850, "tail": 1000, "limbs": 1000, "frill and horns": 2000}
@@ -103,7 +110,7 @@ def _evidence_head(points):
     )
 
 
-def face(made):
+def head_width(made):
     """Half width of the head at the places of the evidence. Rows of (X, Z, evidence, mesh) in metres."""
     v, f = _evidence_head(made["hide"][0]), made["hide"][1]
     beak, g = _evidence_head(made["horn"][0]), made["horn"][1]
@@ -129,13 +136,16 @@ def places(made):
     cheek = (local[:, 0] < 0.4) & (local[:, 2] < 0)
     hide = made["hide"][0] / 1000
     frill = hide[(np.abs(hide[:, 1]) < 0.06) & (hide[:, 0] > 2.3)]
-    eye = made["eyes"][0][made["eyes"][0][:, 1] > 0] / 1000
+    ear = head_frame()(SPEC["ear"]["place"]) / 1000
+    ear = hide[np.hypot(*(hide - ear)[:, [0, 2]].T) + 9 * (hide[:, 1] < 0) < 0.006]
     found = {
         "brow horn, tip of the sheath": horn[brow][horn[brow][:, 0].argmax()],
         "nose horn, tip of the sheath": horn[nose][local[nose][:, 2].argmax()],
-        "cheek horn, tip with horn cap": horn[cheek][local[cheek][:, 2].argmin()],
+        "cheek horn, tip with horn cap": horn[cheek][local[cheek][:, 1].argmax()],
         "frill, top at the middle": frill[frill[:, 2].argmax()],
-        "eyeball, centre": (eye.min(0) + eye.max(0)) / 2,
+        "eyeball, centre": head_frame()(face.EYE) / 1000,
+        "ear opening": ear.mean(0),
+        "corner of the mouth (skin)": head_frame()(face.LIP[-1]) / 1000,
     }
     return [(name, np.array(known[name]), place) for name, place in found.items()]
 
@@ -166,7 +176,8 @@ def measure(made):
         [place for name, place in SPEC["skeleton"]["centra"].items() if name.startswith("Ca")] + [SPEC["tail_tip"]]
     )
     centra = centra[np.argsort(centra[:, 0])]
-    grid, inside = fill([made["hide"], made["horn"], made["claws"]])
+    whole = joined(made["hide"], made["mouth"]) if "mouth" in made else made["hide"]  # They enclose the body together.
+    grid, inside = fill([whole, made["horn"], made["claws"]])
     cells = parts(grid, inside)
     share = 20.0**3 / 1e9
     weight = {name: len(p) * share * DENSITY[name] for name, p in cells.items()}
@@ -215,6 +226,8 @@ def outline(made):
         if not len(p):
             continue
         middle = p[np.abs(p[:, 1]) < 45]
+        if x > 2.3:  # The frill stands over the neck there and is far wider.
+            p = p[p[:, 2] < 1550]
         rows.append(
             (f"x {x:5.2f}", (back, belly, wide or half), (middle[:, 2].max(), middle[:, 2].min(), np.ptp(p[:, 1]) / 2))
         )
@@ -226,16 +239,33 @@ def outline(made):
     return [(name, np.array(want), np.array(have) / 1000) for name, want, have in rows]
 
 
-def under_skin():
-    """For every bone of the left side: how deep in mm its shallowest place lies in skin, horn or hoof, and where that is."""
-    out, solid = {}, animal.solid()
-    for name, (v, _) in skeleton.standing().items():
-        if name.endswith("_R"):
-            continue
+def _standing(file):
+    """The standing bones of the evidence in mm, in full detail, with the thumb turned as in the sculpt.
+
+    Its lower jaw is left out: there it is held a little open and farther forward. So are the sheaths of its horns, which
+    are not bones.
+    """
+    with np.load(file, allow_pickle=False) as stored:
+        v, bone, names = 1000.0 * stored["v"], stored["bone"], json.loads(str(stored["names"]))
+    out = {name: v[bone == i] for i, name in enumerate(names) if name != "mandible" and "sheath" not in name}
+    for name, step in SPEC["hand"]["thumb"].items():
+        out[name] = skeleton.turned(out[name], **step)
+    return out
+
+
+def under_skin(file=None):
+    """For every bone of the left side: how deep in mm its shallowest place lies in skin, horn or hoof, and where that is.
+
+    Every point of the bones counts.
+    """
+    bones = _standing(file) if file else {name: v for name, (v, _) in skeleton.standing().items()}
+    out = {}
+    for name, v in bones.items():
         v = v[v[:, 1] > -1]
-        v = v[:: max(1, len(v) // 1500)]
+        if name.endswith("_R") or not len(v):
+            continue
         depth = np.full(len(v), -np.inf)
-        for field, low, high in solid:
+        for field, low, high in animal.solid():
             near = np.flatnonzero(((v > low) & (v < high)).all(1))
             if len(near):
                 depth[near] = np.maximum(depth[near], -field(v[near]))
@@ -243,7 +273,70 @@ def under_skin():
     return out
 
 
-def report(made, stations=False, inside=True):
+def bent(made, limits=(45, 60, 90)):
+    """How many edges of the hide are bent by more than so many degrees where they can be seen. Such places look torn.
+
+    What lies between the closed lips, in horn, in a hoof or in an eyeball cannot be seen.
+    """
+    v, f = made["hide"]
+    normal = np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]])
+    normal /= np.maximum(np.linalg.norm(normal, axis=1), 1e-9)[:, None]
+    rows, _ = mesh.edges(f, len(v))
+    bend = np.rad2deg(np.arccos(np.clip((normal[rows[:, 4]] * normal[rows[:, 5]]).sum(1), -1, 1)))
+    sharp = np.flatnonzero(bend > limits[0])
+    middle = v[rows[sharp, :2]].mean(1)
+    left = middle * np.where(middle[:, 1:2] < 0, (1, -1, 1), (1, 1, 1))
+    seen = np.linalg.norm(left - head_frame()(face.EYE), axis=1) > face.EYE_RADIUS - 0.5
+    for i, (field, low, high) in enumerate(animal.solid()):
+        places, least = (middle, -1.5) if i == 0 else (left, -0.3)
+        near = np.flatnonzero(((places > low) & (places < high)).all(1))
+        seen[near] &= field(places[near]) > least
+    return [int((bend[sharp][seen] > limit).sum()) for limit in limits], middle[seen]
+
+
+def hooves(made):
+    """For every hoof the share of its surface that lies outside the skin: {name: share}.
+
+    Only what is higher than 20 mm counts, and only the length of the hoof before the edge of the skin, not its root.
+    """
+    (v, f), skin = made["claws"], animal.solid()[0][0]
+    _, piece = surface.pieces(f, len(v))
+    middle = v[f].mean(1)
+    area = np.linalg.norm(np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]]), axis=1)
+    free, out = area * (skin(middle) > 0), {}
+    left = middle * np.where(middle[:, 1:2] < 0, (1, -1, 1), (1, 1, 1))
+    for part in ("hind_foot", "hand"):
+        local, digits = foot_frame(part).back(left), SPEC[part]["digits"]
+        for name, digit in digits.items():
+            a = np.deg2rad(digit["turn"])
+            away = np.array(digit["tip"], float) - local[:, :2]
+            back, aside = away @ (np.cos(a), np.sin(a)), np.abs(away @ (-np.sin(a), np.cos(a)))
+            front = (np.abs(back - 20) < 20) & (aside < 0.4 * digit["width"]) & (np.abs(local[:, 2]) < digit["height"])
+            for side, sign in (("left", 1), ("right", -1)):
+                here = piece[f[front & (sign * middle[:, 1] > 0), 0]]
+                own = (piece[f[:, 0]] == np.bincount(here).argmax()) & (middle[:, 2] > 20) & (back < digit["length"])
+                out[f"{part} {name} {side}".replace("_", " ")] = free[own].sum() / area[own].sum()
+    return out
+
+
+def beak(made, angles=(0, 5, 10, 15, 20)):
+    """How near in mm the lower beak comes to the upper one while the mouth opens. Rows of (degrees, distance)."""
+    v, f = made["horn"]
+    local, (_, piece) = head_frame().back(v), surface.pieces(f, len(v))
+    middle = np.array([local[piece == i].mean(0) for i in range(piece.max() + 1)])
+    lower = local[piece == np.linalg.norm(middle - (-240, 0, -60), axis=1).argmin()]
+    upper = horn.upper_beak(head_frame())[0]
+    return [(angle, upper(head_frame()(turned_jaw(lower, angle))).min()) for angle in angles]
+
+
+def _shallowest(depth, whose):
+    depth = sorted(depth.items(), key=lambda row: row[1][0])
+    out = sum(low < 0 for _, (low, _) in depth)
+    print(f"\n{len(depth) - out} of {len(depth)} {whose} lie wholly under skin, horn or hoof. The shallowest, in mm:")
+    print(", ".join(f"{name} {low:.1f} at ({x:.0f}, {y:.0f}, {z:.0f})" for name, (low, (x, y, z)) in depth[:16]))
+
+
+def report(made, stations=False, bones=None):
     found, cells = measure(made)
     print(f"{'':52s}{'mesh':>8s}{'evidence':>10s}{'off by':>8s}   range")
     for name, known in SPEC["evidence"].items():
@@ -263,7 +356,7 @@ def report(made, stations=False, inside=True):
             f"{name} {a:+.0f} cm (widest {b:+.0f})" for name, a, b in zip(names, off.mean(0), _widest(off))
         )
         print(f"{title} against the outline of the evidence, on average: {text}")
-    width = face(made)
+    width = head_width(made)
     off = 100 * (width[:, 3] - width[:, 2])
     worst = ", ".join(
         f"{a:+.0f} at X {x:g}, Z {z:g}" for a, (x, z, _, _) in sorted(zip(off, width), key=lambda r: -abs(r[0]))[:4]
@@ -278,13 +371,18 @@ def report(made, stations=False, inside=True):
             print(f"head X {x:4.2f}", "  ".join(f"Z{z:+.2f} {b:.2f}/{a:.2f}" for _, z, a, b in width[width[:, 0] == x]))
         for name, want, have in rows:
             print(f"{name:10s}", " ".join(f"{h:6.2f}/{w:5.2f}" for h, w in zip(have, want)))
-    if inside:
-        depth = sorted(under_skin().items(), key=lambda row: row[1][0])
-        out = [row for row in depth if row[1][0] < 0]
-        print(
-            f"\n{len(depth) - len(out)} of {len(depth)} bones lie wholly under skin, horn or hoof. The shallowest, in mm:"
-        )
-        print(", ".join(f"{name} {low:.0f} at ({x:.0f}, {y:.0f}, {z:.0f})" for name, (low, (x, y, z)) in depth[:16]))
+    print(", ".join(f"{len(f):,} triangles of {name}" for name, (_, f) in made.items()), end="")
+    print(f": {sum(len(f) for _, f in made.values()):,} in all")
+    (some, more, most), _ = bent(made)
+    print(f"edges of the hide in sight that are bent by more than 45 degrees: {some}, 60: {more}, 90: {most}")
+    free = sorted(hooves(made).items(), key=lambda row: row[1])
+    low = "" if free[0][1] > 1 / 3 else "  TOO LITTLE"
+    print(f"share of the hooves in sight, higher than 20 mm: {', '.join(f'{n} {100 * s:.0f}%' for n, s in free)}{low}")
+    gaps = ", ".join(f"{gap:.1f} mm apart at {angle}" for angle, gap in beak(made))
+    print(f"beak while the mouth opens: {gaps} degrees")
+    _shallowest(under_skin(), "bones")
+    if bones:
+        _shallowest(under_skin(bones), "bones of the evidence in full detail")
 
 
 def _widest(off):
@@ -295,5 +393,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("mesh")
     parser.add_argument("--stations", action="store_true")
+    parser.add_argument("--bones", metavar="FILE")
     args = parser.parse_args()
-    report(clay.load(args.mesh), args.stations)
+    report(clay.load(args.mesh), args.stations, args.bones)

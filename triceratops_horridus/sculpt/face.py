@@ -1,6 +1,10 @@
-"""What opens in the skin of the head: eyes, nostrils, mouth and ears, in the skull frame."""
+"""What opens in the skin of the head: eyes, nostrils, mouth and ears, in the skull frame.
+
+Eyes, nostrils and the line of the lips are the same on both sides. The wrinkles round them are not.
+"""
 
 import numpy as np
+from scipy.ndimage import gaussian_filter1d
 
 from spec import SPEC
 
@@ -10,6 +14,8 @@ EYE_AXIS = np.array(SPEC["eye"]["axis"], float)
 #: The line where the lips meet, from the rear end of the upper beak to the corner of the mouth.
 LIP = np.array(SPEC["mouth"]["lip"], float)
 NOSTRIL = np.array(SPEC["nostril"]["center"], float)
+#: The two sides as the kit counts them, with the name that adult.json gives them.
+SIDES = (1, "left"), (-1, "right")
 
 
 def _look():
@@ -50,70 +56,126 @@ def eye(h):
         curve = np.clip(1 - np.abs(share) ** 2.3, 0, 1)
         return share * wide / 2, sign * high / 2 * curve * (1.0 if sign > 0 else 0.92) - 0.07 * wide * share
 
+    # First the thick skin sinks to a thin lid round the opening, so that the brow begins behind a fold.
+    s = np.linspace(-0.9, 0.9, 25)
+    a, tall = s * (wide / 2 + 10), (high / 2 + 11) * np.clip(1 - np.abs(s) ** 2.6, 0, 1)
+    line, deep = dome(a, -0.07 * wide * s, 31), 23 * (1 - np.abs(s) ** 5)
+    h.tube(line, deep, blend=14, flat=np.maximum(tall, 4), flat_axis=up, cut=True)
     s = np.linspace(-0.95, 0.95, 25)
     top, low = lid(s, 1)[1], lid(s, -1)[1]
     middle, tall = (top + low) / 2, np.maximum((top - low) / 2, 1.2)
     deep = 3 + 12 * (1 - np.abs(s) ** 1.7)  # So shallow that the lids lie on the eyeball all round.
-    h.tube(dome(s * wide / 2, middle, 6), deep, blend=5, flat=tall, flat_axis=up, cut=True)
+    h.tube(dome(s * wide / 2, middle, 6), deep, blend=4, flat=tall, flat_axis=up, cut=True)
     # A little flesh in the front corner.
     h.ellipsoid(dome(0.47 * wide, -0.035 * wide, -3), (8, 6, 6), blend=5)
-    # Folds follow the lids at uneven distances: how far above or below the edge, from where to where, width and depth.
-    for sign, gap, start, end, width, depth in c["folds"]:
-        t = np.linspace(start, end, 11)
-        a, b = lid(np.clip(t, -1, 1), sign)
-        a = a + (t - np.clip(t, -1, 1)) * wide / 2
-        b = b + sign * gap * (1 - 0.45 * np.abs(t) ** 2)
-        fade = np.sin(np.linspace(0.1, np.pi - 0.1, 11)) ** 0.6
-        h.crease(h.trace(dome(a, b, -14), out, reach=90), width, depth * fade, sharp=0.35)
+
+    def wrinkle(a, b, width, depth, side):
+        fade, inside = np.sin(np.linspace(0.1, np.pi - 0.1, len(a))) ** 0.6, dome(a, b, -14)
+        away = gaussian_filter1d((h.trace(inside, out, reach=90) - inside) @ out, 1.2, mode="nearest")
+        h.crease(inside + away[:, None] * out, width, depth * fade, side, sharp=0.35)
+
+    for side, name in SIDES:
+        rng = np.random.default_rng(c["seed"] + side)
+        # Folds follow the lids at uneven distances: how far above or below the edge, from where to where, width and depth.
+        for i, (sign, gap, start, end, width, depth) in enumerate(c["folds"]):
+            if i == c["without"][name]:
+                continue
+            t = np.linspace(start + rng.normal(0, 0.1), end + rng.normal(0, 0.1), 11)
+            a, b = lid(np.clip(t, -1, 1), sign)
+            a = a + (t - np.clip(t, -1, 1)) * wide / 2
+            bend = 1 - 0.45 * np.abs(t) ** 2 + rng.normal(0, 0.1) * t + rng.normal(0, 0.12) * np.sin(3 * t)
+            wrinkle(a, b + sign * gap * rng.uniform(0.86, 1.14) * bend, width, depth * rng.uniform(0.72, 1.12), side)
+        # And a few short ones spread from the rear corner.
+        for turn, start, long, width, depth in c["crow"][name]:
+            turn, away = np.deg2rad(turn), start + long * np.linspace(0, 1, 7)
+            bow = 0.1 * long * np.sin(np.linspace(0, np.pi, 7))
+            a = -0.5 * wide - away * np.cos(turn) + bow * np.sin(turn)
+            wrinkle(a, 0.035 * wide + away * np.sin(turn) + bow * np.cos(turn), width, depth, side)
 
 
 def nostril(h):
-    """A small oval with a thick rim, low down behind the horn of the beak, at the front of the hollow of the nose."""
+    """An oval opening low down behind the horn of the beak, at the front of the hollow of the nose.
+
+    A fold hangs over its upper and rear edge and thins out in front and below. Behind, the opening runs out in a corner
+    and a furrow.
+    """
     c = SPEC["nostril"]
     long, high = c["opening"]
     slope = np.deg2rad(c["slope"])
     ahead, up = np.array((np.cos(slope), 0, np.sin(slope))), np.array((-np.sin(slope), 0, np.cos(slope)))
     middle = h.edge(NOSTRIL, (0, 1, 0), 300)
-    turn = np.deg2rad(np.arange(0, 361, 30))
-    around = [middle + (long / 2 + 5) * np.cos(a) * ahead + (high / 2 + 5) * np.sin(a) * up for a in turn]
-    rim = h.trace(around, (0, 1, 0), sink=5, reach=300)
-    h.tube(rim, 11, blend=18)
+    turn = np.deg2rad(np.arange(0, 361, 15))  # 0 in front, 90 above, 180 behind.
+    thick = 4.5 + 9.5 * (0.5 + 0.5 * np.cos(turn - np.deg2rad(128))) ** 1.6
+    drawn = 1 + 0.20 * np.exp(-(((turn - np.deg2rad(165)) / 0.42) ** 2))
+    a = (long / 2 * drawn + 0.45 * thick) * np.cos(turn)
+    b = (high / 2 * drawn + 0.45 * thick) * np.sin(turn)
+    h.tube(h.trace(middle + a[:, None] * ahead + b[:, None] * up, (0, 1, 0), sink=5, reach=300), thick, blend=16)
     inward = np.array((-0.62, -0.78, 0.10))  # Back into the head, not through to the other side.
-    hole = middle + np.array([-14, 8, 26, 40])[:, None] * inward
-    h.tube(
-        hole,
-        long / 2 - np.array([0, 2, 9, 17.0]),
-        blend=8,
-        flat=high / 2 - np.array([0, 1, 5, 9.0]),
-        flat_axis=up,
-        cut=True,
-    )
+    hole = middle + np.array([-14, 4, 12, 17])[:, None] * inward
+    radii, flat = long / 2 - np.array([0, 2, 10, 19.0]), high / 2 - np.array([0, 1, 5, 10.0])
+    h.tube(hole, radii, blend=6, flat=flat, flat_axis=up, cut=True)
+    corner = middle - 0.52 * long * ahead + 5 * up
+    hole = corner + np.array([-16, 2, 12])[:, None] * inward + np.array([0, 2, 9])[:, None] * ahead
+    h.tube(hole, (15, 11, 8), blend=16, flat=(9, 7, 5), flat_axis=up, cut=True)
+    back = [corner - s * ahead + r * up for s, r in ((18, 5), (38, 13), (64, 24), (94, 37), (126, 47))]
+    h.crease(h.trace(back, (0, 1, 0), reach=300), (10, 13, 17, 21, 25), (0.5, 6, 8, 5, 0.5))
 
 
 def mouth(h):
-    """The seam between the lips, with a soft roll along each."""
-    seam = h.trace(LIP, (0, 1, 0.05), reach=300)
-    h.crease(seam + (0, 0, 13), 9, -2.5 * np.array([0.2, 0.8, 1, 1, 0.7, 0.2]))
-    h.crease(seam - (0, 0, 13), 9, -2.5 * np.array([0.2, 0.8, 1, 1, 0.7, 0.2]))
-    h.crease(seam, np.array([6.5, 6.5, 7, 7.5, 8, 8]), np.array([9, 12, 13, 12, 9, 4.0]), sharp=0.5)
-    corner = seam[-1]
-    h.crease(
-        [corner + (30, 2, 26), corner + (-14, 4, 6), corner + (-24, 0, -30), corner + (-8, -8, -62)], 10, (1, 6, 6, 1)
-    )
+    """The lips: a groove where they meet, an uneven roll along each, and short bowed folds behind the corner."""
+    out = np.array((0, 1, 0.05))
+    seam = h.trace(LIP, out, reach=300)
+    s = np.linspace(0, 1, len(LIP))
+    h.crease(seam + np.outer(12 + 7 * np.sin(np.pi * s), (0, 0, 1)), 10, -4.5 * np.sin(np.pi * s) ** 1.3)
+    h.crease(seam - np.outer(15 + 9 * s, (0, 0, 1)), 13, -5.0 * np.sin(np.pi * s**0.8) ** 1.6)
+    wide, deep = np.interp(s, (0, 0.5, 1), (6, 7.5, 9)), np.interp(s, (0, 0.15, 0.6, 0.85, 1), (9, 14, 15, 13, 7))
+    h.crease(seam, wide, deep, sharp=0.5)
+    for side, name in SIDES:
+        for back, high, low, bend, width, depth, lean in SPEC["mouth"]["creases"][name]:
+            z = np.linspace(high, -low, 7)
+            x = -back - bend * (1 - ((z - (high - low) / 2) / ((high + low) / 2)) ** 2) - np.tan(np.deg2rad(lean)) * z
+            line = h.trace(seam[-1] + np.stack([x, 0 * z, z - 4], 1), out, reach=300)
+            h.crease(line, width, depth * np.sin(np.linspace(0.12, np.pi - 0.08, 7)) ** 0.7, side, sharp=0.4)
+
+
+def slit(name):
+    """The opening of the ear on the left or the right side: a line in the skull frame, near the skin."""
+    c, t = SPEC["ear"], np.linspace(-1, 1, 9)
+    lean, longer = c["lean"][name]
+    z = 0.5 * c["length"] * longer * t
+    return np.array(c["place"], float) + np.stack([np.tan(np.deg2rad(lean)) * z - 3 * t * t, 0 * t, z], 1)
 
 
 def ear(h):
-    """A shallow slit without an outer ear, behind a soft fold, in the notch between the jaw joint and the frill."""
-    c = SPEC["ear"]
-    # Skin and muscle fill the notch, so the opening lies in a shallow hollow.
+    """A slit without an outer ear, behind a soft fold, where cheek horn, frill and neck meet."""
+    c, t = SPEC["ear"], np.linspace(-1, 1, 9)
+    # Skin and muscle fill the notch between the bones, so the opening lies in a shallow dish.
     h.ellipsoid((-1078, 330, 128), (70, 66, 82), blend=55)
-    place, out = np.array(c["place"], float), np.array((-0.25, 1, -0.1))
-    t = np.linspace(-1, 1, 7)
-    bow = 5 * t * t  # The ends curve back round the slit.
-    line = place + np.stack([4 * t - bow, 0 * t, 0.5 * c["length"] * t], 1)
-    fade = np.array([0.1, 0.6, 0.95, 1, 0.9, 0.55, 0.1])
-    slit = h.trace(line, out, reach=300)
-    front, rear = (h.trace(line * (1, 1, 1) + (shift, 0, 0), out, reach=300) for shift in (13, -15))
-    h.crease(front, 9, -6.5 * fade)
-    h.crease(rear, 10, -2.5 * fade)
-    h.crease(slit, c["width"] / 2, c["depth"] * fade, sharp=0.6)
+    round_end = np.sqrt(1 - t * t)
+    for side, name in SIDES:
+        line, way = slit(name), np.array((1, side, 1))  # The folds of the neck make the two sides differ here.
+        middle = h.trace(line[4:5] * way, (0, side, 0), reach=200)
+        near = middle + np.array([(x, 0, z) for x in (-16, 0, 16) for z in (-16, 0, 16)])
+        near = h.trace(near, (0, side, 0), reach=200)
+        out = (h.normal(near) * way).mean(0)
+        out, middle = out / np.linalg.norm(out), middle[0] * way
+        # The slit lies flat on the mean slope of the skin, not on every small fold.
+        up = line[-1] - line[0]
+        up = up - up @ out * out
+        long, up = np.linalg.norm(line[-1] - line[0]) / 2, up / np.linalg.norm(up)
+        ahead = np.cross(up, out)
+        wide, high, deep = c["dish"]
+        yaw = np.rad2deg(np.arctan2(out[1], out[0]))
+        h.bump(middle, (wide, wide, high), -deep, yaw=yaw, side=side)
+        middle = middle - deep * out
+
+        def at(a, b, height):
+            """A place on the slope: a along the slit, b in front of it."""
+            a, b, height = np.broadcast_arrays(np.asarray(a, float), b, height)
+            return middle + a[:, None] * up + b[:, None] * ahead + height[:, None] * out
+
+        fold, soft = 1.5 * long * t, c["fold"]
+        h.tube(at(fold, c["width"] / 2 + 0.8 * soft - 5 * t * t, -0.35 * soft), soft * (1 - 0.4 * t * t), 9, side=side)
+        h.tube(at(fold, -c["width"] / 2 - 0.6 * soft, -0.55 * soft), soft * (0.2 + 0.5 * round_end), 9, side=side)
+        deep, wide = c["depth"] * (0.1 + 0.9 * round_end), c["width"] / 2 * (0.45 + 0.55 * round_end)
+        h.tube(at(long * t, 0.0, 1.0), deep, blend=3, flat=wide, flat_axis=ahead, cut=True, side=side)

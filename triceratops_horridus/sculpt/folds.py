@@ -2,6 +2,7 @@
 
 import numpy as np
 
+from sculptkit.surface import step
 from spec import SPEC
 
 
@@ -25,7 +26,8 @@ def fold(
     """One fold round a part, deepest near its middle and fading out at both ends.
 
     Angles in degrees round the axis: 0 is the front, 90 the outside, 180 the back, 270 the inside. slope is the rise
-    in mm from one end to the other, sag how far the middle hangs below the ends, wave how much the line wavers.
+    in mm from one end to the other, sag how far the middle hangs below the ends, wave how much the line wavers. A
+    short fold wavers less: where a line bends more sharply than its groove is wide, the skin beside it would break.
     """
     axis = np.asarray(axis, float)
     axis = axis / np.linalg.norm(axis)
@@ -33,12 +35,16 @@ def fold(
     front /= np.linalg.norm(front)
     outside = np.cross(axis, front)
     middle, span = middle + rng.normal(0, 0.06 * span), span * rng.uniform(0.75, 1.15)
+
+    def place(angle, z):
+        a = np.deg2rad(angle)
+        return h.edge(center + z * axis, np.cos(a) * front + np.sin(a) * outside, reach)
+
     turn = np.linspace(-0.5, 0.5, 7)
-    heights = slope * turn + sag * (4 * turn**2 - 1) + rng.normal(0, wave * np.max(width), 7)
-    points = [
-        h.edge(center + z * axis, np.cos(a) * front + np.sin(a) * outside, reach)
-        for a, z in zip(np.deg2rad(middle + span * turn), heights)
-    ]
+    apart = np.linalg.norm(place(middle, 0) - center) * np.deg2rad(span) / 6
+    waver = min(wave * width, apart**2 / (7.5 * width))
+    heights = slope * turn + sag * (4 * turn**2 - 1) + rng.normal(0, waver, 7)
+    points = [place(middle + span * t, z) for t, z in zip(turn, heights)]
     fade = np.array([0, 0.6, 0.9, 1, 0.85, 0.5, 0])
     if rng.random() < 0.5:
         fade = np.array([0, 0.45, 0.75, 1, 0.95, 0.7, 0])
@@ -51,11 +57,15 @@ def fold(
     )
 
 
-def rings(h, rng, path, spacing, middle, span, width, depth, fades=None, **more):
+def rings(
+    h, rng, path, spacing, middle, span, width, depth, fades=None, open=0.0, pieces=None, apart=(0.34, 0.5), **more
+):
     """Many folds along a part whose center line is path, at uneven distances and broken into pieces round the part.
 
     spacing, width and depth are ranges in mm, middle and span angles in degrees as for fold. fades tells where along
-    the path in mm the folds begin to fade and where they are gone.
+    the path in mm the folds are fully grown, where they begin to fade and where they are gone. The first ones end so
+    many degrees short of angle 0 as open says, so that no ring runs round the whole part there. pieces lists the
+    numbers of pieces to choose from, and apart tells by what share of spacing the pieces of one ring lie apart.
     """
     path = np.asarray(path, float)
     way = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(path, axis=0), axis=1))])
@@ -64,13 +74,19 @@ def rings(h, rng, path, spacing, middle, span, width, depth, fades=None, **more)
         center = np.array([np.interp(at, way, path[:, k]) for k in range(3)])
         ahead = np.array([np.interp(at + 1, way, path[:, k]) for k in range(3)])
         behind = np.array([np.interp(at - 1, way, path[:, k]) for k in range(3)])
-        pieces = 1 if rng.random() < 0.45 else 2
-        left = np.interp(at, fades, (1, 0)) if fades else 1.0
-        for i in range(pieces):
-            share = span / pieces
-            place = middle + (i - (pieces - 1) / 2) * share * 0.86
+        along = (ahead - behind) / np.linalg.norm(ahead - behind)
+        count = rng.choice(pieces) if pieces else 1 if rng.random() < 0.45 else 2
+        left = np.interp(at, (0, *fades), (0.4, 1, 1, 0)) if fades else 1.0
+        less = open * (1 - step(at, fades[0], fades[1])) if fades else open
+        # The two pieces of a ring lie a little apart, or their depths would add up to a dent where they meet.
+        step_up = rng.uniform(*apart) * spacing[0] * rng.choice((-1, 1))
+        shares = rng.uniform(0.65, 1.35, count)  # Else all rings would break along one line.
+        shares *= (span - less) / shares.sum()
+        turn = middle + less / 2 + 0.86 * (np.cumsum(shares) - shares / 2 - (span - less) / 2)
+        for i in range(count):
             fold(
-                h, rng, center, place, share * 1.12, rng.uniform(*width), left * rng.uniform(*depth), slope=rng.normal(0, 0.35 * spacing[0]), axis=ahead - behind, **more
+                h, rng, center + (i - (count - 1) / 2) * step_up * along, turn[i], 1.12 * shares[i], rng.uniform(*width),
+                left * rng.uniform(*depth), slope=rng.normal(0, 0.35 * spacing[0]), axis=along, **more,
             )  # fmt: skip
         at += rng.uniform(*spacing)
 
@@ -85,24 +101,12 @@ def add(f):
     for side in (1, -1):
         rng = np.random.default_rng(31 + side)
         for name, reach in (("neck", 640), ("tail", 520)):
-            part = c[name]
-            rings(
-                f,
-                rng,
-                part["path"],
-                part["spacing"],
-                part["middle"],
-                part["span"],
-                part["width"],
-                part["depth"],
-                part.get("fades"),
-                side=side,
-                reach=reach,
-                **low,
-            )
+            part = {k: v for k, v in c[name].items() if k != "path"}
+            rings(f, rng, c[name]["path"], side=side, reach=reach, **part, **low)
         _bend(f, rng, "elbow", c["elbow"], side, 1)
         _bend(f, rng, "knee", c["knee"], side, -1)
         _flank(f, rng, c["flank"], side)
+    _vent(f, c["vent"])
 
 
 def _relief(f):
@@ -113,37 +117,40 @@ def _relief(f):
         f.crease(points, c["ribs"]["width"], -c["ribs"]["height"] * np.array([0, 0.6, 1, 1, 1, 0.7, 0]))
     for side in (1, -1):
         rng = np.random.default_rng(71 + side)
-        for line in c["grooves"].values():
-            line = np.array(line, float) + rng.normal(0, 9, (len(line), 3)) * (1, 0, 1)
+        for groove in c["grooves"].values():
+            line = np.array(groove["line"], float)
+            line += rng.normal(0, 9, line.shape) * (1, 0, 1)
             points = f.trace(line * (1, 0.6, 1), (0, 1, 0), reach=900)
             fade = np.sin(np.linspace(0.12, np.pi - 0.12, len(line)))
-            f.crease(points, rng.uniform(*c["width"]), rng.uniform(*c["depth"]) * fade, side)
+            f.crease(
+                points, rng.uniform(0.9, 1.1) * groove["width"], rng.uniform(0.85, 1.1) * groove["depth"] * fade, side
+            )
 
 
 def _webs(f, c):
     """Loose skin hangs from the belly to the front of the knee, and a shorter piece behind the upper arm.
 
-    The free edge of the longer one is drawn up in a bow between belly and knee, on the right less than on the left.
+    The longer one hangs free of the belly. Its folds spread from the knee, and its edge differs from left to right.
     """
     f.sheet(c["arm_web"]["grid"], np.array(c["arm_web"]["thickness"], float)[:, None], blend=70)
     web = c["knee_web"]
+    f.tube(web["free"]["path"], web["free"]["radii"], blend=45, cut=True)
     for side, name in ((1, "left"), (-1, "right")):
-        edge = np.array(web[name], float)
-        f.sheet([*web["upper"], edge], np.array(web["thickness"], float)[:, None], blend=70, side=side)
         rng = np.random.default_rng(5 + side)
-        height = 0.0
-        for _ in range(web["folds"]):
-            height += rng.uniform(*web["apart"])
-            share = np.linspace(rng.uniform(0, 0.3), rng.uniform(0.85, 1), 7)
+        edge = np.array(web["edges"][name], float)
+        f.sheet([*web["grid"], edge], np.array(web["thickness"], float)[:, None], blend=45, side=side)
+        for rise, start, depth, width in web["fan"][name]:
+            share = np.linspace(start, 0.98, 9)
             line = np.column_stack([np.interp(share, np.linspace(0, 1, len(edge)), edge[:, k]) for k in range(3)])
-            line[:, 2] += height * (1.5 - share) + rng.normal(0, 7, 7)
-            points = f.trace(line, (0, 1, 0), reach=900)
-            fade = np.array([0, 0.4, 0.8, 1, 0.9, 0.6, 0.1])
-            f.crease(points, rng.uniform(*web["width"]), rng.uniform(*web["depth"]) * fade, side, 0.2)
+            line[:, 2] += 34 + rise * (1 - share) ** 0.75 + 0.16 * rise * np.sin(np.pi * share)
+            line[:, 2] += np.cumsum(rng.normal(0, 2.2, 9))
+            points = f.trace(line * (1, side, 1), (0, side, 0), reach=900) * (1, side, 1)
+            fade = np.array([0, 0.25, 0.6, 0.85, 1, 1, 0.8, 0.45, 0.1])
+            f.crease(points, width * np.linspace(1.35, 0.7, 9), depth * fade, side, 0.1)
 
 
 def _bend(f, rng, joint, c, side, ahead):
-    """Loose skin at a joint: a broad soft corner, and a few folds that lie in the bend and die out toward the outside.
+    """Loose skin at a joint: a broad soft corner, and folds in the bend that run together and die out at the outside.
 
     ahead is 1 for a limb that bends to the front and -1 for one that bends to the back.
     """
@@ -154,8 +161,9 @@ def _bend(f, rng, joint, c, side, ahead):
     if "pad" in own:
         f.ellipsoid(own["pad"], c["pad"], blend=70, side=side)
     for height, angle, span, width, depth in own["folds"]:
-        start = middle + ahead * height * axis
-        fold(f, rng, start, angle, span, width, depth, reach=c["reach"], axis=axis, front=front, side=side)
+        at = ahead * height * np.array((1 - c["fan"], -c["fan"]))
+        start = middle + at[0] * axis
+        fold(f, rng, start, angle, span, width, depth, sag=at[1], reach=c["reach"], axis=axis, front=front, side=side)
 
 
 def _flank(f, rng, c, side):
@@ -168,3 +176,19 @@ def _flank(f, rng, c, side):
         f.crease(
             points, rng.uniform(*c["width"]), rng.uniform(*c["depth"]) * np.array([0, 0.5, 0.9, 1, 0.9, 0.5, 0]), side
         )
+
+
+def _vent(f, c):
+    """A slit along the midline between soft lips, just behind the ends of the ischia, with slack skin round it."""
+    down, rng = np.array((-0.35, 0, -0.94)), np.random.default_rng(31)
+    x = np.linspace(c["from"], c["to"], 9)
+    line = np.column_stack([x, 4 * np.sin((x - x[0]) / 34), np.full(9, c["under"])])
+    middle = f.trace(line, down)[4]
+    for y, rise in ((-27, 9), (25, 11)):
+        f.bump(middle + (0, y, 0), (74, 26, 46), rise, side=1)
+    share = np.sin(np.linspace(0, np.pi, 9)) ** 0.7
+    f.crease(f.trace(line, down), 3 + (c["width"] - 3) * share, 0.5 + c["depth"] * share, sharp=0.85, side=1)
+    for at, bend, middle, half, width, depth in c["folds"]:
+        y = np.linspace(-1, 1, 11)
+        path = np.column_stack([at + bend * y**2 + rng.uniform(-3, 3, 11), middle + half * y, np.full(11, c["under"])])
+        f.crease(f.trace(path, down), width, depth * np.cos(y * np.pi / 2.1), sharp=0.2, side=1)

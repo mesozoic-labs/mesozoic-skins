@@ -1,9 +1,11 @@
-"""Hands and feet of the left side, each in its own level frame.
+"""Hands and feet, each in its own level frame. Pads, toes and hooves are the same on both sides, the skin on them is not.
 
 x runs forward along the middle toe with 0 at the front of its hoof, y outward and z up from the ground, all in mm.
 """
 
 import numpy as np
+from scipy.interpolate import PchipInterpolator
+from scipy.ndimage import gaussian_filter1d
 
 from folds import rings
 from sculptkit.field import Field
@@ -22,16 +24,28 @@ def _across(digit):
     return (-np.sin(a), np.cos(a), 0)
 
 
-def _column(h, rows, blend=50):
-    """The leg standing on its pad, from upright rows: height, middle in x and y, half width, back, front, squareness.
+def _column(h, rows, blend=50, spacing=8.0):
+    """The leg standing on its pad, from level sections: height, middle in x and y, half width, back, front, squareness.
 
-    An eighth number turns the section outward, in degrees.
+    An eighth number turns the section outward, in degrees. A sweep would fold where its wide sections meet in the bend
+    above the pad. So the distances are worked out here on a grid, level by level.
     """
     rows = np.array([(*row, 0.0)[:8] for row in rows], float)
-    turn = np.deg2rad(rows[:, 7])
-    h.sweep(
-        rows[:, [1, 2, 0]], rows[:, 3:7], blend=blend, sideways=np.column_stack([-np.sin(turn), np.cos(turn), 0 * turn])
-    )
+    reach = rows[:, 3:6].max() + 60
+    low = np.array([*(rows[:, 1:3].min(0) - reach), rows[0, 0]])
+    count = np.ceil(([*(rows[:, 1:3].max(0) + reach), rows[-1, 0]] - low) / spacing).astype(int) + 1
+    x, y, z = (low[i] + spacing * np.arange(count[i]) for i in range(3))
+    level = gaussian_filter1d(PchipInterpolator(rows[:, 0], rows[:, 1:])(z), 14 / spacing, axis=0, mode="nearest")
+    middle_x, middle_y, half, back, front, square, turn = level.T
+    x, y = (x[:, None, None] - middle_x), (y[None, :, None] - middle_y)
+    cos, sin = np.cos(np.deg2rad(turn)), np.sin(np.deg2rad(turn))
+    ahead, aside = x * cos + y * sin, y * cos - x * sin
+    long = np.where(ahead > 0, front, back)
+    out = ((np.abs(ahead) / long) ** square + (np.abs(aside) / half) ** square) ** (1 / square)
+    d = np.maximum(np.hypot(ahead, aside) * (1 - 1 / np.maximum(out, 1e-3)), -np.minimum(half, 90))
+    steep = np.sqrt(sum(g * g for g in np.gradient(d, spacing)))
+    d = np.maximum(d / np.maximum(steep, 0.6), z - rows[-1, 0]).astype(np.float32)
+    h.volume({"distance": d, "origin": low, "spacing": spacing}, spacing, blend=blend, side=0)
 
 
 def _toe(h, digit, blend):
@@ -46,19 +60,20 @@ def _toe(h, digit, blend):
 
 
 def hoof(frame, digit):
-    """One hoof: a low broad wedge whose upper face slopes down to a worn round front edge, or a blunt block."""
-    f = Field(grain=2.0)
+    """One hoof: a wedge with a worn, round front edge. Its height at each distance behind the tip just covers the bone."""
+    f = Field(grain=0.6)
     h = frame.on(f)
     long, high, half = digit["length"], digit["height"], digit["width"] / 2
-    ahead = np.array([1.30, 1.00, 0.76, 0.50, 0.27, 0.11, 0.03, 0.0])  # Share of the length behind the tip.
-    low = np.array([1.04, 0.98, 0.88, 0.75, 0.60, 0.46, 0.34, 0.22])
-    blunt = np.array([1.04, 1.00, 0.98, 0.95, 0.90, 0.80, 0.64, 0.42])
-    top = (low + digit["blunt"] * (blunt - low)) * high
-    wide = half * np.array([0.84, 0.92, 0.99, 1.0, 0.92, 0.74, 0.52, 0.30])
+    ahead = np.array([1.30, 1.00, 0.76, 0.50, 0.27, 0.11, 0.05, 0.02, 0.0])  # Share of the length behind the tip.
+    top = np.interp(long * ahead, *np.array(digit["tops"], float).T)
+    wide = half * np.array([0.84, 0.92, 0.99, 1.0, 0.92, 0.74, 0.58, 0.45, 0.30])
+    square = [3.2, 3.2, 3.3, 3.3, 3.2, 3.0, 2.8, 2.6, 2.4]
     path = [_along(digit, long * a, 6) for a in ahead]
-    sections = np.column_stack([wide, top - 6, np.full(8, 16.0), [2.6, 2.6, 2.7, 2.7, 2.6, 2.5, 2.4, 2.3]])
-    h.sweep(path, sections, blend=0, sideways=_across(digit))
-    f.floor(0.5, blend=11)
+    h.sweep(path, np.column_stack([wide, top - 6, np.full(9, 16.0), square]), blend=0, sideways=_across(digit))
+    # Behind the edge of the skin the hoof leaves the ground inside the pad, so that only the pad shows from below.
+    path = [_along(digit, long * a, -30) for a in (1.5, 1.1, 0.93)]
+    h.sweep(path, [(half + 12, up, 20, 6) for up in (50, 37, 20)], blend=2, sideways=_across(digit), cut=True)
+    f.floor(0.5, blend=13)
     corners = frame(
         [
             _along(digit, long * a, z, out)
@@ -77,32 +92,54 @@ def _middle(rows, low, high):
     return np.column_stack([np.interp(z, rows[:, 0], rows[:, 1]), np.interp(z, rows[:, 0], rows[:, 2]), z])
 
 
+def _folds(h, c, seed):
+    """The skin over the ankle or the wrist lies in short folds that meet nowhere in a ring, on each side in its own way."""
+    for side in (1, -1):
+        rng = np.random.default_rng(seed + side)
+        for part in c["folds"].values():
+            more = {name: part[name] for name in ("spacing", "middle", "span", "width", "depth", "sag")}
+            path = _middle(c["column"], part["from"], part["to"])
+            rings(h, rng, path, pieces=(2,), apart=(0.5, 0.95), wave=0.22, sharp=0.35, side=side, **more)
+
+
+def _slack(h, rng, side, center, radii, height):
+    """A pad bulges under its load, a little more on one foot than on the other."""
+    center = np.array(center, float) + rng.normal(0, 5, 3) * (1, 1, 0.5)
+    h.bump(center, radii, height * rng.uniform(0.75, 1.2), side=side)
+
+
 def hind(h):
     """The hind foot: four hoofed toes in front of one thick round pad that carries the weight."""
     c = SPEC["hind_foot"]
-    rng = np.random.default_rng(7)
     _column(h, c["column"])
+    # The pad stands back from the first toe, whose hoof would vanish in it.
+    h.ellipsoid(**c["hollow"], cut=True)
     for digit in c["digits"].values():
         _toe(h, digit, blend=32)
-    # The heel bulges over its edge under the load.
-    h.bump((-540, 8, 52), (40, 190, 46), 7)
-    rings(h, rng, _middle(c["column"], 180, 330), (24, 46), 5, 190, (8, 13), (4, 9), sag=9)
-    rings(h, rng, _middle(c["column"], 120, 300), (34, 60), 180, 120, (8, 12), (3, 6))
+    for side in (1, -1):
+        rng = np.random.default_rng(40 + side)
+        _slack(h, rng, side, **c["heel"])  # The heel bulges over its edge under the load.
+        for place in ((-470, 214, 40), (-300, 236, 36), (-430, -196, 38)):
+            _slack(h, rng, side, place, (90, 44, 34), 5)
+    _folds(h, c, 7)
 
 
 def hand(h):
     """The hand: a steep arch of five fingers. The inner three have hooves, the outer two end in small knobs."""
     c = SPEC["hand"]
-    rng = np.random.default_rng(11)
     _column(h, c["column"])
     h.ellipsoid(*c["web"], blend=60)  # Flesh fills the arch of the hand bones and joins the fingers.
+    h.ellipsoid(**c["hollow"], cut=True)  # The thumb stands apart from the next finger.
     for digit in c["digits"].values():
-        _toe(h, digit, blend=34)
+        _toe(h, digit, blend=30)
     h.ellipsoid(*c["outer_edge"], blend=70)  # Between the wrist and the fifth finger.
     for path, radii in c["knobs"].values():
         h.tube(path, radii, blend=48)
-    rings(h, rng, _middle(c["column"], 205, 330), (28, 46), 0, 190, (11, 17), (3, 7), sag=7, wave=0.2, sharp=0.15)
-    rings(h, rng, _middle(c["column"], 110, 300), (30, 56), 180, 120, (9, 14), (3, 6), wave=0.2, sharp=0.15)
+    for side in (1, -1):
+        rng = np.random.default_rng(60 + side)
+        for place in ((-400, -40, 40), (-330, 120, 44), (-370, -150, 38)):
+            _slack(h, rng, side, place, (60, 60, 34), 5)
+    _folds(h, c, 11)
 
 
 def hooves(frame, part):

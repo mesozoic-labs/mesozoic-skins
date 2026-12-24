@@ -26,7 +26,7 @@ _REGIONS = {
     "knee": ("level", 0.9), "ankle": ("level", 0.9), "shin": ("level", 0.25), "forearm": ("level", 0.35), "upper arm": ("level", 0.5),
     "armpit and inside of the elbow": ("level", 1.0), "top of the foot and toes": ("level", 0.4), "back of the hand": ("level", 0.4),
     "rump and tail root": ("tail", 0.7), "middle of the tail": ("tail", 0.35), "under side of the tail": ("tail", 0.4),
-    "throat and lower jaw": ("jaw", 0.9),
+    "throat and lower jaw": ("jaw", 0.9), "web behind the arm": ("rings", 1.0), "hollow of the nose": ("jaw", 0.5),
 }  # fmt: skip
 
 
@@ -52,7 +52,7 @@ class Hide:
         domes, pick = skin.domes[at], chance[:, 1]
         # 0 is a dome, 1 a plate. Between the two kinds lies a gap, but every scale is a little different.
         dome, plate = pick / np.maximum(domes, 1e-6), (pick - domes) / np.maximum(1 - domes, 1e-6)
-        self.flat = np.where(pick < domes, 0.4 * dome, 0.6 + 0.4 * plate)
+        self.flat = np.where(pick < domes, 0.28 * dome, 0.6 + 0.4 * plate)
         self.high = skin.dome[at] * (1 - self.flat) + skin.plate[at] * self.flat
         self.high *= np.interp(chance[:, 2], (0, 1), (0.7, 1.3))
         self.groove = 0.36 * skin.groove[at]
@@ -153,7 +153,7 @@ class Hide:
         """Dust on what faces the sky, and dried mud on the legs, thick at the ground and splashed higher up."""
         cloud = noise(p, 210, 3, 81) + 0.5 * noise(p, 38, 2, 82)
         high = step(p[:, 2], 1250, 1900)
-        dust = 0.30 * step(n[:, 2], 0.25, 0.95) * high * np.clip(0.75 + 1.1 * cloud, 0, 1.3) * (1 - 0.5 * deep)
+        dust = 0.24 * step(n[:, 2], 0.25, 0.95) * high * np.clip(0.75 + 1.1 * cloud, 0, 1.3) * (1 - 0.5 * deep)
         color = mix(color, TONE["dust"], np.clip(dust, 0, 0.5))
         rough = rough + 0.15 * dust
         low, top = SPEC["colors"]["mud_reaches"]

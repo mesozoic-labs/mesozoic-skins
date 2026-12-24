@@ -84,11 +84,18 @@ class Laid:
         path = self.field.trace(self.frame(points), self.frame.turn(direction), s * sink, s * reach)
         return self.frame.back(path)
 
-    def volume(self, stored, step, grow=0.0, blend=20.0, cut=False):
-        """A stored bone, turned into the animal's axes. stored is the dictionary that bones.load returns."""
+    def normal(self, points):
+        """The direction in which the skin looks near each point, in the frame's own axes."""
+        return self.field.normal(self.frame(points)) @ self.frame.rows.T
+
+    def volume(self, stored, step, grow=0.0, blend=20.0, cut=False, side=1):
+        """A stored bone, turned into the animal's axes. stored is the dictionary that bones.load returns.
+
+        With side=1 the grid is read as it is, with side=0 it is mirrored to the other side as well.
+        """
         grid, origin = laid(stored, self.frame, step)
         s = self.frame.scale
-        self.field.volume(grid, origin, step, s * grow, s * blend, cut, side=1)  # side=1 reads the grid as it is.
+        self.field.volume(grid, origin, step, s * grow, s * blend, cut, side)
         return self
 
 

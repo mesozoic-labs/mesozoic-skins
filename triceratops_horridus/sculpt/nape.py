@@ -129,7 +129,7 @@ def _slot(f, c):
     )
     free = np.interp(turn, *np.array(c["free"], float).T) * np.exp(c["uneven"] * _wander(points, 9, 110))
 
-    above = np.interp(turn, (30, 72), (1, 0)) * 1.0
+    above = np.interp(turn, (30, 72), (1, 0))
     wide, narrow = (bones.closed(skin, reach) for reach in c["balls"])
     ball = above * wide + (1 - above) * narrow
     limit, soft = free - rim, 50.0

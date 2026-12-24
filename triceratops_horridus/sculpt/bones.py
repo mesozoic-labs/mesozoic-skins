@@ -38,11 +38,6 @@ def load(name, seam=24.0):
     return {"distance": distance, "origin": origin, "spacing": spacing, "half": True}
 
 
-def hinge():
-    """The axis of the jaw joint, on the midline."""
-    return _file()["hinge"]
-
-
 def points(stored):
     """The x, y and z of every point of a grid, ready to broadcast."""
     axes = [stored["origin"][i] + stored["spacing"] * np.arange(n) for i, n in enumerate(stored["distance"].shape)]
@@ -147,13 +142,14 @@ def _fitted(values, known, blur):
     return np.linalg.solve(rows, np.stack([c, av, bv], -1)[..., None])[..., 0, 0]
 
 
-def evened(stored, scan, view, center, blur, edge_blur, thinnest, thickest, over, share, cover=6.5, tent=60.0):
+def evened(stored, scan, view, center, blur, edge_blur, thinnest, thickest, over, cover, tent, share):
     """The skull with an even frill made from the scan. Seams, pits and repairs do not show through the living skin.
 
     Seen from view degrees above the level line in front, no part of the frill hides another. Its upper and lower surface
     and its outline are therefore smoothed as maps, over blur and edge_blur mm. share(across, up) tells where in this
     view the smooth frill replaces the scanned one: 1 there and 0 on the rest of the skull. The smooth surfaces rest on
-    the bumps of the bone: they lie over times the mean height of the bumps above the middle of the bone's surface.
+    the bumps of the bone: they lie over times the mean height of the bumps above the middle of the bone's surface. Where
+    less than cover mm is left over a bump, they rise to it from tent mm around.
     """
     s, a = stored["spacing"], np.deg2rad(view)
     look, up = np.array((np.cos(a), 0, np.sin(a))), np.array((-np.sin(a), 0, np.cos(a)))
@@ -194,8 +190,8 @@ def evened(stored, scan, view, center, blur, edge_blur, thinnest, thickest, over
     out = stored["distance"].copy()
     part = share(y, rise)
     out[region] = out[region] * (1 - part) + even * part
-    # The skin still lies over the few bumps that would break through it otherwise.
-    bump, soft = scan["distance"] + 0.7 * cover, 6
+    # The skin still lies over the few bumps that would break through it otherwise, and softens them.
+    bump, soft = gaussian_filter(scan["distance"], 13 / s) + 0.7 * cover, 16
     out = np.minimum(out, bump) - np.maximum(soft - np.abs(out - bump), 0) ** 2 / (4 * soft)
     return stored | {"distance": out.astype(np.float32)}
 
@@ -225,8 +221,8 @@ def outlined(stored, outline, round=0.0):
 def ending(stored, outline, roll=0.0):
     """Skin on a bone up to a closed outline in side view, inside which the bone wears horn.
 
-    Along the edge of the horn the skin swells by roll mm. Then it dives steeply under the horn and ends there. So the two
-    surfaces cross in a clean line.
+    Along the edge of the horn the skin swells by roll mm, one number or one for each place. Then it dives steeply under
+    the horn and ends there. So the two surfaces cross in a clean line.
     """
     edge = _from_outline(stored, outline)
     swell = roll * np.exp(-(((edge - 8) / 15) ** 2))

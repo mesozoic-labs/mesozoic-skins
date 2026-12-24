@@ -20,17 +20,16 @@ FAR = 1e3
 
 def _caps(local, side):
     """The horn cap each place belongs to: how far inside its border, how far along the rim and out from it, and which."""
-    pieces, _ = head.edge_bones(head.skull())
     best, which = np.full((len(local), 3), -FAR), np.zeros(len(local))
-    for k, (p, axes, half) in enumerate(pieces):
+    for own, k, p, axes, half, stand in head.caps(head.skull()):
         along, out, through = (axes @ (local - p).T).astype(float)
-        out -= SPEC["frill_edge"]["stand"][k]
+        out -= stand
         # The cap is highest in its middle and runs out toward its ends, with a wavy lower border.
         wave = 5 * noise(local * np.column_stack([1 + 0 * side, side, 1 + 0 * side]) + 77 * k, 40, 2, 41 + k)
         share = np.clip(np.abs(along) / half, 0, 1)
         inside = out + CAP_REACH * np.sqrt(1 - share**2.4) + wave
         inside = np.minimum(inside, 1.2 * (half - 5 - np.abs(along)))
-        inside[np.abs(through) > 75] = -FAR
+        inside[(np.abs(through) > 75) | (side != own)] = -FAR
         better = inside > best[:, 0]
         # The first one lies across the midline and runs on from the left half to the right.
         best[better] = np.column_stack([inside, along * np.where(k == 0, side, 1), out])[better]
@@ -55,9 +54,14 @@ def places(q, points):
     away = surface.from_segments(p[:, [0, 2]], lip[:-1], lip[1:])[0].min(1)
     out["lip"][near] = np.where(p[:, 1] > 40, away, FAR)
     out["nose"][near] = np.linalg.norm((p - face.NOSTRIL)[:, [0, 2]], axis=1)
-    slit = np.array(SPEC["ear"]["place"], float) + np.array([[0, 0, -0.5], [0, 0, 0.5]]) * SPEC["ear"]["length"]
-    out["slit"][near] = surface.from_segments(p, slit[:-1], slit[1:])[0].min(1)
     side = np.where(points[near, 1] < 0, -1.0, 1.0)
+    for own, name in face.SIDES:
+        line, mine = face.slit(name)[:, [0, 2]], (side == own) & (p[:, 1] > 200)
+        out["slit"][near[mine]] = surface.from_segments(p[mine][:, [0, 2]], line[:-1], line[1:])[0].min(1)
+    c = SPEC["folds"]["vent"]
+    along = np.clip(points[:, 0], c["to"], c["from"])
+    under = points[:, 2] < c["under"] + 150
+    out["vent"] = np.where(under, np.hypot(points[:, 0] - along, points[:, 1]), FAR)
     rear = p[:, 0] < -1060
     best, which = _caps(p[rear], side[rear])
     for name, values in zip(("cap", "cap_along", "cap_out"), best.T):
@@ -113,5 +117,7 @@ def paint(p, spot, color, relief, rough):
     lips = np.exp(-((spot.lip / 7.0) ** 2))
     color[:] = mix(color, 0.45 * TONE["mask"], 0.85 * lips)
     relief *= 1 - 0.7 * lips
-    slit = np.exp(-((spot.slit / 6.0) ** 2))
+    # So are the slit of the ear and the vent.
+    slit = np.maximum(np.exp(-((spot.slit / 5.0) ** 2)), 0.9 * np.exp(-((spot.vent / 9.0) ** 2)))
     color[:] = mix(color, 0.35 * TONE["mask"], 0.85 * slit)
+    relief *= 1 - 0.7 * slit

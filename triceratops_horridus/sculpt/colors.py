@@ -9,6 +9,7 @@ from PIL import Image
 from scipy.special import ndtri
 
 import face
+from regions import FACE
 from sculptkit import atlas, parts
 from sculptkit.pattern import mix, noise
 from sculptkit.surface import step
@@ -64,7 +65,7 @@ def pattern(q, share, names, chance, kind, points):
     color = mix(color, leg, limb)
     # The head: a dark mask from the snout to the eye, paler cheeks and jaws.
     local = q.head
-    head = part("throat and lower jaw", "cheek and cheek horn base", "snout behind the beak", "upper rim of the eye socket", "round the nostril", "eyelids")  # fmt: skip
+    head = part("throat and lower jaw", *FACE)
     away = np.linalg.norm(local - face.EYE, axis=1)
     mask = np.maximum(
         step(local[:, 0] + 0.55 * (local[:, 2] - 250) + 60 * blotch, -560, -330) * step(local[:, 2], 0, 70),
@@ -96,10 +97,12 @@ def ground(q, share, names, points):
     return pattern(q, share, names, even, np.ones(len(points)), points)
 
 
-def eye_image(size=1024):
-    """Both eyes: a dark brown iris with a darker rim, a round pupil, and the fleshy corner in front.
+def eye_image(size=1024, look="color"):
+    """Both eyes: a warm brown iris with a dark rim, a round pupil, and the fleshy corner in front.
 
-    The image counts angles from the line of sight. To the left in it is the front of the head, on both sides.
+    The iris is painted lighter than it would be, because brow and lids shade it. The image counts angles from the line of
+    sight. To the left in it is the front of the head, on both sides. The bright spot of the mirrored sky is painted as well,
+    weaker in the image for Blender (look "color"), which adds its own reflections, than in the one for MuJoCo.
     """
     c = SPEC["eye"]
     pupil, iris = (np.rad2deg(np.arcsin(c[name] / c["diameter"])) for name in ("pupil", "iris"))
@@ -114,4 +117,9 @@ def eye_image(size=1024):
     # The third eyelid shows as a moist fold in the front corner. The rest of the white is stained brown.
     fold = step(away * np.cos(turn), iris * 1.03, iris * 1.16) * (1 - step(np.abs(turn), 0.5, 1.0))
     image = mix(image.reshape(-1, 3), TONE["nostril"] * (1.25, 0.95, 0.90), 0.8 * fold.ravel()).reshape(size, size, 3)
+    c = C["glint"]
+    for (ahead, up), radius, strength in c["spots"]:
+        far = np.hypot(180 * -x - ahead, 180 * y - up).ravel()
+        share = c["shares"][look] * strength * (1 - step(far, 0.62 * radius, 1.15 * radius))
+        image = mix(image.reshape(-1, 3), np.array(c["color"]), share).reshape(size, size, 3)
     return Image.fromarray(atlas.as_bytes(image))

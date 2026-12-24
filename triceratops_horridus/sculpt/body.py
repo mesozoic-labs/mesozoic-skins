@@ -4,7 +4,10 @@ import numpy as np
 
 from spec import SPEC
 
-TRUNK, NECK, TAIL = (np.array(sorted(SPEC[part]["stations"]), float) for part in ("trunk", "neck", "tail"))
+#: Upright sections of trunk and tail: x, half width, belly, back, height of the widest place, squareness.
+TRUNK = np.array(sorted(SPEC["trunk"]["stations"] + SPEC["tail"]["stations"]), float)
+#: Sections square to the line of the neck: x and z of the line, half width, height above, depth below, squareness.
+NECK = np.array(sorted(SPEC["neck"]["stations"]), float)
 
 
 def _along(f, points, sections, blend, tilt=0.0):
@@ -19,18 +22,14 @@ def _along(f, points, sections, blend, tilt=0.0):
     f.sweep(points, sections, blend=blend, sideways=(0, np.cos(a), -np.sin(a)))
 
 
-def _level(f, rows, blend):
-    """A part on the midline: x and z of its center line, half width, height above, depth below, squareness."""
-    _along(f, np.column_stack([rows[:, 0], 0 * rows[:, 0], rows[:, 1]]), rows[:, 2:], blend)
-
-
 def _trunk(f):
-    # x, half width, belly, back, height of the widest place, squareness.
+    """Trunk and tail in one piece, from the shoulders to the tip, so that no step shows where the tail begins."""
     f.loft(TRUNK, blend=0)
-    # The row of spines stands a little out of the muscles beside it.
-    x = np.linspace(-900, 1800, 16)
-    top = np.interp(x, TRUNK[:, 0], TRUNK[:, 3])
-    f.tube(np.column_stack([x, 0 * x, top - 44]), np.interp(x, [-900, -500, 800, 1800], [40, 58, 60, 40]), blend=70)
+    # The row of spines stands a little out of the muscles beside it, and sinks into the tail.
+    x = np.linspace(-1950, 1800, 24)
+    under = np.interp(x, TRUNK[:, 0], TRUNK[:, 3]) - np.interp(x, [-1950, -1450], [104, 44])
+    radius = np.interp(x, [-1950, -1500, -900, -500, 800, 1800], [10, 24, 40, 58, 60, 40])
+    f.tube(np.column_stack([x, 0 * x, under]), radius, blend=70)
 
 
 def _rump(f):
@@ -38,11 +37,10 @@ def _rump(f):
     c = SPEC["rump"]
     _along(f, c["path"], [(*row, c["squareness"]) for row in c["sections"]], 110, c["tilt"])
     # The forward prong of the pubis flares outward over the last ribs and fills the flank in front of the thigh.
-    f.ellipsoid((590, 490, 1950), (330, 196, 230), blend=140)
+    f.ellipsoid(c["pubis"][0], c["pubis"][1], blend=170)
 
 
 def add(f):
     _trunk(f)
-    _level(f, NECK, blend=110)
-    _level(f, TAIL, blend=90)
+    _along(f, np.column_stack([NECK[:, 0], 0 * NECK[:, 0], NECK[:, 1]]), NECK[:, 2:], 110)
     _rump(f)

@@ -1,15 +1,22 @@
 """Horn: the sheaths of the brow horns and the nose horn, the beak and the caps of the cheek horns, all in the skull frame.
 
-Each piece is its own small field that dips into the skin at its foot. The skin climbs a little way up the horn, thins out
-and ends in a soft uneven roll: collar().
+Each piece dips into the skin at its foot. The skin climbs a little way up the horn, thins out and ends in a soft uneven
+roll, never the same on the left and on the right: collar().
 """
+
+from functools import cache
 
 import numpy as np
 
 import bones
+import mesh
+from frames import Frame
 from sculptkit.field import Field
 from sculptkit.surface import step
-from spec import SPEC
+from spec import SPEC, turned_jaw
+
+#: Thickness in mm of the flesh that is laid round the root of a horn.
+FLARE = 44.0
 
 
 def _rounded(outline, rounds=3):
@@ -41,7 +48,7 @@ SEAMS = np.array(_ROSTRAL[:11], float), np.array(_PREDENTARY[:7], float)
 #: Cutting edges of the bony beak from the front to the rear: x, y and z, and the share of the full reach of the horn there.
 UPPER_EDGE = np.array(
     [
-        (-50, 12, -50, 0.75), (-60, 34, -40, 0.66), (-74, 54, -28, 0.57), (-94, 69, -8, 0.8),
+        (-50, 12, -50, 0.42), (-60, 34, -40, 0.55), (-74, 54, -28, 0.57), (-94, 69, -8, 0.8),
         (-120, 84, 9, 1), (-160, 99, 27, 1), (-200, 110, 36, 1), (-242, 117, 42, 0.55),
     ], float
 )  # fmt: skip
@@ -51,43 +58,40 @@ LOWER_EDGE = np.array(
         (-160, 32, 14, 0.8),
         (-200, 55, 2, 1),
         (-250, 80, 0, 1),
-        (-300, 103, 4, 1),
-        (-344, 109, 12, 1),
+        (-300, 101, 3, 0.9),
+        (-336, 104, 8, 0.45),
     ],
     float,
 )
 
 
 class Cone:
-    """The surface of a horn: at a distance along it, at an angle round it, and so many mm outside it."""
+    """The surface of a horn: at a distance along it, at an angle round it, and so many mm outside it.
 
-    def __init__(self, at, center, long, high, ahead, up):
-        self.at, self.center, self.long, self.high = (np.asarray(a, float) for a in (at, center, long, high))
+    long is half its width along ahead, high its height over the center line and low its depth below it.
+    """
+
+    def __init__(self, at, center, long, high, ahead, up, low=None):
+        rows = (at, center, long, high, high if low is None else low)
+        self.at, self.center, self.long, self.high, self.low = (np.asarray(a, float) for a in rows)
         self.ahead, self.up = (np.broadcast_to(np.asarray(a, float), self.center.shape) for a in (ahead, up))
 
-    def after(self, start):
-        """The same horn without its root."""
-        at = np.concatenate([[start], self.at[self.at > start + 5]])
-        rows = [[np.interp(at, self.at, a[:, k]) for k in range(3)] for a in (self.center, self.ahead, self.up)]
-        center, ahead, up = (np.stack(r, 1) for r in rows)
-        return Cone(at, center, np.interp(at, self.at, self.long), np.interp(at, self.at, self.high), ahead, up)
-
-    def sections(self, less=0.0):
-        """Half widths for a sweep along the center line."""
-        long, high = np.maximum(self.long - less, 3), np.maximum(self.high - less, 3)
-        return np.column_stack([long, high, high, np.full(len(long), 2.0)])
+    def there(self, name, at):
+        """One of the arrays at other distances along the horn."""
+        rows = getattr(self, name)
+        if rows.ndim == 1:
+            return np.interp(at, self.at, rows)
+        return np.stack([np.interp(at, self.at, rows[:, k]) for k in range(3)], -1)
 
     def __call__(self, at, turn, out=0.0):
         at, turn, out = np.broadcast_arrays(np.asarray(at, float), turn, out)
-
-        def there(rows):
-            return np.stack([np.interp(at, self.at, rows[:, k]) for k in range(3)], -1)
-
-        long, high = np.interp(at, self.at, self.long), np.interp(at, self.at, self.high)
-        ahead, up, cos, sin = there(self.ahead), there(self.up), np.cos(turn)[..., None], np.sin(turn)[..., None]
-        normal = cos / long[..., None] * ahead + sin / high[..., None] * up
+        cos, sin = np.cos(turn)[..., None], np.sin(turn)[..., None]
+        long = self.there("long", at)[..., None]
+        high = np.where(sin > 0, self.there("high", at)[..., None], self.there("low", at)[..., None])
+        ahead, up = self.there("ahead", at), self.there("up", at)
+        normal = cos / long * ahead + sin / high * up
         normal /= np.linalg.norm(normal, axis=-1, keepdims=True)
-        return there(self.center) + long[..., None] * cos * ahead + high[..., None] * sin * up + out[..., None] * normal
+        return self.there("center", at) + long * cos * ahead + high * sin * up + out[..., None] * normal
 
 
 def _brow_cone():
@@ -119,16 +123,24 @@ def _nose_cone():
 
 
 def _cheek_cone():
-    rows = np.array(SPEC["cheek_horn"]["profile"], float)  # x, y, z, half length fore and aft, half thickness.
+    """A blunt triangle that points outward and down: its tip lies near the lower edge of its broad root."""
+    rows = np.array(SPEC["cheek_horn"]["profile"], float)  # x, y, z, half length, height above and depth below z.
     path = rows[:, :3]
     at = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(path, axis=0), axis=1))])
     tangent = np.gradient(path, axis=0)
     tangent /= np.linalg.norm(tangent, axis=1, keepdims=True)
     up = np.cross((1, 0, 0), tangent)
-    return Cone(at, path, rows[:, 3], rows[:, 4], np.cross(tangent, up), up)
+    up /= np.linalg.norm(up, axis=1, keepdims=True)
+    return Cone(at, path, rows[:, 3], rows[:, 4], np.cross(tangent, up), up, rows[:, 5])
 
 
 CONES = {"brow_horn": _brow_cone, "nose_horn": _nose_cone, "cheek_horn": _cheek_cone}
+
+
+def foot(name, count=60):
+    """The ring on a horn where the skin ends, without its small swings, in the skull frame."""
+    turn = np.linspace(0, 2 * np.pi, count)
+    return CONES[name]()(_line(SPEC[name]["collar"], turn), turn)
 
 
 def _uneven(rng, turn, waves, size):
@@ -136,50 +148,69 @@ def _uneven(rng, turn, waves, size):
     return size * sum(rng.normal(0, k**-0.5) * np.cos(k * turn + rng.uniform(0, 2 * np.pi)) for k in waves)
 
 
-def _foot(name):
-    """The end line of the skin at the foot of a horn: a saddle, high in front and behind and low at the sides."""
+def _sides(name):
+    """Which sides a horn has: the one on the midline is laid as it is."""
+    return (1,) if name == "nose_horn" else (1, -1)
+
+
+def _line(c, turn):
+    """Where the skin ends on a horn, in mm along it: a saddle that lies higher at the angle highest."""
+    away = turn - np.deg2rad(c["highest"])
+    return c["edge"] + c["tilt"] * np.cos(away) + c["saddle"] * np.cos(2 * away)
+
+
+def _lowest(name):
+    """Where the skin's edge comes nearest to the root of a horn, in mm along it."""
+    return _line(SPEC[name]["collar"], np.linspace(0, 2 * np.pi, 49)).min()
+
+
+def _skin_edge(name, side):
+    """The end line of the skin at the foot of a horn, wavering, on one side of the head."""
     c = SPEC[name]["collar"]
-    rng, cone = np.random.default_rng(c["seed"]), CONES[name]()
+    rng, cone = np.random.default_rng(c["seed"] + 50 * (side < 0)), CONES[name]()
     turn = np.linspace(0, 2 * np.pi, 49)
-    edge = (
-        c["edge"]
-        + c["tilt"] * np.cos(turn - np.deg2rad(c["highest"]))
-        + c["saddle"] * np.cos(2 * (turn - np.deg2rad(c["highest"])))
-    )
-    edge = edge + _uneven(rng, turn, (3, 4, 5, 7), c["uneven"])
+    edge = _line(c, turn) + _uneven(rng, turn, (3, 4, 5, 7), c["uneven"])
     full = c["height"] * (1 + _uneven(rng, turn, (2, 3, 4, 6), 0.16))
     return c, rng, cone, turn, edge, full
 
 
 def collar(h, name):
     """The skin at the foot of a horn."""
-    c, _, cone, turn, edge, full = _foot(name)
+    c, cone, turn = SPEC[name]["collar"], CONES[name](), np.linspace(0, 2 * np.pi, 49)
     # Bone and flesh swell round the root and carry the horn.
-    at, more = c["edge"] + np.array(c["flare"], float)[:, 0], np.array(c["flare"], float)[:, 1]
-    middle, ahead = (
-        np.stack([np.interp(at, cone.at, a[:, k]) for k in range(3)], 1) for a in (cone.center, cone.ahead)
-    )
-    wide, high = np.interp(at, cone.at, cone.long) + more, np.interp(at, cone.at, cone.high) + more
-    h.sweep(middle, np.column_stack([wide, high, high, 2 + 0 * at]), blend=c["flare_blend"], sideways=ahead)
-    behind = np.array([1.0, 0.70, 0.44, 0.24, 0.10, 0.03, 0.0])[:, None] * c["length"]
-    out = np.array([-0.9, 0.0, 0.5, 0.85, 1.0, 0.75, 0.2])[:, None] * full
-    thick = np.array([2.6, 2.6, 2.6, 2.5, 2.2, 1.8, 1.0])[:, None] * full
-    h.sheet(cone(edge - behind, turn, out - thick / 2), thick, blend=c["blend"])
+    away, more = np.array(c["flare"], float).T
+    if abs(c["tilt"]) > 15:  # Where the skin ends askew on a blunt horn, they follow its edge.
+        h.sheet(cone(_line(c, turn) + away[:, None], turn, more[:, None] - FLARE / 2), FLARE, blend=c["flare_blend"])
+    else:
+        at = c["edge"] + away
+        sections = [cone.there(name, at) + more for name in ("long", "high", "low")] + [2 + 0 * at]
+        h.sweep(cone.there("center", at), np.column_stack(sections), c["flare_blend"], -cone.there("ahead", at))
+    for side in _sides(name):
+        _, _, _, turn, edge, full = _skin_edge(name, side)
+        behind = np.array([1.0, 0.70, 0.44, 0.24, 0.10, 0.03, 0.0])[:, None] * c["length"]
+        out = np.array([-0.9, 0.0, 0.5, 0.85, 1.0, 0.75, 0.2])[:, None] * full
+        thick = np.array([2.6, 2.6, 2.6, 2.5, 2.2, 1.8, 1.0])[:, None] * full
+        h.sheet(cone(edge - behind, turn, out - thick / 2), thick, blend=c["blend"], side=side)
 
 
 def wrinkles(h, name):
-    """Skin bunches up behind its edge, in rings that fade and break up, and end where the skin leaves the horn."""
-    c, rng, cone, turn, edge, _ = _foot(name)
-    near, far = c.get("follows", (150, 160))
-    for back, width, depth in c["wrinkles"]:
-        line = edge - back + _uneven(rng, turn, (2, 3, 5), 0.16 * back)
-        fade = np.clip(0.65 + _uneven(rng, turn, (1, 2, 3), 0.42), 0, 1.2)
-        fade[[0, -1]] = 0.5 * (fade[0] + fade[-1])
-        inner, outer = cone(line, turn, -14), cone(line, turn)
-        points = np.array([h.edge(p, q - p, 150) for p, q in zip(inner, outer)])
-        off = np.linalg.norm(points - outer, axis=1)
-        points = outer + (points - outer) * np.minimum(1, far / np.maximum(off, 1))[:, None]
-        h.crease(points, width, depth * fade * (1 - step(off, near, far)), sharp=0.25)
+    """Skin bunches up behind its edge, in rings that fade and break up, and end where the skin leaves the horn.
+
+    Those of a pair of horns also end before the midline, where they would cross each other.
+    """
+    for side in _sides(name):
+        c, rng, cone, turn, edge, _ = _skin_edge(name, side)
+        near, far = c.get("follows", (150, 160))
+        for back, width, depth in c["wrinkles"]:
+            line = edge - back + _uneven(rng, turn, (2, 3, 5), 0.16 * back)
+            fade = np.clip(0.65 + _uneven(rng, turn, (1, 2, 3), 0.42), 0, 1.2)
+            fade[[0, -1]] = 0.5 * (fade[0] + fade[-1])
+            inner, outer = cone(line, turn, -14), cone(line, turn)
+            points = np.array([h.edge(p, q - p, 150) for p, q in zip(inner, outer)])
+            off = np.linalg.norm(points - outer, axis=1)
+            points = outer + (points - outer) * np.minimum(1, far / np.maximum(off, 1))[:, None]
+            fade = fade * (1 - step(off, near, far)) * (1 if name == "nose_horn" else step(points[:, 1], 35, 105))
+            h.crease(points, width, depth * fade, side, sharp=0.25)
 
 
 def _smooth(x, y, z):
@@ -192,93 +223,110 @@ def _blade(h, edge, drop, thick):
     reach = drop * edge[:, 3:] * up
     root = np.sign(drop) * np.minimum(0.9 * np.abs(reach), 15)
     grid = np.stack([inner - root, inner + (0, 3, 0), inner + (0, 5, 0) + 0.55 * reach, inner + (0, 5, 0) + reach])
-    layers = np.array([1.0, 1.0, 0.88, 0.72])[:, None] * np.broadcast_to(thick, len(edge))
+    layers = np.array([1.0, 1.0, 1.0, 0.96])[:, None] * np.broadcast_to(thick, len(edge))
     h.sheet(grid, layers, blend=10)
 
 
 def beak_shell(bone, outline):
-    """The bony beak inside its outline under a layer of horn, thicker along the keel in front."""
+    """The bony beak inside its outline under a layer of horn, thicker along the keel in front.
+
+    Toward the skin of the chin the layer thins out, so that the lower beak dives under it.
+    """
     c = SPEC["beak"]
     stored = bones.outlined(bones.softened(bones.load(bone, seam=12), _smooth), outline, 6)
-    return bones.covered(stored, lambda x, y, z: c["side"] + c["front"] * np.exp(-((y / 26) ** 2)) + 0 * x + 0 * z)
+
+    def layer(x, y, z):
+        run = 1 - step(-x, 250, 330)
+        return c["side"] - 5 * (1 - run) + c["front"] * run * np.exp(-((y / 26) ** 2)) + 0 * z
+
+    return bones.covered(stored, layer)
+
+
+def _box(frame, low, high):
+    """The lowest and the highest corner in the animal's axes of a box given in the skull frame."""
+    corners = frame([[x, y, z] for x in (low[0], high[0]) for y in (low[1], high[1]) for z in (low[2], high[2])])
+    return corners.min(0), corners.max(0)
 
 
 def upper_beak(frame):
-    f = Field(grain=3.0)
+    f = Field(grain=1.5)
     h = frame.on(f)
     c = SPEC["beak"]
     h.volume(beak_shell("skull", UPPER), 4.0, blend=0)
-    _blade(h, UPPER_EDGE, -c["edge"][0], np.array([10, 13, 16, 17, 17, 17, 17, 14.0]))
+    _blade(h, UPPER_EDGE, -c["edge"][0], np.array([10, 13, 16, 17, 17, 17, 14, 8.0]))
     tip = -55 - c["tip"]
-    path = [(-26, 0, 40), (-30, 0, -8), (-40, 0, -46), (-52, 0, tip)]
-    h.tube(path, (30, 27, 19, 7), blend=16, flat=(22, 21, 15, 6))
-    return f, frame, ((-250, 0, -95), (20, 0, 300)), 130
+    path = [(-26, 0, 40), (-28, 0, -8), (-31, 0, -40), (-39, 0, tip + 13), (-50, 0, tip - 2)]
+    h.tube(path, (30, 28, 25, 19, 9), blend=16, flat=(22, 21, 18, 14, 8))
+    h.volume(_way_of_the_lower_beak(), 4.0, grow=2.2, blend=6, cut=True)
+    return f, *_box(frame, (-250, -130, -95), (20, 130, 300))
 
 
 def lower_beak(frame):
-    f = Field(grain=3.0)
+    f = Field(grain=1.5)
     h = frame.on(f)
     c = SPEC["beak"]
     h.volume(beak_shell("jaw", LOWER), 4.0, blend=0)
-    _blade(h, LOWER_EDGE, c["edge"][1], 15)
+    _blade(h, LOWER_EDGE, c["edge"][1], np.array([15, 15, 15, 14, 11, 6.5]))
     h.tube([(-190, 0, -46), (-150, 0, -8), (-128, 0, 34), (-122, 0, 52)], (26, 20, 11, 5), blend=14)
-    return f, frame, ((-366, 0, -190), (-100, 0, 66)), 130
+    return f, *_box(frame, (-366, -130, -190), (-100, 130, 66))
 
 
-def _swept(frame, name, margin, half=None, sideways=None):
-    """A horn as a sweep along its line, with the box it lies in."""
-    f = Field(grain=3.0)
-    cone = CONES[name]().after(SPEC[name]["collar"]["edge"] - SPEC[name]["hidden"])
-    frame.on(f).sweep(cone.center, cone.sections(), blend=0, sideways=cone.ahead if sideways is None else sideways)
-    size = np.maximum(cone.long, cone.high).max()
-    return f, frame, (cone.center.min(0) - size - margin, cone.center.max(0) + size + margin), half
+@cache
+def _way_of_the_lower_beak():
+    """All places that the lower beak passes while the mouth opens. The upper beak is hollow there."""
+    field = lower_beak(Frame((0, 0, 0)))[0]
+    low, high, spacing = np.array((-400, 0, -260.0)), np.array((8, 148, 132.0)), 4.0
+    grid = np.stack(np.meshgrid(*(np.arange(a, b + 1, spacing) for a, b in zip(low, high)), indexing="ij"), -1)
+    points = grid.reshape(-1, 3)
+    near = np.full(len(points), np.inf)
+    for angle in np.linspace(0, SPEC["mouth"]["opens"], 6):
+        near = np.minimum(near, field(turned_jaw(points, -angle)))
+    near = near.reshape(grid.shape[:3]).astype(np.float32)
+    return {"distance": near, "origin": low, "spacing": spacing, "half": True}
 
 
-def brow_horn(frame):
-    return _swept(frame, "brow_horn", 12)
+def sheath(name, frame):
+    """The distance to the finished surface of a horn on the left or in the middle, and the box it lies in."""
+    v, f = sheath_mesh(name, frame)
+    return mesh.Solid(v, f), v.min(0) - 12, v.max(0) + 12
 
 
-def brow_mesh(frame, around=44, longest=15.0):
-    """The same brow horn as a mesh of rings along its line, ending in a round tip.
+def sheath_mesh(name, frame):
+    """A horn as a mesh of rings laid on its known surface, which ends in a round tip.
 
-    The tip is only 2 cm thick, so a grid that suits the rest of the horn would miss its form.
+    A grid would show as lumps along the shaft and miss the form of the thin tip. The rings lie close together where the
+    horn is thin, and far apart in the root, which nobody sees.
     """
-    c, cone = SPEC["brow_horn"], CONES["brow_horn"]()
-    round_from = cone.at[-1] - np.interp(cone.at[-1], cone.at, cone.high)
-    at = [c["collar"]["edge"] - c["hidden"]]
-    while at[-1] < round_from - 4:  # The rings lie closer together toward the tip.
-        at.append(min(at[-1] + np.interp(at[-1], (300, round_from), (longest, 5)), round_from))
-    turn = np.linspace(0, 2 * np.pi, around, endpoint=False)
-    rings = cone(np.array(at)[:, None], turn)
+    c, cone = SPEC[name], CONES[name]()
+    end = cone.at[-1]
+    hidden, at = _lowest(name) - 24, [_lowest(name) - c["hidden"]]
+    while at[-1] < end - 1:
+        thin = min(cone.there(name, at[-1]) for name in ("long", "high", "low"))
+        at.append(at[-1] + (24 if at[-1] < hidden else np.clip(0.32 * thin, 1.6, 18)))
+    at = at[0] + (np.array(at) - at[0]) * (end - at[0]) / (at[-1] - at[0])
+    around = c["around"]
+    rings = cone(at[:, None], np.linspace(0, 2 * np.pi, around, endpoint=False))
     middle, before = rings[[-1, -2]].mean(1)
-    ahead = (middle - before) / np.linalg.norm(middle - before)
-    reach = np.linalg.norm(rings[-1] - middle, axis=1).mean()
-    bend = np.deg2rad([20, 40, 60, 78])[:, None, None]
-    cap = middle + np.cos(bend) * (rings[-1] - middle) + np.sin(bend) * reach * ahead
+    ahead, step_on = (middle - before) / np.linalg.norm(middle - before), np.linalg.norm(middle - before)
+    wide, wider = (np.linalg.norm(ring - ring.mean(0), axis=1).mean() for ring in rings[[-1, -2]])
+    # The tip is a part of a ball that begins as steep as the horn ends.
+    lean = np.arctan2(wider - wide, step_on)
+    bend = np.linspace(lean, np.pi / 2, 6)[1:-1, None, None]
+    ball = wide / np.cos(lean)
+    cap = middle + np.cos(bend) / np.cos(lean) * (rings[-1] - middle) + (np.sin(bend) - np.sin(lean)) * ball * ahead
     rings = np.concatenate([rings, cap])
     rows = len(rings)
-    v = np.vstack([rings.reshape(-1, 3), rings[0].mean(0), middle + reach * ahead])
+    v = np.vstack([rings.reshape(-1, 3), rings[0].mean(0), middle + (1 - np.sin(lean)) * ball * ahead])
     here = np.arange(rows * around).reshape(rows, around)
     beside = np.roll(here, -1, axis=1)
     f = [np.stack([here[:-1], beside[:-1], here[1:]], -1), np.stack([beside[:-1], beside[1:], here[1:]], -1)]
     root = np.stack([beside[0], here[0], np.full(around, len(v) - 2)], -1)
     tip = np.stack([here[-1], beside[-1], np.full(around, len(v) - 1)], -1)
-    return frame(v), np.vstack([*(part.reshape(-1, 3) for part in f), root, tip])
+    f = np.vstack([*(part.reshape(-1, 3) for part in f), root, tip])
+    v = frame(v)
+    volume = (v[f[:, 0]] * np.cross(v[f[:, 1]], v[f[:, 2]])).sum()
+    return v, f if volume > 0 else f[:, ::-1]
 
 
-def nose_horn(frame):
-    return _swept(frame, "nose_horn", 12, half=CONES["nose_horn"]().high.max() + 12)
-
-
-def cheek_horn(frame):
-    return _swept(frame, "cheek_horn", 12)
-
-
-#: What makes each piece, and the edge length of its triangles in mm.
-PIECES = {
-    "brow_horn": (brow_horn, 13.0),
-    "nose_horn": (nose_horn, 9.0),
-    "upper_beak": (upper_beak, 8.0),
-    "lower_beak": (lower_beak, 8.0),
-    "cheek_horn": (cheek_horn, 8.0),
-}
+#: The beaks, and the edge length of their triangles in mm.
+BEAKS = {"upper_beak": (upper_beak, 8.5), "lower_beak": (lower_beak, 8.5)}

@@ -32,6 +32,14 @@ def head_frame():
     return Frame(origin, rows, scale)
 
 
+def turned_jaw(points, angle):
+    """Places of the lower jaw in the skull frame when the mouth is opened by angle degrees. angle may differ by point."""
+    hinge = head_frame().back(joint("jaw_joint") * (1, 0, 1))
+    away, a = np.asarray(points, float) - hinge, -np.deg2rad(angle)
+    x, y, z = np.moveaxis(away, -1, 0)
+    return np.stack([x * np.cos(a) - z * np.sin(a), y, x * np.sin(a) + z * np.cos(a)], -1) + hinge
+
+
 def foot_frame(part):
     """A foot or a hand on the ground: turned outward, and placed so that its ankle or wrist meets the leg."""
     c = SPEC[part]

@@ -5,7 +5,6 @@ from scipy.spatial import cKDTree
 from scipy.special import ndtri
 
 import face
-import horn
 import scales
 from feet import _along as behind_toe
 from sculptkit.field import COUNT, CREASE, KIND, ONLY, PAIR, START
@@ -219,11 +218,3 @@ def lay(ground, skin, lines, head=True, rounds=3, say=print):
     slide[: len(held[0])] = held[3]
     each = np.interp(skin.size, [6, 20], [18, 40])
     return scales.even(ground, mosaic, skin, SEED + 3, rounds, slide, each)
-
-
-def on_horn(points):
-    """Distance in mm to the foot of the nearest horn, for places on the head."""
-    local = head_frame().back(points)
-    local[:, 1] = np.abs(local[:, 1])
-    rings = np.vstack([c()(SPEC[n]["collar"]["edge"], np.linspace(0, 2 * np.pi, 60)) for n, c in horn.CONES.items()])
-    return cKDTree(rings).query(local, workers=2)[0]

@@ -1,4 +1,4 @@
-"""Give the finished meshes their UV maps and images: the hide in two parts, horn, hooves and eyes.
+"""Give the finished meshes their UV maps and images: the hide in two parts, horn, hooves, eyes and lining of the mouth.
 
 Everything is worked out from the form and the fields behind it, so this can run again after every change of the form.
 """
@@ -16,12 +16,13 @@ import cones
 import hide
 import keratin
 import layout
+import lining
 import regions
 import scales
 from sculptkit import atlas, surface
 
 #: Pixels along each side of the images.
-SIZE = {"body": 4096, "head": 4096, "horn": 2048, "claws": 1024, "eyes": 1024}
+SIZE = {"body": 4096, "head": 4096, "horn": 2048, "claws": 1024, "eyes": 1024, "mouth": 512}
 #: The relief is stored in steps of this many mm. Finer ones would only make the files larger.
 STEP = 0.02
 #: How much of the relief's own shading goes into the image for MuJoCo.
@@ -41,7 +42,8 @@ def facts(form, say=print):
 
 def prepare(form, lines, seen, say=print, head=True):
     """The hide with its cones, and all that its painter needs."""
-    v, f, seen = surface.keep(form["hide_v"], form["hide_f"], charts.visible(form["hide_v"], form["hide_f"]), seen)
+    v, f, jaw = form["hide_v"], form["hide_f"], form["hide_jaw"]
+    v, f, seen, jaw = surface.keep(v, f, charts.visible(v, f, jaw), seen, jaw)
     normal = surface.normals(v, f)
     say(f"{len(f):,} of {len(form['hide_f']):,} triangles can be seen")
     graph, smooth = surface.neighbors(f, len(v)), normal
@@ -68,7 +70,7 @@ def prepare(form, lines, seen, say=print, head=True):
 
     return SimpleNamespace(
         v=v, f=f, n=surface.normals(v, f), smooth=bring(smooth), share=bring(share), open=bring(seen), raised=raised,
-        size=bring(skin.size), painter=hide.Hide(mosaic, skin, color, cone), mosaic=mosaic,
+        size=bring(skin.size), jaw=bring(jaw), painter=hide.Hide(mosaic, skin, color, cone), mosaic=mosaic,
     )  # fmt: skip
 
 
@@ -109,18 +111,22 @@ def paint_hide(made, part, carry, size):
     return images
 
 
-def paint_horn(form, name, size):
-    """The horns and the beak, or the hooves."""
+def paint_piece(form, name, size):
+    """The horns and the beak, the hooves, or the lining of the mouth."""
     v, f = form[f"{name}_v"], form[f"{name}_f"]
     places, cutter, painter, margin = {
         "horn": (keratin.horn_places, keratin.horn_charts, keratin.Horn(), 0.004),
         "claws": (keratin.hoof_places, keratin.hoof_charts, keratin.Hoof(), 0.006),
+        "mouth": (lining.places, lining.charts, lining.Lining(), 0.006),
     }[name]
     where = places(v, f)
     label, fine = cutter(v, f, where)
     label = atlas.tidy(f, label, len(v), smallest=40, share=0.1)
     uv = atlas.unwrap(v / 1000, f, atlas.straighten(f, label, len(v), rounds=6), density=fine, margin=margin, least=0.3)
-    return uv, atlas.bake(v, f, uv, size, painter, surface.normals(v, f), carry=where, depth=SHADED)
+    images = atlas.bake(v, f, uv, size, painter, surface.normals(v, f), carry=where, depth=SHADED)
+    if "hollow" in images:
+        images["lit"] *= images.pop("hollow")[..., None]
+    return uv, images
 
 
 def save(folder, name, images, quality=93):
@@ -147,21 +153,22 @@ def paint(form, out, share=1.0, only=None, say=print, known=None):
     if {"body", "head"} & set(wanted):
         made = prepare(form, *(known or facts(form, say)), say)
         parts, carry = cut(made, say), carried(made)
-        result |= {"hide_v": made.v, "hide_n": made.n, "hide_smooth": made.smooth}
+        result |= {"hide_v": made.v, "hide_n": made.n, "hide_smooth": made.smooth, "hide_jaw": made.jaw}
         for name in ("body", "head"):
             if name in wanted:
                 images = paint_hide(made, parts[name], carry, sizes[name])
                 result |= {f"{name}_f": parts[name][0], f"{name}_uv": parts[name][1], f"{name}_piece": parts[name][2]}
                 result[f"{name}_depth"] = save(folder, name, images)
                 say(f"{name} painted")
-    for name in ("horn", "claws"):
+    for name in ("horn", "claws", "mouth"):
         if name in wanted:
-            uv, images = paint_horn(form, name, sizes[name])
+            uv, images = paint_piece(form, name, sizes[name])
             result |= {f"{name}_uv": uv, f"{name}_depth": save(folder, name, images)}
             say(f"{name} painted")
     if "eyes" in wanted:
         folder.mkdir(parents=True, exist_ok=True)
-        colors.eye_image(sizes["eyes"]).save(folder / "eyes_color.png")
+        for look in ("color", "mujoco"):
+            colors.eye_image(sizes["eyes"], look).save(folder / f"eyes_{look}.png")
         result["eyes_uv"] = np.tile(animal.eyes()[1], (2, 1))
         say("eyes painted")
     return result

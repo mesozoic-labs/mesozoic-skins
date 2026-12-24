@@ -1,6 +1,7 @@
 """Build the finished animal.
 
 python make.py form OUT    sculpt the animal, then print its measurements beside the evidence    OUT/form.npz
+python make.py rig OUT     give the bones their weight and let them walk                         OUT/rig.npz, OUT/walk.npz
 python make.py skin OUT    UV maps, colors and relief                                            OUT/skin.npz, OUT/textures/
 
 With --size 0.5 the images get half as many pixels on each side, and --only paints single meshes again. Both are there
@@ -26,11 +27,28 @@ def clock():
     return lambda line: print(f"{time.time() - start:5.0f} s  {line}", flush=True)
 
 
-def make_form(out, _):
-    _, made = animal.meshes(fine=True)
-    animal.save(out / "form.npz", made)
-    print(", ".join(f"{name} {len(v):,} vertices and {len(f):,} triangles" for name, (v, f) in made.items()))
-    check.report(made)
+def make_form(out, options):
+    made, shares = animal.meshes(say=clock())
+    animal.save(out / "form.npz", made, shares)
+    check.report(made, bones=options.bones)
+
+
+def make_rig(out, options):
+    import gait
+    import rigging
+    import skeleton
+    from sculptkit import rig
+
+    say = clock()
+    with np.load(out / "form.npz") as archive:
+        names = [name[:-2] for name in archive.files if name.endswith("_v")]
+        made = {name: (archive[f"{name}_v"] / 1000, archive[f"{name}_f"]) for name in names}
+    bones = rigging.loaded(made, skeleton.bodies())
+    say(f"{len(bones)} bones that weigh {sum(bone.mass for bone in bones.values()):,.0f} kg")
+    rig.write_model(out / "bones.xml", "triceratops_horridus", "The bones without their skin.", bones)
+    model = rig.load(out / "bones.xml")
+    walk = gait.Walk(model, bones, gait.soles(made))(say=say)
+    rig.write_rig(out, model, walk, "triceratops_horridus", "adult, 6.8 m long", together=rigging.together(bones))
 
 
 def make_skin(out, options):
@@ -45,7 +63,7 @@ def make_skin(out, options):
     np.savez(file, **(kept | skin.paint(form, out, options.size, options.only, say=clock())))
 
 
-STAGES = {"form": make_form, "skin": make_skin}
+STAGES = {"form": make_form, "rig": make_rig, "skin": make_skin}
 
 
 def main():
@@ -54,6 +72,7 @@ def main():
     p.add_argument("out", type=Path)
     p.add_argument("--size", type=float, default=1.0)
     p.add_argument("--only", nargs="*")
+    p.add_argument("--bones", help="the standing bones of the evidence in full detail, for the check of the form")
     a = p.parse_args()
     a.out.mkdir(parents=True, exist_ok=True)
     STAGES[a.stage](a.out, a)

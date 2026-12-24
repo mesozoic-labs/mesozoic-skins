@@ -81,6 +81,7 @@ VIEWS = {
 }
 COLORS = {
     "hide": (0.33, 0.30, 0.265),
+    "mouth": (0.33, 0.17, 0.15),
     "horn": (0.27, 0.215, 0.155),
     "claws": (0.25, 0.20, 0.15),
     "eyes": (0.04, 0.032, 0.025),
@@ -181,7 +182,7 @@ if __name__ == "__main__":
     parser.add_argument("--columns", type=int, default=2)
     parser.add_argument("--bones", action="store_true", help="show the skeleton inside the body")
     args = parser.parse_args()
-    made = animal.meshes(args.mesh, args.voxel)[1] if args.mesh in animal.REGIONS else load(args.mesh)
+    made = animal.meshes(args.mesh, args.voxel)[0] if args.mesh in animal.REGIONS else load(args.mesh)
     size = tuple(int(n) for n in args.size.split("x"))
     if args.views[0] in SHEETS:
         sheet(args.out, made, SHEETS[args.views[0]], args.samples)
