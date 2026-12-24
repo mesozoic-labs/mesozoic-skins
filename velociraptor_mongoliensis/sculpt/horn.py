@@ -20,13 +20,13 @@ def lay_out(form, size):
     rings = np.stack([v[i * each : i * each + ROWS * AROUND].reshape(ROWS, AROUND, 3) for i in range(count)])
     girth = np.linalg.norm(np.diff(np.concatenate([rings, rings[:, :, :1]], 2), axis=2), axis=3).sum(2).max(1)
     length = np.linalg.norm(np.diff(rings[:, :, 0], axis=1), axis=2).sum(1)
-    corner, span, scale = feathers.lay_out(girth, length, 4, size)
+    corner, span, _ = feathers.lay_out(girth, length, 4, size)
     uv = old[f]
     # The last strip closes the ring: there the image goes on to its edge and does not run back to the start.
     ring = f % each < ROWS * AROUND  # The other two points are the middle of the root and the tip.
     wraps = (np.ptp(uv[..., 0], axis=1) > 0.5)[:, None]
     uv[..., 0] = np.where(wraps & (uv[..., 0] < 0.5) & ring, uv[..., 0] + 1, uv[..., 0])
-    return corner[claw[f]] + uv * span[claw[f]], claw, length, scale
+    return corner[claw[f]] + uv * span[claw[f]], claw, length
 
 
 class Horn:

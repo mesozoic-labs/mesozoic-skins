@@ -105,7 +105,7 @@ def make_blend(out, _):
     for name, material in stage.materials(out / "textures", skin).items():
         v, f = form[f"{name}_v"] / 1000, form[f"{name}_f"]
         part = build.add_skin(name, v, f, skin[f"{name}_uv"], weights[name], material, armature, list(bones)).data
-        stage.finish(part, f, skin, name)
+        stage.finish(part, skin, name)
         if f"{name}_barbs" in skin:
             place = skin[f"{name}_barbs"][f].astype(np.float32)
             part.uv_layers.new(name="barbs").uv.foreach_set("vector", place.ravel())
@@ -115,8 +115,8 @@ def make_blend(out, _):
     tracks.tread(ground, armature, meta, table, ("l_toe_d3", "r_toe_d3"), stage.press, stage.walked, yields=0.03)
     stage.light()
     anchor = studio.follow(armature, "pelvis")
-    for name in ("camera_face", "camera_whole"):
-        studio.camera(name, *stage.CAMERAS[name], anchor=anchor)
+    for name, view in stage.CAMERAS.items():
+        studio.camera(name, *view, anchor=anchor)
     say("stage")
     build.finish(out / "animal.blend", armature, meta, table)
     say("saved")

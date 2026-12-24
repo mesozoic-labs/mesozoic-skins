@@ -33,13 +33,13 @@ SHADED = 0.40
 THREADS = 5
 
 
-def solid(form, arms=True):
-    """All meshes of the animal, or all but the arms and wings, as what can stand in the way of light."""
+def solid(form, wings=None):
+    """The animal as what can stand in the way of light. With wings only its arms and wings, or all but them."""
     vs, fs, start = [], [], 0
     for name in ("hide", "plumage", "quills", "claws", "eyes"):
         v, f = form[f"{name}_v"], form[f"{name}_f"]
-        if not arms:
-            f = f[~winged(form, name)[f[:, 0]]]
+        if wings is not None:
+            f = f[winged(form, name)[f[:, 0]] == wings]
         vs.append(v), fs.append(f + start)
         start += len(v)
     return Surroundings(np.vstack(vs), np.vstack(fs))
@@ -130,11 +130,13 @@ def coat(form, body, around, size, rng):
     seen = np.zeros(len(v), np.float32)
     use = np.flatnonzero(along[:first] > np.minimum(0.3, lowest[own] - 0.1))
     seen[use] = around.openness(v[use], normal[use])
-    # The wing moves, so its shade on the body stays faint.
+    # The wings move, so they and the body throw only a faint shade on each other.
     wing = np.vstack([form[f"{name}_v"][winged(form, name)] for name in ("plumage", "quills")])
-    near = use[on_body[own[use]]]
-    near = near[np.isfinite(cKDTree(wing).query(v[near], distance_upper_bound=26.0, workers=2)[0])]
-    seen[near] = np.maximum(seen[near], 0.85 * solid(form, arms=False).openness(v[near], normal[near]))
+    trunk, arm = on_body[own], winged(form, "plumage")[:first]
+    for wings, points, others in ((False, trunk, wing), (True, arm, whole[trunk])):
+        near = use[points[use]]
+        near = near[np.isfinite(cKDTree(others).query(v[near], distance_upper_bound=26.0, workers=2)[0])]
+        seen[near] = np.maximum(seen[near], 0.85 * solid(form, wings).openness(v[near], normal[near]))
 
     # What shows of each feather is its outer half.
     outer = np.flatnonzero(along[:first] > 0.55)
@@ -170,7 +172,7 @@ def coat(form, body, around, size, rng):
     free = painter.free()[owner]
     free[first : len(v) - len(back)] = 0
     # The barbs carry the relief, so the coat needs no relief image of its own.
-    return {"uv": uv, "n": normal, "barbs": barbs, "free": free.astype(np.float32), "scale": scale}, {
+    return {"uv": uv, "n": normal, "barbs": barbs, "free": free.astype(np.float32)}, {
         "color": finished(images)["color"],
         "barbs": close.image,
         "edge": halved(images["edge"]),
@@ -201,7 +203,7 @@ def flight(form, around, size, rng):
         normal[rim] = normal[inner[near]]
     seen = around.openness(v, normal)
     side = np.where(x > 0, x * lean[owner], x * (1 - lean[owner])) + 1 - lean[owner]
-    corner, span, scale = vanes.lay_out(
+    corner, span, _ = vanes.lay_out(
         np.tile(width, 2), np.tile(length, 2), np.repeat([1.0, 0.8], count), np.arange(2 * count), size, margin=4
     )
     # The triangles that close a feather's edge lie between both faces. They take the color of the upper one's edge.
@@ -216,7 +218,7 @@ def flight(form, around, size, rng):
     carry = {"across": x, "along": t, "owner": owner.astype(float), "below": below.astype(float), "open": seen,
              "run": run, "bare": coat_.query(v, distance_upper_bound=40, workers=2)[0].clip(0, 40)}  # fmt: skip
     images = atlas.bake(v, f, uv, size, painter, normal, carry=carry)
-    return {"uv": uv, "n": normal, "scale": scale}, finished(images)
+    return {"uv": uv, "n": normal}, finished(images)
 
 
 def hide_charts(form):
@@ -294,18 +296,13 @@ def hide(form, body, around, size, rng):
     seen[part > 0] = around.openness(v[part > 0], normal[part > 0], reach=20.0, lift=0.5)
     carry = {"hollow": bare.cavities(v, f), "open": seen, "part": part.astype(float)}
     images = atlas.bake(v, f, uv, size, bare.Bare(body, form, rng), normal, carry=carry)
-    scale = np.sqrt(atlas.covered(uv[part[f[:, 0]] > 0]) / _area(v, f[part[f[:, 0]] > 0])) * size
-    return {"uv": uv, "scale": scale}, finished(images)
-
-
-def _area(v, f):
-    return np.linalg.norm(np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]]), axis=1).sum() / 2
+    return {"uv": uv}, finished(images)
 
 
 def claws(form, surroundings, size, rng):
     """The horn of the claws."""
     v, f = form["claws_v"], form["claws_f"]
-    uv, claw, length, scale = horn.lay_out(form, size)
+    uv, claw, length = horn.lay_out(form, size)
     normal = surface.normals(v, f)
     around, along = form["claws_uv"].T
     # The painter needs a turn around the claw that does not jump where the ring closes, so it gets every corner singly.
@@ -317,12 +314,12 @@ def claws(form, surroundings, size, rng):
     images = atlas.bake(
         v[f].reshape(-1, 3), corners, uv, size, horn.Horn(length, rng), normal[f].reshape(-1, 3), carry=carry
     )
-    return {"uv": uv, "scale": scale}, finished(images)
+    return {"uv": uv}, finished(images)
 
 
 def balls(form, size):
     """The eyes, both from one picture."""
-    return {"uv": form["eyes_uv"], "scale": size / (np.pi * number("head", "eye_radius"))}, eyes.picture(size)
+    return {"uv": form["eyes_uv"]}, eyes.picture(size)
 
 
 def folded(v, owner, kind, across, along):
@@ -362,7 +359,7 @@ def paint(form, out, scale=1.0, only=None, say=print):
         arrays, images = job(size)
         skin |= {f"{name}_{key}": value for key, value in arrays.items()}
         skin[f"{name}_depth"] = write(folder, name, images)
-        say(f"{name}: {size} pixels, {arrays['scale']:.2f} to a millimeter")
+        say(f"{name}: {size} pixels")
     return skin
 
 

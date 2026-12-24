@@ -11,7 +11,7 @@ import numpy as np
 
 import vanes
 from adult import TOES, number
-from sculptkit import atlas, studio
+from sculptkit import studio
 from sculptkit.pattern import noise
 from sculptkit.surface import step
 
@@ -120,25 +120,7 @@ def materials(folder, skin):
     return out
 
 
-def standing(form, skin, folder):
-    """The animal in its rest pose, without a rig, to look at its surface."""
-    collection = bpy.data.collections.new("Skin")
-    bpy.context.scene.collection.children.link(collection)
-    for name, material in materials(folder, skin).items():
-        v, f, uv = form[f"{name}_v"], form[f"{name}_f"], skin[f"{name}_uv"]
-        obj = atlas.make_mesh(name, v / 1000, f, collection)
-        finish(obj.data, f, skin, name)
-        obj.data.uv_layers.new(name="UVMap").uv.foreach_set(
-            "vector", (uv[f] if uv.ndim == 2 else uv).astype(np.float32).ravel()
-        )
-        if name == "plumage":
-            obj.data.uv_layers.new(name="barbs").uv.foreach_set(
-                "vector", skin["plumage_barbs"][f].astype(np.float32).ravel()
-            )
-        obj.data.materials.append(material)
-
-
-def finish(mesh, f, skin, name):
+def finish(mesh, skin, name):
     """Give a mesh of feathers the normals that let the light run on from one to the next, and the length of the free
     ends of their barbs."""
     if f"{name}_n" in skin:
@@ -432,8 +414,5 @@ def light():
 #: Point to look at in meters, distance, azimuth, elevation, lens and f-stop, as in studio.camera(). The last renders.
 CAMERAS = {
     "camera_face": ((0.580, 0.0, 0.664), 1.5, 62, 3, 145, 18),
-    "camera_wing": ((0.105, 0.09, 0.292), 1.6, 84, 4, 100, 16),
-    "camera_foot": ((0.085, 0.045, 0.060), 1.0, 50, 13, 112, 22),
-    "camera_tail": ((-0.62, 0.0, 0.445), 2.0, 104, 26, 85, 16),
     "camera_whole": ((-0.09, 0.0, 0.360), 3.3, 52, 4.5, 75, 11),
 }

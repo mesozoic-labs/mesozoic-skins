@@ -43,6 +43,14 @@ from adult import (  # noqa: E402
 from sculptkit.field import Field  # noqa: E402
 from sculptkit.rig import owners  # noqa: E402
 
+#: Where the viewers stand who count the holes in the coat, in degrees: how high above the animal, and around it. All
+#: stand at least 11 degrees away from those of pokes.leave_out(). From their places the count would only test itself.
+VIEWERS = [(89, 0)] + [
+    (height, first + 360 * k // count)
+    for height, first, count in ((-12, 37, 4), (11, 7, 8), (31, 25, 6), (53, 52, 4))
+    for k in range(count)
+]
+
 
 def slice_(v, f, origin, normal):
     """Where a mesh crosses a plane: the ends of every piece of the outline, (n, 2, 3)."""
@@ -81,9 +89,9 @@ def leave(field, at, way, step=0.5):
     return [step * float(np.argmax(np.append(field(at + s * out) > 0, True))) for s in (1, -1)]
 
 
-def weigh(field, low=animal.LOW, high=animal.HIGH, spacing=6.0):
+def weigh(field, spacing=6.0):
     """The flesh as small cubes: body part, place in mm and mass of each, with the densities in adult.json."""
-    axes = [np.arange(a + spacing / 2, b, spacing) for a, b in zip(low, high)]
+    axes = [np.arange(a + spacing / 2, b, spacing) for a, b in zip(animal.LOW, animal.HIGH)]
     q = np.stack(np.meshgrid(*axes, indexing="ij"), -1).reshape(-1, 3)
     q = q[field(q) < 0]
     table = skeleton.bodies()
@@ -108,10 +116,8 @@ def rows(form):
     worst = max(away, key=away.get)
     out.append((f"joints, most out of place: {worst.replace('_', ' ')}", away[worst], 0.0, 0, 3))
 
-    def add(what, value, name=None, target=None):
-        entry = check.get(name, {})
-        low, high = entry.get("range", (None, None))
-        out.append((what, value, entry.get("value", target), low, high))
+    def add(what, value, name):
+        out.append((what, value, check[name]["value"], *check[name].get("range", (None, None))))
 
     add("straight along the ground, snout to tail tip", np.ptp(v[:, 0]), "straight_length")
     top = v[v[:, 0] > 430]
@@ -350,10 +356,11 @@ def report(form, say=print):
         (long, _, wide, _), (length, width) = plumage.SIZES[name], size[name]
         say(f"{name.replace('_', ' '):35s}{target:9.0f}{usual:8.1f}   {f'{low:.1f} and {high:.1f}':>16s}"
             f"{long:12.0f}{length:6.0f}{wide:10.1f}{width:6.1f}")  # fmt: skip
-    holes = pokes.look(form)[-1]
+    holes = pokes.look(form, VIEWERS)[-1]
     say(
-        f"\nholes in feathers, where another comes through: {np.sum(holes >= 5)} of 5 square mm or more, the largest "
-        f"{holes.max(initial=0):.1f}"
+        f"\nholes in feathers, where another comes through, from {len(VIEWERS)} directions that pokes.py did not use: "
+        f"{np.sum(holes >= 5)} of 5 square mm or more, {np.sum(holes >= 10)} of 10, "
+        f"the largest {holes.max(initial=0):.1f}"
     )
     ends = tips(form, field)
     say(f"\n{len(ends):,} feathers on the head: {np.sum(ends < 0.2)} end less than 0.2 mm outside the skin, "

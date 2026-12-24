@@ -226,7 +226,7 @@ def build(seed=7, say=print):
     }
     hull, sleeve = plumage.body(form(whole=False)), plumage.arm()
     hv, hf = surface.largest(*surface.extract(hull, LOW, HIGH, 4.0))
-    out |= {"hull_v": hv, "hull_f": hf}
+    out["hull_v"] = hv
     say(f"flesh {len(f):,} triangles, plumage surface {len(hf):,}")
 
     fan = wings.Fan(hull, sleeve)
