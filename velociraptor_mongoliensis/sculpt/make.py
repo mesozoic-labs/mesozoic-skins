@@ -1,7 +1,8 @@
 """Build the animal.
 
 python make.py form OUT     sculpt and mesh the animal, and measure it against the evidence    OUT/form.npz
-python make.py rig OUT      joints, the walk and a tour of all joints    OUT/rig.npz, OUT/walk.npz, OUT/stills.npz
+python make.py rig OUT      joints, masses, the walk and a tour of all joints
+                                                                         OUT/bones.xml, rig.npz, walk.npz, stills.npz
 python make.py skin OUT     UV maps, colors and relief                   OUT/skin.npz, OUT/textures/
 python make.py blend OUT    skin, joints and stage in one file           OUT/animal.blend
 
@@ -62,6 +63,9 @@ def make_rig(out, _):
     from sculptkit import rig
 
     say, form, bones = clock(), load(out / "form.npz"), skeleton.bodies()
+    masses = rigging.masses(form, bones)
+    say(f"{len(bones)} bones that weigh {masses[:, 0].sum():.1f} kg")
+    bones = rigging.loaded(bones, masses)
     rig.write_model(out / "bones.xml", SPECIES, "The bones without their skin.", bones)
     model = rig.load(out / "bones.xml")
     foot = gait.Foot(*gait.sole(form, rigging.weights(form, bones), bones))
@@ -70,6 +74,7 @@ def make_rig(out, _):
         out, model, walk(say=say), SPECIES, f"adult, {LENGTH}",
         along=rigging.beside, together=rigging.together(bones), fps=walk.fps,
     )  # fmt: skip
+    np.savez_compressed(out / "rig.npz", **load(out / "rig.npz"), masses=masses)  # The step model needs them again.
     np.savez(out / "stills.npz", standing=gait.standing(model, foot), wings_open=gait.wings_open(model))
 
 
@@ -128,10 +133,12 @@ def surroundings():
     # The pattern of the ground is as long as a third of the extent. Ten of them fit into the way of one loop, so nobody
     # sees where a film of it starts over.
     way = number("movement", "strides") * number("movement", "stride") / 1000
-    return {"frame": ((0, 0, 0.4), 0.3 * way), "shadow": 6, "world": world}
+    # With a finer shadow map the small feathers of the face throw specks on themselves.
+    return {"frame": ((0, 0, 0.4), 0.3 * way), "shadow": 6, "shadowsize": 4096, "world": world}
 
 
 def make_model(out, options):
+    import rigging
     import skeleton
     from sculptkit import build, rig
 
@@ -139,9 +146,10 @@ def make_model(out, options):
         sys.exit("Which skin pack? python make.py model OUT PACK")
     note = f"A display model of an adult Velociraptor mongoliensis, {LENGTH}, written by sculpt/make.py."
     around = surroundings() | {"keys": list(load(out / "stills.npz").items())}
+    bones = rigging.loaded(skeleton.bodies(), load(out / "rig.npz")["masses"])
 
     def write(path, pack, skins):
-        rig.write_model(path, f"{SPECIES}_adult", note, skeleton.bodies(), pack=pack, skins=skins, **around)
+        rig.write_model(path, f"{SPECIES}_adult", note, bones, pack=pack, skins=skins, **around)
 
     build.display_model(options.pack, out / "walk.npz", write)
 

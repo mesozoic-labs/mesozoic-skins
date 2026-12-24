@@ -5,7 +5,10 @@ feather, a claw, a nail fold and an eye are stiff: all their points take the wei
 the coat bend a little with the skin.
 """
 
+from dataclasses import replace
+
 import numpy as np
+from scipy.spatial import cKDTree
 
 import legs
 from adult import FINGERS, FOOT, FOREARM, HAND, JOINTS, SHANK, THIGH, TOES, UPPER_ARM, along, number
@@ -25,7 +28,7 @@ SPINE_BORDERS = (
 CUBE = 6.0  # The flesh is weighed in cubes of this many mm.
 #: The two bodies that spread the flight feathers of the forearm have no flesh, but a body that turns needs a mass. Each
 #: takes this many kg off the forearm.
-FEATHERS = 0.004
+FEATHERS = {"quills": 0.004, "quills_2": 0.004}
 
 
 def _ahead(p, at, above, below, half):
@@ -399,33 +402,70 @@ def beside(joint, amount):
     return {f"{side}_shoulder_roll": np.deg2rad(10) * amount, f"{side}_shoulder_yaw": -np.deg2rad(10) * amount}
 
 
-def masses(bones):
-    """What each bone carries: mass in kg, its center from the joint and the box with the same inertia, both in mm.
+def _filled(v, f):
+    """A closed mesh as a function like those of the forms: below 0 at the places inside.
+
+    A line from the ground up to a place inside goes through the skin an odd number of times.
+    """
+
+    def field(places):
+        lines, line = np.unique(places[:, :2], axis=0, return_inverse=True)
+        flat, z = v[f][..., :2], v[f][..., 2]
+        middle = flat.mean(1)
+        near = cKDTree(lines).query_ball_point(middle, np.linalg.norm(flat - middle[:, None], axis=2).max())
+        face, through = np.repeat(np.arange(len(f)), [len(some) for some in near]), np.concatenate(near).astype(int)
+        x, y = np.moveaxis(flat[face] - lines[through, None] - (1e-4, 2e-4), 2, 0)  # Never through an edge.
+        # How large the three triangles between that line and the edges of a face are. Outside it, their signs differ.
+        share = np.roll(x, -1, 1) * np.roll(y, 1, 1) - np.roll(x, 1, 1) * np.roll(y, -1, 1)
+        hit = np.abs(np.sign(share).sum(1)) == 3
+        height = (share * z[face]).sum(1)[hit] / share.sum(1)[hit]
+        # One sorted list does for all lines when each has ten meters of it for itself. An even number of walls lies in
+        # every one, so those of the lines before change nothing.
+        walls = np.sort(1e4 * through[hit] + height)
+        return 0.5 - np.searchsorted(walls, 1e4 * line + places[:, 2]) % 2
+
+    return field
+
+
+def masses(form, bones):
+    """What each bone carries, one row for each: its mass in kg, the center of that from the joint and the sides of the
+    box with the same inertia, both in meters.
 
     The finished flesh is weighed in small cubes, each for the bone that it lies on. An upper arm carries only what lies
-    within its own thickness: the flesh of shoulder and breast around it belongs to the chest. Paired bones come without
-    the letter of their side, for the left one.
+    within its own thickness: the flesh of shoulder and breast around it belongs to the chest. Left and right weigh the
+    same.
     """
-    import animal
     import check
 
-    owner, places, mass = check.weigh(animal.form())
+    owner, places, mass = check.weigh(_filled(form["flesh_v"], form["flesh_f"]), spacing=CUBE)
     right = np.array([name.startswith("r_") for name in owner])
     places = np.where(right[:, None], places * (1, -1, 1), places)
-    owner = np.array([name.removeprefix("l_").removeprefix("r_") for name in owner], object)
+    owner = np.array([_one_side(name) for name in owner], object)
     share, (at, deep, wide) = UPPER_ARM.share(places), number("flesh", "upper_arm").T
     ahead, aside = ((places - UPPER_ARM.a) @ way for way in (UPPER_ARM.front, UPPER_ARM.out))
     slim = np.hypot(2 * ahead / np.interp(share, at, deep), 2 * aside / np.interp(share, at, wide)) < 1
     owner[(owner == "arm") & ~slim] = "chest"
-    out = {}
-    for name in dict.fromkeys(bone.removeprefix("l_").removeprefix("r_") for bone in bones):
-        mine, sides = owner == name, 1 + (name not in bones)
-        if mine.any():
-            m, p = mass[mine], places[mine]
-            middle = m @ p / m.sum() * (1, sides - 1, 1)  # Bones on the midline balance there.
-            spread = m @ (p - middle) ** 2 / m.sum() + CUBE**2 / 12
-            at = np.multiply(bones[name if sides == 1 else f"l_{name}"].at, 1000)
-            out[name] = (m.sum() / sides, middle - at, np.sqrt(12 * spread))
-    whole, *shape = out["forearm"]
-    out["forearm"] = (whole - 2 * FEATHERS, *shape)
-    return out | {name: (FEATHERS, np.zeros(3), np.array([100.0, 20.0, 100.0])) for name in ("quills", "quills_2")}
+    rows = []
+    for name, bone in bones.items():
+        part, sign = _one_side(name), -1 if name.startswith("r_") else 1
+        if part in FEATHERS:
+            rows.append((FEATHERS[part], 0, 0, 0, 0.10, 0.02, 0.10))
+            continue
+        m, p, paired = mass[owner == part], places[owner == part] / 1000, part != name
+        middle = m @ p / m.sum() * (1, paired, 1)  # Bones on the midline balance there.
+        size = np.sqrt(12 * (m @ (p - middle) ** 2) / m.sum() + (CUBE / 1000) ** 2)
+        whole = m.sum() / (1 + paired) - (sum(FEATHERS.values()) if part == "forearm" else 0)
+        rows.append((whole, *(middle * (1, sign, 1) - bone.at), *size))
+    return np.array(rows)
+
+
+def _one_side(name):
+    return name.removeprefix("l_").removeprefix("r_")
+
+
+def loaded(bones, rows):
+    """The same bones with what they carry, as masses() gives it."""
+    return {
+        name: replace(bone, mass=row[0], middle=tuple(row[1:4]), size=tuple(row[4:]))
+        for (name, bone), row in zip(bones.items(), rows, strict=True)
+    }

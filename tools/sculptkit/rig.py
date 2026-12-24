@@ -160,6 +160,7 @@ def write_model(
     keys=(),
     fovy=38,
     shadow=3,
+    shadowsize=8192,
     world=(),
     assets=(),
 ):
@@ -170,6 +171,8 @@ def write_model(
     of its skin.json and keys the named poses as (name, qpos). fovy is the angle of view from top to bottom, in degrees,
     of the free camera and of every camera that gives none. shadow is how far from the center the light still casts
     shadows, in extents. A larger one makes their edges coarser. If it is too small, dark dots appear on the ground.
+    shadowsize is the number of pixels on each side of the shadow map. Few make the edges coarse. With many, a surface
+    that light grazes gets dark specks from its own shadow.
     world and assets are more lines of XML for <worldbody> and <asset>. A camera that stands in the world travels beside
     the animal when the viewer shows a motion, so evenly that one sees the animal sway.
     """
@@ -181,7 +184,7 @@ def write_model(
     say(f'<mujoco model="{title}">\n  <compiler angle="degree" autolimits="true"/>\n  <option gravity="0 0 0"/>\n')
     say(f'  <statistic center="{_numbers(center)}" extent="{extent:g}"/>\n  <visual>\n')
     say(f'    <global fovy="{fovy:g}" offwidth="1920" offheight="1080" azimuth="-125" elevation="-8"/>\n')
-    say('    <quality shadowsize="8192" offsamples="8"/>\n')
+    say(f'    <quality shadowsize="{shadowsize}" offsamples="8"/>\n')
     say(f'    <map znear="0.01" zfar="50" shadowclip="{shadow:g}"/>\n')
     say(f'    <rgba haze="{_numbers(look["haze"])} 1"/>\n')
     ambient, diffuse = look["headlight"]

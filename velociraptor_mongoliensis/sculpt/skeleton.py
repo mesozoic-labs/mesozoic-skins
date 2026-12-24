@@ -62,7 +62,10 @@ def _line(points, radii):
 
 
 def bodies():
-    """The rig as {name: Bone}, every bone after its parent. The right limbs mirror the left."""
+    """The rig as {name: Bone}, every bone after its parent. The right limbs mirror the left.
+
+    What the bones weigh is only known when the animal has flesh: rigging.loaded() adds it.
+    """
     neck, trunk, tail = (SPINE.joints[k] for k in ("neck", "trunk", "tail"))
     at = {k: [(x, 0.0, z) for x, z in v] for k, v in (("neck", neck), ("trunk", trunk), ("tail", tail))}
     out = {
@@ -102,11 +105,6 @@ def bodies():
         parent = f"tail_{i + 1}"
     for side, sign in (("l", 1), ("r", -1)):
         out |= _limbs(side, np.array([1, sign, 1.0]))
-    masses = number("movement", "masses")
-    for name, bone in out.items():
-        paired, sign = name[:2] in ("l_", "r_"), -1 if name[:2] == "r_" else 1
-        bone.mass, middle, size = masses[name[2:] if paired else name]
-        bone.middle, bone.size = _mm(np.multiply(middle, (1, sign, 1))), _mm(size)
     return ordered(out)
 
 
@@ -123,11 +121,11 @@ def _limbs(side, flip):
         return Bone(
             parent,
             _mm(at * flip),
-            tuple((f"{side}_{n}", _axis(a, flip), *_limits(SHARED_LIMITS.get(n, n))) for n, a in joints),
+            tuple((f"{side}_{n}", _axis(a), *_limits(SHARED_LIMITS.get(n, n))) for n, a in joints),
             _line([p * flip for p in line], radii),
         )
 
-    def _axis(axis, flip):
+    def _axis(axis):
         """An axis given for the left side. Mirroring a turn flips the parts of its axis that lie in the mirror."""
         if isinstance(axis, str):
             axis = {"x": (1, 0, 0), "y": (0, 1, 0), "z": (0, 0, 1)}[axis]
