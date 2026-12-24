@@ -160,6 +160,8 @@ def _bend(f, rng, joint, c, side, ahead):
     own = c["left" if side > 0 else "right"]
     if "pad" in own:
         f.ellipsoid(own["pad"], c["pad"], blend=70, side=side)
+    if "knob" in c:  # Bone lies right under the skin on the outside of the knee.
+        f.bump(**c["knob"], side=side)
     for height, angle, span, width, depth in own["folds"]:
         at = ahead * height * np.array((1 - c["fan"], -c["fan"]))
         start = middle + at[0] * axis
@@ -178,15 +180,21 @@ def _flank(f, rng, c, side):
         )
 
 
+def slit():
+    """The line of the vent, seen from below. It sways a little."""
+    c = SPEC["folds"]["vent"]
+    x = np.linspace(c["from"], c["to"], 13)
+    sway = c["sways"] / 2 * np.sin(1.35 * np.pi * (x - x[0]) / (x[-1] - x[0]) + 0.5)
+    return np.column_stack([x, sway, np.full(13, c["under"])])
+
+
 def _vent(f, c):
-    """A slit along the midline between soft lips, just behind the ends of the ischia, with slack skin round it."""
-    down, rng = np.array((-0.35, 0, -0.94)), np.random.default_rng(31)
-    x = np.linspace(c["from"], c["to"], 9)
-    line = np.column_stack([x, 4 * np.sin((x - x[0]) / 34), np.full(9, c["under"])])
-    middle = f.trace(line, down)[4]
-    for y, rise in ((-27, 9), (25, 11)):
-        f.bump(middle + (0, y, 0), (74, 26, 46), rise, side=1)
-    share = np.sin(np.linspace(0, np.pi, 9)) ** 0.7
+    """A slit along the midline between two soft lobes, just behind the ends of the ischia, with slack skin round it."""
+    down, rng, line = np.array((-0.35, 0, -0.94)), np.random.default_rng(31), slit()
+    middle = f.trace(line, down)[6]
+    for ahead, y, *radii, rise in c["lobes"]:
+        f.bump(middle + (ahead, y, 0), radii, rise, side=1)
+    share = np.sin(np.linspace(0, np.pi, 13)) ** 0.7
     f.crease(f.trace(line, down), 3 + (c["width"] - 3) * share, 0.5 + c["depth"] * share, sharp=0.85, side=1)
     for at, bend, middle, half, width, depth in c["folds"]:
         y = np.linspace(-1, 1, 11)

@@ -125,20 +125,64 @@ def _darts(coverage):
     return np.trapezoid(1 / free, t, axis=0) / np.maximum(np.atleast_1d(coverage), 1e-9)
 
 
-def large(ground, skin, seed, closed=None):
-    """The large scales: at random, but none closer to another than the skin's apart. closed says where none may lie."""
+def _within(ground, reach, block):
+    """What adds up the values of all vertices within reach of each vertex. It counts whole blocks, which is quicker."""
+    _, first, own = np.unique(np.floor(ground.v / block), axis=0, return_index=True, return_inverse=True)
+    tree, own = cKDTree(ground.v[first]), own.ravel()
+    near = tree.query_ball_point(tree.data, reach)
+
+    def add(values):
+        blocks = np.bincount(own, values)
+        return np.array([blocks[some].sum() for some in near])[own]
+
+    return add, tree, own
+
+
+def _areas(ground):
+    """The skin that belongs to each vertex, in square millimeters."""
+    corner = ground.v[ground.f]
+    area = np.linalg.norm(np.cross(corner[:, 1] - corner[:, 0], corner[:, 2] - corner[:, 0]), axis=1) / 6
+    return np.bincount(ground.f.ravel(), np.repeat(area, 3), len(ground.v))
+
+
+def _room(ground, wanted, free, reach=150.0, block=60.0):
+    """Which share of the skin near each vertex is free for large scales. The rest lies too close to a fold."""
+    add, area = _within(ground, reach, block)[0], _areas(ground) * wanted
+    return np.clip(add(area * free) / np.maximum(add(area), 1e-9), 0.3, 1)
+
+
+def _missing(ground, dense, place, reach=420.0, block=110.0):
+    """Which share of the scales that should lie within reach of each vertex is not there."""
+    add, tree, own = _within(ground, reach, block)
+    found = cKDTree(place).query_ball_point(tree.data, reach, return_length=True)[own]
+    return np.clip(1 - found / np.maximum(add(_areas(ground) * dense), 1e-9), 0, 1)
+
+
+def large(ground, skin, seed, closed=None, rounds=3):
+    """The large scales: at random, but none closer to another than the skin's apart. closed says where none may lie.
+
+    Some are lost beside folds and other large ones. So more are sown where folds leave less room, and later rounds
+    sow as many more where they are missing.
+    """
     dense = np.where(skin.dense > 0.4, skin.dense, 0) * 1e-6
-    dense = dense * _darts(np.minimum(dense * ROUND * skin.apart**2, 0.3))
-    place, normal, near, chance = ground.sow(dense, seed)
-    order = np.argsort(chance[:, 0])
-    place, normal, near, chance = place[order], normal[order], near[order], chance[order]
-    apart, width = skin.apart[near], skin.large[near] * np.clip(1 + 0.17 * (2 * chance[:, 1] - 1), 0.8, 1.2)
-    free = np.ones(len(place), bool) if closed is None else ~closed(place, width)
-    taken = []
-    for i in np.flatnonzero(free):
-        if all(np.linalg.norm(place[i] - place[j]) > 0.5 * (apart[i] + apart[j]) for j in taken):
-            taken.append(i)
-    return place[taken], normal[taken], near[taken], width[taken], chance[taken]
+    thrown = dense if closed is None else dense / _room(ground, dense > 0, ~closed(ground.v, skin.large))
+    thrown = thrown * _darts(np.minimum(thrown * ROUND * skin.apart**2, 0.3))
+    taken, share = [], 1.0
+    for turn in range(rounds):
+        rows = ground.sow(thrown * share, seed + 5000 * turn)
+        apart, chance = skin.apart[rows[2]], rows[3]
+        width = skin.large[rows[2]] * np.clip(1 + 0.17 * (2 * chance[:, 1] - 1), 0.8, 1.2)
+        free = np.ones(len(width), bool) if closed is None else ~closed(rows[0], width)
+        for i in np.argsort(chance[:, 0]):
+            place, own = rows[0][i], apart[i]
+            if free[i] and all(np.linalg.norm(place - other[0]) > 0.5 * (own + other[-1]) for other in taken):
+                taken.append((place, rows[1][i], rows[2][i], width[i], chance[i], own))
+        if not taken:
+            break
+        share = _missing(ground, dense, np.array([row[0] for row in taken]))
+    if not taken:
+        return np.zeros((0, 3)), np.zeros((0, 3)), np.zeros(0, int), np.zeros(0), np.zeros((0, CHANCES))
+    return tuple(np.array(column) for column in list(zip(*taken))[:5])
 
 
 @njit(cache=True, parallel=True, fastmath=True)
@@ -228,8 +272,15 @@ class Mosaic:
         return number, edge, second, out
 
 
+def _in_rows(ground, rows, place):
+    """The places, pulled toward the middle of the nearest row, as far as the skin keeps to rows there."""
+    near = ground.tree.query(place, workers=2)[1]
+    at = rows.count[near] + ((place - ground.v[near]) * rows.across[near]).sum(1) / rows.wide[near]
+    return place + ((np.rint(at) - at) * rows.wide[near] * rows.strict[near])[:, None] * rows.across[near]
+
+
 def even(ground, mosaic, skin, seed, rounds=3, slide=None, each=40):
-    """Move the ordinary scales to the middle of what belongs to them.
+    """Move the ordinary scales to the middle of what belongs to them, and in some places toward the middle of their row.
 
     slide holds a direction for each scale that may only move along it, and NaN for the others. What belongs to a scale is
     felt out with about each points, a number for all or one for each vertex.
@@ -249,6 +300,8 @@ def even(ground, mosaic, skin, seed, rounds=3, slide=None, each=40):
             break
         moved = np.stack([np.bincount(number, place[:, a], len(mosaic.center)) for a in range(3)], 1)
         moved = np.where((free & (count > 0))[:, None], moved / np.maximum(count, 1)[:, None], mosaic.center)
+        if getattr(skin, "rows", None) is not None:
+            moved = np.where((free & ~bound)[:, None], _in_rows(ground, skin.rows, moved), moved)
         way = slide[bound]
         moved[bound] = mosaic.center[bound] + ((moved - mosaic.center)[bound] * way).sum(1, keepdims=True) * way
         center, direction, _, _ = ground.foot(moved)

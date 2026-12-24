@@ -11,8 +11,9 @@ from sculptkit.field import COUNT, CREASE, KIND, ONLY, PAIR, START
 from sculptkit.surface import step
 from spec import SPEC, foot_frame, head_frame
 
-#: Kinds of scales. Large ones carry a cone, those in the rows of the head and over the toes are flat.
-ORDINARY, LARGE, ROW, TOE = range(4)
+#: Kinds of scales. Large ones carry a cone. Those in the rows of the head and over the toes, and the single one on the
+#: snout, are flat.
+ORDINARY, LARGE, ROW, TOE, SNOUT = range(5)
 #: How wide the scales at the border of one of the larger scales on the head are, against that one's own width.
 BESIDE = 0.2
 #: How much longer than wide those are along the skull. None is quite round.
@@ -122,7 +123,7 @@ def head_rows(ground):
     places.append(frame(row)), widths.append(width * frame.scale)
     places.append(frame([c["snout"]["at"]])), widths.append(np.array([c["snout"]["width"]]) * frame.scale)
     place, normal, _, near = ground.foot(np.vstack(places))
-    return place, normal, near, np.concatenate(widths)
+    return place, normal, near, np.concatenate(widths), np.r_[np.full(len(place) - 1, ROW), SNOUT]
 
 
 def toe_rows(ground):
@@ -138,7 +139,7 @@ def toe_rows(ground):
             points = np.array([behind_toe(digit, b, z + 30, rng.normal(0, 3)) for b, z in zip(back, top)])
             places.append(frame(points) * (1, side, 1)), widths.append(width)
     place, normal, _, near = ground.foot(np.vstack(places))
-    return place, normal, near, np.concatenate(widths)
+    return place, normal, near, np.concatenate(widths), np.full(len(place), TOE)
 
 
 def _graded(ground, skin, place, width):
@@ -156,9 +157,9 @@ def _graded(ground, skin, place, width):
 
 
 def _wide(skin, near, chance):
-    """Widths of ordinary scales: uneven, as in the recipe."""
-    size = skin.size[near]
-    return size + 2 * scales.UNEVEN * size / scales.TYPICAL * ndtri(np.clip(chance, 0.004, 0.996))
+    """Widths of ordinary scales: uneven, as in the recipe, and more even in rows."""
+    size, uneven = skin.size[near], 2 * scales.UNEVEN / scales.TYPICAL * (1 - 0.5 * skin.rows.strict[near])
+    return size * (1 + uneven * ndtri(np.clip(chance, 0.004, 0.996)))
 
 
 def lay(ground, skin, lines, head=True, rounds=3, say=print):
@@ -169,11 +170,9 @@ def lay(ground, skin, lines, head=True, rounds=3, say=print):
 
     set_ones = []
     if head:
-        place, normal, near, width = head_rows(ground)
-        _graded(ground, skin, place, width)
-        set_ones.append((place, normal, near, width, np.full(len(place), ROW)))
-        place, normal, near, width = toe_rows(ground)
-        set_ones.append((place, normal, near, width, np.full(len(place), TOE)))
+        on_head = head_rows(ground)
+        _graded(ground, skin, on_head[0], on_head[3])
+        set_ones += [on_head, toe_rows(ground)]
 
     def closed(place, width):
         """No large scale lies in a fold."""
@@ -191,7 +190,7 @@ def lay(ground, skin, lines, head=True, rounds=3, say=print):
         if around is None:
             return np.zeros(len(place), bool)
         away, which = around.query(place, k=min(3, len(big[0])), workers=2)
-        return (away < 66 / 115 * big[3][which]).any(1)
+        return (away < 66 / 115 * big[3][which]).reshape(len(place), -1).any(1)
 
     held = [np.zeros((0, 3))] * 2 + [np.zeros(0, int), np.zeros((0, 3)), np.zeros(0)]
     if lines:
@@ -210,6 +209,7 @@ def lay(ground, skin, lines, head=True, rounds=3, say=print):
     kind = np.concatenate([np.zeros(len(held[0]) + len(place), int), big[4]])
     chance = np.vstack([rng.random((len(held[0]), scales.CHANCES)), chance, big[5]])
     longer = np.where(kind == ROW, np.interp(chance[:, 3], (0, 1), OVAL), skin.long[near])
+    longer[kind == SNOUT] = SPEC["skin"]["rows"]["snout"]["long"]
     mosaic = scales.Mosaic(
         np.vstack([held[0], place, big[0]]), np.vstack([held[1], normal, big[1]]), skin.size[near], width, kind,
         chance, skin.way[near], longer,

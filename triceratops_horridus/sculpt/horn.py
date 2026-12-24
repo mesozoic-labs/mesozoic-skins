@@ -15,6 +15,8 @@ from sculptkit.field import Field
 from sculptkit.surface import step
 from spec import SPEC, turned_jaw
 
+#: The roll at the edge of the skin on the lower beak: its radius in mm, and how far its middle lies below the horn.
+HEM = 7.5, 4.5
 #: Thickness in mm of the flesh that is laid round the root of a horn.
 FLARE = 44.0
 
@@ -31,20 +33,12 @@ def _rounded(outline, rounds=3):
 #: The rostral bone in side view, a little beyond its seam with the premaxilla, and the predentary likewise.
 _ROSTRAL = [(-258, 23), (-226, 35), (-192, 46), (-154, 62), (-122, 90), (-106, 126), (-107, 166), (-118, 206), (-124, 242), (-114, 270),
          (-72, 290), (80, 290), (80, -160), (-258, -160)]  # fmt: skip
-_PREDENTARY = [
-    (-356, 60),
-    (-344, 0),
-    (-290, -44),
-    (-272, -78),
-    (-296, -122),
-    (-338, -160),
-    (-338, -260),
-    (0, -260),
-    (0, 60),
-]
-UPPER, LOWER = _rounded(_ROSTRAL), _rounded(_PREDENTARY)
+#: On the lower beak the skin ends in one smooth line from the lips to the chin, which the horn runs in under.
+_CHIN = [(-332, 44), (-325, 18), (-312, -8), (-298, -36), (-288, -68), (-285, -100), (-291, -130), (-306, -158),
+         (-324, -184)]  # fmt: skip
+UPPER, LOWER = _rounded(_ROSTRAL), _rounded([*_CHIN, (-334, -260), (0, -260), (0, 60)])
 #: The part of these outlines where skin meets horn.
-SEAMS = np.array(_ROSTRAL[:11], float), np.array(_PREDENTARY[:7], float)
+SEAMS = np.array(_ROSTRAL[:11], float), np.array(_CHIN, float)
 #: Cutting edges of the bony beak from the front to the rear: x, y and z, and the share of the full reach of the horn there.
 UPPER_EDGE = np.array(
     [
@@ -259,6 +253,26 @@ def upper_beak(frame):
     h.tube(path, (30, 28, 25, 19, 9), blend=16, flat=(22, 21, 18, 14, 8))
     h.volume(_way_of_the_lower_beak(), 4.0, grow=2.2, blend=6, cut=True)
     return f, *_box(frame, (-250, -130, -95), (20, 130, 300))
+
+
+@cache
+def _lower():
+    return lower_beak(Frame((0, 0, 0)))[0]
+
+
+def hem(h):
+    """The soft roll in which the skin ends on the lower beak, from the lips round the chin, a little uneven on each side."""
+    line, turn = np.array(_CHIN, float)[::-1], np.deg2rad(np.linspace(-90, 31, 34))
+    out, place = np.column_stack([0 * turn, np.cos(turn), np.sin(turn)]), np.tile((-300.0, 0, -60), (len(turn), 1))
+    for _ in range(6):  # Rays from inside the jaw. Each meets the horn where its height fits the line in side view.
+        path = _lower().trace(place, out, HEM[1], 240)
+        place[:, 0] = np.interp(path[:, 2], line[:, 1], line[:, 0]) - 3
+    path = np.vstack([path, path[-1] + [(-4, 0, 10), (-9, 1, 20)]])  # It runs on between the lips.
+    beside = step(path[:, 1], 5, 45)  # Both sides meet in the middle of the chin.
+    for side in (1, -1):
+        rng, along = np.random.default_rng(83 + side), np.linspace(0, 2 * np.pi, len(path))
+        swing, swell = (beside * _uneven(rng, along, (3, 4, 6, 8), size) for size in (1.4, 0.08))
+        h.tube(path + np.outer(swing, (1, 0, 0)), (HEM[0] - 2 + 2 * beside) * (1 + swell), blend=8, side=side)
 
 
 def lower_beak(frame):

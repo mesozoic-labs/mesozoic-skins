@@ -18,7 +18,7 @@ from sculptkit.surface import step
 from spec import SPEC
 
 #: How far the skin swells along the edge of the horny beak, in mm: above and below.
-ROLL = 7.0, 9.0
+ROLL = 7.0, 3.0
 
 
 def _over_skull(x, y, z):
@@ -107,11 +107,27 @@ def _forms(h, bone):
     h.volume(bones.ending(bones.covered(lower, _over_jaw), horn.LOWER, ROLL[1] * thinner), 6.0, blend=24)
     _cheek(h)
     _throat(h)
+    h.volume(_above_the_beak(lower), 6.0, blend=16, cut=True)
+    horn.hem(h)
     for center, radii, height in SPEC["skull"]["fuller"]:
         h.bump(center, radii, height)
     for name in horn.CONES:
         horn.collar(h, name)
     face.cushion(h)
+
+
+def _above_the_beak(jaw):
+    """All places too high over the lower beak: toward its horn the skin of the lower lip and of the chin thins out."""
+    horned = horn.beak_shell("jaw", horn.LOWER)
+    solid = bones.softened(jaw | {"distance": np.minimum(jaw["distance"], horned["distance"])}, lambda *_: 0.8)
+    outward = np.minimum.accumulate(solid["distance"][:, ::-1], axis=1)[:, ::-1]  # Not inside the mouth.
+    (x, _, z), behind = bones.points(solid), bones.from_outline(solid, horn.LOWER)
+    lip = np.interp(x, face.LIP[::-1, 0], face.LIP[::-1, 2])
+    # The lip grows thick again soon, the chin slowly. Farther back nothing is cut.
+    steep = 0.75 - 0.3 * step(z, -170, -125) + 0.7 * step(z, -50, 5)
+    layer = 4.5 + steep * np.maximum(behind - 8, 0) + 2 * np.maximum(behind - 60, 0) - 10 * (1 - step(behind, -12, -2))
+    top = lip - 10 * (1 - step(behind, -24, -12))
+    return solid | {"distance": np.maximum(layer - outward, z - top).astype(np.float32)}
 
 
 @cache
@@ -229,12 +245,12 @@ def _cheek(h):
 def _throat(h):
     """The floor of the mouth hangs between the two halves of the lower jaw."""
     line = [(-300, 0, -120), (-420, 0, -114), (-560, 0, -106), (-720, 0, -98), (-880, 0, -92), (-1040, 0, -80)]
-    sections = [(40, 40, 34), (70, 50, 38), (96, 60, 42), (138, 70, 46), (196, 80, 50), (244, 90, 54)]
+    sections = [(40, 40, 34), (70, 50, 38), (96, 42, 42), (138, 32, 46), (196, 40, 50), (244, 50, 54)]
     square = (2.2, 2.4, 2.5, 2.6, 2.6, 2.4)
     h.sweep(line, np.column_stack([sections, square]), blend=46)
     # A second floor, wide and flat, begins deep inside. It reaches the lower edges of the jaw, so that no step is left.
     line = [(-540, 0, -70), (-640, 0, -82), (-760, 0, -90), (-890, 0, -90), (-1040, 0, -80)]
-    sections = [(30, 20, 14, 2.2), (104, 46, 20, 2.3), (196, 72, 30, 2.3), (246, 84, 36, 2.2), (276, 92, 40, 2.2)]
+    sections = [(30, 20, 14, 2.2), (104, 26, 20, 2.3), (196, 34, 30, 2.3), (246, 44, 36, 2.2), (276, 52, 40, 2.2)]
     h.sweep(line, sections, blend=84)
     # A small pad of the chin runs out over the rear end of the lower beak.
     line = [(-392, 0, -155), (-350, 0, -160), (-318, 0, -158), (-292, 0, -152)]

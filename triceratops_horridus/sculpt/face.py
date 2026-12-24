@@ -6,6 +6,7 @@ Eyes, nostrils and the line of the lips are the same on both sides. The wrinkles
 import numpy as np
 from scipy.ndimage import gaussian_filter1d
 
+from sculptkit.surface import step
 from spec import SPEC
 
 EYE = np.array(SPEC["eye"]["center"], float)
@@ -124,10 +125,13 @@ def nostril(h):
 def mouth(h):
     """The lips: a groove where they meet, an uneven roll along each, and short bowed folds behind the corner."""
     out = np.array((0, 1, 0.05))
-    seam = h.trace(LIP, out, reach=300)
+    over = np.outer(5 * (LIP[:, 0] > -330), (0, 0, 1))  # In front there is only the upper lip, above the beak.
+    seam = h.trace(LIP + over, out, reach=300) - over
     s = np.linspace(0, 1, len(LIP))
     h.crease(seam + np.outer(12 + 7 * np.sin(np.pi * s), (0, 0, 1)), 10, -4.5 * np.sin(np.pi * s) ** 1.3)
-    h.crease(seam - np.outer(15 + 9 * s, (0, 0, 1)), 13, -5.0 * np.sin(np.pi * s**0.8) ** 1.6)
+    h.crease(
+        seam - np.outer(15 + 9 * s, (0, 0, 1)), 13, -5.0 * np.sin(np.pi * s**0.8) ** 1.6 * step(-LIP[:, 0], 315, 380)
+    )
     wide, deep = np.interp(s, (0, 0.5, 1), (6, 7.5, 9)), np.interp(s, (0, 0.15, 0.6, 0.85, 1), (9, 14, 15, 13, 7))
     h.crease(seam, wide, deep, sharp=0.5)
     for side, name in SIDES:

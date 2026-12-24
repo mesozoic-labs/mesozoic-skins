@@ -19,7 +19,6 @@ import animal
 import clay
 import face
 import head
-import horn
 import mesh
 import skeleton
 from sculptkit import surface
@@ -90,6 +89,15 @@ def parts(grid, inside):
     label = np.select([frill, head, limb & (x < 2100), x > 1990, x > -800], [0, 1, 2, 3, 4], 5)
     names = ("frill and horns", "head", "limbs", "neck", "trunk", "tail")
     return {name: p[label == i] for i, name in enumerate(names)}
+
+
+def density(name, p):
+    """How much a cubic meter weighs in each cell of a part, in kg. The frill, a thin plate of bone between skin and
+    flesh, weighs less than the solid bone of the horns."""
+    out, local = np.full(len(p), float(DENSITY[name])), head_frame().back(p)
+    if name == "frill and horns":
+        out[(local[:, 0] < -1130) | (np.abs(local[:, 1]) > 430)] = SPEC["movement"]["masses"]["frill"]
+    return out
 
 
 def ground(v, part):
@@ -180,8 +188,9 @@ def measure(made):
     grid, inside = fill([whole, made["horn"], made["claws"]])
     cells = parts(grid, inside)
     share = 20.0**3 / 1e9
-    weight = {name: len(p) * share * DENSITY[name] for name, p in cells.items()}
-    middle = sum(p.mean(0) * weight[name] for name, p in cells.items()) / sum(weight.values())
+    each = {name: share * density(name, p) for name, p in cells.items()}
+    weight = {name: w.sum() for name, w in each.items()}
+    middle = sum(w @ cells[name] for name, w in each.items()) / sum(weight.values())
     foot, hand = (ground(np.vstack([hide, made["claws"][0]]), part) for part in ("hind_foot", "hand"))
     thigh = np.vstack([cut(hide, skin, 0, x) for x in np.arange(-300, 350, 50)])
     span = {
@@ -324,9 +333,9 @@ def beak(made, angles=(0, 5, 10, 15, 20)):
     v, f = made["horn"]
     local, (_, piece) = head_frame().back(v), surface.pieces(f, len(v))
     middle = np.array([local[piece == i].mean(0) for i in range(piece.max() + 1)])
-    lower = local[piece == np.linalg.norm(middle - (-240, 0, -60), axis=1).argmin()]
-    upper = horn.upper_beak(head_frame())[0]
-    return [(angle, upper(head_frame()(turned_jaw(lower, angle))).min()) for angle in angles]
+    upper, lower = (np.linalg.norm(middle - place, axis=1).argmin() for place in ((-130, 0, 60), (-240, 0, -60)))
+    away = mesh.Solid(local, f[piece[f[:, 0]] == upper], 1.0)
+    return [(angle, away(turned_jaw(local[piece == lower], angle)).min()) for angle in angles]
 
 
 def _shallowest(depth, whose):

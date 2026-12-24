@@ -87,10 +87,15 @@ def prints(x, y, feet=None):
     return high, clear, fresh
 
 
-def press(x, y, z, step):
-    """The ground z after one more step of the walk, and how damp it is there."""
+def press(x, y, z, step, gap=0.0):
+    """The ground z after one more step of the walk, and how damp it is there. What lies on it keeps this gap."""
     high, clear, fresh = prints(x, y, [(soles()[step.foot] + (*step.shift, 0), 0)])
-    return z * clear + high, DAMP * fresh
+    return z * clear + high + gap * (1 - clear), DAMP * fresh
+
+
+def flatten(x, y, z, step):
+    """The same for the corners of fallen leaves: a foot presses them flat onto the mud."""
+    return press(x, y, z, step, LEAF_GAP)
 
 
 def height(x, y):
@@ -182,6 +187,8 @@ def _color(name, dark, light, size=0.4, rough=0.7, bump=0.0, stretch=(1, 1, 1), 
 LEAF = np.array([(0, 0, 0), (0.3, -0.46, 0.07), (0.33, 0, 0), (0.3, 0.46, 0.07), (0.72, -0.34, -0.03), (0.75, 0, -0.09),
                  (0.72, 0.34, -0.03), (1, 0, -0.24)])  # fmt: skip
 LEAF_FACES = ((0, 2, 1), (0, 3, 2), (1, 2, 5, 4), (2, 3, 6, 5), (4, 5, 7), (5, 6, 7))
+#: How far a fallen leaf stays over the ground.
+LEAF_GAP = 0.002
 #: The same in two triangles, for trees that stand far away.
 FAR_LEAF, FAR_FACES = np.array([(0, 0, 0), (0.5, -0.5, 0.05), (0.5, 0.5, 0.05), (1, 0, -0.18)]), ((0, 2, 1), (1, 2, 3))
 
@@ -200,6 +207,25 @@ def _leaves(places, ways, long, wide, turn=None, leaf=LEAF, faces=LEAF_FACES):
     v += np.einsum("l,nx,n->nlx", leaf[:, 1], side, wide) + np.einsum("l,nx,n->nlx", leaf[:, 2], up, long)
     faces = [tuple(len(leaf) * i + k for k in face) for i in range(len(places)) for face in faces]
     return v.reshape(-1, 3), faces
+
+
+def _trodden(rng, kinds, places):
+    """Fallen leaves where the feet come. Each lies on the ground by itself, because a whole patch would hang over the
+    prints and stick in the feet. None lies on a steep edge. Gives their vertices and faces, and the kind of each face.
+    """
+    leaves, which = [], []
+    for place in places:
+        k, turn, size = rng.integers(len(kinds)), rng.uniform(0, 6.3), rng.uniform(0.8, 1.2)
+        c, s = size * np.cos(turn), size * np.sin(turn)
+        leaves.append(kinds[k][0] @ ((c, s, 0), (-s, c, 0), (0, 0, size)) + (*place, 0))
+        which.append(np.full(len(leaves[-1]) // len(LEAF), k))
+    v, which = np.vstack(leaves), np.concatenate(which)
+    below, clear = height(*v[:, :2].T), prints(*v[:, :2].T)[1]
+    v, below, clear = v.reshape(-1, len(LEAF), 3), below.reshape(-1, len(LEAF)), clear.reshape(-1, len(LEAF))
+    v[:, :, 2] = below + LEAF_GAP + clear * (v[:, :, 2] - v[:, :, 2].min(1, keepdims=True))
+    level = np.ptp(below, axis=1) < 0.5 * np.linalg.norm(v[:, -1, :2] - v[:, 0, :2], axis=1)
+    faces = [tuple(len(LEAF) * i + k for k in face) for i in range(level.sum()) for face in LEAF_FACES]
+    return v[level].reshape(-1, 3), faces, np.repeat(which[level], len(LEAF_FACES))
 
 
 def _tube(path, radii, around=6):
@@ -461,16 +487,25 @@ def ground(seed=5):
         place = (px, py, height(np.array([px]), np.array([py]))[0] + 0.052 * long - sink)
         studio.put(studio.shape("log", *_log(rng, long), lying), place, 1.0, turn, (rng.uniform(0, 6), 0.015))
     scatter(sticks, wild(130, 1.8, 20, 1.0, 2.0, -0.2), (0.5, 1.5), 0.0, 0.02)
-    spread = []
+    spread, kinds = [], []
     for k in range(8):
         count = rng.integers(12, 30)
         at = np.column_stack([rng.normal(0, 0.45, (count, 2)), rng.uniform(0.003, 0.014, count)])
         turn, size = rng.uniform(0, 6.3, count), rng.uniform(0.035, 0.095, count)
         way = np.column_stack([np.cos(turn), np.sin(turn), rng.normal(0.02, 0.07, count)])
-        lie = _leaves(at, way, size, rng.uniform(0.34, 0.55) * size, rng.normal(0, 0.2, count), LEAF * (1, 1, 0.45))
-        spread.append([studio.shape("litter", *lie, fallen[k % 4])])
+        wide = rng.uniform(0.34, 0.55) * size
+        kinds.append(_leaves(at, way, size, wide, rng.normal(0, 0.2, count), LEAF * (1, 1, 0.45)))
+        spread.append([studio.shape("litter", *kinds[k], fallen[k % 4])])
     p = studio.ring(rng, 2300, 0.8, 24, 1.0) + (1.0, 0.0)
-    scatter(spread, p[_flat(p[:, 0], p[:, 1], 3.4, 2, 77) > -0.08], (0.8, 1.2), 0.0, 0.0)
+    p = p[_flat(p[:, 0], p[:, 1], 3.4, 2, 77) > -0.08]
+    trodden = (np.abs(p[:, 0] + 0.7) < 9.5) & (np.abs(p[:, 1]) < 2.2)  # From its oldest print to the end of its walk.
+    scatter(spread, p[~trodden], (0.8, 1.2), 0.0, 0.0)
+    v, faces, kind = _trodden(rng, kinds, p[trodden])
+    mesh = studio.shape("trodden_leaves", v, faces, fallen[0])
+    for look in fallen[1:]:
+        mesh.materials.append(look)
+    mesh.polygons.foreach_set("material_index", kind % len(fallen))
+    studio.put(mesh, (0, 0, 0))
 
 
 def light():
@@ -481,7 +516,5 @@ def light():
 #: Point to look at in meters, distance, azimuth, elevation, lens and f-stop, as in studio.camera(). The last renders.
 CAMERAS = {
     "camera_face": ((3.08, 0.06, 1.44), 7.2, 44, 3, 80, 11),
-    "camera_flank": ((0.95, 0.62, 1.55), 4.4, 62, 5, 75, 11),
-    "camera_foot": ((0.20, 0.47, 0.28), 2.9, 52, 9, 75, 13),
     "camera_whole": ((0.85, 0.0, 1.22), 14.5, 43, 4.0, 66, 16),
 }

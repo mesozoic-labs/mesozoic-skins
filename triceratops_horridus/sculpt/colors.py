@@ -47,10 +47,10 @@ def pattern(q, share, names, chance, kind, points):
 
     height, up = q.height, q.n[:, 2]
     blotch = noise(points, 260, 3, 51)
-    # Trunk, neck and tail from the belly to the back.
-    color = mix(
-        np.tile(TONE["belly"], (len(points), 1)), TONE["flank"], step(height + 0.10 * blotch, *C["belly_reaches"])
-    )
+    # Trunk, neck and tail from the belly to the back. On the throat the pale ends lower than on the belly.
+    behind, ahead, lower = C["throat"]
+    pale = height + 0.10 * blotch + lower * step(points[:, 0], behind, ahead)
+    color = mix(np.tile(TONE["belly"], (len(points), 1)), TONE["flank"], step(pale, *C["belly_reaches"]))
     dark = step(height + 0.16 * blotch, *C["back_reaches"]) * step(up, -0.1, 0.5)
     color = mix(color, TONE["back"], dark)
     # Irregular darker saddles across the back, each some 0.3 to 0.6 m wide.
@@ -119,7 +119,8 @@ def eye_image(size=1024, look="color"):
     image = mix(image.reshape(-1, 3), TONE["nostril"] * (1.25, 0.95, 0.90), 0.8 * fold.ravel()).reshape(size, size, 3)
     c = C["glint"]
     for (ahead, up), radius, strength in c["spots"]:
-        far = np.hypot(180 * -x - ahead, 180 * y - up).ravel()
-        share = c["shares"][look] * strength * (1 - step(far, 0.62 * radius, 1.15 * radius))
+        # Longer than high, as a strip of bright sky over the horizon would be, and without a hard edge.
+        far = np.hypot((180 * -x - ahead) / 1.25, (180 * y - up) / 0.88).ravel()
+        share = c["shares"][look] * strength * (1 - step(far, 0.3 * radius, 1.3 * radius))
         image = mix(image.reshape(-1, 3), np.array(c["color"]), share).reshape(size, size, 3)
     return Image.fromarray(atlas.as_bytes(image))

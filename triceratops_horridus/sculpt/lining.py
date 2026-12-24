@@ -41,26 +41,27 @@ class Lining:
         self.high = c["high"]
 
     def _teeth(self, x, y, above):
-        """Where the crowns stand, from 0 to 1, how far a place lies from the middle of its row, and the number of the tooth."""
-        out, across, number = (np.zeros(len(x)) for _ in range(3))
+        """Where the crowns stand and where the row runs, from 0 to 1, how far a place lies from the middle of its row, and
+        the number of the tooth."""
+        out, there, across, number = (np.zeros(len(x)) for _ in range(4))
         for half, row in enumerate(self.rows):
             use = np.flatnonzero((above > 0.5) == half)
             front, rear = row[-1, 0], row[0, 0]
             many = np.interp(front - x[use], *self.count) + 0.5 * half
             away = (np.abs(y[use]) - np.interp(x[use], row[:, 0], row[:, 1])) / (0.5 * self.high)
-            crown = 1 - step(np.abs(many % 1 - 0.5) + 0.05 * away**2, 0.34, 0.47)
-            crown = crown * (1 - step(np.abs(away), 0.8, 1.15))
-            out[use] = crown * step(front - x[use], -2, 6) * step(x[use] - rear, -2, 10)
+            crown = 1 - step(np.abs(many % 1 - 0.5) + 0.05 * away**2, 0.44, 0.50)  # Narrower toward the gum.
+            there[use] = step(front - x[use], -2, 6) * step(x[use] - rear, -2, 10)
+            out[use] = crown * (1 - step(np.abs(away), 0.8, 1.15)) * there[use]
             across[use], number[use] = away, np.floor(many) + 90 * half
-        return out, across, number
+        return out, there, across, number
 
     def __call__(self, spot):
         p = np.asarray(spot.p, np.float32)
         x, y, _ = self.back(p).T
-        crown, across, number = self._teeth(x, y, spot.above)
+        crown, there, across, number = self._teeth(x, y, spot.above)
         fine, coarse, broad = noise(p, 2.6, 2, 91), noise(p, 9, 2, 92), noise(p, 38, 3, 93)
         # The tongue is broad and rough. Low folds run across the palate.
-        tongue = (1 - step(np.abs(y), 32, 44)) * (spot.above < 0.5) * step(-x, 322, 350)
+        tongue = (1 - step(np.abs(y), 32, 44)) * (spot.above < 0.5) * step(-x, 368, 396)
         folds = np.sin(2 * np.pi * (x + 0.16 * np.abs(y) + 5 * coarse) / 17) * (spot.above > 0.5)
         folds = folds * (1 - step(np.abs(y), 48, 66))
         color = mix(np.tile(TONE["flesh"], (len(p), 1)), TONE["tongue"], tongue)
@@ -68,8 +69,9 @@ class Lining:
         tooth = np.tile(TONE["tooth"], (len(p), 1)) * (0.88 + 0.24 * ((0.618 * number) % 1))[:, None]
         # Crowns are worn pale along their crest and stained toward the gum.
         tooth = tooth * (1.08 - 0.42 * np.clip(np.abs(across), 0, 1.1) ** 2 + 0.08 * fine)[:, None]
-        gap = np.clip(1.15 - np.abs(across), 0, 1) * (np.abs(across) < 1.15) * (number != 0)
-        color = mix(color, 0.45 * TONE["flesh"], 0.55 * gap * (1 - crown))
+        gap = np.clip(1.15 - np.abs(across), 0, 1) * there
+        # The teeth stand close together. The seams between them are dark, not red.
+        color = mix(color, 0.5 * TONE["tooth"], 0.85 * gap * (1 - crown))
         color = mix(color, tooth, crown)
         # The skin runs on over the lips before the moist lining begins, so none of it shows in a closed mouth.
         moist = step(spot.inside + 7 * coarse, 9, 26)

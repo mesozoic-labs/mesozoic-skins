@@ -35,8 +35,8 @@ COARSE = 22.0
 NECK_CUT, FOOT_CUT = -3120 + 88 * 61, -4 + 88 * 4
 #: Nothing of the head lies behind this, and nothing of the neck shows in front of that.
 HEAD_FROM, NECK_TO = 2350, 2900
-#: Triangles of the lining of the mouth, and of whatever horn or skin covers.
-LINING, COVERED = 16.0, 18.0
+#: Triangles of the lining of the mouth, and of whatever horn or skin covers. The lining may lie off by ROUGH.
+LINING, COVERED, ROUGH = 16.0, 18.0, 0.8
 #: Boxes for previews, with a voxel size in mm that shows the forms there.
 REGIONS = {
     "all": (LOW, HIGH, 16.0),
@@ -228,12 +228,13 @@ def skin(field, say):
 
     def error(points):
         places, _, hollow = wide.closed(points)
-        return np.where(hollow > -1.2, 0.8, tolerance(places))
+        return np.where(hollow > -1.2, ROUGH, tolerance(places))
 
     v, f = mesh.carve(wide, boxes, size, error, say=say)
-    places, _, hollow = wide.closed(v)
-    v, f, inside = mesh.cut(v, f, hollow - field(places) - 6)
+    places, moved, hollow = wide.closed(v)
+    v, f, inside = mesh.cut(v, f, hollow - field(places) - mouth.rim(places, moved))
     v, share, _ = wide.closed(v)
+    share = share.astype(np.float32)
     for own in (False, True):  # Neither part has islands in the other.
         rest = inside if own else ~inside
         _, piece = surface.pieces(f[rest], len(v))
@@ -242,6 +243,10 @@ def skin(field, say):
     for name, own in (("hide", ~inside), ("mouth", inside)):
         used = np.isin(np.arange(len(v)), f[own])
         made[name], shares[name] = (v[used], (np.cumsum(used) - 1)[f[own]]), share[used]
+    v, f = made["hide"]
+    made["hide"] = mesh.unfold(v, f), f
+    v, f, shares["mouth"] = mesh.thin(*made["mouth"], LINING, ROUGH, shares["mouth"])
+    made["mouth"] = v, f
     return made, shares
 
 

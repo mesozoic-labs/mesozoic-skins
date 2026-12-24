@@ -139,6 +139,16 @@ def share(points):
     return (0.5 * fades - 0.5 * np.sign(up) * (parted + (fades - parted) * cheek)) * _free(points)
 
 
+def rim(points, moved):
+    """How far in mm the skin of the face runs in over the cut between the lips. moved is the share in the jaw.
+
+    Over the upper beak no lower lip hides the cut, so the skin goes farther in. Beside the lower beak it ends at once.
+    """
+    p = head_frame().back(points)
+    inward = np.interp(p[:, 0], face.LIP[::-1, 0], face.LIP[::-1, 1]) - np.abs(p[:, 1])
+    return 6 + 16 * step(p[:, 0], -285, -250) * (1 - moved) - 5.5 * step(inward, 8, 16) * moved
+
+
 class Opened:
     """The field of the animal with its mouth open by angle degrees. The mesh is laid on it."""
 

@@ -119,12 +119,13 @@ def make_blend(out, options):
     piece.data.user_clear()
     studio.cycles()
     stage.ground()
-    tracks.tread(bpy.data.objects["ground"], armature, meta, table, stage.soles(), stage.press)
+    for name, press in (("ground", stage.press), ("trodden_leaves", stage.flatten)):
+        tracks.tread(bpy.data.objects[name], armature, meta, table, stage.soles(), press)
     stage.light()
     anchor = studio.follow(armature, "trunk")
     anchor.constraints[0].use_y = False  # Going straight on, the cameras show how the body sways.
-    for name in ("camera_face", "camera_whole"):
-        studio.camera(name, *stage.CAMERAS[name], anchor=anchor)
+    for name, view in stage.CAMERAS.items():
+        studio.camera(name, *view, anchor=anchor)
     say("stage")
     build.finish(out / "animal.blend", armature, meta, table)
     say("saved")

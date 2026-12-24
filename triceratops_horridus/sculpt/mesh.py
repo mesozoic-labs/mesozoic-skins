@@ -175,12 +175,13 @@ def _merged(v, n, f, start, around, rows, order, size, error):
     return goes
 
 
-def merge(v, f, n, size, error, passes=6):
+def merge(v, f, n, size, error, *more, passes=6):
     """Merge edges that are far shorter than size, where the triangles then still follow the surface within error mm.
 
-    size and error are given for each vertex. Returns vertices, triangles, and what is left of n, size and error.
+    size and error are given for each vertex, and so is more: there a merged vertex gets the mean of the two before.
+    Returns vertices, triangles, and what is left of n, size, error and more.
     """
-    v, n = v.copy(), n.copy()
+    v, n, more = v.copy(), n.copy(), [values.copy() for values in more]
     for _ in range(passes):
         rows, _ = edges(f, len(v))
         long = np.linalg.norm(v[rows[:, 0]] - v[rows[:, 1]], axis=1)
@@ -191,12 +192,14 @@ def merge(v, f, n, size, error, passes=6):
         start = np.concatenate([[0], np.cumsum(np.bincount(corner, minlength=len(v)))])
         goes = _merged(v, n, f, start, around, rows, order, size, error)
         gone = goes != np.arange(len(v))
+        for values in more:
+            values[goes[gone]] = 0.5 * (values[goes[gone]] + values[gone])
         f = goes[f]
         f = f[(f[:, 0] != f[:, 1]) & (f[:, 1] != f[:, 2]) & (f[:, 2] != f[:, 0])]
-        v, f, n, size, error = surface.keep(v, f, ~gone, n, size, error)
+        v, f, n, size, error, *more = surface.keep(v, f, ~gone, n, size, error, *more)
         if gone.sum() < 0.002 * len(v):
             break
-    return v, f, n, size, error
+    return v, f, n, size, error, *more
 
 
 def _direction(field, v):
@@ -354,18 +357,53 @@ def cut(v, f, side):
     return v, np.vstack(out), np.concatenate(above)
 
 
+def _open(f):
+    """The edges that only one triangle has, as pairs of vertices in the order in which it names them."""
+    ends = np.concatenate([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]])
+    many = ends.max() + 1
+    return ends[~np.isin(ends[:, 0] * many + ends[:, 1], ends[:, 1] * many + ends[:, 0])]
+
+
 def _borders(f):
     """The open borders of a mesh, each as a ring of vertices in the order in which its triangles name them."""
-    ends = np.concatenate([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]])
-    many, out = ends.max() + 1, []
-    alone = ~np.isin(ends[:, 0] * many + ends[:, 1], ends[:, 1] * many + ends[:, 0])
-    after = dict(ends[alone].tolist())
+    after, out = dict(_open(f).tolist()), []
     while after:
         ring = list(after.popitem())
         while ring[-1] != ring[0]:
             ring.append(after.pop(ring[-1]))
         out.append(np.array(ring[:-1]))
     return out
+
+
+def thin(v, f, size, error, *more):
+    """Merge the short edges of a finished mesh. Its open borders stay as they are, so that it fits its neighbor."""
+    size = np.full(len(v), float(size))
+    size[_open(f)] = 0
+    v, f, _, _, _, *more = merge(v, f, surface.normals(v, f), size, np.full(len(v), float(error)), *more)
+    return v, f, *more
+
+
+def unfold(v, f, limit=90.0, passes=12):
+    """Smooth the spots where triangles lie folded over each other, as at the narrow end of a slit. Nothing else moves.
+
+    An edge counts as folded when it is bent by more than limit degrees.
+    """
+    v, rows, fixed = v.copy(), edges(f, len(v))[0], _open(f)
+    for _ in range(passes):
+        normal = np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]])
+        normal /= np.maximum(np.linalg.norm(normal, axis=1), 1e-9)[:, None]
+        folded = (normal[rows[:, 4]] * normal[rows[:, 5]]).sum(1) < np.cos(np.deg2rad(limit))
+        if not folded.any():
+            break
+        chosen = np.zeros(len(v), bool)
+        chosen[rows[folded, :4]] = True
+        chosen = _near(f, len(v), chosen, rings=1)
+        chosen[fixed] = False
+        some = np.flatnonzero(chosen)
+        graph = surface.neighbors(f, len(v))[some]
+        for _ in range(3):  # No more than needed, or a slit would fill up.
+            v[some] += 0.5 * (graph @ v - v[some])
+    return v
 
 
 def _bridge(v, a, b):

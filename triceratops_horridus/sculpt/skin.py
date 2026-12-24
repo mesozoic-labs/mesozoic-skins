@@ -23,10 +23,12 @@ from sculptkit import atlas, surface
 
 #: Pixels along each side of the images.
 SIZE = {"body": 4096, "head": 4096, "horn": 2048, "claws": 1024, "eyes": 1024, "mouth": 512}
-#: The relief is stored in steps of this many mm. Finer ones would only make the files larger.
+#: The relief is stored in steps of this many mm, and one step is one of the 65,535 grays of the image. Finer steps, or
+#: grays that are farther apart, would only make the files larger.
 STEP = 0.02
-#: How much of the relief's own shading goes into the image for MuJoCo.
-SHADED = 0.80
+#: How much of the relief's own shading goes into the image for MuJoCo. The hide needs less: with more, the seams between
+#: its scales join into a dark net that is stronger than the folds.
+SHADED, SHADED_HIDE = 0.80, 0.46
 
 
 def facts(form, say=print):
@@ -94,7 +96,9 @@ def carried(made):
     q = regions.Places(made.v, made.smooth)
     out |= hide.creased(made.share, regions.NAMES)
     out["tone"] = colors.ground(q, made.share, regions.NAMES, made.v)
-    return out | accents.places(q, made.v)
+    out |= accents.places(q, made.v)
+    made.painter.cap = out["cap"][made.mosaic.vertex]
+    return out
 
 
 def _pixel(v, f, uv, size):
@@ -106,9 +110,7 @@ def _pixel(v, f, uv, size):
 def paint_hide(made, part, carry, size):
     f, uv, _ = part
     carry = carry | {"pixel": _pixel(made.v, f, uv, size)}
-    images = atlas.bake(made.v, f, uv, size, made.painter, made.n, carry=carry, openness=made.open, depth=SHADED)
-    images["lit"] *= images.pop("hollow")[..., None]
-    return images
+    return atlas.bake(made.v, f, uv, size, made.painter, made.n, carry=carry, openness=made.open, depth=SHADED_HIDE)
 
 
 def paint_piece(form, name, size):
@@ -130,10 +132,13 @@ def paint_piece(form, name, size):
 
 
 def save(folder, name, images, quality=93):
-    """Write the images of one mesh. Returns how much height in meters black to white spans in the relief."""
+    """Write the images of one mesh. Returns how much height in meters black to white spans in the relief.
+
+    The relief images look nearly black when opened: one step of the relief is one gray, so a few thousand of the 65,535
+    grays are all they use. Spread over all grays the same steps would fill much larger files.
+    """
     folder.mkdir(parents=True, exist_ok=True)
-    images = dict(images)
-    images["relief"] = np.round(images["relief"] / STEP) * STEP
+    images, relief = dict(images), np.round(images["relief"] / STEP)
     for key, stem in (("color", "color"), ("lit", "mujoco")):
         if key in images:
             image = Image.fromarray(atlas.as_bytes(images.pop(key)))
@@ -142,7 +147,9 @@ def save(folder, name, images, quality=93):
     if rough is not None:  # It changes slowly, so half the pixels do.
         half = Image.fromarray(atlas.as_bytes(rough)).resize((rough.shape[1] // 2, rough.shape[0] // 2), Image.BOX)
         half.save(folder / f"{name}_rough.jpg", quality=90)
-    return atlas.save_images(folder, name, images)
+    low, high = np.round(np.percentile(relief, [0.01, 99.99]))
+    Image.fromarray((relief.clip(low, high) - low).astype(np.uint16)).save(folder / f"{name}_relief.png")
+    return 65535 * STEP / 1000
 
 
 def paint(form, out, share=1.0, only=None, say=print, known=None):
@@ -153,11 +160,11 @@ def paint(form, out, share=1.0, only=None, say=print, known=None):
     if {"body", "head"} & set(wanted):
         made = prepare(form, *(known or facts(form, say)), say)
         parts, carry = cut(made, say), carried(made)
-        result |= {"hide_v": made.v, "hide_n": made.n, "hide_smooth": made.smooth, "hide_jaw": made.jaw}
+        result |= {"hide_v": made.v, "hide_n": made.n, "hide_jaw": made.jaw}
         for name in ("body", "head"):
             if name in wanted:
                 images = paint_hide(made, parts[name], carry, sizes[name])
-                result |= {f"{name}_f": parts[name][0], f"{name}_uv": parts[name][1], f"{name}_piece": parts[name][2]}
+                result |= {f"{name}_f": parts[name][0], f"{name}_uv": parts[name][1]}
                 result[f"{name}_depth"] = save(folder, name, images)
                 say(f"{name} painted")
     for name in ("horn", "claws", "mouth"):

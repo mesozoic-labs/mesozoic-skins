@@ -109,6 +109,13 @@ class Horn:
                 [local[:, 0] * 0.9 + 0.35 * local[:, 2], local[:, 1], 0.06 * local[:, 2] + 30 * piece[beak]]
             )
             fine[beak], coarse[beak] = noise(b, 3.0, 2, 13), noise(b, 9.0, 2, 14)
+        # Thin dark threads 2 mm wide, many times longer than wide. Shorter ones would look like bark.
+        thin = np.column_stack([around, along / 130 + 40 * seed]).astype(np.float32)
+        if beak.any():
+            thin[beak] = np.column_stack(
+                [local[:, 0] + 0.35 * local[:, 2], 0.4 * local[:, 1], 0.02 * local[:, 2] + 30 * piece[beak]]
+            )
+        thread = step(noise(thin, 2.2, 2, 41), 0.02, 0.5) * (0.55 + 0.9 * np.clip(0.5 + noise(p, 34, 2, 42), 0, 1))
         broad = noise(r, 16, 3, 15)
         if beak.any():
             broad[beak] = noise(p[beak], 38, 3, 15)
@@ -128,15 +135,16 @@ class Horn:
         color[cheek] = mix(TONE["cap"], TONE["horn_middle"], 0.7 * step(t[cheek], 0.1, 0.9))
         edge = np.zeros(len(p), np.float32)
         if beak.any():
-            edge[beak] = 1 - step(left[beak] + 7 * coarse[beak], 5, 34)
+            edge[beak] = 1 - step(left[beak] + 14 * coarse[beak], 0, 56)
             tone = (
                 np.tile(TONE["beak"], (beak.sum(), 1))
-                * (1 + 0.22 * broad[beak] - 0.10 * step(along[beak], 0, 60))[:, None]
+                * (1 + 0.10 * broad[beak] - 0.10 * step(along[beak], 0, 60))[:, None]
             )
-            color[beak] = mix(tone, TONE["beak_edge"], 0.85 * edge[beak])
-        color *= (1 + 0.15 * fine + 0.16 * coarse + 0.10 * rings * fade)[:, None]
+            color[beak] = mix(tone, TONE["beak_edge"], 0.68 * edge[beak])
+        color *= (1 + 0.08 * fine + 0.08 * coarse + 0.08 * rings * fade - 0.13 * thread)[:, None]
 
-        # Wear: the end is polished by rubbing, scratched and a little chipped, the sides are scuffed.
+        # Wear: the end is polished by rubbing and scratched, the sides are scuffed. The beak has a few small chips along
+        # its cutting edge, which are as dark as the horn round them.
         end = np.where(beak, edge, 1 - step(left + 10 * coarse, 12, 90))
         scratch = noise(
             np.column_stack([around[:, 0] + 0.5 * along, around[:, 1] * 1.4, along / 9 + 50 * seed]).astype(np.float32),
@@ -145,16 +153,17 @@ class Horn:
             19,
         )
         scratch = step(scratch, 0.36, 0.52) * (0.35 + 0.65 * step(np.where(beak, edge, t), 0.35, 0.9))
-        chips = step(noise(p, 11, 2, 20), 0.30, 0.42) * np.where(beak, 1 - step(left, 2, 16), 1 - step(left, 4, 40))
-        color = mix(color, color * 1.55 + 0.03, 0.55 * scratch)
+        chips = step(noise(p, 8, 2, 20), 0.38, 0.48) * np.where(beak, 1 - step(left, 1, 9), 0)
+        color = mix(color, color * 1.25 + 0.01, 0.35 * scratch)
         color = mix(color, TONE["horn_middle"] * 1.15, 0.35 * end * ~beak)
-        color = mix(color, TONE["beak_edge"] * 1.08, 0.7 * chips)
+        color = mix(color, 0.86 * color, 0.6 * chips)
         # Dirt and shade gather where the skin ends on the horn.
         root = 1 - step(along + 4 * coarse, 1, 22)
         color = mix(color, 0.55 * TONE["groove"] + 0.25 * color, 0.62 * root)
         dust = 0.22 * step(spot.n[:, 2], 0.3, 1.0) * np.clip(0.5 + noise(p, 60, 3, 28), 0, 1) * ~beak * (1 - end)
         color = mix(color, TONE["dust"], dust)
-        relief = 0.34 * rings * fade + 0.13 * fine + 0.26 * coarse + 0.25 * broad - 0.22 * scratch - 1.5 * chips
+        relief = 0.34 * rings * fade + 0.13 * fine + 0.16 * coarse + 0.15 * broad
+        relief -= 0.10 * scratch + 0.7 * chips + 0.18 * thread
         rub = step(noise(p, 150, 2, 29) + 0.6 * (t - 0.5), 0.0, 0.5)
         rough = (
             np.where(beak, 0.42, 0.57 - 0.20 * step(t, 0.2, 0.9)) - 0.10 * rub - 0.06 * end + 0.10 * root + 0.05 * fine
@@ -200,7 +209,7 @@ class Hoof:
         across, high = spot.across, spot.high
         # Faint lines from the skin down to the front edge, and bands of growth across them.
         q = np.column_stack([60 * across, 2.4 * behind + seed, 0 * across]).astype(np.float32)
-        lines = noise(q, 3.4, 2, 31) + 0.6 * noise(q, 10, 1, 32)
+        lines, thread = noise(q, 3.4, 2, 31) + 0.2 * noise(q, 10, 1, 32), step(noise(q, 2.1, 2, 41), 0.05, 0.5)
         bend = (
             behind * spot.long
             + 9 * across**2
@@ -208,7 +217,8 @@ class Hoof:
         )
         bands = noise(np.column_stack([bend, seed, 0 * seed]).astype(np.float32), 9, 2, 34)
         patch = noise(p, 26, 3, 35)
-        color = np.tile(TONE["hoof"], (len(p), 1)) * (1 + 0.18 * lines + 0.20 * bands + 0.24 * patch)[:, None]
+        color = np.tile(TONE["hoof"], (len(p), 1))
+        color *= (1 + 0.07 * lines + 0.08 * bands + 0.10 * patch - 0.12 * thread)[:, None]
         # Worn pale and scratched along the ground.
         worn = (1 - step(p[:, 2] + 8 * patch, 3, 22)) * (1 - step(behind, 0.7, 1.2))
         scratch = step(
@@ -216,9 +226,10 @@ class Hoof:
         )
         color = mix(color, TONE["beak_edge"], np.clip(0.55 * worn + 0.35 * scratch * (1 - step(high, 0.2, 0.8)), 0, 1))
         mud = step(noise(p, 34, 3, 37) + 0.55 * step(behind, 0.5, 1.15) - 0.15 * worn + 0.12 * lines, 0.12, 0.44)
-        color = mix(color, TONE["dust"] * (0.9 + 0.25 * noise(p, 12, 3, 38))[:, None], 0.72 * mud)
+        mud = mud * (1 - step(p[:, 2] + 12 * patch, 12, 34))  # Only near the ground.
+        color = mix(color, TONE["dust"] * (0.9 + 0.25 * noise(p, 12, 3, 38))[:, None], 0.45 * mud)
         root = step(behind + 0.05 * patch, 0.88, 1.06)
         color = mix(color, 0.6 * TONE["groove"] + 0.2 * color, 0.55 * root)
-        relief = 0.30 * lines + 0.42 * bands + 0.5 * patch - 0.35 * scratch + 0.7 * mud
+        relief = 0.22 * lines + 0.42 * bands + 0.4 * patch - 0.20 * scratch + 0.3 * mud - 0.20 * thread
         rough = 0.58 + 0.25 * mud - 0.10 * worn + 0.06 * lines
         return {"color": np.clip(color, 0.02, 0.9), "relief": relief, "rough": np.clip(rough, 0.2, 1)}

@@ -12,6 +12,9 @@ from sculptkit import surface
 HIGH, HALF = (12.0, 26.0), (22.5, 33.0)
 #: How round the tip is, and how far from the middle of the scale it may stand, in mm.
 BLUNT, ASIDE = 9.0, 5.0
+#: Near the ridge of the back tall cones would show against the sky like a row of spikes: so far from the middle, in mm,
+#: none is higher than this.
+RIDGE, LOW = 250.0, (14.0, 22.0)
 
 
 class Cones:
@@ -32,6 +35,10 @@ class Cones:
             np.rint(np.interp(chance[:, 0], (0, 1), (12, 19))),
         )
         self.high = self.share * np.interp(chance[:, 4], (0, 1), HIGH)
+        ridge = (np.abs(self.middle[:, 1]) < RIDGE) & (self.normal[:, 2] > 0.4)
+        self.high = np.where(ridge, np.minimum(self.high, np.interp(chance[:, 0], (0, 1), LOW)), self.high)
+        #: How much paler than its scale each worn tip is.
+        self.paler = np.interp(chance[:, 2], (0, 1), (0.10, 0.20))
         self.half = self.share * np.interp(chance[:, 5], (0, 1), HALF)
         self.tree = cKDTree(self.middle) if len(middle) else None
 
@@ -99,9 +106,15 @@ def press(v, f, n, cones, fine=8.0):
             pull = 0.5 * (graph @ v - v)
             pull -= (pull * n).sum(1, keepdims=True) * n
             v = np.where(loose[:, None], v + pull, v)
-    # The nearest vertex moves under the tip of its cone.
+    # The nearest vertex moves under the tip of its cone, and the triangles round it even out once more.
     _, tip = cKDTree(v).query(cones.middle)
     v[tip] = cones.middle
+    away, which = cones.tree.query(v, workers=2)
+    loose, graph = away < reach[which] + fine, surface.neighbors(f, len(v))
+    loose[tip] = False
+    for _ in range(6):
+        pull = 0.5 * (graph @ v - v)
+        v = np.where(loose[:, None], v + pull - (pull * n).sum(1, keepdims=True) * n, v)
     away, which = cones.tree.query(v, workers=2)
     raised = np.where(away < 1.2 * cones.half[which], cones(v, which), 0)
     return v + raised[:, None] * n, f, raised, parents

@@ -9,7 +9,7 @@ import numpy as np
 
 import animal
 import regions
-from sculptkit import atlas, surface
+from sculptkit import atlas
 
 #: Where the image of the head ends, in mm: x at the height z, on a line that leans with the front of the shoulder.
 SEAM_X, SEAM_Z, SEAM_LEAN = 2080.0, 1450.0, 0.12
@@ -59,10 +59,8 @@ def visible(v, f, jaw):
     """
     deep = under_horn(v, jaw)
     covered = deep > 1.5
-    free = f[~covered[f].any(1)]
-    _, piece = surface.pieces(free, len(v))
-    seen = piece == np.bincount(piece[free[:, 0]]).argmax()
-    out = seen & ~covered
+    seen = np.isin(np.arange(len(v)), f[~covered[f].any(1)])  # Beside the lower beak these are several pieces.
+    out = seen.copy()
     for _ in range(12):
         seen |= np.isin(np.arange(len(v)), f[seen[f].any(1)]) & covered & (deep < 9)
     return np.isin(np.arange(len(v)), f[seen[f].all(1) | out[f].any(1)])
@@ -95,9 +93,7 @@ def body(v, f, q, share):
     )
     inside = n[:, 1] < -0.15
     tail = place[:, 0] < -1230
-    belly = (part("belly", "round the vent", "lips of the vent") > 0.5) | (
-        (n[:, 2] < -0.6) & (place[:, 2] > 700) & ~tail
-    )
+    belly = (part("belly", "round the vent") > 0.5) | ((n[:, 2] < -0.6) & (place[:, 2] > 700) & ~tail)
     kind = np.full(len(f), "flank", "U24")
     kind[belly] = "belly"
     kind[tail] = "tail"

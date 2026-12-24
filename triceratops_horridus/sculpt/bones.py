@@ -197,7 +197,7 @@ def evened(stored, scan, view, center, blur, edge_blur, thinnest, thickest, over
     return stored | {"distance": out.astype(np.float32)}
 
 
-def _from_outline(stored, outline):
+def from_outline(stored, outline):
     """Distance in mm of every place to a closed outline in side view, given as (x, z) points. Negative inside."""
     x, _, z = points(stored)
     a = np.asarray(outline, float)
@@ -215,7 +215,7 @@ def _from_outline(stored, outline):
 
 def outlined(stored, outline, round=0.0):
     """The part of a bone that lies inside a closed outline in side view."""
-    edge = _from_outline(stored, outline) - round
+    edge = from_outline(stored, outline) - round
     return stored | {"distance": np.maximum(stored["distance"], edge).astype(np.float32)}
 
 
@@ -225,7 +225,7 @@ def ending(stored, outline, roll=0.0):
     Along the edge of the horn the skin swells by roll mm, one number or one for each place. Then it dives steeply under
     the horn and ends there. So the two surfaces cross in a clean line.
     """
-    edge = _from_outline(stored, outline)
+    edge = from_outline(stored, outline)
     swell = roll * np.exp(-(((edge - 8) / 15) ** 2))
     dive = 21 * (1 - step(edge, -10, 3))
     return stored | {"distance": np.maximum(stored["distance"] - swell + dive, -edge - 24).astype(np.float32)}
@@ -235,7 +235,7 @@ def prism(outline, low, high, spacing=6.0):
     """A closed outline in side view drawn out sideways: a block for cutting."""
     shape = np.ceil((np.array(high, float) - low) / spacing).astype(int) + 1
     empty = {"distance": np.zeros(shape, np.float32), "origin": np.array(low, float), "spacing": spacing, "half": True}
-    return empty | {"distance": np.broadcast_to(_from_outline(empty, outline), shape).astype(np.float32)}
+    return empty | {"distance": np.broadcast_to(from_outline(empty, outline), shape).astype(np.float32)}
 
 
 def sampled(field, low, high, spacing, half=True):
