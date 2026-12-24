@@ -8,7 +8,8 @@ from adult import FINGERS, HAND, TOES, along, number
 
 #: Which joints carry each claw, and how blunt its tip is worn: its height there as a share of the base.
 NAMES = {"toe_1": ("toe", 1, 0.07), "sickle": ("toe", 2, 0.035), "toe_3": ("toe", 3, 0.13), "toe_4": ("toe", 4, 0.13),
-         "finger_1": ("finger", 1, 0.035), "finger_2": ("finger", 2, 0.035), "finger_3": ("finger", 3, 0.04)}  # fmt: skip
+         "finger_1": ("finger", 1, 0.035), "finger_2": ("finger", 2, 0.035),
+         "finger_3": ("finger", 3, 0.04)}  # fmt: skip
 
 
 class Claw:
@@ -64,8 +65,10 @@ class Claw:
         n, k = len(t), around
         a = np.arange(n * k).reshape(n, k)
         b = np.roll(a, -1, 1)
-        f = np.vstack([np.stack([a[:-1], a[1:], b[1:]], -1).reshape(-1, 3), np.stack([a[:-1], b[1:], b[:-1]], -1).reshape(-1, 3),
-                       np.stack([a[-1], np.full(k, n * k), b[-1]], -1), np.stack([b[0], np.full(k, n * k + 1), a[0]], -1)])  # fmt: skip
+        f = np.vstack([np.stack([a[:-1], a[1:], b[1:]], -1).reshape(-1, 3),
+                       np.stack([a[:-1], b[1:], b[:-1]], -1).reshape(-1, 3),
+                       np.stack([a[-1], np.full(k, n * k), b[-1]], -1),
+                       np.stack([b[0], np.full(k, n * k + 1), a[0]], -1)])  # fmt: skip
         uv = np.stack(np.broadcast_arrays(turn / (2 * np.pi), np.clip(t, 0, 1)[:, None]), -1).reshape(-1, 2)
         uv = np.vstack([uv, [0.5, 1], [0.5, 0]])
         if _volume(v, f) < 0:
@@ -73,12 +76,13 @@ class Claw:
         return v, f, uv
 
 
-def rim(name, around=40, tilt=22):
+def rim(name, around=40):
     """Where the skin ends on a claw: places around it, the way out from the horn there, and the way along it.
 
-    The edge leans: above it is drawn back like the skin over a nail, below it reaches farther toward the tip.
+    On the toes the edge leans: above it is drawn back like the skin over a nail, below it reaches farther forward.
     """
     c = claw(name)
+    tilt = 2 if name.startswith("finger") else 22
     turn = np.linspace(0, 2 * np.pi, around, endpoint=False)
     level, out = np.cos(turn), np.sin(turn)
     t = ROOT[name] - np.tan(np.deg2rad(tilt)) * c.size(ROOT[name])[0] / 2 * level / (c.radius * c.arc)
@@ -109,7 +113,10 @@ def ring(places, away, way, thick, sides=7, flat=0.85):
 def cuticle(name):
     """The rolled edge of skin that lies on a claw where it leaves the toe or finger."""
     places, away, way = rim(name)
-    thick = 1.0 if name.startswith("finger") else 1.7 if name == "sickle" else 1.2
+    if name.startswith("finger"):  # A thin fold that lies half sunk, thickest over the back of the claw.
+        thick = 0.7 * (1 + 0.35 * np.cos(np.linspace(0, 2 * np.pi, len(places), endpoint=False)))
+        return ring(places - 0.1 * thick[:, None] * away, away, way, thick)
+    thick = 1.7 if name == "sickle" else 1.2
     return ring(places + 0.2 * thick * away, away, way, thick)
 
 
@@ -123,16 +130,20 @@ def claw(name):
     """One of the left side's claws by name."""
     limb, digit, blunt = NAMES[name]
     length, arc, height, width = number("claws", name)
+    ahead = 0.0
     if limb == "toe":
         places, up = TOES[digit], np.array([0.0, 0.0, 1.0])
+        ahead = {"sickle": 5.0, "toe_1": 0.0}.get(name, 3.5)  # The horn slides out beyond the bone as it grows.
     else:
         # The palm side of a finger is the inner side of its claw's curve.
         places, up = HAND(FINGERS[digit]), -HAND.palm
-    return Claw(places[-2], places[-1], up, length, arc, height, width, blunt)
+    slide = ahead * along(places[-2], places[-1])
+    return Claw(places[-2] + slide, places[-1] + slide, up, length, arc, height, width, blunt)
 
 
 #: How far up each claw the skin reaches, as a share of the claw's length.
-ROOT = {name: 0.135 if name == "sickle" else 0.13 if name.startswith("finger") else 0.16 for name in NAMES}
+ROOT = {name: 0.135 if name == "sickle" else 3.6 / number("claws", name)[0] if name.startswith("finger") else 0.16
+        for name in NAMES}  # fmt: skip
 
 
 def cuff(f, name, skin=1.5, blend=5):

@@ -74,7 +74,7 @@ def tail_bands(p):
 def coat(body, p, n):
     """The color of the plumage at places p with outward directions n.
 
-    Also returns how strong the marks of single feathers are there: dark streaks along the shaft, pale rims, dark centers.
+    Also returns how strong the marks of single feathers are there: dark streaks on the shaft, pale rims, dark centers.
     """
     side = np.abs(p[:, 1])
     q = HEAD.local(np.column_stack([p[:, 0], side, p[:, 2]]))
@@ -87,11 +87,13 @@ def coat(body, p, n):
     level = level + 0.26 * neck * step(u, SPINE.head - 100, SPINE.head - 15)
     trunk = shade(
         level,
-        [(-0.62, TONE["cream"]), (-0.30, TONE["wash"]), (-0.02, TONE["sand"]), (0.38, TONE["sand"]), (0.86, TONE["back"])],
+        [(-0.62, TONE["cream"]), (-0.30, TONE["wash"]), (-0.02, TONE["sand"]), (0.38, TONE["sand"]),
+         (0.86, TONE["back"])],
     )  # fmt: skip
     collar = shade(
         level,
-        [(-0.45, TONE["cream"]), (-0.12, TONE["wash"]), (0.12, TONE["sand"]), (0.34, TONE["sand"]), (0.66, TONE["nape"])],
+        [(-0.45, TONE["cream"]), (-0.12, TONE["wash"]), (0.12, TONE["sand"]), (0.34, TONE["sand"]),
+         (0.66, TONE["nape"])],
     )  # fmt: skip
     rump = shade(level, [(-0.75, TONE["cream"]), (-0.25, TONE["wash"]), (0.15, TONE["sand"]), (0.70, TONE["back"])])
     out = mix(mix(trunk, collar, neck), rump, tail)

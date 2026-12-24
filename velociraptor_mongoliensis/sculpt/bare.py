@@ -28,7 +28,7 @@ def left(p):
 
 
 def lips(q):
-    """How far above the line of the mouth places in the skull's frame lie, and how far along it they are part of a lip."""
+    """How far above the line of the mouth places in the skull's frame lie, and how much they are part of a lip."""
     x = np.clip(q[:, 0], 46, 209)
     return q[:, 2] - head.side(x, 7), step(q[:, 0], 50, 78)
 
@@ -134,7 +134,7 @@ class Bare:
         return {"color": np.clip(color, 0.015, 0.95), "relief": relief}
 
     def scales(self, spot, i, flat, deep=0.055):
-        """The domes of the small scales: their relief, how deep in a seam each place lies, and a number for each scale."""
+        """The domes of the small scales: relief, how deep in a seam each place lies, and a number for each scale."""
         number_, border, _ = self.mosaic[i](spot.p)
         size = self.mosaic[i].width[number_].astype(np.float32)
         own = self.mosaic[i].random[number_]
@@ -142,7 +142,7 @@ class Bare:
         return relief, 1 - step(border / size, 0.02, 0.17), own
 
     def finish(self, spot, color, relief, seam, own, fold, pink=0.5):
-        """What all bare skin shares: spots of its own in every scale, dark seams, folds that are pinker and hold shade."""
+        """What all bare skin shares: spots in every scale, dark seams, folds that are pinker and hold shade."""
         color = (
             color
             * (1 + 0.13 * (own - 0.5) + 0.12 * noise(spot.p, 9, 3, 111) + 0.10 * noise(spot.p, 32, 2, 112))[:, None]

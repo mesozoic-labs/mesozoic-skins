@@ -1,4 +1,4 @@
-"""Give the finished meshes their UV maps and images: the coat, the flight feathers, the bare skin, the claws and the eyes.
+"""Give the finished meshes their UV maps and images: coat, flight feathers, bare skin, claws and eyes.
 
 Each mesh gets one color image and one image of its fine relief. The color holds a little of the shading of overlaps and
 folds, because MuJoCo and the website show nothing but the color.
@@ -34,7 +34,7 @@ def solid(form):
 
 
 def openness(tree, points, normals, reach=26.0, rays=14, lift=0.35, seed=3):
-    """How much of the sky each place sees past what lies close to it, from 0 to 1. Far parts of the body do not count."""
+    """How much of the sky each place sees past what lies close to it, from 0 to 1. Far parts do not count."""
     rng = np.random.default_rng(seed)
     # Directions spread evenly over the half sphere, more of them toward the middle, turned at random for each place.
     k = np.arange(rays) + 0.5
@@ -88,6 +88,8 @@ def coat(form, body, tree, size, rng):
     # A barb takes the light like the edge of the feather it belongs to.
     _, near = cKDTree(whole).query(v[len(whole) :], workers=2)
     normal[len(whole) :] = normal[near]
+    back = form["plumage_back"]
+    normal[len(v) - len(back) :] = -normal[back]
 
     seen = np.zeros(len(v), np.float32)
     use = np.flatnonzero(along[: len(whole)] > 0.3)
@@ -158,7 +160,7 @@ def flight(form, tree, size, rng):
     corner, span, scale = vanes.lay_out(
         np.tile(width, 2), np.tile(length, 2), np.repeat([1.0, 0.7], count), np.arange(2 * count), size, margin=4
     )
-    # The triangles that close a feather's edge lie between both faces. They take their color from the edge of the upper one.
+    # The triangles that close a feather's edge lie between both faces. They take the color of the upper one's edge.
     under = below[f].all(1)[:, None]
     row = owner[f] + count * under
     uv = corner[row] + np.stack([side, vanes.height(t)], -1)[f] * span[row]
@@ -238,7 +240,7 @@ def claws(form, tree, size, rng):
     uv, claw, length, scale = horn.lay_out(form, size)
     normal = surface.normals(v, f)
     around, along = form["claws_uv"].T
-    # The painter needs a turn around the claw that does not jump where the ring closes, so it gets each corner on its own.
+    # The painter needs a turn around the claw that does not jump where the ring closes, so it gets every corner singly.
     corners = np.arange(f.size).reshape(-1, 3)
     turn = around[f]
     turn = np.where((np.ptp(turn, axis=1) > 0.5)[:, None] & (turn < 0.5), turn + 1, turn)
@@ -257,10 +259,12 @@ def eyes(form, size):
 
 
 def folded(v, owner, kind, across, along):
-    """How far in from the farthest tip of the folded wing places lie, measured from the point that its feathers fan out from."""
+    """How far in from the folded wing's farthest tip places lie, measured from where its feathers fan out."""
     shaft = np.abs(across) < 0.1
-    root, tip = ([v[shaft & (owner == k) & (np.abs(along - a) < 1e-6)].mean(0)[[0, 2]] for k in np.unique(owner) if kind[k] == "wing"]
-                 for a in (0.0, along.max()))  # fmt: skip
+    wing = [k for k in np.unique(owner) if kind[k] == "wing"]
+    root, tip = (
+        [v[shaft & (owner == k) & (np.abs(along - a) < 1e-6)].mean(0)[[0, 2]] for k in wing] for a in (0.0, along.max())
+    )
     root, tip = np.array(root), np.array(tip)
     way = (tip - root) / np.linalg.norm(tip - root, axis=1, keepdims=True)
     # The point closest to all their lines.

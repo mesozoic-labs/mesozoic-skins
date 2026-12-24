@@ -21,7 +21,7 @@ BARB = {"body": 0.95, "flight": 0.80, "close": 0.42}
 
 
 def height(along):
-    """How high in its place in the image a point of a feather is drawn. along runs from 0 at the root to 1 at the tip."""
+    """How high in its place in the image a point of a feather is drawn. along runs from the root, 0, to the tip, 1."""
     return np.interp(along, [0, HIDDEN, 1], [0, STRIP, 1])
 
 
@@ -29,7 +29,7 @@ def lay_out(width, length, detail, neighbors, size, margin=2):
     """A place in the image for every feather: its corner and its span in UV.
 
     detail says how many times finer than the rest a feather is drawn. Feathers of about the same height stand in rows.
-    neighbors sorts them there, so that feathers of like colors lie side by side: seen small, the image blurs across them.
+    neighbors sorts them there, so that feathers of like colors lie side by side: seen small, the image blurs across.
     """
     order = np.argsort(neighbors, kind="stable")
     tall = length * detail * (1 - HIDDEN) / (1 - STRIP)
@@ -42,8 +42,8 @@ def lay_out(width, length, detail, neighbors, size, margin=2):
 def barbs(u, t, number, width, length, loose, chance, spacing):
     """The vane at places on feathers: u from -1 to 1 across and t from 0 at the root to 1 at the tip.
 
-    chance has one row of eight random numbers for each place, the same all over one feather. Returns how light each barb
-    is (around 0), how much a place belongs to a split between barbs, and how much to the shaft.
+    chance has one row of eight random numbers for each place, the same all over one feather. Returns how light each
+    barb is (around 0), how much a place belongs to a split between barbs, and how much to the shaft.
     """
     off = np.abs(u)
     a, s = off * width / 2, t * length
@@ -136,7 +136,7 @@ class Coat:
         return {"color": np.clip(shaded(color, spot.open), 0.02, 0.96), "relief": relief}
 
     def _wing(self, spot, k, u, t, wing):
-        """The coverts of the wing: warm brown, with a dark band before a pale tip. On the inside of the wing they are pale."""
+        """The coverts of the wing: warm brown, with a dark band before a pale tip. Inside the wing they are pale."""
         k, u, t = k[wing], u[wing], t[wing]
         p, r = spot.p[wing], self.chance[k]
         large = self.tract[k] == "covert"
@@ -212,9 +212,9 @@ class Close:
     """
 
     #: Length and width in millimetres of the feathers that are drawn, how loose they are, and how many of each.
-    SORTS = [(5, 1.5, 0.5, 6), (9, 2.4, 0.5, 6), (14, 4.0, 0.5, 6), (22, 6.2, 0.3, 4), (22, 6.2, 0.75, 4), (33, 9.0, 0.5, 4),
-             (33, 9.0, 0.95, 5), (46, 12.5, 0.5, 5), (46, 12.5, 0.95, 5), (56, 13.5, 0.6, 5), (75, 18.0, 0.12, 4), (120, 19.5, 0.12, 4),
-             (158, 21.0, 0.12, 4)]  # fmt: skip
+    SORTS = [(5, 1.5, 0.5, 6), (9, 2.4, 0.5, 6), (14, 4.0, 0.5, 6), (22, 6.2, 0.3, 4), (22, 6.2, 0.75, 4),
+             (33, 9.0, 0.5, 4), (33, 9.0, 0.95, 5), (46, 12.5, 0.5, 5), (46, 12.5, 0.95, 5), (56, 13.5, 0.6, 5),
+             (75, 18.0, 0.12, 4), (120, 19.5, 0.12, 4), (158, 21.0, 0.12, 4)]  # fmt: skip
 
     def __init__(self, size=2048, seed=4):
         rng = np.random.default_rng(seed)
@@ -239,7 +239,7 @@ class Close:
             self.image[rows[good], columns[good]] = np.column_stack([np.clip(0.5 + 0.6 * tone, 0, 1), high, gap])[good]
 
     def place(self, length, width, loose, owner, across, along, rng):
-        """UVs in the shared image for points on feathers. Half of the feathers are turned over, so that fewer look alike."""
+        """UVs in the shared image for points on feathers. Half of them are turned over, so that fewer look alike."""
         sorts = np.array(self.SORTS, float)
         away = (np.log(length[:, None] / sorts[:, 0]) ** 2 + 0.5 * np.log(width[:, None] / sorts[:, 1]) ** 2
                 + 0.5 * (loose[:, None] - sorts[:, 2]) ** 2)  # fmt: skip

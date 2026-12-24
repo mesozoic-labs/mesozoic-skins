@@ -1,8 +1,20 @@
 """The skeleton inside the flesh, for the check that it fits and for the picture that shows it.
 
-The thigh and shank bones, the pelvis and the skull follow outlines traced from published figures (bones.npz, listed in the
-README). The other bones are simple shapes with measured lengths. Ribs, belly ribs and the details of the vertebrae are only
-drawn to complete the picture.
+bones.npz holds 16 outlines that were traced from published figures, in millimetres:
+
+femur_front, femur_out   thigh bone of IGM 100/986 from the outer side and the front: Norell & Makovicky 1999, fig. 10D
+                         and 10C, 12.7 pixels to the millimetre by the printed bar.
+tibia_front, tibia_out   shin bone of IGM 100/986, the same: fig. 11B and 11A, 10.05 pixels to the millimetre.
+ilium, pubis, ischium    hip bones of IGM 100/985 from the side: Norell & Makovicky 1997, fig. 12, 11.4 pixels to the
+                         millimetre, so that the ilium has the 132.8 mm of the paper's table. All were enlarged to the
+                         lengths in IGM 100/986: ilium and pubis by 145.8/132.8, the ischium by 115.1/97.7.
+skull_top, skull_low, jaw_low, orbit, naris, antorbital_fenestra, maxillary_fenestra, infratemporal_fenestra,
+mandibular_fenestra      skull and lower jaw of MPC-D 100/25 from the right side: Turner 2012, fig. 28A, 9.125 pixels
+                         to the millimetre by the printed bar. Not scaled: its thigh bone is as long as in IGM 100/986.
+
+Limb bones run from their upper end to the lower one, hip bones start in the middle of the hip socket and the skull at
+the jaw joint. The skull's widths are measured too (see WIDE). The other bones are simple shapes with measured lengths.
+Ribs, belly ribs and the details of the vertebrae are only drawn to complete the picture.
 """
 
 from pathlib import Path
@@ -34,6 +46,24 @@ from sculptkit import surface
 from sculptkit.field import Field
 
 OUTLINES = dict(np.load(Path(__file__).resolve().parent / "bones.npz"))
+#: Half the width of the skull at places ahead of the jaw joint: along its lower edge, at mid height, and along the
+#: edges of its roof, then how far below the roof's middle these edges lie. It is 52 mm wide across the outer corners of
+#: the lacrimals, which form a shelf level with the roof ahead of the eyes, 77 across the temples and 22 across the
+#: snout in front of the eyes (MPC-D 100/25, Barsbold & Osmolska 1999, table 1). The places between follow its picture
+#: from above (Turner 2012, fig. 28C), and the heights are estimated.
+WIDE = np.array([
+    [-14, 24.0, 30.0, 12.0, 6.0], [-10, 31.0, 34.5, 15.0, 7.0], [0, 33.0, 36.0, 21.0, 8.0], [6, 33.6, 37.2, 24.0, 9.0],
+    [12, 34.0, 38.5, 26.0, 9.6], [20, 33.8, 37.0, 26.0, 9.2], [27, 33.0, 33.5, 26.0, 8.8], [40, 30.8, 30.0, 24.6, 7.0],
+    [50, 29.5, 28.0, 24.0, 5.0], [60, 27.2, 25.6, 23.6, 3.8], [70, 23.4, 22.0, 23.0, 2.4], [77, 21.4, 20.6, 24.4, 1.4],
+    [82, 20.2, 19.8, 26.0, 1.0], [87, 18.8, 18.4, 21.6, 1.4], [92, 17.4, 16.6, 16.4, 1.8], [100, 15.4, 14.0, 11.6, 2.0],
+    [110, 14.0, 12.4, 10.8, 2.0], [130, 12.1, 11.3, 9.8, 1.8], [150, 11.2, 10.4, 9.2, 1.6], [170, 10.0, 9.4, 8.4, 1.6],
+    [190, 9.0, 8.4, 7.2, 2.0], [200, 7.9, 7.2, 5.6, 2.4], [206, 5.9, 5.4, 4.0, 2.4], [211.4, 1.6, 1.6, 1.0, 1.0],
+])  # fmt: skip
+#: The same for the lower jaw, which closes inside the upper teeth, and how much farther in its lower edge lies.
+JAW = np.array([
+    [-11, 31.0, 2.5], [0, 32.0, 2.5], [20, 31.0, 2.5], [40, 28.0, 2.5], [67, 22.0, 2.5], [90, 15.6, 1.8],
+    [110, 11.8, 1.0], [150, 8.4, 0.6], [180, 6.6, 0.6], [195, 4.6, 0.4], [200, 1.2, 0.0],
+])  # fmt: skip
 
 
 def spans(outline, at):
@@ -145,7 +175,7 @@ def knuckles(f, joints, size, waist=0.62):
 
 
 def slab(f, outline, out, thick, spacing=1.5):
-    """A flat bone of the pelvis from its outline in side view. out gives its distance from the midline at places, thick its thickness."""
+    """A flat bone of the pelvis from its outline in side view. out is its distance from the midline."""
     low, high = outline.min(0) - 6, outline.max(0) + 6
     x, y, z = np.meshgrid(
         np.arange(low[0], high[0], spacing),
@@ -317,15 +347,15 @@ def teeth(f, along, roof):
     places = np.concatenate([np.linspace(203.5, 188, 4), np.linspace(180, 98.5, len(upper) - 4)])
     edge = OUTLINES["skull_low"][np.argsort(OUTLINES["skull_low"][:, 0])]
     for x, long in zip(places, upper):
-        out = np.interp(x, head.SECTIONS[:, 0], head.SECTIONS[:, 6]) - np.interp(x, [100, 175], [3.0, 4.0])
+        out = np.interp(x, *WIDE[:, :2].T) - np.interp(x, [100, 175], [1.6, 2.4])
         z = np.interp(x, *edge.T)
         tooth(
             f,
             [[x, out, z + 1.5], [x - 0.12 * long, out, z - 0.5 * long], [x - 0.38 * long, out - 0.9, z - 0.93 * long]],
         )
-    for x in np.linspace(199, 101, int(count)):
+    for x in np.linspace(196, 101, int(count)):
         long = share * np.interp(x, places[::-1], upper[::-1])
-        out = np.interp(x, head.SECTIONS[:, 0], head.SECTIONS[:, 8]) - 5.6
+        out = np.interp(x, *JAW[:, :2].T) - 1.4
         z = np.interp(x, along, roof)
         tooth(f, [[x, out, z - 1], [x - 0.10 * long, out, z + 0.5 * long], [x - 0.32 * long, out, z + 0.95 * long]])
 
@@ -337,36 +367,48 @@ def tooth(f, line):
 
 
 def skull(f, spacing=1.0):
-    grid, origin, step = head.solid(spacing, reach=12.0)
-    x, y, z = np.moveaxis(
-        HEAD.local(
-            np.stack(np.meshgrid(*(o + step * np.arange(n) for o, n in zip(origin, grid.shape)), indexing="ij"), -1)
-        ),
-        -1,
-        0,
-    )
+    corners = HEAD(np.stack(np.meshgrid((-20, 214), (0, 42), (-26, 74), indexing="ij"), -1).reshape(-1, 3))
+    start = np.floor(corners.min(0))
+    grid = np.stack(np.meshgrid(*(np.arange(a, b, spacing) for a, b in zip(start, corners.max(0))), indexing="ij"), -1)
+    x, y, z = np.moveaxis(HEAD.local(grid), -1, 0)
+    side = x[:, 0], z[:, 0]
     upper = np.vstack([OUTLINES["skull_top"], [[-3, 2]], OUTLINES["skull_low"][1:]])
     along = np.linspace(-9, 199, 40)
     bottom = np.interp(along, *OUTLINES["jaw_low"][np.argsort(OUTLINES["jaw_low"][:, 0])].T)
     roof = np.interp(along, [-9, 0, 20, 42, 60, 120, 199], [-1, -4, -1.5, 1.5, -5.5, -7.5, -6.0])
     lower = np.vstack([np.column_stack([along, bottom]), np.column_stack([along, roof])[::-1]])
-    for outline, wall, holes in (
-        (upper, 3.0, ("orbit", "naris", "antorbital_fenestra", "maxillary_fenestra", "infratemporal_fenestra")),
-        (lower, 3.6, ("mandibular_fenestra",)),
+    # How high between the lower edge of the skull and its roof places lie. The shelf stands out only near the roof.
+    at = np.arange(-15.5, 211.4, 0.5)
+    line = np.interp(x, at, spans(OUTLINES["skull_top"], at)[1])
+    share = np.clip((z - 2) / np.maximum(line - 5, 8), 0, 1)
+    low, middle, top, drop = (np.interp(x, WIDE[:, 0], c) for c in WIDE[:, 1:].T)
+    near = np.clip((share - 0.6) / 0.4, 0, 1) ** np.where(top > middle, 4.0, 1.3)
+    wide = np.where(share < 0.6, low + (middle - low) * share / 0.6, middle + (top - middle) * near)
+    arched = z - line + drop * (y / top) ** 2
+    jaw, inward = (np.interp(x, JAW[:, 0], c) for c in JAW[:, 1:].T)
+    jaw = jaw - inward * np.clip((np.interp(x, along, roof) - z) / np.interp(x, along, roof - bottom), 0, 1)
+    openings = "orbit", "naris", "antorbital_fenestra", "maxillary_fenestra", "infratemporal_fenestra"
+    for outline, half, over, wall, holes in (
+        (upper, wide, arched, 3.0, openings),
+        (lower, jaw, -np.inf, 3.6, ("mandibular_fenestra",)),
     ):
-        d = np.maximum(grid + (1.6 if outline is upper else 3.4), within(outline, x[:, 0], z[:, 0])[:, None])
+        a, b = np.maximum(within(outline, *side)[:, None], over), np.abs(y) - half
+        # The edges between sides and roof are rounded.
+        d = np.where((a > -2) & (b > -2), np.hypot(np.maximum(a + 2, 0), np.maximum(b + 2, 0)) - 2, np.maximum(a, b))
         d = np.maximum(d, -(d + wall))
         for hole in holes:
-            d = np.maximum(d, -np.maximum(within(OUTLINES[hole], x[:, 0], z[:, 0])[:, None], 3 - np.abs(y)))
-        f.volume(d, origin, step, blend=0.5)
+            d = np.maximum(d, -np.maximum(within(OUTLINES[hole], *side)[:, None], 3 - np.abs(y)))
+        d = np.concatenate([d[:, :0:-1], d], 1)
+        f.volume(d, start * (1, 0, 1) - (0, spacing * (d.shape[1] // 2), 0), spacing, blend=0.5)
     f.ellipsoid(HEAD([6, 0, 44]), (19, 17, 15), blend=4)
     f.ellipsoid(HEAD([13, 15, 68]), (11, 8.5, 9), blend=1, cut=True)
     teeth(f, along, roof)
-    # The ring of small plates inside the eye.
+    # The ring of small plates in the front of the eye, 29 mm wide inside and 43 outside (a relative's, scaled to this
+    # skull). The real eye filled it and was larger than the model's ball, so the ring lies a little behind its front.
     look, across, up = head.lids()
-    turn = np.linspace(0, 2 * np.pi, 33)[:, None]
-    ring = HEAD(head.EYE) + 9.5 * look + 18.0 * (np.cos(turn) * across + np.sin(turn) * up)
-    f.tube(ring, [3.5] * 33, blend=0.5, flat=[0.9] * 33, flat_axis=look)
+    turn = np.linspace(0, 2 * np.pi, 49)[:, None, None]
+    size, ahead = (np.linspace(a, b, 4)[None, :, None] for a, b in ((14.7, 21.3), (4.8, -3.2)))
+    f.sheet(HEAD(head.EYE) + ahead * look + size * (np.cos(turn) * across + np.sin(turn) * up), 1.4, blend=0.5)
 
 
 def meshes():

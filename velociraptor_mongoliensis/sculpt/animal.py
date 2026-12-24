@@ -1,18 +1,21 @@
 """Assemble the parts and mesh them.
 
-form() is the living body under its feathers. build() makes everything that the finished animal shows: the bare skin of
-the face, the hands and the feet on a plain body that the coat hides, the coat, the flight feathers, the claws and the eyes.
+form() is the living body under its feathers. build() makes what the finished animal shows: the bare skin of face, hands
+and feet on a plain body that the coat hides, the coat, the flight feathers, the claws and the eyes.
 """
 
 import sys
+from functools import cache
 from pathlib import Path
 
 import numpy as np
 from scipy.ndimage import gaussian_filter
+from scipy.spatial import cKDTree
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools"))
 
 import arms  # noqa: E402
+import backs  # noqa: E402
 import body  # noqa: E402
 import claws  # noqa: E402
 import coat  # noqa: E402
@@ -25,6 +28,8 @@ from sculptkit import feathers, parts, surface  # noqa: E402
 from sculptkit.field import Field  # noqa: E402
 
 LOW, HIGH = (-852, -130, -2), (720, 130, 780)
+#: The level of the ground, and how round the edges of the soles are that it presses flat.
+GROUND = 0.0, 2.0
 #: Boxes around the skin that shows: corners, voxel size, and the edge length asked for. The left limbs are mirrored.
 SKIN = {
     "head": ((496, -62, 592), (694, 62, 740), 2.0, 2.05),
@@ -33,6 +38,7 @@ SKIN = {
 }
 
 
+@cache
 def trunk(spacing=3.0):
     """Trunk, neck, tail and thighs as one grid of distances, with its corner and spacing.
 
@@ -54,15 +60,18 @@ def trunk(spacing=3.0):
     return most * soft + (1 - most) * grid, np.array([low[0], -axes[1][-1], low[2]]), spacing
 
 
-def form():
-    """The skin as one field: the body under the feathers, the face, the arms and the feet."""
+def form(whole=True):
+    """The skin as one field: the body under the feathers, the face, the arms and the feet.
+
+    With whole=False it leaves out what the coat of the body does not cover: the forearms, the hands and the toes.
+    """
     f = Field(grain=1.0)
     f.volume(*trunk(), blend=20)
     body.tail(f, behind=-400, blend=1)  # The grid is too coarse for the thin end of the tail.
-    legs.add(f)
-    arms.add(f)
+    (legs.add if whole else legs.shank_and_ankle)(f)
+    (arms.add if whole else arms.upper)(f)
     head.add(f)
-    f.floor(0.6, blend=5)
+    f.floor(*GROUND)
     return f
 
 
@@ -76,16 +85,24 @@ def _only(v, f, keep):
 
 
 def _fine(name, points, size):
-    """Edge lengths for skin(): finer around the eyes, the nostrils and the mouth, and in the folds between fingers and toes."""
-    if name != "head":
-        near = np.linalg.norm(points - (FOLD if name == "foot" else WEB), axis=1)
-        return np.interp(near, [14, 22] if name == "foot" else [7, 13], [0.6 * size, size])
-    p = HEAD.local(np.column_stack([points[:, 0], np.abs(points[:, 1]), points[:, 2]]))
+    """Edge lengths for skin(): finer around eyes, nostrils and mouth and in the folds between fingers and toes."""
+    if name == "foot":
+        return size * np.interp(np.linalg.norm(points - FOLD, axis=1), [14, 22], [0.5, 1.0])
+    if name == "hand":
+        near = np.interp(np.linalg.norm(points - WEB, axis=1), [7, 13], [0.6, 1.0])
+        for finger in (1, 2, 3):  # The folds below the last joints.
+            joint, back, up = arms.end(finger)
+            away = np.linalg.norm(points - joint - 11 * back + 8 * up, axis=1)
+            near = np.minimum(near, np.interp(away, [9, 15], [0.55, 1.0]))
+        return near * size
+    left = np.column_stack([points[:, 0], np.abs(points[:, 1]), points[:, 2]])
+    seam, p = cKDTree(head.lid()[0]).query(left)[0], HEAD.local(left)
     eye = np.linalg.norm(p - head.EYE - 15 * head.LOOK, axis=1)
     nose = np.linalg.norm(p - (188, 11, 25), axis=1)
     lips = (p[:, 0] > 46) & (np.abs(p[:, 2] - head.side(np.clip(p[:, 0], 60, 206), 7)) < 3.4)
     tip = (p[:, 0] > 198) & (p[:, 2] < 8)
-    return np.select([eye < 17, lips | tip, (eye < 22) | (nose < 12)], [0.45 * size, 0.55 * size, 0.7 * size], size)
+    near = [seam < 2.4, eye < 17, lips | tip, (eye < 22) | (nose < 12)]
+    return size * np.select(near, [0.26, 0.45, 0.55, 0.7], 1.0)
 
 
 #: Where the raised second toe folds back against the foot, where the skin between the second and third finger ends, and
@@ -101,7 +118,7 @@ CLOSE = {
 
 
 def _drawn(low, high, places, reach, finer):
-    """The lines of a grid along one axis, drawn together around places: a map from even steps, and how many millimetres it takes."""
+    """The lines of a grid along one axis, drawn together around places: a map from even steps, and its length in mm."""
     s = np.arange(low, high + 0.2, 0.2)
     near = np.max([1 - surface.step(np.abs(s - p), reach, reach + 8) for p in places], axis=0)
     even = np.concatenate([[0], np.cumsum(0.2 / (1 - (1 - finer) * near[:-1]))])
@@ -109,7 +126,7 @@ def _drawn(low, high, places, reach, finer):
 
 
 def _closely(field, low, high, voxel, target, reach, *places):
-    """A piece of skin from a grid that is twice as fine around some places, such as lids that are thinner than its usual cells."""
+    """A piece of skin from a grid that is twice as fine around places that are thinner than its usual cells."""
     maps = [_drawn(a, b, p, reach, 0.5) for a, b, p in zip(low, high, places)]
 
     def place(q):
@@ -122,8 +139,9 @@ def _closely(field, low, high, voxel, target, reach, *places):
 def skin(field, hull, sleeve):
     """The skin that shows: pieces that end under the coat. Returns vertices, triangles and the piece of each vertex.
 
-    hull and sleeve are the surfaces that the feathers of the body and of the arm grow from. What lies deeper in them than
-    their plain closed bodies can never be seen and is left out.
+    hull and sleeve are the surfaces that the feathers of the body and of the arm grow from. What lies deeper in them
+    than their plain closed bodies, or farther in from the edge of the coat than its first rows, is never seen: left
+    out.
     """
     out = []
     for name, (low, high, voxel, size) in SKIN.items():
@@ -132,8 +150,11 @@ def skin(field, hull, sleeve):
         coat_, sink = (sleeve, SINK["sleeve"]) if name == "hand" else (hull, SINK["hull"])
         keep = coat_(v) > -sink - 0.5
         if name == "hand":
-            along = (v - HAND.origin) @ HAND.along
-            keep = (along > 6) & (keep | (along > 90))
+            keep &= (v - HAND.origin) @ HAND.along > -14
+        else:
+            left = np.column_stack([v[:, 0], np.abs(v[:, 1]), v[:, 2]])
+            eye = np.linalg.norm(left - HEAD(head.EYE), axis=1)
+            keep &= (plumage.margin(left) < {"head": 20, "foot": 60}[name]) | (eye < CLEAR + 5)
         v, f = surface.largest(*_only(v, f, keep))
         sides = (1,) if name == "head" else (1, -1)
         for side in sides:
@@ -147,14 +168,20 @@ def skin(field, hull, sleeve):
     return out
 
 
-#: How far below the surfaces that the feathers grow from their plain closed bodies lie.
+#: How far below the surfaces that the feathers grow from their plain closed bodies lie, and the size of the balls
+#: around the eyes that these leave out, because they would come out of the hollow that the skin makes there.
 SINK = {"hull": 3.6, "sleeve": 1.8}
+CLEAR = 27.0
 
 
-def under(field, sink, low, high, voxel):
-    """A plain closed body that lies a little below the surface the feathers grow from."""
-    v, f = surface.largest(*surface.extract(lambda p: field(p) + sink, low, high, voxel))
-    return v, f
+def under(field, sink, low, high, voxel, open_=0.0):
+    """A plain closed body a little below the surface the feathers grow from, open_ millimetres open around the eyes."""
+
+    def lower(p):
+        away = np.linalg.norm(p * np.where(p[:, 1:2] < 0, (1, -1, 1), 1) - HEAD(head.EYE), axis=1)
+        return np.maximum(field(p) + sink, open_ - away)
+
+    return surface.largest(*surface.extract(lower, low, high, voxel))
 
 
 def eyes(rings=24, around=48):
@@ -162,7 +189,7 @@ def eyes(rings=24, around=48):
     out = []
     for side in (1, -1):
         turn = np.array([1, side, 1])
-        out.append(parts.eyeball(HEAD(head.EYE) * turn, head.EYE_RADIUS, look * turn, rings=rings, around=around))
+        out.append(parts.eyeball(HEAD(head.EYE) * turn, head.BALL, look * turn, rings=rings, around=around))
     return out
 
 
@@ -186,29 +213,30 @@ def build(seed=7, say=print):
         "flesh_f": f,
         "flesh_liters": np.einsum("ij,ij->", v[f[:, 0]], np.cross(v[f[:, 1]], v[f[:, 2]])) / 6e6,
     }
-    hull, sleeve = plumage.body(), plumage.arm()
+    hull, sleeve = plumage.body(form(whole=False)), plumage.arm()
     hv, hf = surface.largest(*surface.extract(hull, LOW, HIGH, 4.0))
     out |= {"hull_v": hv, "hull_f": hf}
     say(f"flesh {len(f):,} triangles, plumage surface {len(hf):,}")
 
     fan = wings.Fan(hull, sleeve)
-    quills, coverts, cover = wings.wing(fan, rng)
-    rectrices, tail_coverts = wings.tail(hull, rng)
-    kinds = coat.body_coat(hull, hv, hf, lambda k: wings.pressed(k, fan, quills), cover, rng)
+    # No two wings are quite alike.
+    left, right = (wings.wing(fan, rng) for _ in range(2))
+    (left_tail, right_tail), tail_coverts, tail_start = wings.tail(hull, rng)
+    press = lambda k: wings.pressed(k, fan, left[0], right[0])  # noqa: E731
+    kinds = coat.body_coat(hull, hv, hf, sleeve, press, left[2], tail_start, rng)
     tract = [("body", k) for k in kinds]
-    left = coat.arm_coat(sleeve, cover, rng)
-    tract += [("arm", k) for k in left + [coat.flipped(k) for k in left]]
-    tract += [("covert", k) for k in wings.sheets(coverts)] + [("tail", k) for k in wings.sheets(tail_coverts)]
+    for side, (blades, _, cover) in ((1, left), (-1, right)):
+        press = lambda k, blades=blades: wings.pressed(k, fan, blades, blades)  # noqa: E731
+        tract += [("arm", k if side == 1 else coat.flipped(k)) for k in coat.arm_coat(sleeve, cover, press, rng)]
+    tract += [("covert", k) for k in wings.sheets(left[1] + wings.mirrored(right[1]))]
+    tract += [("tail", k) for k in wings.sheets(tail_coverts)]
+    tract += [("lash", k) for k in coat.lashes(rng)]
     kinds = [k for _, k in tract]
     pv, pf, owner = feathers.merged([(k.points, k.faces) for k in kinds])
     out["feather_tract"] = np.concatenate([np.full(len(k.root), name) for name, k in tract])
-    out["feather_loose"] = np.concatenate(
-        [
-            plumage.growth(k.root)[0][:, 4] if name == "body" else np.full(len(k.root), number("barbs", "wing"))
-            for name, k in tract
-        ]
-    )
-    single = coat.fringes(kinds, out["feather_loose"], rng)
+    stiff = number("barbs", "wing")
+    out["feather_loose"] = np.concatenate([getattr(k, "loose", np.full(len(k.root), stiff)) for k in kinds])
+    single = coat.fringes(kinds, rng)
     values = {name: np.concatenate([getattr(k, name).ravel() for k in kinds]) for name in ("across", "along")}
     out |= {
         "plumage_v": np.vstack([pv, single.v]),
@@ -219,16 +247,17 @@ def build(seed=7, say=print):
     }
     for name in ("length", "width", "root"):
         out[f"feather_{name}"] = np.concatenate([getattr(k, name) for k in kinds])
-    qv, qf, quv, owner = wings.both(quills + rectrices)
+    flight = left[0] + left_tail + wings.mirrored(right[0]) + right_tail
+    qv, qf, quv, owner = wings.joined(flight)
     out |= {"quills_v": qv, "quills_f": qf, "quills_uv": quv, "quills_owner": owner}
     say(
         f"{len(out['feather_length']):,} feathers, {len(pf):,} triangles, and {len(single.f):,} single barbs; "
-        f"{len(quills + rectrices) * 2} flight feathers, {len(qf):,} triangles"
+        f"{len(flight)} flight feathers, {len(qf):,} triangles"
     )
 
     pieces = skin(flesh, hull, sleeve)
-    bare = [("under", *under(hull, SINK["hull"], LOW, HIGH, 14.0))]
-    a = under(sleeve, SINK["sleeve"], (90, 20, 150), (320, 130, 440), 9.0)
+    bare = [("under", *under(hull, SINK["hull"], LOW, HIGH, 14.0, CLEAR))]
+    a = under(sleeve, SINK["sleeve"], (90, 20, 150), (320, 130, 440), 6.0)
     bare += [("under", *a), ("under", a[0] * (1, -1, 1), a[1][:, ::-1])]
     pieces = [(v, f, name) for name, v, f in bare] + pieces
     for name in claws.NAMES:
@@ -244,6 +273,7 @@ def build(seed=7, say=print):
     out["claws_v"], out["claws_f"], out["claws_uv"] = stacked([c[1:] for c in claws.extras()])
     out["eyes_v"], out["eyes_f"], out["eyes_uv"] = stacked(eyes())
     say(f"hide {len(out['hide_f']):,}, claws {len(out['claws_f']):,}, eyes {len(out['eyes_f']):,}")
-    total = sum(len(out[f"{k}_f"]) for k in ("hide", "plumage", "quills", "claws", "eyes"))
-    say(f"{total:,} triangles in all")
+    count, share = backs.add(out)
+    say(f"backs of feathers {count:,}, which close {100 * share:.0f} % of what one would see through them")
+    say(f"{sum(len(out[f'{k}_f']) for k in backs.MESHES):,} triangles in all")
     return out

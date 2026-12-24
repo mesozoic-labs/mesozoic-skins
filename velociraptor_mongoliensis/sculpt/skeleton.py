@@ -1,13 +1,31 @@
 """The rig's skeleton: where every joint lies, how far it turns, and which flesh moves with it. In metres.
 
-Bodies that the training model in mesozoic-labs also has keep its names. The chest, the two upper joints of the neck, the outer
-halves of the toes, the thumb and the fingers are extra.
+Bodies that the training model in mesozoic-labs also has keep its names. The chest, the two upper joints of the neck,
+the outer halves of the toes, the thumb and the fingers are extra.
 """
+
+import sys
+from pathlib import Path
 
 import numpy as np
 
-from adult import FINGERS, FOOT, FOREARM, HAND, JOINTS, PELVIS, SHANK, SPINE, THIGH, TOES, UPPER_ARM, number
-from sculptkit.rig import Bone, ordered
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools"))
+
+from adult import (  # noqa: E402
+    FINGERS,
+    FOOT,
+    FOREARM,
+    HAND,
+    JOINTS,
+    PELVIS,
+    SHANK,
+    SPINE,
+    THIGH,
+    TOES,
+    UPPER_ARM,
+    number,
+)
+from sculptkit.rig import Bone, ordered  # noqa: E402
 
 #: Vertebrae at the joints of the rig, counted from the front of the neck and of the tail.
 NECK, TAIL = (0, 3, 6), (0, 4, 9, 16, 25)
@@ -28,7 +46,8 @@ def bodies():
     neck, trunk, tail = (SPINE.joints[k] for k in ("neck", "trunk", "tail"))
     at = {k: [(x, 0.0, z) for x, z in v] for k, v in (("neck", neck), ("trunk", trunk), ("tail", tail))}
     out = {
-        "pelvis": Bone(None, _mm(PELVIS.origin), flesh=_line([(-190, 0, 425), (-60, 0, 412), at["trunk"][CHEST]], (62, 100))),
+        "pelvis": Bone(None, _mm(PELVIS.origin),
+                       flesh=_line([(-190, 0, 425), (-60, 0, 412), at["trunk"][CHEST]], (62, 100))),
         "chest": Bone("pelvis", _mm(at["trunk"][CHEST]), (("chest_pitch", "y", -6, 6), ("chest_yaw", "z", -6, 6)),
                       _line([at["trunk"][CHEST], (262, 0, 430), at["neck"][0]], (104, 100))),
     }  # fmt: skip
@@ -62,7 +81,12 @@ def bodies():
 
 
 def _limbs(side, flip):
-    """One leg and one arm. Angles have the same sense on both sides: positive turns out and forward."""
+    """One leg and one arm. Angles have the same sense on both sides.
+
+    A positive angle swings the thigh down and back, bends the knee, opens the ankle and curls the toes down, but it
+    unfolds the second toe. It lifts the elbow, folds the elbow and the wrist, and closes the fingers. Rolls and spreads
+    turn outward, and so does the yaw of the hip, while that of the shoulder turns inward.
+    """
     outward = flip[1]
 
     def limb(parent, at, joints, line, radii):
@@ -82,13 +106,16 @@ def _limbs(side, flip):
 
     hip, knee, ankle, toes = (JOINTS[k] for k in ("hip", "knee", "ankle", "toes"))
     out = {
-        f"{side}_thigh": limb("pelvis", hip, (("hip_pitch", "y", -40, 45), ("hip_roll", "x", -12, 14), ("hip_yaw", "z", -12, 12)),
+        f"{side}_thigh": limb("pelvis", hip,
+                              (("hip_pitch", "y", -40, 45), ("hip_roll", "x", -12, 14), ("hip_yaw", "z", -12, 12)),
                               [THIGH(-0.12, 0, 22), THIGH(0.5, 0, 10), knee], (66, 46)),
-        f"{side}_tibia": limb(f"{side}_thigh", knee, (("knee", "y", -45, 62),), [SHANK(0.0, -8), SHANK(0.45, -5), ankle], (38, 24)),
-        f"{side}_metatarsus": limb(f"{side}_tibia", ankle, (("ankle", "y", -62, 34), ("ankle_roll", "x", -10, 10)), [ankle, FOOT(0.96)], (24,)),
+        f"{side}_tibia": limb(f"{side}_thigh", knee, (("knee", "y", -45, 62),),
+                              [SHANK(0.0, -8), SHANK(0.45, -5), ankle], (38, 24)),
+        f"{side}_metatarsus": limb(f"{side}_tibia", ankle, (("ankle", "y", -62, 34), ("ankle_roll", "x", -10, 10)),
+                                   [ankle, FOOT(0.96)], (24,)),
     }  # fmt: skip
     names = {2: ("toe_d2", "tip_d2", "toe_claw"), 3: ("toe_d3", "tip_d3"), 4: ("toe_d4", "tip_d4")}
-    limits = {2: ((-60, 65), (-28, 60), (-70, 30)), 3: ((-70, 40), (-45, 35)), 4: ((-70, 40), (-45, 35))}
+    limits = {2: ((-60, 65), (-14, 164), (-70, 30)), 3: ((-70, 40), (-45, 35)), 4: ((-70, 40), (-45, 35))}
     for toe, bones in names.items():
         places = TOES[toe]
         parent = f"{side}_metatarsus"
@@ -102,14 +129,14 @@ def _limbs(side, flip):
     # The elbow bends about the axis across both arm bones. The wrist only folds the hand sideways, toward the ulna.
     elbow = np.cross(UPPER_ARM.axis, FOREARM.axis)
     wrist = np.cross(FOREARM.axis, HAND.along)
-    shoulder = (("shoulder_pitch", "y", -45, 60), ("shoulder_roll", "x", -10, 65), ("shoulder_yaw", "z", -20, 35))
+    shoulder = (("shoulder_pitch", "y", -45, 60), ("shoulder_roll", "x", -10, 65), ("shoulder_yaw", "z", -35, 0))
     out[f"{side}_arm"] = limb("chest", JOINTS["shoulder"], shoulder, [JOINTS["shoulder"], JOINTS["elbow"]], (24,))
     out[f"{side}_forearm"] = limb(
-        f"{side}_arm", JOINTS["elbow"], (("elbow", elbow, -8, 85),), [JOINTS["elbow"], JOINTS["wrist"]], (22,)
+        f"{side}_arm", JOINTS["elbow"], (("elbow", elbow, -85, 5),), [JOINTS["elbow"], JOINTS["wrist"]], (22,)
     )
     knuckle = HAND(FINGERS[2][1])
     out[f"{side}_hand"] = limb(
-        f"{side}_forearm", JOINTS["wrist"], (("wrist", wrist, -8, 80),), [JOINTS["wrist"], knuckle], (19,)
+        f"{side}_forearm", JOINTS["wrist"], (("wrist", wrist, -80, 5),), [JOINTS["wrist"], knuckle], (19,)
     )
     curl = np.cross(HAND.along, HAND.palm)
     thumb = [HAND(p) for p in FINGERS[1][1:]]
@@ -122,7 +149,7 @@ def _limbs(side, flip):
 
 
 def lengths():
-    """Distances between joints that the evidence also gives, in millimetres: (name, value in the model, value asked for)."""
+    """Distances between joints that the evidence also gives, in mm: (name, value in the model, value asked for)."""
     j = {k: np.array(b.at) * 1000 for k, b in bodies().items()}
 
     def gap(a, b):
@@ -142,6 +169,5 @@ def lengths():
 
 if __name__ == "__main__":
     for name, bone in bodies().items():
-        print(
-            f"{name:14s} {bone.parent or '-':14s} {np.round(np.array(bone.at) * 1000, 1)}  {', '.join(j[0] for j in bone.joints)}"
-        )
+        joints = ", ".join(j[0] for j in bone.joints)
+        print(f"{name:14s} {bone.parent or '-':14s} {np.round(np.array(bone.at) * 1000, 1)}  {joints}")

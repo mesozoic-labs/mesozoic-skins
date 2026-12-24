@@ -3,7 +3,8 @@
 python clay.py OUT/form.npz picture.png view ... [--size WxH] [--samples N] [--columns N]
 python clay.py OUT/form.npz picture.png sheet          the contact sheet: the whole animal, its head, a wing and a foot
 python clay.py OUT/form.npz picture.png details        a second sheet with more close views
-python clay.py OUT/form.npz picture.png side --bones   the skeleton inside the bare body and the outline of the coat, for one view
+python clay.py OUT/form.npz picture.png side --bones   the skeleton in the bare body and the coat's outline, one view
+python clay.py OUT/form.npz picture.png outline        coat and skin from the side and above, with the evidence's
 """
 
 import argparse
@@ -16,8 +17,12 @@ from scipy.ndimage import binary_dilation, binary_erosion
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools"))
 
+import animal  # noqa: E402
 import bones  # noqa: E402
-from sculptkit import studio  # noqa: E402
+import plumage  # noqa: E402
+from adult import HEAD, number  # noqa: E402
+from sculptkit import studio, surface  # noqa: E402
+from sculptkit.field import Field  # noqa: E402
 
 #: Target in mm, distance in mm, azimuth (0 = from the front, 90 = from the animal's left), elevation, lens.
 VIEWS = {
@@ -58,6 +63,11 @@ VIEWS = {
     "tail_root": ((-190, 0, 440), 1100, 100, 14, 85),
     "tail_tip": ((-880, 0, 440), 900, 110, 50, 85),
     "vent": ((-140, 0, 380), 1100, 150, -20, 85),
+    "vent_side": ((-150, 0, 395), 900, 105, -8, 85),
+    "rear_low": ((-90, 0, 352), 2900, 146, -16, 120),
+    "nape": ((420, 0, 610), 760, 142, 38, 85),
+    "ankle": ((30, 45, 120), 420, 105, 4, 85),
+    "thigh_rear": ((-30, 50, 370), 1100, 138, 6, 85),
 }
 #: Rows of the two sheets: height in pixels, then the label, view and width of every picture.
 SHEETS = {
@@ -65,18 +75,28 @@ SHEETS = {
         (620, ("from the left", "side", 1400), ("right front", "hero_right", 1000)),
         (620, ("from the front", "front", 600), ("from behind", "back", 600), ("left rear", "rear34", 1200)),
         (330, ("from above", "top", 1200), ("from below", "below", 1200)),
-        (560, ("head", "head", 800), ("head, front three-quarter", "head34", 800), ("root of the tail", "tail_root", 800)),
+        (560, ("head", "head", 800), ("head, front three-quarter", "head34", 800),
+               ("root of the tail", "tail_root", 800)),
         (560, ("folded wing", "wing", 800), ("hand", "hand", 800), ("hind foot", "foot", 800)),
     ),
     "details": (
-        (560, ("head from the front", "head_front", 800), ("eye and cheek", "cheek", 800), ("chin and throat", "chin", 800)),
-        (560, ("breast", "breast", 800), ("back", "back34", 800), ("belly and vent", "vent", 800)),
+        (560, ("head from the front", "head_front", 800), ("eye and cheek", "cheek", 800),
+               ("chin and throat", "chin", 800)),
+        (560, ("eye", "eye", 800), ("throat", "throat", 800), ("nape", "nape", 800)),
+        (560, ("breast", "breast", 800), ("back", "back34", 800), ("rear quarter from below", "rear_low", 800)),
+        (560, ("vent and root of the tail", "vent_side", 800), ("the same from below", "vent", 800),
+               ("thigh and hips from behind", "thigh_rear", 800)),
         (560, ("tail", "tail", 800), ("end of the tail", "tail_tip", 800), ("wing from below", "wing_low", 800)),
-        (560, ("hand, inner side", "hand_in", 800), ("foot, inner side", "foot_in", 800), ("foot from above", "foot_top", 800)),
+        (560, ("hand, inner side", "hand_in", 800), ("ankle", "ankle", 800), ("foot, inner side", "foot_in", 800)),
+        (560, ("foot from above", "foot_top", 800), ("sole", "sole", 800), ("wing from in front", "wing_front", 800)),
     ),
 }  # fmt: skip
 #: Where the light stands for views that would otherwise lie in the animal's own shadow: azimuth and height in degrees.
-LIGHTS = {"hand_in": (4, 6), "foot_top": (62, 24)}
+#: Seen from the side the body is lit from behind, which shows every raised feather, but the face from in front.
+LIGHTS = {
+    "side": (36, 38), "right": (-36, 38), "head": (36, 34), "cheek": (28, 32), "eye": (22, 30), "throat": (40, 12),
+    "chin": (28, 8), "hand_in": (4, 6), "foot_top": (62, 24),
+}  # fmt: skip
 COLORS = {
     "hide": (0.17, 0.145, 0.12),
     "plumage": (0.155, 0.125, 0.092),
@@ -87,10 +107,10 @@ COLORS = {
 
 
 def sun(view, above=36, power=8.5):
-    """The key light for a view: on the camera's side of the animal, well aside, and above or for pictures from there below."""
+    """The key light for a view: on the camera's side, well aside, and above, or below for pictures from there."""
     _, _, azimuth, elevation, _ = view
     height = -above if elevation < -15 else above
-    turn = np.copysign(55 if abs(azimuth) < 50 else -68, azimuth)
+    turn = np.copysign(55 if abs(azimuth) < 50 else 68, azimuth)
     azimuth, height = {VIEWS[k]: v for k, v in LIGHTS.items()}.get(view, (azimuth + turn, height))
     return (0, np.deg2rad(90 - height), np.deg2rad(azimuth)), power
 
@@ -136,6 +156,64 @@ def see_through(form, path, view, size, samples):
     page.save(path)
 
 
+def outlines(form, path, scale=1.35):
+    """The coat and the skin from the side and above. Dots show the evidence's skin, rings the coat over it."""
+    left, right = -1020, 715
+
+    def panel(shapes, across, low, high, flip=1):
+        page = Image.new("RGB", (int((right - left) * scale), int((high - low) * scale)), (240, 238, 233))
+        pen = ImageDraw.Draw(page)
+
+        def put(p):
+            return np.column_stack([(p[:, 0] - left) * scale, (high - flip * p[:, across]) * scale])
+
+        for v, f, tone in shapes:
+            for triangle in put(v)[f].reshape(-1, 6).tolist():
+                pen.polygon(triangle, fill=tone)
+        return page, pen, put
+
+    def ring(pen, places, size, **colors):
+        for x, y in places:
+            pen.ellipse((x - size, y - size, x + size, y + size), **colors)
+
+    skin, coat = [], []
+    for way in (1, -1):  # The upper line, then the lower one.
+        body = [(q[0], 0, q[1] if way > 0 else q[2]) for q in number("check", "body") if q[0] < 470]
+        skull = [(q[0], 0, q[1] if way > 0 else q[2]) for q in number("check", "head") if q[0] > 2]
+        line = np.vstack([body, HEAD(np.array(skull))])
+        line = line[np.argsort(line[:, 0])]
+        along = np.gradient(line, axis=0)
+        away = way * np.column_stack([-along[:, 2], along[:, 1], along[:, 0]])
+        high = np.array([plumage.SIZES[k][3] for k in plumage.part(line)]) * (plumage.bare(line) < 0.5)
+        skin.append(line), coat.append(line + (high / np.linalg.norm(away, axis=1))[:, None] * away)
+    skin, coat = np.vstack(skin), np.vstack(coat)
+    whole = [(form[f"{k}_v"], form[f"{k}_f"], (201, 190, 172)) for k in ("plumage", "quills")]
+    side = [*whole, (form["flesh_v"], form["flesh_f"], (150, 112, 96))]
+    page, pen, put = panel(side, 2, -8, 770)
+    ring(pen, put(coat), 4, outline=(28, 88, 150), width=2)
+    ring(pen, put(skin), 3, fill=(20, 20, 20))
+    trunk = Field(grain=1.6)
+    trunk.volume(*animal.trunk(), blend=20)
+    trunk.volume(*animal.head.solid(), blend=11)
+    bare = surface.extract(trunk, animal.LOW, animal.HIGH, 5.0)
+    table = number("check", "body")
+    wide = np.vstack([np.column_stack([table[:, 0], s * table[:, 3], 0 * table[:, 0]]) for s in (1, -1)])
+    above, pen, put = panel([*whole, (*bare, (150, 112, 96))], 1, -170, 170)
+    ring(pen, put(wide), 3, fill=(20, 20, 20))
+    sheet = Image.new("RGB", (page.width, page.height + above.height + 6), (90, 90, 90))
+    sheet.paste(page, (0, 0)), sheet.paste(above, (0, page.height + 6))
+    pen = ImageDraw.Draw(sheet)
+    for y, text in (
+        (10, "coat (light), skin (dark); evidence: skin (dots), coat over it (rings)"),
+        (
+            page.height + 14,
+            "from above, without the arms: half widths of trunk, neck and tail. The thighs stand out beyond them",
+        ),
+    ):
+        pen.text((14, y), text, fill=(30, 30, 30), font_size=22)
+    sheet.save(path)
+
+
 def contact_sheet(form, path, rows, samples):
     """Pictures of several sizes on one page."""
     page = Image.new("RGB", (max(sum(cell[2] for cell in row[1:]) for row in rows), sum(row[0] for row in rows)))
@@ -155,13 +233,17 @@ def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("form")
     p.add_argument("picture")
-    p.add_argument("views", nargs="+", choices=[*VIEWS, *SHEETS], metavar="view")
+    p.add_argument("views", nargs="+", choices=[*VIEWS, *SHEETS, "outline"], metavar="view")
     p.add_argument("--size", default="800x520")
     p.add_argument("--samples", type=int, default=24)
     p.add_argument("--columns", type=int, default=2)
     p.add_argument("--bones", action="store_true")
     a = p.parse_args()
     (width, height), form = (int(n) for n in a.size.split("x")), np.load(a.form)
+    a.picture = str(Path(a.picture).resolve())  # Blender does not know the folder that this script was started in.
+    if a.views[0] == "outline":
+        outlines(form, a.picture)
+        return
     if a.bones:
         see_through(form, a.picture, VIEWS[a.views[0]], (width, height), a.samples)
         return

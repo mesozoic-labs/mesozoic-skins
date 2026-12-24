@@ -1,7 +1,7 @@
 """Build the animal.
 
 python make.py form OUT    sculpt and mesh the animal, and measure it against the evidence    OUT/form.npz
-python make.py skin OUT    UV maps, colors and relief                                         OUT/skin.npz, OUT/textures/
+python make.py skin OUT    UV maps, colors and relief                                        OUT/skin.npz, OUT/textures/
 
 With --size 0.5 the images get half as many pixels on each side, and --only paints single meshes again. Both are there
 to try things out.

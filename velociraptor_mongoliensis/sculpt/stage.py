@@ -1,7 +1,7 @@
 """The finished animal's materials, and the place it stands in: the dunes of the Djadokhta at the end of the afternoon.
 
-The rock that Velociraptor is found in was wind-blown sand: red to pale orange, rippled, with slip faces of up to 31 degrees,
-a few low dry shrubs and no grass. Lengths here are metres.
+The rock that Velociraptor is found in was wind-blown sand: red to pale orange, rippled, with slip faces of up to 31
+degrees, a few low dry shrubs and no grass. Lengths here are metres.
 """
 
 import bpy
@@ -22,7 +22,7 @@ AIR = (14.0, 260.0, 0.62)
 
 
 def feather_material(name, color, barbs, uv="barbs", rough=0.72):
-    """Soft feathers. barbs is the image that vanes.Close draws: it adds the barbs that the color image is too coarse for."""
+    """Soft feathers. barbs is the image that vanes.Close draws, for what the color image is too coarse for."""
     material = bpy.data.materials.new(name)
     nodes, links = material.node_tree.nodes, material.node_tree.links
     shader = nodes["Principled BSDF"]
@@ -63,7 +63,7 @@ def feather_material(name, color, barbs, uv="barbs", rough=0.72):
 
 
 def materials(folder, skin):
-    """One material for each mesh of the animal, from the images in folder and the depths of their relief in skin.npz."""
+    """One material for each mesh of the animal, from the images in folder and the relief's depths in skin.npz."""
 
     def image(name, space="sRGB"):
         return studio.picture(next(folder.glob(f"{name}.*")), space)
@@ -73,17 +73,17 @@ def materials(folder, skin):
 
     return {
         "hide": studio.skin_material(
-            "bare_skin", image("hide_color"), relief("hide"), float(skin["hide_depth"]), rough=(0.80, 0.50), specular=0.35, flesh=0.10,
-            shine=(0.12, 0.15),
+            "bare_skin", image("hide_color"), relief("hide"), float(skin["hide_depth"]), rough=(0.80, 0.50),
+            specular=0.35, flesh=0.10, shine=(0.12, 0.15),
         ),
         "plumage": feather_material("feathers", image("plumage_color"), image("barbs", "Non-Color")),
         "quills": studio.skin_material(
-            "flight_feathers", image("quills_color"), relief("quills"), float(skin["quills_depth"]), rough=(0.70, 0.50), specular=0.28,
-            flesh=0.0, sheen=0.10, shine=(0.06, 0.12),
+            "flight_feathers", image("quills_color"), relief("quills"), float(skin["quills_depth"]), rough=(0.70, 0.50),
+            specular=0.28, flesh=0.0, sheen=0.10, shine=(0.06, 0.12),
         ),
         "claws": studio.skin_material(
-            "horn", image("claws_color"), relief("claws"), float(skin["claws_depth"]), rough=(0.52, 0.30), specular=0.50, flesh=0.0,
-            shine=(0.30, 0.30),
+            "horn", image("claws_color"), relief("claws"), float(skin["claws_depth"]), rough=(0.52, 0.30),
+            specular=0.50, flesh=0.0, shine=(0.30, 0.30),
         ),
         "eyes": studio.plain_material("eye", image("eyes_color"), 0.30, coat=1.0),
     }  # fmt: skip
@@ -173,7 +173,7 @@ def prints(x, y):
 
 
 def lines(fine, near, reach, rough=0.015, count=62):
-    """Places of grid lines along one axis: fine ones from fine[0] to fine[1], wider ones over near, then ever wider to reach."""
+    """Places of grid lines along one axis: fine from fine[0] to fine[1], wider over near, then ever wider to reach."""
     a = np.arange(fine[0], fine[1], fine[2])
     b, c = np.arange(near[0], fine[0], rough), np.arange(fine[1], near[1], rough)
     grow = np.linspace(0, 1, count + 1)[1:]
@@ -192,9 +192,9 @@ def height(x, y):
 
 
 def sand():
-    """Fine red to pale orange sand. Far away, where the grid is too wide for them, the ripples are drawn by a bump map."""
-    material = studio.noisy_material("sand", (0.345, 0.172, 0.090), (0.52, 0.292, 0.168), 0.9, rough=0.95, bump=0.004, detail=10,
-                                     ends=(0.36, 0.70), specular=0.12)  # fmt: skip
+    """Fine red to pale orange sand. Far away, where the grid is too wide for ripples, a bump map draws them."""
+    material = studio.noisy_material("sand", (0.345, 0.172, 0.090), (0.52, 0.292, 0.168), 0.9, rough=0.95, bump=0.004,
+                                     detail=10, ends=(0.36, 0.70), specular=0.12)  # fmt: skip
     nodes, links = material.node_tree.nodes, material.node_tree.links
     shader = nodes["Principled BSDF"]
     where = next(n for n in nodes if n.type == "TEX_COORD")
@@ -241,7 +241,7 @@ def sand():
 
 
 def shrub(rng, material, name="shrub"):
-    """A low dry shrub about 1 m across before scaling: stems that fork again and again, bare but for a few curled leaves."""
+    """A low dry shrub about 1 m across before scaling: stems that fork again and again, with a few curled leaves."""
     v, f = [], []
 
     def twig(start, way, length, thick, level):
@@ -282,7 +282,7 @@ def shrub(rng, material, name="shrub"):
 
 
 def tube(rng, material):
-    """A chalky tube that formed around a root, as the wind digs them out of the Djadokhta's sand. 1 m long before scaling."""
+    """A chalky tube that formed around a root, as the wind digs them out of the sand. 1 m long before scaling."""
     t = np.linspace(-0.5, 0.5, 14)
     path = np.column_stack([t, 0.10 * np.sin(5 * t + rng.uniform(0, 6)), 0.05 * np.sin(8 * t + rng.uniform(0, 6))])
     turn = np.linspace(0, 2 * np.pi, 9, endpoint=False)
@@ -342,7 +342,7 @@ def light():
     return lamp
 
 
-#: Point to look at in metres, distance, azimuth, elevation, lens and f-stop, as in studio.camera(). The last one renders.
+#: Point to look at in metres, distance, azimuth, elevation, lens and f-stop, as in studio.camera(). The last renders.
 CAMERAS = {
     "camera_face": ((0.585, 0.0, 0.660), 1.25, 52, 3, 100, 16),
     "camera_wing": ((0.085, 0.09, 0.300), 1.45, 84, 3, 100, 16),

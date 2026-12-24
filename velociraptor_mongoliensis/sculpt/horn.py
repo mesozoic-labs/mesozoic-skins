@@ -1,4 +1,4 @@
-"""Paint the claws: dark horn that grows in thin layers from the root, scratched and worn paler where it meets the ground."""
+"""Paint the claws: dark horn that grows in thin layers from the root, worn paler where it meets the ground."""
 
 import numpy as np
 
@@ -11,8 +11,8 @@ ROWS, AROUND = 23, 22  # As claws.Claw.mesh() lays out its points.
 
 
 def lay_out(form, size):
-    """Each claw's own place in the image. Returns UVs for the corners of the triangles, and per vertex the claw's number
-    and size, and how far around it each point lies."""
+    """Each claw's own place in the image. Returns UVs for the corners of the triangles, and per vertex the claw's
+    number and size, and how far around it each point lies."""
     v, f, old = form["claws_v"], form["claws_f"], form["claws_uv"]
     each = ROWS * AROUND + 2
     claw = np.arange(len(v)) // each

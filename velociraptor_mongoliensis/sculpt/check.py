@@ -2,8 +2,8 @@
 
 python check.py OUT        after "python make.py form OUT"
 
-Targets come from the "check" part of adult.json and from the measured bones. A star marks what lies outside the range given there,
-or more than 5 percent and 3 mm away where the source gives no range.
+Targets come from the "check" part of adult.json and from the measured bones. A star marks what lies outside the range
+given there, or more than 5 percent and 3 mm away where the source gives no range.
 """
 
 import sys
@@ -13,13 +13,32 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools"))
 
+import bpy  # noqa: E402, F401  (mathutils comes with it)
+from mathutils.bvhtree import BVHTree  # noqa: E402
+
 import animal  # noqa: E402
 import arms  # noqa: E402
 import bones  # noqa: E402
 import claws  # noqa: E402
+import head  # noqa: E402
 import legs  # noqa: E402
+import plumage  # noqa: E402
 import skeleton  # noqa: E402
-from adult import FINGERS, FOOT, FOREARM, HAND, HEAD, JOINTS, SHANK, SPEC, SPINE, THIGH, TOES, UPPER_ARM, number  # noqa: E402
+from adult import (  # noqa: E402
+    FINGERS,
+    FOOT,
+    FOREARM,
+    HAND,
+    HEAD,
+    JOINTS,
+    SHANK,
+    SPEC,
+    SPINE,
+    THIGH,
+    TOES,
+    UPPER_ARM,
+    number,
+)
 from sculptkit.field import Field  # noqa: E402
 from sculptkit.rig import owners  # noqa: E402
 
@@ -62,7 +81,7 @@ def leave(field, at, way, step=0.5):
 
 
 def weigh(field, low=animal.LOW, high=animal.HIGH, spacing=6.0):
-    """The flesh as small cubes: the body part, the place in millimetres and the mass of each, with the densities in adult.json."""
+    """The flesh as small cubes: body part, place in mm and mass of each, with the densities in adult.json."""
     axes = [np.arange(a + spacing / 2, b, spacing) for a, b in zip(low, high)]
     q = np.stack(np.meshgrid(*axes, indexing="ij"), -1).reshape(-1, 3)
     q = q[field(q) < 0]
@@ -81,8 +100,9 @@ def rows(form):
     v, f = form["flesh_v"], form["flesh_f"]
     check = SPEC["check"]
     out = [(name, value, target, None, None) for name, value, target in skeleton.lengths()]
-    ours = {**JOINTS, "toe_base_3": TOES[3][0], "toe_tip_3": TOES[3][-1], "toe_tip_2": TOES[2][-1], "finger_2_tip": HAND(FINGERS[2][-1]),
-            "head_joint": JOINTS["head"], "jaw_joint": HEAD([0, 32, 0]), "snout_tip": JOINTS["snout"]}  # fmt: skip
+    ours = {**JOINTS, "toe_base_3": TOES[3][0], "toe_tip_3": TOES[3][-1], "toe_tip_2": TOES[2][-1],
+            "finger_2_tip": HAND(FINGERS[2][-1]), "head_joint": JOINTS["head"], "jaw_joint": HEAD([0, 32, 0]),
+            "snout_tip": JOINTS["snout"]}  # fmt: skip
     away = {k: np.linalg.norm(ours[k] - np.array(p)) for k, p in check["joints"]["value"].items()}
     worst = max(away, key=away.get)
     out.append((f"joints, most out of place: {worst.replace('_', ' ')}", away[worst], 0.0, 0, 3))
@@ -101,7 +121,7 @@ def rows(form):
     skull = HEAD.local(v[v[:, 0] > 470])
     add("width of the head's skin", 2 * skull[:, 1].max(), "skull_width")
     horn = {n: (cv, cf) for n, cv, cf, _ in claws.extras()}
-    left = v[(v[:, 1] > 10) & (v[:, 2] < 40)]
+    left = v[(v[:, 1] > 10) & (v[:, 2] < 20)]
     add(
         "foot, heel pad to tip of horn III",
         horn["l_toe_3"][0][:, 0].max() - left[left[:, 1] < 70][:, 0].min(),
@@ -147,7 +167,8 @@ def stations(form):
     out += [(f"head, {k}", np.array(g)) for k, g in gaps.items()]
     alone = Field(grain=1.0)
     legs.thigh(alone)
-    arms.arm(alone)
+    arms.upper(alone)
+    arms.forearm(alone)
     for name, part in (
         ("thigh", THIGH),
         ("shank", SHANK),
@@ -178,10 +199,62 @@ def stations(form):
     return out
 
 
+def outward(v, f):
+    """The middle of every triangle, the way out from it, and its area."""
+    a, b, c = (v[f[:, k]] for k in range(3))
+    cross = np.cross(b - a, c - a)
+    size = np.linalg.norm(cross, axis=1)
+    return (a + b + c) / 3, cross / np.maximum(size, 1e-12)[:, None], size / 2
+
+
+def heights(form, count=400):
+    """How high the coat stands over the skin: for each part of the body the height in the evidence, the usual one here,
+    and between which heights four fifths of the places lie. It is measured straight out from the skin."""
+    rng = np.random.default_rng(5)
+    places, normal, area = outward(form["flesh_v"], form["flesh_f"])
+    part, covered = plumage.part(places), plumage.bare(places) < 0.02
+    body = form["feather_tract"][form["plumage_owner"][form["plumage_f"][:, 0]]] == "body"
+    tree = BVHTree.FromPolygons(form["plumage_v"].tolist(), form["plumage_f"][body].tolist())
+    for name, sizes in plumage.SIZES.items():
+        mine = np.flatnonzero((part == name) & covered)
+        if len(mine) < 20:
+            continue
+        reach = sizes[3] + 16.0
+        found = []
+        for i in rng.choice(mine, min(count, len(mine)), replace=False, p=area[mine] / area[mine].sum()):
+            hit = tree.ray_cast((places[i] + reach * normal[i]).tolist(), (-normal[i]).tolist(), reach)[3]
+            if hit is not None:
+                found.append(reach - hit)
+        if len(found) > 20:
+            yield name, sizes[3], *np.percentile(found, [50, 10, 90])
+
+
+def grown(form):
+    """The usual length and width of the feathers of each part of the body."""
+    body = form["feather_tract"] == "body"
+    size = np.column_stack([form["feather_length"], form["feather_width"]])[body]
+    part = plumage.part(form["feather_root"][body])
+    return {name: np.median(size[part == name], axis=0) for name in np.unique(part)}
+
+
+def tips(form, field):
+    """How far the ends of the feathers on the head stand out of the skin, one number for each feather."""
+    v, owner, along = form["plumage_v"], form["plumage_owner"], form["plumage_along"]
+    on_head = (form["feather_tract"] == "body") & (form["feather_root"][:, 0] > 480)
+    longest, out = np.zeros(len(on_head)), np.full(len(on_head), -np.inf)
+    np.maximum.at(longest, owner, along)
+    ends = on_head[owner] & (along > 0.85 * longest[owner])
+    np.maximum.at(out, owner[ends], field(v[ends]))
+    return out[on_head]
+
+
 def fit(field, meshes):
-    """How deep the bones lie under the skin: for each set the share outside, and the thinnest and usual cover in millimetres."""
+    """How deep the bones lie under the skin: for each set the share outside, and the thinnest and usual cover."""
+    eye = HEAD(head.EYE)
     for name, v, _ in meshes:
-        d = -field(v[:: max(len(v) // 40000, 1)])
+        v = v[:: max(len(v) // 40000, 1)]
+        ball = np.linalg.norm(v * np.where(v[:, 1:2] < 0, (1, -1, 1), 1) - eye, axis=1) - head.BALL
+        d = -np.minimum(field(v), ball)  # The ring of bone plates lies inside the eyeball.
         yield name, float(np.mean(d < 0)), *(float(q) for q in np.percentile(d, [0.1, 5, 50]))
 
 
@@ -190,9 +263,8 @@ def report(form, say=print):
     for what, value, target, low, high in rows(form):
         gap = value - target
         off = not (low <= value <= high) if low is not None else abs(gap) > max(3.0, 0.05 * abs(target))
-        say(
-            f"{what:44s}{value:9.1f}{target:9.1f}{gap:+8.1f}{' *' if off else '  '} {f'{low:g} to {high:g}' if low is not None else ''}"
-        )
+        reach = f"{low:g} to {high:g}" if low is not None else ""
+        say(f"{what:44s}{value:9.1f}{target:9.1f}{gap:+8.1f}{' *' if off else '  '} {reach}")
     field = animal.form()
     owner, places, mass = weigh(field)
     check = SPEC["check"]
@@ -202,15 +274,14 @@ def report(form, say=print):
         ("mass of the flesh, kg", mass.sum(), "mass"),
         ("center of mass ahead of the hips", middle[0], "center_of_mass_x"),
     ):
-        low, high = check[name]["range"]
+        target, (low, high) = check[name]["value"], check[name]["range"]
         off = " " if low <= value <= high else "*"
-        say(
-            f"{what:44s}{value:9.1f}{check[name]['value']:9.1f}{value - check[name]['value']:+8.1f} {off} {low:g} to {high:g}"
-        )
+        say(f"{what:44s}{value:9.1f}{target:9.1f}{value - target:+8.1f} {off} {low:g} to {high:g}")
     say(f"{'center of mass above the ground':44s}{middle[2]:9.1f}")
     groups = {
         "head": ("skull",), "neck": ("neck",), "trunk": ("pelvis", "chest"), "tail": ("tail",),
-        "legs": ("_thigh", "_tibia", "_metatarsus", "_toe", "_tip"), "arms": ("_arm", "_forearm", "_hand", "_thumb", "_fingers"),
+        "legs": ("_thigh", "_tibia", "_metatarsus", "_toe", "_tip"),
+        "arms": ("_arm", "_forearm", "_hand", "_thumb", "_fingers"),
     }  # fmt: skip
     shares = {
         k: sum(mass[owner == n].sum() for n in np.unique(owner) if any(p in n for p in parts))
@@ -225,11 +296,29 @@ def report(form, say=print):
     say(f"\n{'bones under the skin':32s}{'outside':>9s}{'thinnest':>10s}{'5 %':>7s}{'half':>7s}")
     for name, outside, least, thin, half in fit(field, bones.meshes()):
         say(f"{name:32s}{100 * outside:8.2f}%{least:10.1f}{thin:7.1f}{half:7.1f}")
-    quills, plumage = form["quills_v"], form["plumage_v"]
-    say(f"\nfeathers: lowest wing tip {quills[quills[:, 0] > -200][:, 2].min():.0f} above the ground, "
-        f"widest {2 * np.abs(plumage[:, 1]).max():.0f}, tail feathers end {SPINE(SPINE.tail_tip)[0] - quills[:, 0].min():.0f} behind the last vertebra, "
-        f"whole animal {max(form['hide_v'][:, 0].max(), plumage[:, 0].max()) - quills[:, 0].min():.0f} long")  # fmt: skip
-    say(f"third toe's pads touch the ground: {form['hide_v'][:, 2].min():.1f}, toe tips {TOES[3][-1][2]:.1f}")
+    say("\nthe coat, mm: evidence and usual     height over the skin   four fifths between    length           width")
+    size = grown(form)
+    for name, target, usual, low, high in heights(form):
+        (long, _, wide, _), (length, width) = plumage.SIZES[name], size[name]
+        say(f"{name.replace('_', ' '):35s}{target:9.0f}{usual:8.1f}   {f'{low:.1f} and {high:.1f}':>16s}"
+            f"{long:12.0f}{length:6.0f}{wide:10.1f}{width:6.1f}")  # fmt: skip
+    ends = tips(form, field)
+    say(f"\n{len(ends):,} feathers on the head: {np.sum(ends < 0.2)} end less than 0.2 mm outside the skin, "
+        f"the lowest at {ends.min():.2f}")  # fmt: skip
+    quills, wide = form["quills_v"], 2 * np.abs(form["plumage_v"][:, 1]).max()
+    last, behind = quills[:, 0].min(), SPINE(SPINE.tail_tip)[0] - quills[:, 0].min()
+    say(
+        f"\nfeathers: lowest wing tip {quills[quills[:, 0] > -200][:, 2].min():.0f} above the ground, "
+        f"widest {wide:.0f}, tail feathers end {behind:.0f} behind the last vertebra, "
+        f"whole animal {form['hide_v'][:, 0].max() - last:.0f} long"
+    )
+    middle, normal, area = outward(form["hide_v"], form["hide_f"])
+    down = (normal[:, 2] < -0.5) & (middle[:, 1] > 0)
+    soles = [area[down & (middle[:, 2] < z)].sum() / 100 for z in (0.1, 0.5)]
+    say(
+        f"lowest place of the skin {form['hide_v'][:, 2].min():.2f}. Of each foot {soles[0]:.1f} square cm lie on the "
+        f"ground and {soles[1]:.1f} within half a millimetre of it"
+    )
 
 
 if __name__ == "__main__":

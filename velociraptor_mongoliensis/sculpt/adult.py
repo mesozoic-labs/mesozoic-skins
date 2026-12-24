@@ -31,7 +31,7 @@ def along(a, b):
 
 
 class Spine:
-    """The line through the middle of the vertebrae, by its length from above the hips: forward positive, back negative."""
+    """The line through the middle of the vertebrae, by its length from above the hips, positive toward the head."""
 
     def __init__(self):
         self.joints = {part: number("spine", part) for part in ("neck", "trunk", "sacrum", "tail")}
@@ -130,7 +130,8 @@ JOINTS = _leg()
 _joints, ANGLES = _arm()
 JOINTS |= _joints
 JOINTS |= {"head": SPINE(SPINE.head), "jaw": HEAD([0, 0, 0]), "snout": HEAD([211.4, 0, 10]),
-           "neck_base": SPINE(SPINE.neck_base), "tail_base": SPINE(SPINE.tail_base), "tail_tip": SPINE(SPINE.tail_tip)}  # fmt: skip
+           "neck_base": SPINE(SPINE.neck_base), "tail_base": SPINE(SPINE.tail_base),
+          "tail_tip": SPINE(SPINE.tail_tip)}  # fmt: skip
 
 
 class Segment:
@@ -178,31 +179,26 @@ def _toes():
 TOES = _toes()
 
 
-class Hand:
+class Hand(Frame):
     """The hand's own axes: along the second metacarpal, to the thumb's side, and in toward the palm."""
 
     def __init__(self):
-        self.origin = JOINTS["wrist"]
-        self.along = way(ANGLES["hand"], 0)
-        self.front = way(ANGLES["hand"] + 90)
-        self.palm = np.array([0.0, -1.0, 0.0])
-
-    def __call__(self, points):
-        """From along, front and palm to the animal's axes."""
-        return self.origin + np.asarray(points, float) @ np.array([self.along, self.front, self.palm])
+        super().__init__(JOINTS["wrist"], [way(ANGLES["hand"]), way(ANGLES["hand"] + 90), [0.0, -1.0, 0.0]])
+        self.along, self.front, self.palm = self.axes
 
 
 HAND = Hand()
 
 #: Where each metacarpal begins at the wrist and ends at its knuckle, toward the thumb and toward the palm.
-_KNUCKLES = {1: ((4.0, 7.5, 2.0), (11.0, 3.0)), 2: ((0.0, 0.0, 0.0), (0.0, 0.0)), 3: ((4.0, -8.5, 1.0), (-9.5, 2.0))}
+_KNUCKLES = {1: ((0.0, 7.5, 2.0), (11.0, 3.0)), 2: ((0.0, 0.0, 0.0), (0.0, 0.0)), 3: ((0.0, -8.5, 1.0), (-9.5, 2.0))}
 
 
 def _fingers():
-    """For fingers 1 to 3: wrist end of the metacarpal, every joint, and the tip of the claw's bone, in the hand's axes."""
+    """For each finger the wrist end of the metacarpal, every joint and the tip of the claw's bone, in hand axes."""
     out = {}
     for (finger, (start, end)), length in zip(_KNUCKLES.items(), number("arm", "metacarpals")):
-        places = [np.array(start), np.array([length, *end])]
+        aside = np.array(end) - start[1:]
+        places = [np.array(start), np.array([np.sqrt(length**2 - aside @ aside), *end])]
         aside = np.deg2rad({1: number("hand", "thumb_apart"), 2: 1.0, 3: -1.0}[finger])
         for bone, curl in zip(number("arm", f"finger_{finger}"), np.deg2rad(number("hand", f"curl_{finger}"))):
             step = [np.cos(curl) * np.cos(aside), np.cos(curl) * np.sin(aside), np.sin(curl)]

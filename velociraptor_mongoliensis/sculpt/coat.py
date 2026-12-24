@@ -1,4 +1,4 @@
-"""The coat: single feathers in even rows over the body, the arms, and the shoulder where it hangs over the folded wing."""
+"""The coat: single feathers in rows over the body, the arms, and the shoulder where it hangs over the folded wing."""
 
 from types import SimpleNamespace
 
@@ -8,49 +8,149 @@ from mathutils.bvhtree import BVHTree
 from scipy.ndimage import gaussian_filter
 from scipy.spatial import cKDTree
 
+import head
 import plumage
-from adult import FOREARM, HAND, JOINTS, SPINE, number
+from adult import FOREARM, HAND, HEAD, JOINTS, SPINE, number
 from sculptkit import feathers, pattern, surface
 from sculptkit.field import Field
 from sculptkit.surface import step
 
-#: Outlines of single sheets. Each row holds how far along the feather it lies, its half width and how many points it has.
-#: The last row is the round end: how far each point reaches across and along. Barbs belong to the paint, not to the outline.
+#: Outlines of single sheets. Each row holds how far along the feather it lies, its half width and how many points it
+#: has. Then its end, smooth for a small or stiff feather: how far each point reaches across and along. The small ones
+#: of face and legs are pointed, or they would look like scales. The end of a larger one splits into clumps of barbs,
+#: and the number says into how many.
 SHAPES = {
-    "long": (((0.0, 0.20, 2), (0.30, 0.76, 3), (0.64, 1.0, 5)), (-0.91, -0.70, -0.37, 0.0, 0.37, 0.70, 0.91),
-             (0.83, 0.925, 0.982, 1.0, 0.982, 0.925, 0.83)),
-    "middle": (((0.0, 0.26, 2), (0.36, 0.84, 3), (0.68, 1.0, 3)), (-0.90, -0.68, -0.35, 0.0, 0.35, 0.68, 0.90),
-               (0.84, 0.93, 0.984, 1.0, 0.984, 0.93, 0.84)),
-    "short": (((0.0, 0.40, 2), (0.56, 1.0, 3)), (-0.84, -0.36, 0.36, 0.84), (0.83, 0.985, 0.985, 0.83)),
-    "tiny": (((0.0, 0.60, 2), (0.52, 1.0, 2)), (-0.70, 0.0, 0.70), (0.86, 1.0, 0.86)),
-    # Wing coverts are stiffer and blunter.
-    "closed": (((0.0, 0.12, 2), (0.22, 0.66, 3), (0.48, 1.0, 5), (0.76, 1.0, 5)), (-0.94, -0.78, -0.44, 0.0, 0.44, 0.78, 0.94),
-               (0.875, 0.945, 0.987, 1.0, 0.987, 0.945, 0.875)),
+    "long": (((0.0, 0.20, 2), (0.30, 0.76, 3), (0.64, 1.0, 5)), 4),
+    "middle": (((0.0, 0.24, 2), (0.36, 0.84, 3), (0.68, 1.0, 3)), 3),
+    "short": (((0.0, 0.22, 2), (0.44, 1.0, 3)), ((-0.66, -0.17, 0.17, 0.66), (0.75, 0.99, 0.99, 0.75))),
+    "tiny": (((0.0, 0.30, 2), (0.38, 1.0, 2)), ((-0.42, 0.0, 0.42), (0.79, 1.0, 0.79))),
+    # The coverts of wing and tail are stiffer and blunter, and closed.
+    "covert": (((0.0, 0.20, 2), (0.36, 0.84, 3), (0.68, 1.0, 3)),
+               ((-0.90, -0.68, -0.35, 0.0, 0.35, 0.68, 0.90), (0.84, 0.93, 0.984, 1.0, 0.984, 0.93, 0.84))),
+    "closed": (((0.0, 0.12, 2), (0.22, 0.66, 3), (0.48, 1.0, 5), (0.76, 1.0, 5)),
+               ((-0.975, -0.90, -0.75, -0.53, -0.27, 0.0, 0.27, 0.53, 0.75, 0.90, 0.975),
+                (0.83, 0.893, 0.945, 0.98, 0.996, 1.0, 0.996, 0.98, 0.945, 0.893, 0.83))),
 }  # fmt: skip
 
 
-def outline(name):
-    """A shape's points, as shares of the half width across and of the length along, and its triangles."""
-    rows, across, reach = SHAPES[name]
-    x, s, f, start = [], [], [], 0
-    lines = [(np.linspace(-half, half, n), np.full(n, at)) for at, half, n in rows] + [
-        (np.array(across), np.array(reach))
-    ]
-    for i, (a, b) in enumerate(lines):
-        x.append(a), s.append(b)
-        n = len(a)
-        if i + 1 < len(lines):
-            m, left, right = len(lines[i + 1][0]), 0, 0
-            while left < n - 1 or right < m - 1:
-                # Step along whichever row lags behind, so that the triangles stay even.
-                if right < m - 1 and (left == n - 1 or (right + 0.5) / (m - 1) <= (left + 0.5) / (n - 1)):
-                    f.append((start + left, start + n + right + 1, start + n + right))
-                    right += 1
-                else:
-                    f.append((start + left, start + left + 1, start + n + right))
-                    left += 1
+def strips(sizes):
+    """Triangles between rows of points, from the root of a feather to its end. sizes counts the points of each row."""
+    f, start = [], 0
+    for n, m in zip(sizes, sizes[1:]):
+        left, right = 0, 0
+        while left < n - 1 or right < m - 1:
+            # Step along whichever row lags behind, so that the triangles stay even.
+            if right < m - 1 and (left == n - 1 or (right + 0.5) / (m - 1) <= (left + 0.5) / (n - 1)):
+                f.append((start + left, start + n + right + 1, start + n + right))
+                right += 1
+            else:
+                f.append((start + left, start + left + 1, start + n + right))
+                left += 1
         start += n
-    return np.concatenate(x), np.concatenate(s), np.array(f)
+    return np.array(f)
+
+
+def woven(x, y, first, n, m):
+    """Triangles between a row of n points and the m points of a frayed end behind it, so that none is turned over.
+
+    x and y hold the points of many feathers, one feather in each row, and first says where the row begins. All share
+    the triangles that fit them best: of all ways to step along the two rows the one with the evenest triangles.
+    """
+
+    def cost(*corners):
+        (ax, ay), (bx, by), (cx, cy) = ((x[:, i], y[:, i]) for i in corners)
+        area = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax)
+        sides = (bx - ax) ** 2 + (by - ay) ** 2 + (cx - bx) ** 2 + (cy - by) ** 2 + (ax - cx) ** 2 + (ay - cy) ** 2
+        even = 2 * 3**0.5 * area / np.maximum(sides, 1e-9)
+        return np.mean(1 - even + 20 * (even < 0.01))
+
+    low, end = first, first + n
+    best, came = {(0, 0): 0.0}, {}
+    for i in range(n):
+        for k in range(m):
+            for before, corners in (
+                ((i - 1, k), (low + i - 1, low + i, end + k)),
+                ((i, k - 1), (low + i, end + k, end + k - 1)),
+            ):
+                if before in best:
+                    total = best[before] + cost(*corners)
+                    if total < best.get((i, k), np.inf):
+                        best[i, k], came[i, k] = total, (before, corners)
+    at, out = (n - 1, m - 1), []
+    while at in came:
+        at, corners = came[at]
+        out.append(corners)
+    return np.array(out[::-1])
+
+
+def outline(name):
+    """A smooth shape's points, as shares of the half width across and of the length along, and its triangles."""
+    rows, (across, reach) = SHAPES[name]
+    x = [np.linspace(-half, half, n) for _, half, n in rows] + [np.array(across)]
+    s = [np.full(n, at) for at, _, n in rows] + [np.array(reach)]
+    return np.concatenate(x), np.concatenate(s), strips([len(a) for a in x])
+
+
+def frayed(name, length, width, loose, rng):
+    """The outlines of larger feathers, no two alike. Their round ends part into unequal clumps of barbs.
+
+    Between two clumps a narrow notch runs inward, the way barbs leave the shaft. loose says how frayed each feather is.
+    Returns places across and along, one row for each feather, the triangles, and which points lie on the clumps' ends.
+    """
+    rows, clumps = SHAPES[name]
+    count, start = len(length), rows[-1][0]
+    wide = 132 / clumps  # Degrees of the round end that one clump takes, as seen from its middle.
+    part = -66 + wide * (np.arange(1, clumps) + rng.uniform(-0.30, 0.30, (count, clumps - 1)))
+    side = np.full((count, 1), 66.0)
+    edge = np.hstack([-side, part, side])
+    gap = np.hstack([0 * side, np.rad2deg(rng.uniform(0.04, 0.095, part.shape)), 0 * side])
+    ragged = (0.05 + 0.13 * loose)[:, None]
+    reach = 1 - ragged * rng.random((count, clumps)) ** 1.3
+    reach /= reach.max(1, keepdims=True)
+    deep = rng.uniform(0.1, 1.0, part.shape) * np.minimum(1.4 + 3.8 * loose, 0.10 * length)[:, None]
+
+    def rim(degrees, far):
+        turn = np.deg2rad(degrees)
+        across = np.sign(turn) * np.abs(np.sin(turn)) ** 0.88 * (0.45 + 0.55 * far)
+        return across, start + (1 - start) * far * np.cos(turn) ** 0.88
+
+    x, s, ends = [], [], []
+    for i in range(clumps):
+        a, b = edge[:, i] + gap[:, i], edge[:, i + 1] - gap[:, i + 1]
+        middle = a + (b - a) * rng.uniform(0.35, 0.65, count)
+        corner = 1 - ragged[:, 0] * rng.uniform(0.15, 0.5, (2, count))
+        for degrees, far in ((a, corner[0]), (middle, 1.0), (b, corner[1])):
+            across, along = rim(degrees, reach[:, i] * far)
+            ends.append(len(x)), x.append(across), s.append(along)
+        if i + 1 < clumps:
+            # Toward the middle of the last row, as barbs leave the shaft. So no notch can turn a triangle over.
+            across, along = rim(edge[:, i + 1], np.minimum(reach[:, i], reach[:, i + 1]) * 0.985)
+            inward = np.stack([-across * width / 2, (start - along) * length])
+            inward *= deep[:, i] / np.linalg.norm(inward, axis=0)
+            x.append(across + inward[0] / (width / 2)), s.append(along + inward[1] / length)
+    sizes = [n for *_, n in rows]
+    across = np.concatenate([np.linspace(-half, half, n) for _, half, n in rows])
+    along = np.repeat([r[0] for r in rows], sizes)
+    x, s = (np.hstack([np.broadcast_to(a, (count, len(a))), np.stack(b, 1)]) for a, b in ((across, x), (along, s)))
+    half, first = (width / 2)[:, None], sum(sizes[:-1])
+    last = woven(x * half, s * length[:, None], first, sizes[-1], 4 * clumps - 1)
+    return x, s, np.vstack([strips(sizes), last]), sum(sizes) + np.array(ends)
+
+
+def tufts(length, width, rng, threads=5):
+    """Tufts of single threads, laid out like the outlines of feathers. A thread is one thin triangle.
+
+    Each starts at its own place on the skin and points a little its own way, or they would stand there like crowns.
+    Returns places across and along, the triangles, and how far up its own thread each point lies.
+    """
+    count, thin = len(length), (0.25 + 0.013 * length)[:, None]
+    turn = np.deg2rad(rng.normal(0, 11, (count, threads)))
+    reach, start = rng.uniform(0.5, 1.0, (count, threads)), rng.uniform(-0.6, 0.2, (count, threads))
+    at = (np.linspace(-0.7, 0.7, threads) + rng.uniform(-0.2, 0.2, (count, threads))) * width[:, None]
+    tip = at + np.tan(turn) * reach * length[:, None]
+    x = np.stack([at - thin / 2, at + thin / 2, tip], 2).reshape(count, -1) / (width[:, None] / 2)
+    s = np.stack([start, start, start + reach], 2).reshape(count, -1)
+    return x, s, np.arange(3 * threads).reshape(-1, 3), np.stack([0 * reach, 0 * reach, reach], 2).reshape(count, -1)
 
 
 def flat(way, normal):
@@ -59,37 +159,51 @@ def flat(way, normal):
     return way / np.maximum(np.linalg.norm(way, axis=1, keepdims=True), 1e-9)
 
 
-def lay(
-    field,
-    root,
-    along,
-    length,
-    width,
-    lift,
-    shape="middle",
-    rng=None,
-    arch=0.055,
-    roll=3.5,
-    stray=3.5,
-    march=5,
-    sink=1.0,
-):
-    """Lay single feathers over a field. root and along have one row for each feather, the rest one number or one for each.
+def folded(points, faces):
+    """The sharpest angle in degrees between two neighboring triangles of each feather, without those at its root."""
+    a, b, c = (points[:, faces[:, k]] for k in range(3))
+    normal = np.cross(b - a, c - a)
+    normal /= np.maximum(np.linalg.norm(normal, axis=2, keepdims=True), 1e-9)
+    shared = (faces[:, None, :, None] == faces[None, :, None]).any(3).sum(2) == 2
+    shared &= (faces.min(1) > 1)[:, None] & (faces.min(1) > 1)
+    i, j = np.nonzero(np.triu(shared))
+    least = np.einsum("nij,nij->ni", normal[:, i], normal[:, j]).min(1, initial=1.0)
+    return np.rad2deg(np.arccos(np.clip(least, -1, 1)))
 
-    lift is how high the tip stands over the field, arch how high the shaft stands over the edges, as a share of the width.
-    roll is how many degrees each feather leans over the one below it, toward the back, and stray how many it points its own
-    way. sink is how deep its root is hidden, in lifts.
-    Returns points (feathers, points of each, 3), one feather's faces, and across, along, length and width.
+
+def lay(field, root, along, length, width, lift, shape="middle", rng=None, loose=0.5, wild=1.0, arch=0.055, roll=3.5,
+        sink=1.0, deep=0.0, march=5):  # fmt: skip
+    """Lay single feathers over a field. root and along have a row for each feather, the rest one number or one each.
+
+    lift is how high the tip stands over the field, arch how high the shaft stands over the edges, as a share of the
+    width. roll is how many degrees each feather leans over the one below it, toward the back. sink is how deep its root
+    is hidden, in lifts, and deep the least of it in millimetres. loose says how frayed its end is, and wild how much
+    neighbors differ: each points a little its own way, and tufts of them drift together. Returns points (feathers,
+    points of each, 3), one feather's faces, and across, along, length and width.
     """
     rng = rng or np.random.default_rng(0)
-    x, s, f = outline(shape)
     count = len(root)
-    length, width, lift = (np.broadcast_to(np.asarray(a, float), count) for a in (length, width, lift))
-    length, width = length * rng.uniform(0.92, 1.08, count), width * rng.uniform(0.94, 1.06, count)
-    own = rng.uniform(0.90, 1.10, count) * np.where(rng.random(count) < 0.015, 1.2, 1.0)  # A few are ruffled.
+    length, width, lift, loose, wild, deep = (
+        np.broadcast_to(np.asarray(a, float), count) for a in (length, width, lift, loose, wild, deep)
+    )
+    length = length * (1 + rng.uniform(-0.17, 0.17, count) * wild)
+    width = width * (1 + rng.uniform(-0.17, 0.17, count) * wild)
+    own = 1 + rng.uniform(-0.25, 0.25, count) * wild
+    own *= np.where(rng.random(count) < 0.045 * wild, 1.8, 1.0) * (1 + 0.5 * wild * pattern.noise(root, 38, 1, 57))
+    rim = high = None
+    if shape == "tuft":
+        x, s, f, high = tufts(length, width, rng)
+        arch = roll = 0.0
+    elif isinstance(SHAPES[shape][1], int):
+        x, s, f, rim = frayed(shape, length, width, loose, rng)
+    else:
+        x, s, f = outline(shape)
+        x, s = np.broadcast_to(x, (count, len(x))), np.broadcast_to(s, (count, len(s)))
+    high = s if high is None else high
     normal = field.normal(root)
     t = flat(along, normal)
-    angle = np.deg2rad(rng.normal(0, stray, count))[:, None]
+    angle = rng.normal(0, 1, count) * (2.5 + 3.5 * wild) + 22 * wild * pattern.noise(root, 45, 1, 31)
+    angle = np.deg2rad(angle)[:, None]
     t = np.cos(angle) * t + np.sin(angle) * np.cross(normal, t)
     line, over, ways = [np.array(root, float)], [normal], [t]
     for _ in range(march):  # Walk each shaft along the skin.
@@ -98,9 +212,8 @@ def lay(
         t = flat(t, normal)
         line.append(p), over.append(normal), ways.append(t)
     line, over, ways = (np.stack(a, 1) for a in (line, over, ways))
-    s = np.broadcast_to(s, (count, len(s)))
     at = s * march
-    i = np.minimum(at.astype(int), march - 1)
+    i = np.clip(at.astype(int), 0, march - 1)
     part, each = (at - i)[..., None], np.arange(count)[:, None]
 
     def between(a):
@@ -109,11 +222,17 @@ def lay(
     place, up, forward = between(line), between(over), between(ways)
     up /= np.maximum(np.linalg.norm(up, axis=2, keepdims=True), 1e-9)
     left = np.cross(up, forward)
-    p = place + left * (x[None, :] * width[:, None] / 2)[..., None]
-    rise = (lift * own)[:, None] * (0.12 + 0.88 * s**0.9) + arch * width[:, None] * (1 - x**2) * step(s, 0, 0.5)
-    rise += np.tan(np.deg2rad(roll)) * np.clip(3 * left[..., 2], -1, 1) * x * width[:, None] / 2 * step(s, 0, 0.5)
-    rise = np.where(s < 1e-9, -sink * lift[:, None], np.maximum(rise, 0.1))
-    p = field.project(p.reshape(-1, 3), rise.ravel(), rounds=3).reshape(p.shape)
+    level = place + left * (x * width[:, None] / 2)[..., None]
+    # What one feather stands higher or lower than the next shows only toward its tip, and its root stays hidden.
+    rise = lift[:, None] * (0.12 + 0.88 * high**0.9 + (own[:, None] - 1) * high**2.5)
+    rise += arch * width[:, None] * (1 - x**2) * step(high, 0, 0.5)
+    rise += np.tan(np.deg2rad(roll)) * np.clip(3 * left[..., 2], -1, 1) * x * width[:, None] / 2 * step(high, 0, 0.5)
+    rise = np.where(high < 1e-9, -np.maximum(sink * lift, deep)[:, None], np.maximum(rise, 0.1))
+    p = field.project(level.reshape(-1, 3), rise.ravel(), rounds=3).reshape(level.shape)
+    if shape in ("tiny", "short"):
+        # Over a sharp edge a sheet that clings to the skin would fold. A feather is stiff across: there it stays flat.
+        stiff = folded(p, f) > 40
+        p[stiff] = (level + rise[..., None] * up)[stiff]
     # A feather whose neighborhood folds too sharply is turned over. Drop it.
     a, b, c = (p[:, f[:, k]] for k in range(3))
     facing = np.einsum("nij,nij->ni", np.cross(b - a, c - a), up[:, f].mean(2))
@@ -121,24 +240,21 @@ def lay(
         f = f[:, ::-1]
         facing = -facing
     good = np.mean(facing > 0, axis=1) > 0.80
-    x = np.broadcast_to(x, s.shape)
     return SimpleNamespace(
         points=p[good],
         faces=f,
-        across=x[good],
-        along=s[good],
+        rim=rim,
+        across=np.clip(x[good], -1, 1),
+        along=high[good],
         length=length[good],
         width=width[good],
+        loose=loose[good],
         root=np.asarray(root)[good],
     )
 
 
-#: How far apart neighbors in a row stand, as a share of their width.
-ROW = 0.60
-
-
 def even(field, root, along, room, rounds=24):
-    """Move roots until each has the room it asks for: rows some way behind each other, set like bricks, as feather tracts are.
+    """Move roots until each has the room it asks for: rows some way apart, set like bricks, as in feather tracts.
 
     along(places) gives the way feathers point there, room(places) how far apart rows and neighbors in a row stand.
     """
@@ -163,49 +279,76 @@ def even(field, root, along, room, rounds=24):
 
 
 def scattered(field, v, f, rng, density=1.0):
-    """Where the feathers of the body stand: their roots and headings, with length, width and lift."""
+    """Where the feathers of the body stand: roots and headings, with everything that laid() has to know of them."""
     size, wish = plumage.growth(v)
     flow = feathers.flow(v, f, field.normal(v), wish, rounds=8, hold=0.35)
 
     def room(q):
         s = plumage.growth(q)[0]
-        return s[:, 1], ROW * s[:, 2]
+        return s[:, 1], plumage.ROW * s[:, 2]
 
     p, _, _ = pattern.scatter(v, f, lambda q: np.sqrt(np.prod(room(q), axis=0) / density), rng)
     root = even(field, field.project(p, 0.0, rounds=3), lambda q: surface.nearest(v, q, flow), room)
-    root = root[
-        (rng.random(len(root)) > step(plumage.bare(root), 0.35, 0.95)) & (root[:, 0] > SPINE(SPINE.tail_tip)[0] + 4)
-    ]
-    size, _ = plumage.growth(root)
+    # The last ones lie straight over the end of the tail. Any that grew behind them would fold around it.
+    root = root[root[:, 0] > SPINE(SPINE.tail_tip)[0] + 17]
+    # Tufts of threads stand among the smallest feathers or take their place.
+    dense = size[:, 5]
+    part = f[dense[f].min(1) > 0.012]
+    p = v[:0]
+    if len(part):
+        p, _, _ = pattern.scatter(v, part, lambda q: np.maximum(surface.nearest(v, q, dense), 0.01) ** -0.5, rng)
+    tuft = np.arange(len(root) + len(p)) >= len(root)
+    root = np.vstack([root, field.project(p, 0.0, rounds=3)])
+    size = plumage.growth(root)[0]
+    size[tuft, 0] = np.maximum(size[tuft, 0], 4.5)
+    # Below the ankle's closed coat a few slim feathers stand scattered between the tufts.
+    instead = np.where(tuft, 0, size[:, 6]) > rng.uniform(0.30, 1.0, len(root))
+    size[:, 2] *= np.where(tuft, 1, 1 - 0.40 * size[:, 6])
+    bare = np.where(tuft, plumage.bare(root, plumage.AHEAD), plumage.bare(root))
+    keep = ~instead & (rng.random(len(root)) > step(bare, 0.15, 0.95))
+    along = surface.nearest(v, root, flow)
+    # In front of the eye the feathers point at it. They end where the bare ring begins.
+    left = np.where(root[:, 1:2] < 0, (1, -1, 1), 1)
+    keep &= ~(tuft & plumage.lips(root * left))
+    keep &= (root[:, 0] < 480) | (plumage.beside((root + 0.9 * size[:, :1] * along) * left) > -0.3)
+    root, along, size, tuft = (a[keep] for a in (root, along, size, tuft))
+    # None stands alone in front of the others on the face, or below them at the ankle.
+    plain = np.flatnonzero(~tuft & ((root[:, 0] > 480) | (root[:, 2] < 165)))
+    third = cKDTree(root[plain]).query(root[plain], k=4)[0][:, 3]
+    alone = plain[third > 2.4 * np.sqrt(np.prod(room(root[plain]), axis=0))]
+    return planted(*(np.delete(a, alone, axis=0) for a in (root, along, size, tuft)))
+
+
+def planted(root, along, size, tuft=False):
+    """Roots and headings of feathers with what plumage.growth() says about each. tuft marks single threads."""
+    length, _, width, _, loose = size[:, :5].T
+    tuft = np.broadcast_to(tuft, len(root))
     return SimpleNamespace(
-        root=root, along=surface.nearest(v, root, flow), length=size[:, 0], width=size[:, 2], lift=raised(size[:, 0])
+        root=root,
+        along=along,
+        length=length,
+        width=width,
+        lift=np.where(tuft, np.minimum(0.34 * length, 1.2 + 0.1 * length), plumage.raised(length)),
+        loose=loose,
+        tuft=tuft,
+        # Small feathers, closed ones and those of the legs lie in better order.
+        wild=np.interp(length, [9, 28], [0.50, 1.0])
+        * np.interp(loose, [0.12, 0.4], [0.35, 1.0])
+        * np.interp(root[:, 2], [235, 330], [0.55, 1.0]),
     )
 
 
-def raised(length):
-    """How high the tip of a feather stands over the surface that the coat is laid on."""
-    return np.clip(0.035 * length, 0.26, 2.4)
-
-
 def laid(field, spots, rng, chosen=None):
-    """Lay scattered feathers, the smaller ones with fewer triangles."""
+    """Lay planted feathers, the smaller ones with fewer triangles."""
     out = []
     chosen = np.ones(len(spots.root), bool) if chosen is None else chosen
-    for shape, low, high in (("long", 26, 1e9), ("middle", 11, 26), ("short", 5.5, 11), ("tiny", 0, 5.5)):
-        use = chosen & (spots.length >= low) & (spots.length < high)
-        if use.any():
-            out.append(
-                lay(
-                    field,
-                    spots.root[use],
-                    spots.along[use],
-                    spots.length[use],
-                    spots.width[use],
-                    spots.lift[use],
-                    shape,
-                    rng,
-                )
-            )
+    shape = np.array(["tiny", "short", "middle", "long"])[np.digitize(spots.length, [5.5, 11, 26])]
+    shape = np.where((spots.loose < 0.2) & (spots.length > 11), "covert", shape)
+    shape = np.where(spots.tuft, "tuft", shape)
+    for name in np.unique(shape[chosen]):
+        a = {k: v[chosen & (shape == name)] for k, v in vars(spots).items() if k != "tuft"}
+        # The first small feathers beside bare skin come out of it with narrow roots that lie well below.
+        out.append(lay(field, shape=name, rng=rng, deep=np.interp(a["length"], [10, 24], [0.9, 0.0]), **a))
     return out
 
 
@@ -216,96 +359,248 @@ def flipped(kind):
     return turned
 
 
-def open_(kinds, v, normal, reach=14.0):
-    """Which places on the surface no feather covers, looking straight out from it."""
+def open_(kinds, v, ways, reach=14.0):
+    """Which places on the surface can be seen between the feathers from any of some directions."""
     points, faces, _ = feathers.merged([(k.points, k.faces) for k in kinds])
     tree = BVHTree.FromPolygons(points.tolist(), faces.tolist())
-    return np.array(
-        [tree.ray_cast(a, b, reach)[0] is None for a, b in zip((v - 0.5 * normal).tolist(), normal.tolist())]
-    )
-
-
-def filled(field, v, f, flow, length, width, kinds, chosen, rng, rounds=4):
-    """Add feathers wherever the skin still shows. chosen marks the vertices that the coat has to cover."""
-    kinds = list(kinds)
-    # Look between the vertices too: at the middle of every triangle and of its sides.
-    f = f[chosen[f].all(1)]
-    sides = np.unique(np.sort(np.vstack([f[:, :2], f[:, 1:], f[:, ::2]]), axis=1), axis=0)
-    v, flow, length, width = (
-        np.concatenate([a[chosen], a[f].mean(1), a[sides].mean(1)]) for a in (v, flow, length, width)
-    )
-    normal = field.normal(v)
-    for _ in range(rounds):
-        gaps = np.flatnonzero(open_(kinds, v, normal))
-        if not len(gaps):
-            break
-        # One feather for each gap: take the vertices in random order and drop those close to one already taken.
-        order, taken = rng.permutation(gaps), []
-        near, free = cKDTree(v[order]), np.ones(len(gaps), bool)
-        for i, k in enumerate(order):
-            if free[i]:
-                taken.append(k)
-                free[near.query_ball_point(v[k], 0.45 * width[k])] = False
-        taken = np.array(taken)
-        reach = 0.9 * length[taken]
-        root = field.project(v[taken] - flow[taken] * (0.60 * reach)[:, None], 0.0, rounds=4)
-        kinds += laid(
-            field,
-            SimpleNamespace(root=root, along=flow[taken], length=reach, width=width[taken], lift=0.8 * raised(reach)),
-            rng,
-        )
-    return kinds
-
-
-def mantle(body, wing, spacing=3.0):
-    """The side of the body with the folded wing on it, melted together for the shoulder's feathers to lie on."""
-    low, high = np.array([-70.0, 20.0, 230.0]), np.array([345.0, 146.0, 560.0])
-    axes = [np.arange(a, b + spacing, spacing) for a, b in zip(low, high)]
-    q = np.stack(np.meshgrid(*axes, indexing="ij"), -1)
-    both_ = Field(grain=1.6)
-    both_.sheet(wing, 9.0, blend=4, side=1)
-    p = q.reshape(-1, 3)
-    d = np.minimum(body(p), both_(p)).reshape(q.shape[:3])
-    out = Field(grain=1.6)
-    out.volume(gaussian_filter(d, 9 / spacing) - 1.5, low, spacing, blend=1, side=1)
+    out = np.zeros(len(v), bool)
+    for way, start in ways:
+        left = np.flatnonzero(~out)
+        rays = zip(start[left].tolist(), way[left].tolist())
+        out[left] = [tree.ray_cast(a, b, reach)[0] is None for a, b in rays]
     return out
 
 
-def body_coat(field, v, f, press, cover, rng):
-    """The coat of everything but the forearms. The feathers of the shoulder hang over the folded wing.
+def filled(field, v, f, flow, size, kinds, chosen, rng, rounds=5):
+    """Add feathers wherever the skin still shows.
 
-    press pushes the feathers in that lie under the wing, and cover is the surface of the wing.
+    chosen marks the vertices that the coat has to cover, size holds what plumage.growth() gives for each.
+    """
+    kinds = list(kinds)
+    # Look between the vertices too: at the middle of every triangle and of its sides, and closer among small feathers.
+    f = f[chosen[f].all(1)]
+    sides = np.unique(np.sort(np.vstack([f[:, :2], f[:, 1:], f[:, ::2]]), axis=1), axis=0)
+    small, near = f[size[f, 0].max(1) < 26], np.array([[4, 1, 1], [1, 4, 1], [1, 1, 4]]) / 6
+    v, flow, size = (
+        np.concatenate([a[chosen], a[f].mean(1), a[sides].mean(1), *np.einsum("mk,nkj->mnj", near, a[small])])
+        for a in (v, flow, size)
+    )
+    normal = field.normal(v)
+    beside, before = np.cross(normal, flow), np.full((1, 3), 1e6)
+    for _ in range(rounds):
+        # Look straight at the skin, from behind under the tips, and from both sides.
+        ways = [(normal, v - 0.5 * normal)]
+        for slant in (flow, beside, -beside):
+            ways.append((flat(normal + slant, 0 * normal), v - 0.5 * normal))
+        gaps = open_(kinds, v, ways)
+        # What one feather left open, at a sharp corner for example, a second one on the same place does not close.
+        gaps &= cKDTree(before).query(v)[0] > 0.3 * size[:, 2]
+        if not gaps.any():
+            break
+        v, flow, size, normal, beside = (a[gaps] for a in (v, flow, size, normal, beside))
+        # One feather for each gap: take the places in random order and drop those close to one already taken.
+        order, taken = rng.permutation(len(v)), []
+        near, free = cKDTree(v[order]), np.ones(len(v), bool)
+        for i, k in enumerate(order):
+            if free[i]:
+                taken.append(k)
+                free[near.query_ball_point(v[k], 0.45 * size[k, 2])] = False
+        taken = np.array(taken)
+        before = np.vstack([before, v[taken]])
+        more = planted(v[taken], flow[taken], size[taken])
+        more.length, more.lift, more.wild = 0.9 * more.length, 0.7 * more.lift, 0.5 * more.wild
+        more.root = field.project(more.root - more.along * (0.60 * more.length)[:, None], 0.0, rounds=4)
+        kinds += laid(field, more, rng)
+    return kinds
+
+
+def spanned(fields, low, high, ball=40.0, blur=7.0, spacing=3.0):
+    """Parts of the body melted together for feathers to lie on, with the hollows between them spanned. Left side."""
+    axes = [np.arange(a, b + spacing, spacing) for a, b in zip(low, high)]
+    q = np.stack(np.meshgrid(*axes, indexing="ij"), -1)
+    p = q.reshape(-1, 3)
+    d = np.min([f(p) for f in fields], axis=0).reshape(q.shape[:3])
+    d = plumage.bridged(np.clip(d, -60, 60), spacing, ball)
+    out = Field(grain=1.6)
+    out.volume(gaussian_filter(d, blur / spacing) - 1.5, low, spacing, blend=1, side=1)
+    return out
+
+
+def mantle(body, arm, wing):
+    """The side of the body with the folded arm and wing on it, for the feathers of the shoulder, and what it spans."""
+    lid, own = Field(grain=1.6), wrapped(arm, wing)[0]
+    # The coverts of the last feather reach over the end of the wing's surface.
+    wing = np.concatenate([wing, wing[-1:] + 3 * (wing[-1:] - wing[-2:-1])])
+    lid.sheet(wing, 9.0, blend=4, side=1)
+
+    def small(p):
+        """What the arm's own small feathers reach up to."""
+        return own(p) - 1.8
+
+    parts = body, lid, small
+    return spanned(parts, (-70.0, 0.0, 230.0), (345.0, 146.0, 560.0)), parts
+
+
+def rump(body, fan):
+    """The side of the hips with the first feathers of the tail's fan on it, for the last ones of the hips, and both."""
+    lid = Field(grain=1.6)
+    lid.sheet(fan, 3.0, blend=4, side=1)
+    return spanned((body, lid), (-260.0, 0.0, 360.0), (20.0, 116.0, 530.0), ball=60.0), (body, lid)
+
+
+def body_coat(field, v, f, arm, press, cover, fan, rng):
+    """The coat of everything but the forearms.
+
+    The feathers of the shoulder hang over the elbow and the folded wing, and the last ones of the hips over the
+    beginning of the tail's fan. arm is the surface of the arm's own coat, press pushes the feathers in that lie under
+    the wing, cover is the surface of the wing, and fan that of the first feathers of the tail.
     """
     spots = scattered(field, v, f, rng)
-    hanging = _hanging(spots.root)
-    kinds = laid(field, spots, rng, ~hanging)
     size, wish = plumage.growth(v)
     flow = feathers.flow(v, f, field.normal(v), wish, rounds=8, hold=0.35)
-    kinds = filled(
-        field,
-        v,
-        f,
-        flow,
-        size[:, 0],
-        size[:, 2],
-        kinds,
-        (plumage.bare(v) < 0.02) & (size[:, 0] > 5) & ~_hanging(v, 14),
-        rng,
-    )
-    kinds = press(kinds)
-    over = mantle(field, cover)
-    for side in (1, -1):
-        use = hanging & (spots.root[:, 1] * side > 0)
-        turned = SimpleNamespace(
-            **{k: a[use] * (1, side, 1) if a.ndim == 2 else a[use] for k, a in vars(spots).items()}
-        )
-        turned.root = over.project(turned.root, 0.0, rounds=6)
-        turned.lift = 0.8 * turned.lift
-        turned.length = turned.length * np.interp(
-            turned.root[:, 2], [380, 450], [0.74, 1.0]
-        )  # Shorter where the elbow folds.
-        kinds += [k if side == 1 else flipped(k) for k in laid(over, turned, rng)]
+    hanging, behind = _hanging(spots.root), _before_fan(spots.root, fan)
+    kinds = laid(field, spots, rng, ~hanging & ~behind)
+    chosen = (plumage.bare(v) < 0.02) & (size[:, 6] < 0.3) & ~_hanging(v, 14) & ~_before_fan(v, fan, 8)
+    kinds = press(filled(field, v, f, flow, size, kinds, chosen, rng))
+    kinds += ears(field, rng)
+    kinds += shoulder(field, arm, cover, spots, hanging, kinds, rng)
+    kinds += _draped(*rump(field, fan), spots, behind, lambda p: _before_fan(p, fan), 1.0, kinds, rng)
     return kinds
+
+
+def shoulder(field, arm, cover, spots, hanging, kinds, rng):
+    """The feathers that hang over the folded elbow and the upper edge of the wing."""
+    over, parts = mantle(field, arm, cover)
+
+    def closed(p):
+        """Where the coat has to be closed: also over the hollow between the body and the upper edge of the wing."""
+        hollow = np.min([part(p) for part in parts], axis=0) > 2.5
+        return _hanging(p) | (_hanging(p, -40) & hollow & (p[:, 0] < JOINTS["elbow"][0] + 10))
+
+    return _draped(over, parts, spots, hanging, closed, 0.74, kinds, rng)
+
+
+def _draped(over, parts, spots, use, where, least, kinds, rng):
+    """Feathers of the body that hang over what lies beside it, on both sides.
+
+    over is the surface that they lie on, spanned over the parts. use marks them among the spots. where(places) says
+    where they have to close the coat together with the kinds that are there already, and least how short they are low
+    down on the shoulder.
+    """
+    left = spots.root[use & (spots.root[:, 1] > 0)]
+    v, f = surface.largest(*surface.extract(over, left.min(0) - 40, left.max(0) + 40, 4.0))
+    normal = over.normal(v)
+    size, wish = plumage.growth(v)
+    flow = feathers.flow(v, f, normal, wish, rounds=6, hold=0.35)
+    chosen = where(v) & (normal[:, 1] > 0.1)
+    out = []
+    for side in (1, -1):
+        turn = np.array([1, side, 1])
+        here = use & (spots.root[:, 1] * side > 0)
+        mine = SimpleNamespace(**{k: a[here] * turn if a.ndim == 2 else a[here] for k, a in vars(spots).items()})
+        mine.root = over.project(mine.root, 0.0, rounds=6)
+        mine.lift = 0.8 * mine.lift
+        mine.length = mine.length * np.interp(mine.root[:, 2], [380, 450], [least, 1.0])
+        near = [only(k, (np.abs(k.root * turn - left.mean(0)) < np.ptp(left, axis=0) / 2 + 90).all(1)) for k in kinds]
+        near = [k if side == 1 else flipped(k) for k in near if len(k.root)]
+        added = filled(over, v, f, flow, size, near + laid(over, mine, rng), chosen, rng)[len(near) :]
+        settle(added, near, over, parts)
+        out += [k if side == 1 else flipped(k) for k in added]
+    return out
+
+
+def settle(kinds, near, over, parts, clear=1.0, most=2.0, rounds=4):
+    """Bend down the feathers whose ends hang in the air, until they lie on the next ones or on the parts below them.
+
+    Where a surface spans a hollow, the last ones on it would stand off like shingles. near are other feathers there.
+    """
+    faces = [np.arange(len(k.root))[:, None, None] * k.points.shape[1] + k.faces for k in (*kinds, *near)]
+    owner = np.repeat(np.arange(sum(len(f) for f in faces)), np.concatenate([[f.shape[1]] * len(f) for f in faces]))
+    starts = np.cumsum([0] + [k.points.shape[0] * k.points.shape[1] for k in (*kinds, *near)])
+    faces = np.vstack([(f + n).reshape(-1, 3) for f, n in zip(faces, starts)]).tolist()
+    for _ in range(rounds):
+        tree = BVHTree.FromPolygons(np.vstack([k.points.reshape(-1, 3) for k in (*kinds, *near)]).tolist(), faces)
+        first = 0
+        for k in kinds:
+            ends = k.along > 0.8
+            tip = (k.points * ends[..., None]).sum(1) / ends.sum(1)[:, None]
+            inward = -over.normal(tip)
+            gap = np.min([part(tip) for part in parts], axis=0)
+            for i, (p, way) in enumerate(zip(tip, inward)):
+                # The next feather below it, but not the feather itself.
+                at, far = p + 0.05 * way, 0.05
+                while far < gap[i]:
+                    hit = tree.ray_cast(at.tolist(), way.tolist(), gap[i] - far)
+                    if hit[0] is None:
+                        break
+                    far += hit[3] + 0.02
+                    if owner[hit[2]] != first + i:
+                        gap[i] = far
+                    at = p + far * way
+            bend = np.where(gap > most, gap - clear, 0.0)
+            k.points += (bend[:, None] * k.along**2)[..., None] * inward[:, None]
+            first += len(k.root)
+
+
+def ears(field, rng):
+    """The tufts of loose threads over the openings of the ears, which let sound through and keep sand out."""
+    size, middle = plumage.SIZES["ear"], HEAD(head.EAR)
+    _, along = plumage.growth(middle[None])
+    normal = field.normal(middle[None])
+    across = np.cross(normal, flat(along, normal))[0]
+    n = 26
+    far, turn = 8.0 * np.sqrt((np.arange(n) + 0.5) / n), np.arange(n) * np.pi * (3 - 5**0.5)
+    ahead = flat(along, normal)[0]
+    root = middle + (far * np.cos(turn) - 5.0)[:, None] * ahead + (far * np.sin(turn))[:, None] * across
+    out = []
+    for side in (1, -1):
+        p = field.project(root * (1, side, 1) + rng.normal(0, 0.5, root.shape), 0.3, rounds=6)
+        way = np.broadcast_to(along * (1, side, 1), p.shape)
+        out.append(lay(field, p, way, size[0], size[2], 1.5, "tuft", rng, sink=0.4))
+    return out
+
+
+def lashes(rng):
+    """The bristles on both upper lids. They are closed spikes, because a thin sheet shows no back."""
+    length, width, count = number("barbs", "lashes")
+    count = int(count)
+    middle, away, inward, thick = head.lid(around=720)
+    at = np.round(2 * (np.linspace(22, 162, count) + rng.normal(0, 1.0, count))).astype(int)
+    out, up = away[at], -inward[at]
+    along = np.cross(out, up)
+    length = length * np.sin(np.linspace(0.6, np.pi - 0.6, count)) ** 0.5 * rng.uniform(0.85, 1.1, count)
+    root = middle[at] + (0.55 * thick[at])[:, None] * out
+    # They leave the edge of the lid forward and curl up.
+    way = (0, 0), (0.50, 0.14), (0.80, 0.52)
+    line = [root + (length * a)[:, None] * out + (length * b)[:, None] * up for a, b in way]
+    turn = np.deg2rad([90, 210, 330])
+    around = width / 2 * (np.cos(turn)[:, None] * along[:, None] + np.sin(turn)[:, None] * up[:, None])
+    rings = [middle[:, None] + share * around for middle, share in zip(line, (1.0, 0.8))]
+    points = np.concatenate([*rings, line[2][:, None]], 1)
+    f = np.array([(i, (i + 1) % 3, i + 3) for i in range(3)] + [((i + 1) % 3, (i + 1) % 3 + 3, i + 3) for i in range(3)]
+                 + [(3 + i, 3 + (i + 1) % 3, 6) for i in range(3)])  # fmt: skip
+    a, b, c = (points[0, f[:, k]] for k in range(3))
+    if (np.cross(b - a, c - a) * ((a + b + c) / 3 - points[0].mean(0))).sum() < 0:
+        f = f[:, ::-1]
+    left = SimpleNamespace(
+        points=points,
+        faces=f,
+        rim=None,
+        across=np.zeros(points.shape[:2]),
+        along=np.broadcast_to([0, 0, 0, 0.5, 0.5, 0.5, 1.0], points.shape[:2]),
+        length=length,
+        width=np.full(count, width),
+        loose=np.zeros(count),
+        root=root,
+    )
+    return [left, flipped(left)]
+
+
+def _before_fan(p, fan, margin=0.0):
+    """The feathers of the hips that reach over the beginning of the tail's fan, the surface of its first ones."""
+    x, y, z = np.asarray(p).T
+    ahead, above = x - fan[0, 0, 0] - 62, z - fan[0, 0, 2] - 23
+    return (np.abs(y) > 18 + margin) & (np.abs(ahead) < 40 - margin) & (np.abs(above) < 27 - margin)
 
 
 def _hanging(p, margin=0.0):
@@ -322,7 +617,7 @@ def _hanging(p, margin=0.0):
 
 
 def wrapped(arm, cover, spacing=2.5):
-    """The outside of the arm with the wing's larger coverts on it, melted together for the small coverts to lie on. Left side."""
+    """The outside of the arm and the wing's larger coverts, melted together for the small ones to lie on. Left side."""
     low, high = np.array([60.0, 50.0, 140.0]), np.array([335.0, 140.0, 455.0])
     axes = [np.arange(a, b + spacing, spacing) for a, b in zip(low, high)]
     q = np.stack(np.meshgrid(*axes, indexing="ij"), -1)
@@ -339,14 +634,15 @@ def depth(p):
     """How far behind the front edge of the folded arm places lie, and how far along the hand from the wrist."""
     along, out = (p - HAND.origin) @ HAND.along, (p - HAND.origin) @ HAND.front
     lower = np.interp(FOREARM.share(p), [0, 1], [22, 15.5]) - (p - FOREARM.a) @ FOREARM.front
-    hand = np.interp(along, [-4, 20, 56, 92, 112], [15.5, 17.5, 13, 9.5, 6.5]) - out
+    hand = np.interp(along, [-4, 20, 56, 92, 112, 140], [15.5, 17.5, 13, 9.5, 8.0, 8.0]) - out
     return np.minimum(lower, hand), along
 
 
-def arm_coat(arm, cover, rng, density=1.1):
-    """The small feathers of the forearm and the hand, up to the last joints of the fingers, less far on the palm. Left side.
+def arm_coat(arm, cover, press, rng, density=1.1):
+    """The small feathers of the forearm and of the back of the hand. The palm is bare. Left side.
 
-    On the outside they are the small coverts of the wing: tiny along the front edge, and longer from row to row behind it.
+    On the outside they are the small coverts of the wing, which grow longer from row to row behind its front edge.
+    press pushes those of the inner side in, so that they do not come out through the flight feathers behind the arm.
     """
     field, low, high = wrapped(arm, cover)
     v, f = surface.largest(*surface.extract(field, low + 4, high - 4, 3.0))
@@ -354,71 +650,97 @@ def arm_coat(arm, cover, rng, density=1.1):
     outside = step(normal[:, 1], -0.35, 0.25)
     back, along = depth(v)
     # Everything points almost straight back, on the hand a little down.
-    inner = np.interp(along, [-10, 25], [188, 204])
-    outer = np.where(along < 0, np.interp(FOREARM.share(v), [0, 1], [174, 187]), np.interp(along, [0, 118], [190, 207]))
+    inner = np.interp(plumage.beyond(v), [-10, 25], [188, 204])
+    outer = np.where(along < 0, np.interp(FOREARM.share(v), [0, 1], [174, 187]), np.interp(along, [0, 140], [190, 212]))
     heading = np.deg2rad(outside * outer + (1 - outside) * inner)
     wish = np.column_stack([np.cos(heading), np.zeros(len(v)), np.sin(heading)])
     flow = feathers.flow(v, f, normal, wish, rounds=6, hold=0.4)
-    taper = np.interp(along, [0, 60, 98, 112], [1.0, 0.80, 0.55, 0.30])
-    longer = np.interp(back, [0, 5, 24], [11, 14, 36]) * taper
+    taper = np.interp(along, [0, 60, 98, 140], [1.0, 0.80, 0.58, 0.45])
+    marginal, slim = number("wing", "coverts")["marginal"]
+    slim = slim / marginal
+    longer = marginal * np.interp(back, [0, 5, 24], [0.64, 0.74, 1.24]) * taper
     shorter = np.interp(along, [-90, 0, 60, 98, 112], [30, 23, 16, 11, 5]) * np.interp(back, [0, 12], [0.55, 1])
     length = np.maximum(outside * longer + (1 - outside) * shorter, 4.0)
+    # The same columns as plumage.growth() gives.
+    kind = np.broadcast_to([number("barbs", "wing"), 0.0, 0.0], (len(v), 3))
+    size = np.column_stack([length, 0.38 * length, slim * length, 0 * length, kind])
 
     def room(q):
         reach = surface.nearest(v, q, length)
-        return 0.38 * reach, ROW * 0.31 * reach
+        return 0.38 * reach, plumage.ROW * slim * reach
 
-    def grown(q, normal, margin=0.0):
+    def grown(q, normal, margin=0.0, least=0.5):
         """Where they grow: all around the arm, but on the outside only in front of the roots of the larger coverts."""
         back, along = depth(q)
-        last = np.interp(along, [-10, 0, 118], [24, 23, 11]) - margin
-        inside = normal[:, 1] < 0.1
-        return (arm(q) < 5.0) & (along < np.where(inside, 95, 112) - 2 * margin) & (inside | (back < last))
+        last = np.interp(along, [-10, 0, 96, 141], [24, 23, 14, 15]) - margin
+        return (arm(q) < 5.0) & (plumage.sleeved(q, normal) > least) & ((normal[:, 1] < 0.1) | (back < last))
 
-    use = grown(v, normal, -8.0)
+    use = grown(v, normal, -8.0, 0.05)
     index = np.full(len(v), -1)
     part = f[use[f].all(1)]
     kept = np.unique(part)
     index[kept] = np.arange(len(kept))
     p, _, _ = pattern.scatter(v[kept], index[part], lambda q: np.sqrt(np.prod(room(q), axis=0) / density), rng)
     root = even(field, field.project(p, 0.0, rounds=3), lambda q: surface.nearest(v, q, flow), room)
-    root = root[grown(root, field.normal(root))]
-    reach = surface.nearest(v, root, length)
-    spots = SimpleNamespace(
-        root=root, along=surface.nearest(v, root, flow), length=reach, width=0.31 * reach, lift=0.048 * reach
-    )
+    root = root[grown(root, field.normal(root), least=rng.uniform(0.40, 0.80, len(root)))]
+    spots = planted(root, surface.nearest(v, root, flow), surface.nearest(v, root, size))
+    # Those beside the bare palm are short and slender, so that none hangs over it.
+    tip = root + 0.8 * spots.length[:, None] * flat(spots.along, field.normal(root))
+    ends = plumage.sleeved(tip, field.normal(tip))
+    spots.length *= 0.5 + 0.5 * step(ends, 0.1, 0.8)
+    spots.width *= 0.55 + 0.45 * step(ends, 0.0, 0.5)
     out = field.normal(root)[:, 1] > 0.1
     kinds = laid(field, spots, rng, out)
     spots.root = arm.project(root, 0.0, rounds=4)
     kinds += laid(arm, spots, rng, ~out)
+    behind, inside = arm.project(v, 0.0, rounds=4), normal[:, 1] < 0.3
     # The feathers part where the wrist points forward. A few that hang down over it close the star that is left.
     down = flat(np.broadcast_to([-0.25, 0.30, -1.0], v.shape), normal)
     front = v[:, 0] > v[:, 0].max() - 16
-    flow, length = np.where(front[:, None], down, flow), np.where(front, 0.9, 1.0) * length
-    use = grown(v, normal, 5.0)
-    kinds = filled(field, v, f, flow, length, 0.36 * length, kinds, use & (normal[:, 1] > 0.0), rng)
-    return filled(
-        arm, arm.project(v, 0.0, rounds=4), f, flow, length, 0.36 * length, kinds, use & (normal[:, 1] < 0.3), rng
-    )
+    flow = np.where(front[:, None], down, flow)
+    size[:, 0] *= np.where(front, 0.5, 1.0)
+    use = grown(v, normal, 1.0, 0.95)
+    kinds = filled(field, v, f, flow, size, kinds, use & (normal[:, 1] > 0.0), rng)
+    kinds = filled(arm, behind, f, flow, size, kinds, use & inside, rng)
+    for kind in kinds:
+        # Not those that reach around the front edge to the outside.
+        tip = kind.points[np.arange(len(kind.root)), np.argmax(kind.along, axis=1)]
+        within = np.max([field.normal(p)[:, 1] for p in (kind.root, kind.points.mean(1), tip)], axis=0) < 0.1
+        lined = only(kind, within)
+        press([lined])
+        kind.points[within] = lined.points
+    return kinds
 
 
-def fringe(kind, loose, rng):
-    """Barbs that stick out over the round end of loose feathers one by one, so that the end is soft and not a hard edge.
+def only(kind, chosen):
+    """Some of the feathers of a kind."""
+    shared = ("faces", "rim")
+    return SimpleNamespace(**{k: a if k in shared else a[chosen] for k, a in vars(kind).items()})
 
-    loose has one number for each feather. Each barb is one thin triangle that leaves the vane like the barbs in it do and
-    lies down on the coat. Returns vertices, triangles, each vertex's feather, and its place across and along that feather.
+
+def fringe(kind, rng):
+    """Barbs that stick out one by one over the ends of loose feathers, so that none ends in a hard edge.
+
+    Each barb is one thin triangle that leaves the vane like the barbs in it do and lies down on the coat.
+    Returns vertices, triangles, each vertex's feather, and its place across and along that feather.
     """
     single = number("barbs", "single")
-    most = single["most"] * loose * np.interp(kind.length, [3, 12, 30], [0.45, 0.7, 1.0])
+    most = single["most"] * kind.loose * np.interp(kind.length, [11, 30], [0.6, 1.0])
     count = np.floor(most + rng.random(len(most))).astype(int)
     of = np.repeat(np.arange(len(count)), count)
     n = len(of)
-    x, s = kind.across[0], kind.along[0]
+    x, s = kind.across, kind.along
     # A smooth surface through the points of each feather gives the place of its edge and its slopes there.
-    fit = np.linalg.pinv(np.column_stack([np.ones_like(x), x, s, x * s, x * x, s * s])) @ kind.points
-    start = s[np.isclose(np.abs(x), 1)].max()  # Where the round end begins.
-    turn = np.deg2rad(rng.uniform(-82, 82, n))
-    u, t = 0.93 * np.sin(turn), start + 0.94 * (1 - start) * np.cos(turn)
+    basis = np.stack([np.ones_like(x), x, s, x * s, x * x, s * s], 2)
+    turned = basis.transpose(0, 2, 1)
+    fit = np.linalg.solve(turned @ basis + 1e-9 * np.eye(6), turned @ kind.points)
+    # Each barb leaves somewhere between the corner of a clump and its middle.
+    clump, share = rng.integers(len(kind.rim) // 3, size=n), rng.uniform(0, 2, n)
+    first = 3 * clump + (share > 1)
+    a, b, w = kind.rim[first], kind.rim[first + 1], share % 1
+    u, t = (0.98 * (c[of, a] * (1 - w) + c[of, b] * w) for c in (x, s))
+    start = s[0][np.isclose(np.abs(x[0]), 1)].max()  # Where the round end begins.
+    turn = np.arctan2(u, np.maximum(t - start, 0) / (1 - start))
     c = fit[of]
 
     def at(*row):
@@ -451,13 +773,14 @@ def fringe(kind, loose, rng):
     return v.reshape(-1, 3), f, np.repeat(of, 3), *place
 
 
-def fringes(kinds, loose, rng):
-    """The single barbs of all kinds of feathers as one mesh. loose has one number for each feather, in the order of the kinds."""
+def fringes(kinds, rng):
+    """The single barbs of all kinds of feathers as one mesh. The feathers' numbers count through the kinds."""
     out, first, start = [], 0, 0
     for kind in kinds:
-        n = len(kind.root)
-        v, f, of, across, along = fringe(kind, loose[first : first + n], rng)
-        out.append((v, f + start, of + first, across, along))
-        first, start = first + n, start + len(v)
+        if getattr(kind, "rim", None) is not None and len(kind.root):
+            v, f, of, across, along = fringe(kind, rng)
+            out.append((v, f + start, of + first, across, along))
+            start += len(v)
+        first += len(kind.root)
     v, f, owner, across, along = (np.concatenate(part) for part in zip(*out))
     return SimpleNamespace(v=v, f=f, owner=owner, across=across, along=along)

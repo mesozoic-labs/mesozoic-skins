@@ -45,6 +45,8 @@ def trunk(f):
     f.ellipsoid((303, 25, 402), (20, 19, 27), blend=18, pitch=20)
     # Back muscles on both sides of the spines.
     f.tube(SPINE([-40, 60, 180, 290], [18, 21, 18, 6], [15, 18, 20, 20]), [15, 17, 16, 12], blend=18)
+    # They run on over the hips onto the tail.
+    f.tube(SPINE([-48, -76, -100, -126], [20, 23, 22.5, 18], [9, 9, 9, 9]), [9, 10, 10, 8], blend=10)
 
 
 def neck(f):
@@ -67,11 +69,11 @@ def neck(f):
     )
 
 
-def tail(f, behind=0.0, blend=26):
+def tail(f, behind=0.0, blend=12):
     x, top, low, half = (row[rows("tail")[0] < behind] for row in rows("tail"))
     middle, size = (top + low) / 2, (top - low) / 2
     path = np.column_stack([x, np.zeros_like(x), middle])
     f.sweep(*rounded(path, np.column_stack([half, size, size, np.full(len(x), 2.0)]), end=16), blend=blend)
     # The muscle that pulls the thigh back, thick only near the root of the tail.
     if not behind:
-        f.tube([PELVIS([-20, 26, -4]), (-120, 18, 440), (-225, 11, 447)], [22, 18, 10], blend=20)
+        f.tube([PELVIS([-20, 26, -4]), (-122, 15, 440), (-225, 11, 447)], [22, 17, 10], blend=20)
