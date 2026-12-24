@@ -27,9 +27,10 @@
       "sharpe2025": "Sharpe HS et al. 2025. Skull morphology and histology indicate the presence of an unexpected buccal soft tissue structure in dinosaurs. Journal of Anatomy. doi 10.1111/joa.14242",
       "hay1909": "Hay OP 1909. On the skull and the brain of Triceratops. Proceedings of the United States National Museum 36:95-108",
       "bell2022": "Bell PR et al. 2022. The exquisitely preserved integument of Psittacosaurus and the scaly skin of ceratopsian dinosaurs. Communications Biology 5:809. doi 10.1038/s42003-022-03749-3",
+      "bell2025": "Bell PR et al. 2025. A ceratopsid-dominated tracksite from the Dinosaur Park Formation (Campanian) at Dinosaur Provincial Park, Alberta, Canada. PLOS ONE 20(7):e0324913. doi 10.1371/journal.pone.0324913",
       "osborn1933": "Osborn HF 1933. Mounted skeleton of Triceratops elatus. American Museum Novitates 654",
       "enriquez2025": "Enriquez NJ et al. 2025. Epidermal scale growth, allometry and function in non-avian dinosaurs and extant reptiles. Journal of Anatomy 247:250. doi 10.1111/joa.14247",
-      "rcj2012": "Rapid City Journal 2013. Replica of rare triceratops skin goes on display in Hill City (news story, only its photographs and captions were used)",
+      "rcj2013": "Rapid City Journal 2013. Replica of rare triceratops skin goes on display in Hill City (news story, only its photographs and captions were used)",
       "longrich2012": "Longrich NR, Field DJ 2012. Torosaurus is not Triceratops: ontogeny in chasmosaurine ceratopsids as a case study in dinosaur taxonomy. PLoS ONE 7:e32623. doi 10.1371/journal.pone.0032623",
       "bigfoot_cast": "Bigfoot Casts. Triceratops frill with skin impression cast replica (shop page with a ruler in the photograph; the fossil is not named)",
       "bhi_replica": "Black Hills Institute. Triceratops sp. LANE Skin Impression, Display Replica, BHI #100129206 (shop page with a photograph and the size of the cast)",
@@ -53,7 +54,7 @@
       [[-880, 240, 700], [40, 40, 40], 8],
       [[-767, 123, 664], [36, 36, 36], 7]
     ],
-    "basis": "estimated",
+    "basis": "estimated; nose_down is chosen",
     "confidence": "high for the size, low for the tilt",
     "range": {"length": [1.65, 1.98], "nose_down": [5, 40]},
     "sources": [
@@ -81,7 +82,7 @@
     "finger3_tip": [1.903, 0.645, 0.025],
     "scapula_top": [1.565, 0.396, 2.155],
     "jaw_joint": [2.845, 0.261, 1.11],
-    "basis": "estimated",
+    "basis": "estimated; the pose is chosen",
     "confidence": "high for the lengths between joints, medium for the hind leg, low for the pose of the foreleg",
     "range": {"hip height": [2.0, 2.18], "shoulder height": [0.99, 1.35], "elbow angle": [95, 125]},
     "sources": [
@@ -1163,7 +1164,7 @@
       "column as in hind_foot, with the turn of the section as an eighth number",
       "tops: the height of the hoof at distances behind its tip. It covers the bone of the last joint and rises steeply in front. The shape of hooves and pads is chosen",
       "turned_out: degrees the whole foot points outward; under_joint: the place on the ground below its joint; hollow: a hollow that sets the first toe off from the pad; folds: short folds in front and behind over the joint, from and to heights in mm, spacing, middle and span in degrees, width, depth, sag; web: flesh in the arch of the hand; outer_edge: flesh between the wrist and the fifth finger; knobs: the two outer fingers without hooves, path and radii",
-      "thumb: the first two bones of the thumb of the scan stand apart from each other. They are turned round an axis through a joint and moved, in mm of the animal, so that they reach the hoof. This is chosen and concerns only the bones that are drawn and checked"
+      "thumb: in the scan the hoof bone of the thumb lies on its edge. It and the bone before it are turned round an axis through a joint and moved, in mm of the animal, so that the hoof bone lies flatter, inside its hoof. This is chosen and concerns only the bones that are drawn and checked"
     ]
   },
   "folds": {
@@ -1597,7 +1598,7 @@
       "greenfield2019 (photographs of the hip and the root of the tail of the specimen Lane)",
       "hieronymus2009 (rows of large scales on the head)",
       "enriquez2025 (scales of the lower flank, thighs, toes and soles)",
-      "rcj2012 (spacing of the large scales)",
+      "rcj2013 (spacing of the large scales)",
       "bhi_replica (foot of their cones)",
       "bigfoot_cast (scales of the frill)",
       "vinther2021 (round the vent)"
@@ -1856,9 +1857,9 @@
       ],
       "notes": [
         "degrees from the standing pose for the left side, the right side mirrors them. Down, back, outward, a turn to the left and a roll to the right are positive, but for the tail up is. Nobody has published ranges for Triceratops that could be opened",
-        "skull upward: if the flesh of the neck did not give way, the rear edge of the frill would come within 50 mm of it at 21 degrees and touch it at 27, however the neck is bent. The row of upper teeth points 30 degrees down in the sculpture, so 10 degrees remain, and only the neck brings the beak above the level. Downward: until the teeth point 60 degrees down",
+        "skull upward: if the flesh of the neck did not give way, the rear edge of the frill would come within 50 mm of it at 22 degrees and touch it at 27, however the neck is bent. The row of upper teeth points 30 degrees down in the sculpture, so 10 degrees remain, and only the neck brings the beak above the level. Downward: until the teeth point 60 degrees down",
         "skull to the side: the lower corner of the frill would touch such a neck at 9 degrees. The rest of a look aside has to come from the neck. Rolling alone brings the frill nowhere near, so 20 degrees are chosen, no source",
-        "in the model the skin under the frill goes along with the head. With all three turns at their limits the frill stays 22 mm clear of it at the nearest place. But with the neck 10 up and 25 aside the head must not also roll to that side: the frill would go 31 mm deep into the neck",
+        "in the model the skin under the frill goes along with the head. With all three turns at their limits the frill stays 21 mm clear of it at the nearest place. But with the neck 10 up and 25 aside the head must not also roll to that side: the frill would go 25 mm deep into the neck",
         "neck: 34 degrees down, with the head 19 up, let the beak reach the ground while the legs stand as at rest. Upward and to the side: chosen, no source. The first neck bones are fused, and bony tendons stiffen the back, so the trunk is one piece with the root of the tail",
         "jaw: \"opens\" in the section mouth, chosen, no source. The three joints of the tail share 30 degrees to each side and 10 up and down: chosen, no source",
         "elbow: 80 to 150 degrees between the bones. Knee: 120 to 155. Ankle: 110 to 150",
@@ -1976,7 +1977,7 @@
         "head: look is how far it turns aside once in a loop, nod how far it nods and how long after the landing of a hand it is lowest, neck_nods the share of the nod that the neck takes, steady the share of the way of the body aside and up that neck and head take back. The head is lowest while one hand stands alone, as in walking hoofed animals",
         "tail: swing holds for each of its three joints how far it goes aside and up and how late it is. lift tells when a joint without delay would bend up most and which share of the delay counts for this, level which share of the pitch of the trunk the three take back together, drift how far they wander over the loop. So the tail hangs behind the heavy body and is not pumped by it",
         "uneven: no two strides are quite alike. tempo is the share by which the walk grows faster and slower, body the one for bob, yaw and roll, lift the one for clear, prints how far in meters the prints differ, own a start for each foot. All of this is chosen",
-        "the arm does not reach the angles of the casts. At the four positions of the study, from landing to leaving the ground, the elbow has 103, 100, 113 and 112 degrees (casts: 89, 92, 105, 114), and the upper arm points 64, 54, 32 and 19 degrees down (casts: 43, 37, 25, 24). Seen from ahead the forearm leans 15, 22, 20 and 7 degrees from upright (casts: 3, 2, 8, 8), and the upper arm stands out by 20, 14, 21 and 52 degrees (casts: 32, 38, 59, 55)",
+        "the arm does not reach the angles of the casts. At the four positions of the study, from landing to leaving the ground, the elbow has 103, 100, 113 and 112 degrees (casts: 89, 92, 105, 114), and the upper arm points 64, 54, 31 and 19 degrees down (casts: 43, 37, 25, 24). Seen from ahead the forearm leans 15, 22, 20 and 7 degrees from upright (casts: 3, 2, 8, 8), and the upper arm stands out by 20, 14, 21 and 52 degrees (casts: 32, 38, 59, 55)",
         "the reasons for this are the place of the joints, the steep blade and the narrow trackway, over which the shoulder sways out. The place where the hand lands counts more than the length of the stride: 10 cm less ahead bring the upper arm 9 degrees nearer to the casts when it lands. A stride 15 percent shorter would bring 5 to 7 degrees there and nothing at the elbow"
       ]
     },
@@ -2186,7 +2187,7 @@
       "range": [0.48, 0.65],
       "unit": "m",
       "basis": "estimated",
-      "source": "Smithsonian scan USNM PAL 500000 (CC0); tracks of Bell et al. 2025, 0.64 to 0.75 in soft ground"
+      "source": "Smithsonian scan USNM PAL 500000 (CC0); bell2025 (tracks, 0.64 to 0.75 in soft ground)"
     },
     "foot_width": {
       "what": "width of the hind foot on the ground",
@@ -2194,7 +2195,7 @@
       "range": [0.45, 0.6],
       "unit": "m",
       "basis": "estimated",
-      "source": "Smithsonian scan USNM PAL 500000 (CC0); tracks of Bell et al. 2025"
+      "source": "Smithsonian scan USNM PAL 500000 (CC0); bell2025 (tracks)"
     },
     "hand_length": {
       "what": "length of the hand on the ground, along the body",

@@ -323,7 +323,7 @@
   "skin": {"value": 2.0, "range": [1.5, 4], "basis": "chosen", "confidence": "low", "source": "thickness of the skin over the bones of the snout"},
   "pad_depth": {"value": [1.0, 0.6], "range": [[0.9, 1.5], [0.5, 0.7]], "basis": "estimated", "confidence": "medium", "source": "Microraptor STM 5-109 (Pittman 2022, fig. 2d): flesh below the bone at the pads and at the creases between them, as a share of the bone's depth"},
   "under_the_wing": {"value": "kept", "basis": "chosen", "confidence": "high", "source": "the wing is meant to open once the animal moves", "note": "the feathers of the body that lie hidden under the folded wing stay in the mesh, or an opened wing would lay bare skin open"},
-  "palm_turn": {"value": 0.0, "basis": "measured", "confidence": "high", "source": "Senter & Robins 2015, after seven earlier studies: the bones of the elbow, fitted together, turn the palms toward each other"}
+  "palm_turn": {"value": 0.0, "basis": "estimated", "confidence": "high", "source": "Senter & Robins 2015, after seven earlier studies: the bones of the elbow, fitted together, turn the palms toward each other"}
  },
  "movement": {
   "note": "how far every joint turns and how the animal walks. What the bones weigh is not written here: rigging.py weighs the finished flesh. Nobody has seen the animal move: the numbers come from bones, from tracks of its relatives and from living ground birds, or they are chosen. Angles are degrees from the rest pose. A limit is [lowest, highest], and skeleton.py says which way is positive. Shares count a stride from 0, where the foot lands, to 1. A wave is [how often it comes in the loop, size, where in the wave its peak lies, 0 to 1]; one that comes 0 times is a constant",

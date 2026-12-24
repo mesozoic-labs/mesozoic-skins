@@ -26,7 +26,7 @@ venv/bin/python $S/make.py skin $OUT     # lay the skin out flat and paint it: s
 venv/bin/python $S/make.py blend $OUT    # put everything into one file: animal.blend
 ```
 
-This takes about 15 minutes on four cores and up to 3.3 GB of memory. The animal has about 17,000 feathers and
+This takes about 8 minutes on four cores and up to 3.3 GB of memory. The animal has about 17,000 feathers and
 519,000 triangles. Each build overwrites `animal.blend`, so keep a file that you painted by hand under another
 name. After the [export](../../README.md#export) of the skin,
 `venv/bin/python $S/make.py model $OUT velociraptor_mongoliensis/demo_skin` rewrites `adult.xml` and `walk.npz`.
@@ -69,7 +69,7 @@ relatives, and *Sinosauropteryx* is a more distant one.
 | Thigh bone | 189 mm | Measured on photographs of IGM 100/986: Norell and Makovicky 1999, figure 10. See [below](#where-the-sources-disagree) |
 | Length | 1.60 m along the bones. As it stands, 1.72 m from the snout to the last tail feather | Estimated: skull, neck, trunk and tail added up |
 | Weight | 14.6 kg without feathers | Estimated: 16.1 liters at chosen densities. Published for IGM 100/986 are 15 kg (listed by Dececchi et al. 2020 from an older study) and 16.9 kg, from the girth of its thigh bone (Dececchi and Larsson 2011). Published for others are 14.4 kg for a digitized skeleton of nearly this size, a mount whose number the study does not give (Macaulay et al. 2023), and 18.8 kg for MPC-D 100/25, again from the girth of the thigh bone (Benson et al. 2014). Chest, hips and thighs were filled out to come near these weights |
-| Legs | 168, 228 and 103 mm from hip to knee to ankle to toe base. Hips 0.44 m above the ground | Estimated from the bones of IGM 100/986: Norell and Makovicky 1999. The shin bone was read off photographs too: 227.5 mm, where the table prints 255. For such legs, rules from living ground birds put the hips 0.43 or 0.44 m high (Bishop et al. 2018a). 0.41 to 0.47 m are possible |
+| Legs | 168, 228 and 103 mm from hip to knee to ankle to toe base. Hips 0.44 m above the ground | The first is measured on figure 10 of Norell and Makovicky 1999, from the center of one joint to that of the next. The other two are estimated from the bones of the same skeleton, IGM 100/986. The shin bone was read off photographs too: 227.5 mm, where the table prints 255. For such legs, rules from living ground birds put the hips 0.43 or 0.44 m high (Bishop et al. 2018a). 0.41 to 0.47 m are possible |
 | Skull | 230 mm long, 77 mm wide | Measured, MPC-D 100/25: Barsbold and Osmolska 1999. Outline from Turner et al. 2012. Half of the upturn of its snout was kept, a choice: the skull was crushed from side to side, which exaggerates the upturn (Turner et al. 2012) |
 | Trunk | 0.37 m long, 0.18 m wide and up to 0.21 m deep under the feathers. The belly runs on behind the legs | Estimated. Length from the printed lengths of 8 of the 13 back bones (IGM 100/986 and 976). Depth read at an angle off IGM 100/982, so rather too much than too little (Norell and Makovicky 1999). Width from the breastbone of MPC-D 100/25 (Barsbold 1983) and from the weight. The pubic bone points back (IGM 100/985, Norell and Makovicky 1997), and the flesh follows it as in *Anchiornis* (Wang et al. 2017) |
 | Neck | 0.25 m, curved like an S | Estimated from *Linheraptor* (Xu et al. 2010), *Shri devi* (Turner et al. 2021) and the digitized Velociraptor (Macaulay et al. 2023). 0.21 to 0.29 m are possible. No relative shows how thick it was |
@@ -80,7 +80,7 @@ relatives, and *Sinosauropteryx* is a more distant one.
 | Sickle claw | 98 mm along the outer curve | Estimated. In IGM 100/986 the tip is broken off. The bone, about 75 mm, is scaled from IGM 100/985 (Norell and Makovicky 1999). That of MPC-D 100/25, an animal of the same size, is only about 64 mm long, read off a drawing (Barsbold 1983). The horn makes it 1.3 times as long, a choice. In a *Microraptor* it is 1.45 times as long, read off figure 2 of Pittman et al. 2022 |
 | Flesh of the limbs | Thigh up to about 145 mm and calf up to about 70 mm from front to back | Estimated. Lower legs and forearms follow *Anchiornis*, whose skin shows under laser light (Wang et al. 2017). Thighs follow *Microraptor* (Chotard et al. 2025) but are about 15 mm deeper from front to back, a choice |
 | Large wings | 10 feathers on each hand and 20 on each forearm, up to about 290 mm long | Estimated. *Zhenyuanlong*, with a thigh bone of 193 mm, had about as many, more than 242 mm long (Lu and Brusatte 2015). Turner et al. 2007 infer 14 on the forearm from the bumps on a relative's bone, but 14 would cover only about half of it. A rule from living birds gives 286 mm for the longest (Nudds et al. 2011), and 220 to 340 mm are possible. The layers follow *Microraptor* (Grosmougin et al. 2025). Which feather is longest is a choice for a rounded tip, because specimens of *Microraptor* differ |
-| Body feathers | 5 mm long in front of the eyes, 84 mm on the lower back and 94 mm on the hips, single ones up to 117 mm | Estimated for 12 of 29 parts of the body from *Daurlong* (Wang et al. 2022), *Microraptor* (Hone et al. 2010, Chotard et al. 2025) and *Jianianhualong* (Xu et al. 2017), scaled by a rule worked out here from the weight of feathers in 85 living birds (Moller 2015). On nape, lower back and hips the rule gives 63, 94 and 109 mm. They were kept shorter, a choice, so that skull and thigh still show. Chosen for the other 17 parts |
+| Body feathers | Usually 5 mm long in front of the eyes, 78 mm on the lower back and 87 mm on the hips, single ones up to 117 mm | Estimated for 12 of 29 parts of the body from *Daurlong* (Wang et al. 2022), *Microraptor* (Hone et al. 2010, Chotard et al. 2025) and *Jianianhualong* (Xu et al. 2017), scaled by a rule worked out here from the weight of feathers in 85 living birds (Moller 2015). On nape, lower back and hips the rule gives 63, 94 and 109 mm. They were kept shorter, a choice, so that skull and thigh still show. Chosen for the other 17 parts |
 | Tail feathers | 25 pairs, 84 to 185 mm long, in one flat row on each side | Estimated, with little to go by. *Zhenyuanlong* has long vaned feathers at the root of its tail, 97 mm or more (Lu and Brusatte 2015), *Daurlong* only short ones (Wang et al. 2022). The flat rows were read here off pictures of *Jianianhualong* (Xu et al. 2017) and *Changyuraptor* (Han et al. 2014). Kiat and O'Connor 2024 work out 25 pairs for the common ancestor of these animals and birds, but count nine in *Microraptor*. The last feathers are a quarter as long as the tail, a choice: in *Microraptor* they are 0.37 and in *Changyuraptor* 0.52 of it (Han et al. 2014) |
 | Scales on feet and hands | 0.2 to 2.4 mm | Estimated from *Microraptor*: Pittman et al. 2022, Grosmougin et al. 2025 |
 | Eyes | Open about 25 by 21 mm, turned 65 degrees off straight ahead, pupils of medium size | Chosen to fit the socket of MPC-D 100/25, about 47 mm across in the drawing of Barsbold and Osmolska 1999 and 50 mm in the photograph of Turner et al. 2012. The pupil is a choice between two studies: one says that Velociraptor hunted by night (Schmitz and Motani 2011), a larger one leaves it open (Choiniere et al. 2021) |
@@ -90,7 +90,7 @@ relatives, and *Sinosauropteryx* is a more distant one.
 | Folded wings | Upper arm 35 degrees off the shoulder blade, elbow bent to 46, wrist to 80 | Chosen. The shoulder of IGM 100/982 shows 30 degrees. Skeletons of relatives average 54, 46 and 99 (Senter and Robins 2015), but then the outer feathers of the hand would reach about 4 cm into the ground. The shoulder blade rises 27 degrees from the line of the hips, the upper end of the 15 to 27 in the same study. Norell and Makovicky 1999 describe it as nearly level |
 | How far the joints turn | In `adult.json`, part `movement` | Chosen, with two exceptions. The sideways bends of the tail stay within the S of IGM 100/986 (Norell and Makovicky 1999). The second toe turns no farther than a model of *Deinonychus* (Bishop 2019) and the folded toe of IGM 100/985 (Norell and Makovicky 1997) allow |
 | Walk | 0.94 m/s with 0.66 m strides, feet nearly in line | The speed is a choice for an easy walk. At 0.93 m/s, strides of living ground birds would be 0.67 m long at this hip height, by a fit made here to the data of Bishop et al. 2018a. The poses of the legs were worked out here from walking emus (Goetz et al. 2008), ostriches (Zhang et al. 2017) and quail (Andrada et al. 2022). The narrow track is that of relatives: Kim et al. 2018 |
-| Balance in the walk | In every frame the ground pushes inside the toes that touch it, at least 5 mm from their edge. The body is slowest while one foot carries it and fastest while both do | Calculated from this skin. Its center of mass lies 12 cm ahead of the hips, against 8 to 11 cm in the digitized skeleton of Macaulay et al. 2023 |
+| Balance in the walk | In every frame the ground pushes inside the area that the toes touching it enclose, at least 4.9 mm from its edge. The body is slowest while one foot carries it and fastest while both do | Calculated from this skin. Its center of mass lies 12 cm ahead of the hips, against 8 to 11 cm in the digitized skeleton of Macaulay et al. 2023 |
 | Head in the walk | It pauses a little in every step | Chosen, and only a hint, because nobody knows what this animal did. Pigeons, cranes and fowl hold the head still while only one foot is on the ground and push it forward around the landing of the other. Hawks, owls and geese do not nod (Necker 2007). For quail see Nyakatura and Andrada 2014 |
 
 ### Where the sources disagree
@@ -119,8 +119,9 @@ relatives such as *Zhenyuanlong* had them. A few show only short arm feathers, 1
 
 **Are all these skeletons one species?** Perhaps not. Bindellini et al. 2025 write that IGM 100/982 may be another
 species, one without a name. It gave this animal half of the hand, the shoulder blade and the depth of the chest, and it
-is a check for the thigh bone. Napoli et al. 2026 are reported to name it, and to make IGM 100/976 (one back bone,
-wishbone) a further new species of Velociraptor. What they say about IGM 100/986 could not be checked.
+is a check for the thigh bone. Napoli et al. 2026 are reported to name it, and to make IGM 100/976 a further new species
+of Velociraptor. That skeleton gave this animal the length of one back bone and the width of the wishbone. What they say
+about IGM 100/986 could not be checked.
 
 ### What could not be opened
 
@@ -149,10 +150,11 @@ wishbone) a further new species of Velociraptor. What they say about IGM 100/986
 
 `bones.npz` holds 16 outlines that were traced from published figures: thigh and shin bone of IGM 100/986 (Norell and
 Makovicky 1999), hip bones of IGM 100/985 (Norell and Makovicky 1997), skull and lower jaw of MPC-D 100/25 (Turner et
-al. 2012). They were scaled to millimeters, and the hip bones enlarged to the size of IGM 100/986. The widths of the
+al. 2012). They were scaled to millimeters, and the hip bones enlarged to the size of IGM 100/986. Most widths of the
 skull in `bones.py` and the outline of the head, the line of the lips and the places of eye and nostril in `adult.json`
-were read off the same figures. The papers are copyright of the American Museum of Natural History and name no open
-license. No picture from them is stored here.
+were read off the same figures. These papers are copyright of the American Museum of Natural History and name no open
+license. Three widths of the skull come from a table in Barsbold and Osmolska 1999, and the lengths of most upper teeth
+were read off a drawing there. No picture from any of them is stored here.
 
 ## Sources
 
