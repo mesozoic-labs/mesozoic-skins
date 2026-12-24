@@ -20,7 +20,8 @@ import mouth
 from sculptkit import rig, surface
 from sculptkit.parts import joined
 from sculptkit.surface import step
-from spec import head_frame, joint
+from skeleton import AXES
+from spec import SPEC, head_frame, joint
 
 #: The parts of the body, and the bones of a leg from the top down.
 TRUNK, FRONT, TAIL, HIND, FORE = range(5)
@@ -103,12 +104,12 @@ def _parts(v, f, at, stiff):
 def _head(v, f, stiff):
     """How much the skin of the front goes with the head. The rest goes with the neck.
 
-    Under the frill the skin gives way over half a meter, so it slides out from under it and folds nowhere.
+    The skin gives way from the shoulders to the head. Under the frill it therefore sinks away before the bone when the
+    head goes up, and folds nowhere.
     """
-    x, _, z = v.T
-    start = np.interp(z, (1.1, 1.5), (1.90, 2.05))
-    table = rig.weigh(f, stiff.astype(int), np.where(stiff, 0, step(x - start, 0, 0.12)), 2, soft=0.3)
-    return np.where(stiff, 1, rig.blur(f, table, np.where(stiff, 0.3, 3))[:, 1])
+    free = np.where(stiff, 0, step(v[:, 0], 1.70, 1.82))
+    table = rig.weigh(f, stiff.astype(int), free, 2, soft=0.3)
+    return np.where(stiff, 1, rig.blur(f, table, np.where(stiff, 0.3, 12))[:, 1])
 
 
 def _leg(v, at, names, spans):
@@ -123,14 +124,18 @@ def _leg(v, at, names, spans):
     return np.stack([1 - first, first * (1 - second), first * second * (1 - toes), first * second * toes], 1)
 
 
-def _blade(p, at):
-    """How much each place of the trunk goes with the shoulder blade. It glides under the skin and takes it along by a
-    little more than half its way."""
-    low, high = at["left_fore_upper"][[0, 2]], joint("scapula_top")[[0, 2]] / 1000
+def _from_blade(p):
+    """How far each place lies from the shoulder blade, seen from the side."""
+    low, high = (joint(name)[[0, 2]] / 1000 for name in ("shoulder", "scapula_top"))
     side = p[:, [0, 2]] - high
     along = np.clip(side @ (low - high) / ((low - high) @ (low - high)), 0, 1)
-    away = np.linalg.norm(side - along[:, None] * (low - high), axis=1)
-    return 0.6 * (1 - step(away, 0.10, 0.50)) * step(p[:, 1], 0.12, 0.38) * step(p[:, 2], 1.0, 1.3)
+    return np.linalg.norm(side - along[:, None] * (low - high), axis=1)
+
+
+def _blade(p):
+    """How much each place of the trunk goes with the shoulder blade. It glides under the skin and takes it along by a
+    little more than half its way."""
+    return 0.6 * (1 - step(_from_blade(p), 0.10, 0.50)) * step(p[:, 1], 0.12, 0.38) * step(p[:, 2], 1.0, 1.3)
 
 
 def hide(v, f, jaw, bones):
@@ -140,7 +145,7 @@ def hide(v, f, jaw, bones):
     column = {name: i for i, name in enumerate(bones)}
     p, right = _left(v), v[:, 1] < 0
     stiff = (_from_skull(v) < ON_SKULL) | (v[:, 0] > 3.05) | ((jaw > 0.02) & (v[:, 0] > 2.75))
-    part, on_head, blade = _parts(v, f, at, stiff), _head(v, f, stiff), _blade(p, at)
+    part, on_head, blade = _parts(v, f, at, stiff), _head(v, f, stiff), _blade(p)
     out = np.zeros((len(v), len(bones)))
     out[:, column["trunk"]] = part[:, TRUNK] * (1 - blade)
     out[:, column["cervicals"]] = part[:, FRONT] * (1 - on_head)
@@ -192,42 +197,62 @@ def loaded(made, bones):
     """The same bones with the weight of the flesh round them, measured in the finished skin. made is in meters.
 
     The skin is filled with small cells. Each goes to the nearest bone of its part of the body and weighs as much as in
-    check.py, which adds them up for the whole animal: the trunk holds lungs and guts, and the frill is bone.
+    check.py, which adds them up for the whole animal: the trunk holds lungs and guts, and the horns are bone. Only the
+    frill weighs less than there, because it is thin bone between skin and flesh.
     """
+    c, names = SPEC["movement"]["masses"], list(bones)
     whole = joined(made["hide"], made["mouth"])  # They enclose the body together.
     meshes = [(1000 * v, f) for v, f in (whole, made["horn"], made["claws"])]
-    blades = ["left_scapula", "right_scapula"]
     near = {
-        "neck": ["cervicals", *blades],
-        "trunk": ["trunk", *blades, *(name for name in bones if name.endswith("_upper"))],
+        "trunk": ["trunk", *(name for name in bones if name.endswith("_upper"))],
         "limbs": [f"{side}_{name}" for side in ("left", "right") for name in (*HIND_LEG, *FORE_LEG)],
         "tail": [name for name in bones if name.startswith("caudals")],
     }
-    cells = {name: [] for name in bones}
+    cells = []
     for part, p in check.parts(*check.fill(meshes, CELL)).items():
-        mass = check.DENSITY[part] * (CELL / 1000) ** 3
+        density, local, p = check.DENSITY[part], head_frame().back(p), p / 1000
         if part in near:
-            owner = np.array(near[part])[rig.owners(p / 1000, {name: bones[name] for name in near[part]})[0]]
+            owner = rig.owners(p, {name: bones[name] for name in near[part]})[0]
+            owner = np.array([names.index(name) for name in near[part]])[owner]
+        elif part == "neck":
+            owner = np.full(len(p), names.index("cervicals"))
         else:
-            owner = np.where(mouth.share(head_frame().back(p)) > 0.5, "dentary", "skull")
-        for name in np.unique(owner):
-            own = p[owner == name] / 1000
-            cells[name].append(np.column_stack([own, np.full(len(own), mass)]))
-    out = {}
-    for name, bone in bones.items():
-        *places, mass = np.vstack(cells[name]).T
-        places, middle = np.array(places), np.average(places, axis=1, weights=mass)
+            owner = np.where(mouth.share(local) > 0.5, names.index("dentary"), names.index("skull"))
+        if part in ("neck", "trunk"):
+            # The muscles on the outside of a shoulder blade go with it.
+            on = (_from_blade(p) < c["on_blade"]) & (np.abs(p[:, 1]) > bones["left_fore_upper"].at[1])
+            sides = [names.index(f"{side}_scapula") for side in ("left", "right")]
+            owner = np.where(on, np.where(p[:, 1] > 0, *sides), owner)
+        if part == "frill and horns":
+            density = np.where((local[:, 0] < -1130) | (np.abs(local[:, 1]) > 430), c["frill"], density)
+        cells.append(np.column_stack([owner, p, np.broadcast_to(density * (CELL / 1000) ** 3, len(p))]))
+    owner, *places, mass = np.vstack(cells).T
+    out, places = {}, np.array(places)
+    for i, (name, bone) in enumerate(bones.items()):
+        own = owner == i
+        middle = np.average(places[:, own], axis=1, weights=mass[own])
         # A box in which the mass is spread as widely as here.
-        size = np.sqrt(12 * np.average((places - middle[:, None]) ** 2, axis=1, weights=mass))
-        out[name] = replace(bone, mass=mass.sum(), middle=tuple(middle - bone.at), size=tuple(size))
+        size = np.sqrt(12 * np.average((places[:, own] - middle[:, None]) ** 2, axis=1, weights=mass[own]))
+        out[name] = replace(bone, mass=mass[own].sum(), middle=tuple(middle - bone.at), size=tuple(size))
     return out
 
 
 def together(bones):
-    """The joints that move at the same time when the model shows what it can do: {label: joints}. Both sides move at
-    once."""
-    out = {}
+    """The joints that move at the same time when the model shows what it can do: {label: joints}.
+
+    Both sides move as mirror images. The spread of each leg follows by itself, because both legs may not go as far
+    inward at once as one alone.
+    """
+    out, alone = {}, {}
     for bone in bones.values():
         for name, *_ in bone.joints:
-            out.setdefault(name.removeprefix("left_").removeprefix("right_"), []).append(name)
-    return out
+            side, _, rest = name.partition("_")
+            if side not in ("left", "right"):
+                out[name] = [name]
+                continue
+            kind = name.rpartition("_")[2]
+            turned = side == "right" and AXES[kind] != "y"
+            out.setdefault(rest, []).append(f"-{name}" if turned else name)
+            if kind == "spread":
+                alone[name] = [name]
+    return out | alone

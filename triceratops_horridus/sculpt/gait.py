@@ -1,9 +1,9 @@
-"""The walk of the adult, and the pose in which it stands.
+"""The walk of the adult, and the poses in which it stands and grazes.
 
 The pattern is that of walking elephants: a hind foot lands first, then the hand of the same side, and two feet or more
 are always down. The work goes from the ground up. First the prints, and the feet that roll over them. Then the load,
 which passes from foot to foot, and with it the place where the ground pushes. This place decides the path of the body:
-5.9 tonnes fall away from it at every moment, and the body has to sway just so much that the next foot catches them. The
+5.8 tonnes fall away from it at every moment, and the body has to sway just so much that the next foot catches them. The
 legs come last. They connect the body with the feet.
 
 Times are in strides, places in meters, angles in degrees until they reach the joints. The numbers are in the section
@@ -33,8 +33,9 @@ LAST = {"hind": "toes", "fore": "fingers"}
 BOX = {"hind": ((-0.5, 0, -1), (0.8, 1, 0.30)), "fore": ((1.2, 0, -1), (2.3, 1, 0.28))}
 #: What it costs to change the speed of these joints and of the toes in the air. Thigh and upper arm are the heaviest.
 EFFORT = np.array((2, 2, 2, 1, 0.7, 1, 0.6))
-#: The price of a sole that is too low, in m, or a joint that is too far, in radians.
-HARD = 60
+#: The price of a sole that is too low, in m, or a joint that is too far, in radians. It rises in steps, because a search
+#: that is strict from the start gets stuck before it has found the softest motion.
+HARD = (6, 20, 60)
 #: How far a joint in the air stays inside its limits, in radians.
 ROOM = np.deg2rad(3)
 
@@ -55,6 +56,48 @@ def _saw(t, back):
         return np.real(np.exp(1j * TURN * t[..., None] * order) @ waves)
 
     return curve(np.asarray(t, float)) / curve(fine).max()
+
+
+def _softest(y, judge, rounds=60):
+    """The motion with the smallest changes of speed that keeps to the rules, a row of joints for each frame. The first
+    and the last three frames stay as they are.
+
+    judge(y) gives the rules at a motion and what is short of them. A rule is a row with a number for each joint of each
+    free frame: its product with their changes should be what is short.
+    """
+    free = slice(3, -3)
+    # What a motion costs: the changes of speed, and the changes of these.
+    bends = np.vstack([np.diff(np.eye(len(y)), k, axis=0) for k in (2, 3)])
+    stiff = np.kron(bends[:, free].T @ bends[:, free], np.diag(EFFORT**2))
+
+    def price(y, short, hard):
+        return ((bends @ y * EFFORT) ** 2).sum() + hard**2 * (np.clip(short, 0, None) ** 2).sum()
+
+    rows, short = judge(y)
+    for hard in HARD:
+        for _ in range(rounds):
+            pull, broken = -(bends[:, free].T @ (bends @ y) * EFFORT**2).ravel(), short > 0
+            for _ in range(20):
+                a, e = rows[broken], short[broken]
+                move = np.linalg.solve(stiff + hard**2 * a.T @ a, pull + hard**2 * a.T @ e)
+                before, broken = broken, short > rows @ move
+                if (broken == before).all():
+                    break
+            # A rule is a straight line where the foot goes in a curve. Take only as much of the step as helps.
+            now = price(y, short, hard)
+            for part in 0.5 ** np.arange(12):
+                tried = y.copy()
+                tried[free] += part * move.reshape(tried[free].shape)
+                found = judge(tried)
+                gain = now - price(tried, found[1], hard)
+                if gain > 0:
+                    break
+            else:
+                break
+            y, (rows, short) = tried, found
+            if gain < 1e-5 * now:
+                break
+    return y
 
 
 def soles(made):
@@ -91,7 +134,10 @@ class Walk:
     """The whole walk. model holds the bones with their masses, skin the left feet as soles() finds them."""
 
     def __init__(self, model, bones, skin):
-        self.model, self.data, self.t = model, mujoco.MjData(model), np.arange(STRIDES * FRAMES) / FRAMES
+        self.model, self.data = model, mujoco.MjData(model)
+        # Some strides take a little longer than others.
+        t, slow = np.arange(STRIDES * FRAMES) / FRAMES, WALK["uneven"]["tempo"] * STRIDES / TURN
+        self.t = t + slow * (np.sin(TURN * t / STRIDES + 1) - np.sin(1))
         self.at = {name: np.asarray(bone.at, float) for name, bone in bones.items()}
         self.soles = {kind: Sole(points, self.at[f"left_{LAST[kind]}"]) for kind, points in skin.items()}
         self.lowest = {foot: self.underside(foot, skin[foot.split("_")[1]]) for foot in ORDER}
@@ -165,22 +211,26 @@ class Walk:
         """How the trunk turns, and the tail, the blades and the toes."""
         t, c, loop = self.t, WALK["body"], TURN * self.t / STRIDES
         hip, shoulder = self.at["left_hind_upper"], self.at["left_fore_upper"]
+        lively = 1 + WALK["uneven"]["body"] * np.cos(loop + 2.2)
         # Hips and shoulders are lowest while both of their legs carry them.
         self.height, high = (
-            c[k] - bob * np.cos(2 * TURN * (t - ORDER[f"left_{kind}"] - (DOWN - 0.5) / 2))
+            c[k] - lively * bob * np.cos(2 * TURN * (t - ORDER[f"left_{kind}"] - (DOWN - 0.5) / 2))
             for k, kind, bob in zip(("hip", "shoulder"), ("hind", "fore"), c["bob"])
         )
         apart = (shoulder - hip)[[0, 2]]
         pitch = np.degrees(np.arctan2(apart[1], apart[0]) - np.arcsin((high - self.height) / np.hypot(*apart)))
-        yaw, roll = (-most * np.cos(TURN * (t - when)) for most, when in (c["yaw"], c["roll"]))
+        yaw, roll = (-most * lively * np.cos(TURN * (t - when)) for most, when in (c["yaw"], c["roll"]))
         self.angles = np.deg2rad(np.stack([yaw, pitch, roll], 1))
         self.turned = Rotation.from_euler("ZYX", self.angles).as_matrix()
-        # The tail swings from its root against the hips. Each piece follows the one before it.
+        # The tail swings from its root against the hips. It hangs behind the heavy body and is not pumped by it: each
+        # piece follows the one before, and together they take back most of what the trunk pitches.
         a, tail = {}, WALK["tail"]
+        top, share = tail["lift"]
         for i, (aside, up, by) in enumerate(tail["swing"], 1):
             slow = np.sin(loop + 0.8 - 0.5 * i), np.sin(loop + 1.9 - 0.4 * i)
             a[f"caudals_{i}_yaw"] = aside * np.cos(TURN * (t - c["yaw"][1] - by)) + tail["drift"][0] * slow[0]
-            a[f"caudals_{i}_pitch"] = up * np.cos(2 * TURN * (t - 0.14 - 0.6 * by)) + tail["drift"][1] * slow[1]
+            lift = up * np.cos(2 * TURN * (t - top - share * by)) + tail["drift"][1] * slow[1]
+            a[f"caudals_{i}_pitch"] = lift - tail["level"] / 3 * self.late(pitch - pitch.mean(), share * by)
         for side in ("left", "right"):
             a[f"{side}_scapula_swing"] = WALK["fore"]["blade"] * _saw(t - ORDER[f"{side}_fore"], DOWN)
         self.turns = {name: np.deg2rad(x) for name, x in a.items()}
@@ -192,7 +242,8 @@ class Walk:
         """The turns of neck and head while the trunk goes through these places.
 
         They undo the turns of the trunk and a part of its way aside and up, a little late, so that the head moves less
-        than the body. The head nods after each step of a hand, and looks aside once in a loop.
+        than the body. The head is lowest while one hand stands alone and highest while both stand, as in walking hoofed
+        animals. So it weighs less while the load passes from one hand to the other. It looks aside once in a loop.
         """
         c, loop = WALK["head"], TURN * self.t / STRIDES
         yaw, pitch, roll = (self.angles - self.angles.mean(0)).T
@@ -204,9 +255,9 @@ class Walk:
         look, nod = np.deg2rad(c["look"]) * (1 - np.cos(loop + 0.3)) / 2, np.deg2rad(most) * nod
         return {
             "cervicals_yaw": 0.5 * look - self.late(yaw + aside, 0.02),
-            "cervicals_pitch": 0.2 * nod - self.late(pitch - up, 0.02),
+            "cervicals_pitch": c["neck_nods"] * nod - self.late(pitch - up, 0.02),
             "skull_yaw": 0.5 * self.late(look, 0.10) + self.late(aside, 0.04),
-            "skull_pitch": 0.8 * self.late(nod, 0.05) - self.late(up, 0.04),
+            "skull_pitch": (1 - c["neck_nods"]) * self.late(nod, 0.05) - self.late(up, 0.04),
             "skull_roll": -0.7 * self.late(roll, 0.04),
         }
 
@@ -230,67 +281,48 @@ class Walk:
             self.swing(foot, q)
         return q, worst
 
-    def swing(self, foot, q, rounds=40):
+    def swing(self, foot, q):
         """Carry a leg through the air: the softest motion of its joints that goes on from the ground and comes back to
-        it, while the sole stays above an arch and some joints fold at least so far."""
+        it, while the sole stays above an arch and some joints fold at least so far. The toes stay near the line between
+        two prints, and they keep up with a course that ends at rest. Else the foot would fly in fast and stop dead."""
         side, kind = foot.split("_")
         m, d, down, c, uneven = self.model, self.data, self.feet[foot][3], WALK[kind], WALK["uneven"]
         ids = [m.joint(f"{side}_{name}").id for name in (*LEG[kind], f"{LAST[kind]}_bend")]
+        toes, loop = m.body(f"{side}_{LAST[kind]}").id, np.array((WALK["stride"] * STRIDES, 0))
         columns, (low, high) = m.jnt_qposadr[ids], m.jnt_range[ids].T
         low, high, hinges = low + ROOM, high - ROOM, len(ids)
         for step, first in enumerate(np.flatnonzero(~down & np.roll(down, 1))):
             frames = int(np.argmax(np.roll(down, -first)))
-            window = (first - 3 + np.arange(frames + 6)) % len(q)
-            y, air = q[np.ix_(window, columns)], slice(3, 3 + frames)
-            # What the motion costs: the changes of speed, and the changes of these.
-            bends = np.vstack([np.diff(np.eye(frames + 6), k, axis=0) for k in (2, 3)])
-            stiff = np.kron(bends[:, air].T @ bends[:, air], np.diag(EFFORT**2))
+            around, window = np.divmod(first - 3 + np.arange(frames + 6), len(q))
+            air = slice(3, 3 + frames)
             arch = np.sin(np.pi * np.arange(1, frames + 1) / (frames + 1)) ** 1.6
             clear = c["clear"] * (1 + uneven["lift"] * np.sin(TURN * (step / STRIDES + uneven["own"][foot] + 0.1)))
             least = np.tile(low, (frames, 1))
             for name, fold in c["fold"].items():
                 least[:, LEG[kind].index(name)] = np.deg2rad(fold) * arch
+            course = self.feet[foot][0][window, :2] + around[:, None] * loop
+            share = _ease(np.arange(1, frames + 1) / (frames + 1))[:, None]
+            x, y = ((1 - share) * course[2] + share * course[-3] - around[air, None] * loop).T
+            # Each rule: a body, places on it, a direction, and how far these have to be at least in this direction.
+            rules = [(body, points, (0, 0, 1), clear * arch) for body, points in self.lowest[foot]]
+            for way, goal in (((1, 0, 0), x - c["lag"]), ((0, 1, 0), y - c["stray"]), ((0, -1, 0), -y - c["stray"])):
+                rules.append((toes, np.zeros((1, 3)), way, goal))
 
             def judge(y):
-                """The rules, what is short of them, and the cost of a motion. A rule is a row for each joint of each
-                frame: its product with their changes should be what is short."""
                 rows, short = [np.eye(frames * hinges), -np.eye(frames * hinges)], [least - y[air], y[air] - high]
                 for i in range(frames):
                     d.qpos[:] = q[window[3 + i]]
                     d.qpos[columns] = y[3 + i]
                     mujoco.mj_kinematics(m, d)
-                    for body, points in self.lowest[foot]:
+                    for body, points, way, goal in rules:
                         place = d.xpos[body] + points @ d.xmat[body].reshape(3, 3).T
-                        arm, axis = place[:, None] - d.xanchor[ids], d.xaxis[ids]
                         row = np.zeros((len(points), frames, hinges))
-                        row[:, i] = (axis[:, 0] * arm[..., 1] - axis[:, 1] * arm[..., 0]) * (m.jnt_bodyid[ids] <= body)
-                        rows.append(row.reshape(len(points), -1)), short.append(clear * arch[i] - place[:, 2])
-                short = np.hstack([np.ravel(x) for x in short])
-                cost = ((bends @ y * EFFORT) ** 2).sum() + HARD**2 * (np.clip(short, 0, None) ** 2).sum()
-                return np.vstack(rows), short, cost
+                        row[:, i] = np.cross(d.xaxis[ids], place[:, None] - d.xanchor[ids]) @ way
+                        row[:, i] *= m.jnt_bodyid[ids] <= body
+                        rows.append(row.reshape(len(points), -1)), short.append(goal[i] - place @ way)
+                return np.vstack(rows), np.hstack([np.ravel(x) for x in short])
 
-            rows, short, cost = judge(y)
-            for _ in range(rounds):
-                pull, broken = -(bends[:, air].T @ (bends @ y) * EFFORT**2).ravel(), short > 0
-                for _ in range(20):
-                    a, e = rows[broken], short[broken]
-                    move = np.linalg.solve(stiff + HARD**2 * a.T @ a, pull + HARD**2 * a.T @ e)
-                    before, broken = broken, short > rows @ move
-                    if (broken == before).all():
-                        break
-                # A rule is a straight line where the foot goes in a curve. Take only as much of the step as helps.
-                for part in 0.5 ** np.arange(8):
-                    tried = y.copy()
-                    tried[air] += part * move.reshape(frames, -1)
-                    found = judge(tried)
-                    if found[2] < cost:
-                        break
-                else:
-                    break
-                y, gain, (rows, short, cost) = tried, cost - found[2], found
-                if gain < 1e-6 * cost:
-                    break
-            q[np.ix_(window[air], columns)] = y[air]
+            q[np.ix_(window, columns)] = _softest(q[np.ix_(window, columns)], judge)
 
     def balance(self, poses):
         """The path of the center of mass, and where the ground has to push so that the body moves like this."""
@@ -346,16 +378,17 @@ class Walk:
         return poses
 
 
-def standing(model, bones):
-    """The animal at rest with its weight on all four feet: one hind foot and the opposite hand a little ahead."""
-    c = SPEC["movement"]["standing"]
-    turns = {name: np.deg2rad(x) for name, x in c["turns"].items()}
+def still(model, bones, name):
+    """A pose at rest, "standing" or "grazing". The trunk and the free joints are set, and the legs reach the ground."""
+    c = SPEC["movement"][name]
+    turns = {joint: np.deg2rad(x) for joint, x in c["turns"].items()}
     joints, points, ways = [], [], []
-    for foot, ahead in c["ahead"].items():
+    for foot, (ahead, out) in c["feet"].items():
         side, kind = foot.split("_")
         body = f"{side}_{LAST[kind]}"
-        joints += [f"{side}_{name}" for name in LEG[kind]]
-        points.append((body, (0, 0, 0), np.asarray(bones[body].at) + (ahead, 0, 0), 1))
+        joints += [f"{side}_{joint}" for joint in LEG[kind]]
+        place = np.asarray(bones[body].at) + (ahead, out if side == "left" else -out, 0)
+        points.append((body, (0, 0, 0), place, 1))
         ways += [(body, (1, 0, 0), (1, 0, 0), 0.3), (body, (0, 1, 0), (0, 1, 0), 0.3)]
-    start = rig.pose(model, turns, np.asarray(bones["trunk"].at) - (0, 0, c["lower"]))
+    start = rig.pose(model, turns, np.asarray(bones["trunk"].at) - (0, 0, c["lower"]), rig.turn("y", c["pitch"]))
     return rig.Reach(model, joints)(start, points, ways)[0]

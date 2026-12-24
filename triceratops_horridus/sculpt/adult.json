@@ -1955,12 +1955,12 @@
   "movement": {
     "limits": {
       "cervicals": {"pitch": [-10, 35], "yaw": [-25, 25]},
-      "skull": {"pitch": [-22, 30], "yaw": [-10, 10], "roll": [-20, 20]},
+      "skull": {"pitch": [-20, 30], "yaw": [-10, 10], "roll": [-20, 20]},
       "caudals": {"pitch": [-3.4, 3.4], "yaw": [-10, 10]},
       "scapula": {"swing": [-10, 10]},
-      "fore_upper": {"swing": [-30, 24], "spread": [-18, 14], "turn": [-12, 12]},
+      "fore_upper": {"swing": [-30, 24], "spread": [-22, 14], "turn": [-12, 12]},
       "fore_lower": {"elbow": [-32, 38]},
-      "manus": {"wrist": [-30, 60], "tilt": [-10, 19]},
+      "manus": {"wrist": [-30, 52], "tilt": [-10, 21]},
       "fingers": {"bend": [-40, 20]},
       "hind_upper": {"swing": [-22, 24], "spread": [-11, 14], "turn": [-10, 10]},
       "hind_lower": {"knee": [-9, 26]},
@@ -1975,14 +1975,17 @@
         "hatcher1907 p. 192 (the joint behind the skull lets the beak down to the ground)"
       ],
       "notes": [
-        "degrees from the standing pose for the left side, the right side mirrors them. Down, back, outward, a turn to the left and a roll to the right are positive. Nobody has published ranges for Triceratops that could be opened",
-        "skull upward: with the head alone the rear edge of the frill comes within 50 mm of the neck at 22.7 degrees and touches it at 27.4, if the flesh of the neck does not give way. The neck changes this by half a degree at most, because the flesh under the frill goes with it. The row of upper teeth points 30 degrees down in the sculpture, so 8 degrees remain, and only the neck brings the beak above the level",
-        "skull to the side: the rear edge comes within 50 mm of the neck at 10.1 degrees and touches it at 15.2. The rest of a look aside has to come from the neck. Rolling alone brings the frill nowhere near. With all three turns at their limits it presses 7 mm into the skin",
-        "skull downward: until the teeth point 60 degrees down",
+        "degrees from the standing pose for the left side, the right side mirrors them. Down, back, outward, a turn to the left and a roll to the right are positive, but for the tail up is. Nobody has published ranges for Triceratops that could be opened",
+        "skull upward: if the flesh of the neck did not give way, the rear edge of the frill would come within 50 mm of it at 21 degrees and touch it at 27, however the neck is bent. The row of upper teeth points 30 degrees down in the sculpture, so 10 degrees remain, and only the neck brings the beak above the level. Downward: until the teeth point 60 degrees down",
+        "skull to the side: the lower corner of the frill would touch such a neck at 9 degrees. The rest of a look aside has to come from the neck. Rolling alone brings the frill nowhere near, so 20 degrees are chosen, no source",
+        "in the model the skin under the frill goes along with the head. With all three turns at their limits the frill stays 22 mm clear of it at the nearest place. But with the neck 10 up and 25 aside the head must not also roll to that side: the frill would go 31 mm deep into the neck",
+        "neck: 34 degrees down, with the head 19 up, let the beak reach the ground while the legs stand as at rest. Upward and to the side: chosen, no source. The first neck bones are fused, and bony tendons stiffen the back, so the trunk is one piece with the root of the tail",
+        "jaw: \"opens\" in the section mouth, chosen, no source. The three joints of the tail share 30 degrees to each side and 10 up and down: chosen, no source",
         "elbow: 80 to 150 degrees between the bones. Knee: 120 to 155. Ankle: 110 to 150",
-        "fore_upper counts from the shoulder blade. Both together let the arm swing from 40 degrees forward to 34 back",
-        "caudals: three joints share 30 degrees to each side and 10 up and down",
-        "wrist, fingers and toes: at these limits the skin in the bend begins to fold into itself. The first neck bones are fused, and bony tendons stiffen the back, so the trunk is one piece with the root of the tail"
+        "fore_upper counts from the shoulder blade. Both together let the arm swing from 40 degrees forward to 34 back. In the study of the casts blade and upper arm stand 44 and 43 degrees from level when the hand lands, so 87 degrees apart. This blade is steeper, 65 degrees from end to end. So they stand 108 degrees apart at rest and 121 when the hand lands",
+        "spread, turn and tilt: chosen, no source. The walk needs up to 20 degrees inward at the arm and 10 at the thigh, because the body sways out over the leg that stands",
+        "wrist: at 52 degrees the skin in the bend begins to fold into itself, from 53 on hand and forearm pass through each other. At the limits of fingers and toes the skin only begins to fold",
+        "corners where skin passes through skin, although each joint keeps to its limits: both thighs more than 5 degrees inward at once, both arms more than 14; an arm 24 back with its elbow at 38, or 24 back and 22 inward, with the blade 10 back also from 18 inward; a thigh 22 forward and 11 inward"
       ]
     },
     "blade": {
@@ -1993,53 +1996,78 @@
       "sources": ["chosen after living mammals, whose shoulder blades swing with every step"],
       "notes": ["turns_at is the place on the blade, from its upper end to the shoulder joint, about which it turns on the ribs"]
     },
+    "masses": {
+      "frill": 1400,
+      "on_blade": 0.2,
+      "basis": "estimated",
+      "confidence": "low",
+      "sources": [
+        "dempsey2025 (the densities of all other parts, in check.py)"
+      ],
+      "notes": [
+        "frill: kg in a cubic meter. A thin plate of bone between skin and flesh weighs less than the solid bone of the horns. check.py counts both with 2000, and so 97 kg more for the whole animal",
+        "on_blade: flesh that lies outside the joint of the shoulder and, seen from the side, closer than this in meters to the line of the shoulder blade goes with the blade. So each blade weighs 57 kg. How much muscle moved with it is unknown",
+        "together the parts weigh 5.81 tonnes, and the center of mass lies 0.85 m ahead of the hips and 0.53 m below them"
+      ]
+    },
     "walk": {
       "stride": 1.65,
       "frames": 68,
       "strides": 3,
       "down": 0.775,
       "order": {"left_hind": 0, "left_fore": 0.17, "right_hind": 0.5, "right_fore": 0.67},
-      "body": {"hip": 2.0, "shoulder": 1.212, "bob": [0.035, 0.02], "yaw": [1.5, 0.09], "roll": [1.2, 0.45]},
+      "body": {"hip": 2.0, "shoulder": 1.212, "bob": [0.02, 0.015], "yaw": [1.5, 0.09], "roll": [-1.5, 0.45]},
       "hind": {
         "ahead": 0.45,
         "aside": 0.317,
         "lands": -13,
-        "flat": 0.28,
+        "flat": 0.13,
         "heel": [0.36, 1.172, 44.5],
         "tips": [0.722, 1.237, 48],
-        "loads": 0.22,
-        "unloads": 0.53,
+        "loads": 0.17,
+        "unloads": 0.51,
         "push": [[0, -0.19], [0.26, -0.114], [0.5, 0.02], [0.72, 0.268], [1, 0.335]],
         "push_inward": 0.097,
         "clear": 0.07,
+        "lag": 0.05,
+        "stray": 0.03,
         "fold": {}
       },
       "fore": {
-        "ahead": 0.504,
-        "aside": 0.461,
+        "ahead": 0.4,
+        "aside": 0.45,
         "lands": -10,
-        "flat": 0.28,
+        "flat": 0.14,
         "heel": [0.424, 1.286, 60],
         "tips": [0.598, 1.302, 47.4],
-        "loads": 0.37,
-        "unloads": 0.22,
+        "loads": 0.34,
+        "unloads": 0.19,
         "push": [[0, -0.12], [0.26, -0.072], [0.46, 0.02], [0.7, 0.2], [1, 0.25]],
         "push_inward": 0.131,
         "blade": 7.9,
         "clear": 0.075,
-        "fold": {"manus_wrist": 50}
+        "lag": 0.1,
+        "stray": 0.03,
+        "fold": {"manus_wrist": 48}
       },
-      "head": {"look": 8, "nod": [0.9, 0.13], "steady": [0.3, 0.6]},
-      "tail": {"swing": [[2.2, 0.35, 0.1], [3, 0.7, 0.2], [3.6, 1.05, 0.31]], "drift": [1.6, 0.5]},
+      "head": {"look": 7, "nod": [2.5, 0.37], "neck_nods": 0.6, "steady": [0.38, 0.6]},
+      "tail": {
+        "swing": [[2.2, 0.35, 0.1], [3, 0.7, 0.2], [3.6, 1.05, 0.31]],
+        "lift": [0.42, 0.5],
+        "level": 0.8,
+        "drift": [1.6, 0.5]
+      },
       "uneven": {
-        "prints": 0.012,
+        "tempo": 0.03,
+        "body": 0.12,
+        "prints": 0.025,
         "lift": 0.1,
         "own": {"left_hind": 0, "left_fore": 0.35, "right_hind": 0.6, "right_fore": 0.15}
       },
       "basis": "chosen",
       "confidence": "low: no trackway of Triceratops could be opened",
       "range": {
-        "rise and fall of hips and shoulders": [0.04, 0.18],
+        "rise of a hip from the landing of its foot to its highest place": [0.08, 0.18],
         "stride": [1.4, 2.4],
         "seconds for a stride": [2.4, 4],
         "speed in meters a second": [0.35, 1.0],
@@ -2051,23 +2079,36 @@
       "sources": [
         "thompson_holmes2007 (stride 0.80 times the height of the hips, from the trackway Ceratopsipes; angles of the arm in a step)",
         "Hutchinson JR et al. 2006. The locomotor kinematics of Asian and African elephants. Journal of Experimental Biology 209:3812-3827. doi 10.1242/jeb.02443 (for this size and speed: stride 1.70 m, 2.94 s, a foot down for 0.80 of it, order 0, 0.17, 0.50, 0.66; figure 8A for the rise and fall of the hip)",
+        "Genin JJ et al. 2010. Biomechanics of locomotion in Asian elephants. Journal of Experimental Biology 213:694-706. doi 10.1242/jeb.035436 (figures 5 and 6 at this speed: 28 to 58 percent of the energy comes back as in a pendulum, a meter costs 0.08 to 0.33 J for each kg, and the center of mass rises by 9 to 36 mm)",
+        "Loscher DM et al. 2016. Timing of head movements is consistent with energy minimization in walking ungulates. Proceedings of the Royal Society B 283:20161908. doi 10.1098/rspb.2016.1908 (abstract only: when the head nods)",
         "Hutchinson JR, Pringle E 2024. Footfall patterns and stride parameters of common hippopotamus on land. PeerJ 12:e17675. doi 10.7717/peerj.17675 (they set diagonal feet down together even at a walk)",
         "maganuco2026 (width of the trackway, second-hand)",
         "dempsey2025 (weight on the hands)"
       ],
       "notes": [
-        "meters, degrees and shares. stride: length, frames: how many of 24 a second it takes, strides: how many make the loop, down: the share of a stride for which a foot stands, order: when it lands. Elephants walk in this order, hippopotamuses do not, and no fossil decides it",
-        "body: the mean height of hips and shoulders, bob: half of the way that hips and shoulders rise and fall, and for yaw and roll how far and when. On average the trunk rides 55 to 59 mm lower than in the sculpture, because the feet could not reach their prints otherwise: at a knee of 155 degrees hip and ankle are 1.68 m apart",
-        "bob: the lean and the swing of the blade add to it, so the joints of hip and shoulder move by 80 and 68 mm in all. In figure 8A of Hutchinson 2006 the hip of an elephant at a slow walk, 1.41 m above the ground, moves by about 120 mm in all. This animal takes shorter steps for its size. If the rise grows with the square of the way that the hip travels over a foot, about 70 mm are left of it. The paper itself counts from touch-down to the top and finds 4 to 9 percent of the height of the hips. By that count this hip rises by only 15 mm, partly because the body leans toward the standing leg. The shoulders move less than the hips, because the study of the casts keeps the shoulder at one height",
-        "hind and fore: ahead and aside tell where the middle toe joint lands from the joint of hip or shoulder and from the midline. The middles of the prints lie 0.32 and 0.45 m from it. The foot lands with its toes raised (lands) and lies flat after a share of its time on the ground (flat). heel and tips: when heel and toes begin to rise, when they would have finished, and by how much. clear: how high the sole passes over the ground, fold: joints that fold at least so far in the air, blade: how far the shoulder blade swings to each side",
-        "loads and unloads: shares of its time on the ground in which a foot takes up its load and gives it away. push: how far ahead of the middle toe joint the ground then pushes, push_inward: how far inward of it. The path of the body is computed from this and from the weight of all parts. It sways by 0.28 m, because this animal sets its feet wide apart and for a moment only those of one side stand",
-        "head: how far it looks aside once in a loop, how far and how long after the landing of a hand it nods, and how much of the way of the body aside and up the neck and the head take up. tail: for its three joints the swing aside and up and how late they are, then the slow drift over the loop. uneven: how much prints and lifts differ, and an own start for each foot",
-        "the arm does not reach the angles of the casts. At the start, after one and two thirds and at the end of its time on the ground the elbow has 109, 100, 105 and 104 degrees (casts: 89, 92, 105, 114), and the upper arm points 73, 51, 34 and 20 degrees down (casts: 43, 37, 25, 24). In the study the shoulder travels 0.51 m over a planted hand, or 0.71 m at this size. This stride needs 1.28 m"
+        "meters, degrees and shares of a stride. stride: length, frames: how many of 24 a second it takes, strides: how many make the loop, down: the share of a stride for which a foot stands, order: when it lands. Elephants walk in this order, hippopotamuses do not, and no fossil decides it",
+        "body: the mean height of hips and shoulders, bob: half of the way that they rise and fall in a step, and for yaw and roll how far and when. The body rides 5 to 6 cm lower than in the sculpture. The hips need this: at a knee of 155 degrees hip and ankle are 1.68 m apart, and the feet would not reach their prints. The shoulders could ride at 1.25 m, but lower they bring the elbow nearer to the casts",
+        "roll: the body leans away from the leg that carries. So the hip over the standing foot is the higher one, by 17 mm. In elephants it is about 3 cm or more (figure 8A of Hutchinson 2006). That much cannot be reached here, because the thighs meet: 2 degrees and 24 mm are the most that works",
+        "bob: a hip rises by 34 mm from the landing of its foot to its highest place. That is openly below the range: elephants, counted in the same way, rise by 4 to 9 percent of the height of their hips. This animal takes shorter steps for its size, and more bob would cost energy. So the body is slow when it is high and fast when it is low: a third of the energy comes back as in a pendulum, a meter costs 0.26 J for each kg, and the center of mass rises by 27 mm",
+        "hind and fore: ahead and aside tell where the middle toe joint lands from the joint of hip or shoulder and from the midline. The prints lie 0.32 and 0.43 m from it. The foot lands on the rear edge of its sole with its toes raised (lands) and lies flat after a share of its time on the ground (flat). So the hooves are down after 6 and 5 frames, before the foot has its full load. heel and tips: when heel and toes begin to rise, when they would have finished, and by how much",
+        "in the air: clear is how high the sole passes over the ground, fold are joints that bend at least so far. lag: how far the toes may hang behind a course that ends at rest over the next print, so that the foot slows down before it lands. stray: how far they may leave the line between two prints. blade: how far the shoulder blade swings to each side",
+        "loads and unloads: shares of its time on the ground in which a foot takes up its load and gives it away. push: how far ahead of the middle toe joint the ground then pushes, push_inward: how far inward of it. The path of the body is computed from this and from the weight of all parts. It sways by 0.27 m, because this animal sets its feet wide apart and for a moment only those of one side stand",
+        "head: look is how far it turns aside once in a loop, nod how far it nods and how long after the landing of a hand it is lowest, neck_nods the share of the nod that the neck takes, steady the share of the way of the body aside and up that neck and head take back. The head is lowest while one hand stands alone, as in walking hoofed animals",
+        "tail: swing holds for each of its three joints how far it goes aside and up and how late it is. lift tells when a joint without delay would bend up most and which share of the delay counts for this, level which share of the pitch of the trunk the three take back together, drift how far they wander over the loop. So the tail hangs behind the heavy body and is not pumped by it",
+        "uneven: no two strides are quite alike. tempo is the share by which the walk grows faster and slower, body the one for bob, yaw and roll, lift the one for clear, prints how far in meters the prints differ, own a start for each foot. All of this is chosen",
+        "the arm does not reach the angles of the casts. At the four positions of the study, from landing to leaving the ground, the elbow has 103, 100, 113 and 112 degrees (casts: 89, 92, 105, 114), and the upper arm points 64, 54, 32 and 19 degrees down (casts: 43, 37, 25, 24). Seen from ahead the forearm leans 15, 22, 20 and 7 degrees from upright (casts: 3, 2, 8, 8), and the upper arm stands out by 20, 14, 21 and 52 degrees (casts: 32, 38, 59, 55)",
+        "the reasons for this are the place of the joints, the steep blade and the narrow trackway, over which the shoulder sways out. The place where the hand lands counts more than the length of the stride: 10 cm less ahead bring the upper arm 9 degrees nearer to the casts when it lands. A stride 15 percent shorter would bring 5 to 7 degrees there and nothing at the elbow"
       ]
     },
     "standing": {
       "lower": 0.014,
-      "ahead": {"left_hind": 0.12, "left_fore": -0.06, "right_hind": -0.08, "right_fore": 0.12},
+      "pitch": 0,
+      "feet": {
+        "left_hind": [0.12, 0],
+        "left_fore": [-0.06, 0],
+        "right_hind": [-0.08, 0],
+        "right_fore": [0.12, 0]
+      },
       "turns": {
         "cervicals_yaw": 5,
         "cervicals_pitch": 3,
@@ -2083,7 +2124,43 @@
       "basis": "chosen",
       "confidence": "low, but the center of mass lies between the feet",
       "sources": [],
-      "notes": ["how far in meters the body sinks and each foot stands ahead of its place in the sculpture, and the turns of joints in degrees"]
+      "notes": [
+        "lower: how far in meters the body sinks, pitch: how many degrees its front goes down, feet: how far in meters each stands ahead of its place in the sculpture and outward of it, turns: joints in degrees"
+      ]
+    },
+    "grazing": {
+      "lower": 0.02,
+      "pitch": 3.5,
+      "feet": {
+        "left_hind": [0.12, 0],
+        "left_fore": [0.3, 0.03],
+        "right_hind": [-0.08, 0],
+        "right_fore": [-0.1, 0.03]
+      },
+      "turns": {
+        "cervicals_yaw": -7,
+        "cervicals_pitch": 19.2,
+        "skull_yaw": -4,
+        "skull_pitch": -7.7,
+        "skull_roll": 6,
+        "dentary_open": 10,
+        "left_scapula_swing": -5,
+        "right_scapula_swing": 3,
+        "caudals_1_yaw": 3,
+        "caudals_1_pitch": 1,
+        "caudals_2_yaw": 4,
+        "caudals_2_pitch": 1,
+        "caudals_3_yaw": 5,
+        "caudals_3_pitch": 0.5
+      },
+      "basis": "chosen",
+      "confidence": "low: the joint behind the skull lets the beak reach the ground, but nobody knows how the animal stood then",
+      "sources": [
+        "hatcher1907 p. 192 (the joint behind the skull lets the beak down to the ground)"
+      ],
+      "notes": [
+        "as in standing. The front of the body sinks and one hand stands ahead, so that the neck has to bend only 19 degrees until the beak touches the ground. The shoulders are then 1.15 and 1.13 m high, and the elbows have 90 and 93 degrees"
+      ]
     }
   },
   "evidence": {
