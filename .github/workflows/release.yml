@@ -15,6 +15,7 @@ permissions:
 
 concurrency:
   group: release-${{ github.ref }}
+  queue: max # Every merge keeps its own run, so that each release gets published on its own commit.
 
 jobs:
   check:

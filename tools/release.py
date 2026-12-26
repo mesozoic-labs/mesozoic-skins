@@ -11,7 +11,7 @@ To prepare a release, the tool gives its number to every animal that differs fro
 the unreleased entries of the changelog. If something changes after that, run it again with the same number. A script
 that builds an animal writes an adult.xml without a version, and this tool puts it back.
 
-It needs git and the tags of all releases (git fetch --tags), and to publish also gh, signed in to GitHub.
+It needs git, and to publish also gh, signed in to GitHub. It first fetches the tags of all releases.
 """
 
 import argparse
@@ -24,8 +24,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 CHANGELOG, FRONT_PAGE = ROOT / "CHANGELOG.md", ROOT / "README.md"
 NUMBER = r"\d+\.\d+\.\d+"
-UNRELEASED = re.compile(r"^## \[Unreleased\](.*)\n", re.MULTILINE)
-HEADING = re.compile(rf"^## \[({NUMBER})\].*\n", re.MULTILINE)
+HEADING = re.compile(rf"^## \[(Unreleased|{NUMBER})\](.*)\n", re.MULTILINE)
 VERSION = re.compile(r'^ *<custom><text name="version" data="([^"]*)"/></custom>\n', re.MULTILINE)
 
 
@@ -34,6 +33,12 @@ def git(*arguments):
     if done.returncode:
         sys.exit(f"git {arguments[0]} failed: {done.stderr.strip()}")
     return done.stdout
+
+
+def fetch():
+    """Get the tags of all releases and the commits up to them. Many clones have only a part of both."""
+    missing = ["--unshallow"] if git("rev-parse", "--is-shallow-repository").strip() == "true" else []
+    subprocess.run(["git", "fetch", "--quiet", "--tags", *missing], cwd=ROOT)
 
 
 def read(path):
@@ -49,15 +54,28 @@ def order(number):
 
 
 def releases(*which):
-    """The numbers of all releases, or with --merged of those that this checkout contains. The newest comes last."""
-    return sorted((tag for tag in git("tag", *which).split() if re.fullmatch(NUMBER, tag)), key=order)
+    """The numbers of all releases, or with --merged of those that this checkout contains."""
+    return [tag for tag in git("tag", *which).split() if re.fullmatch(NUMBER, tag)]
 
 
-def waiting():
-    """The entries of the changelog that belong to no release yet."""
-    text = read(CHANGELOG)
-    start = UNRELEASED.search(text)
-    return HEADING.split(text[start.end() :])[0].strip() if start else ""
+def entries(changelog):
+    """What stands in a changelog below each number, and below Unreleased."""
+    _, *parts = HEADING.split(changelog)
+    found = {"Unreleased": ""}
+    for name, text in zip(parts[::3], parts[2::3]):
+        found[name] = found.get(name, "") + text
+    return found
+
+
+def old(changelog, coming=None):
+    """How many entries a changelog has below all numbers but the one that is coming."""
+    past = [text for name, text in entries(changelog).items() if name not in ("Unreleased", coming)]
+    return len(re.findall("^- ", "\n".join(past), re.MULTILINE))
+
+
+def newest():
+    """The highest number in the changelog."""
+    return max((name for name in entries(read(CHANGELOG)) if name != "Unreleased"), key=order, default=None)
 
 
 def animals():
@@ -68,9 +86,7 @@ def kept(animal, last):
     """The version that an animal keeps because it is the same as in the last release. None if it needs a new one."""
     model = f"{animal}/adult.xml"
     others = [animal, *(f":!{animal}/{name}" for name in ("adult.xml", "sculpt", "view.py"))]
-    if last is None or not git("ls-tree", last, model):
-        return None
-    if git("diff", "--name-only", last, "--", *others) or git("ls-files", "-o", "--exclude-standard", "--", *others):
+    if last is None or not git("ls-tree", last, model) or git("diff", "--name-only", last, "--", *others):
         return None
     before = git("show", f"{last}:{model}")
     version = VERSION.search(before)
@@ -91,7 +107,7 @@ def mark(animal, version):
     save(FRONT_PAGE, row(animal).sub(rf"\1 {version} |", read(FRONT_PAGE)))
 
 
-def prepare(number, last, newest):
+def prepare(number, last):
     """Number the animals that have changed, and the entries of the changelog that are not released yet."""
     if not re.fullmatch(NUMBER, number):
         sys.exit(f"{number} is not a number such as 0.2.0.")
@@ -103,18 +119,17 @@ def prepare(number, last, newest):
         )
     if number == last and None in versions.values():
         sys.exit(f"Release {last} is out, and an animal has changed since. Choose a higher number.")
-    if number != newest:
-        if newest and newest not in releases():
-            sys.exit(
-                f"The changelog's newest release, {newest}, has no tag. If it is out, run git fetch --tags. If not, "
-                f"use {newest} again, or first change it to {number} in CHANGELOG.md."
-            )
+    before = newest()
+    if number != before:
+        if before and before not in releases():
+            sys.exit(f"{before} is not out yet. Use it again, or first change it to {number} in CHANGELOG.md.")
         if number in releases() or (last and order(number) < order(last)):
             sys.exit(f"{number} is taken or lower than that of the last release, {last}. Choose a higher number.")
-        if not waiting():
+        text = read(CHANGELOG)
+        if not entries(text)["Unreleased"].strip():
             sys.exit("First write in CHANGELOG.md what has changed, below the line ## [Unreleased].")
         heading = rf"## [Unreleased]\n\n## [{number}] - {datetime.date.today()}\1\n"
-        save(CHANGELOG, UNRELEASED.sub(heading, read(CHANGELOG), count=1))
+        save(CHANGELOG, re.sub(r"^## \[Unreleased\](.*)\n", heading, text, count=1, flags=re.MULTILINE))
     for animal, version in versions.items():
         mark(animal, version or number)
 
@@ -124,17 +139,20 @@ def check(last, coming):
     wrong = []
     if coming in releases():
         wrong.append(f"Release {coming} is out already, without these changes. Merge main and use a higher number.")
-    elif coming and waiting():
-        wrong.append(f"Move the entries below [Unreleased] to [{coming}]. If that is out, run git fetch --tags.")
+    elif coming and entries(read(CHANGELOG))["Unreleased"].strip():
+        wrong.append(f"In CHANGELOG.md, move the entries below [Unreleased] to [{coming}], which is not out yet.")
+    # When two pull requests meet, git can put a new entry below a release that is out.
+    if last and old(read(CHANGELOG), coming) > old(git("show", f"{last}:CHANGELOG.md")):
+        wrong.append(f"CHANGELOG.md has a new entry below an old number. Move it to [{coming or 'Unreleased'}].")
     for animal in animals():
         version, note = kept(animal, last), ""
         if version is None:
             version, note = coming, f"changed since {last}" if last and git("ls-tree", last, animal) else "new"
         print(f"{animal:<28}{version or '?':<9}{note}".rstrip())
-        model, table = VERSION.search(read(ROOT / animal / "adult.xml")), row(animal).search(read(FRONT_PAGE))
+        model, table = VERSION.findall(read(ROOT / animal / "adult.xml")), row(animal).findall(read(FRONT_PAGE))
         if version is None:
             wrong.append(f"{animal} needs a new version: python tools/release.py NUMBER")
-        elif not model or not table or {model[1], table[2]} != {version}:
+        elif model != [version] or {cell for _, cell in table} != {version}:
             again = coming or last
             wrong.append(f"{animal} needs its version in adult.xml and in README.md: python tools/release.py {again}")
     if wrong:
@@ -146,9 +164,9 @@ def publish(number):
     merged = "origin/main" in git("branch", "-r", "--contains", "HEAD", "--format=%(refname:short)").split()
     if not merged or git("status", "--porcelain"):
         sys.exit("Only what is committed and merged into main gets published.")
-    entries, commit = HEADING.split(read(CHANGELOG))[2].strip(), git("rev-parse", "HEAD").strip()
+    text, commit = entries(read(CHANGELOG))[number].strip(), git("rev-parse", "HEAD").strip()
     command = ["gh", "release", "create", number, "--title", number, "--target", commit, "--notes-file", "-"]
-    subprocess.run(command, input=entries, text=True, encoding="utf-8", check=True)
+    subprocess.run(command, cwd=ROOT, input=text, text=True, encoding="utf-8", check=True)
 
 
 def main():
@@ -156,11 +174,14 @@ def main():
     parser.add_argument("number", nargs="?", help="the release to prepare, such as 0.2.0")
     parser.add_argument("--publish", action="store_true", help="publish the newest release of the changelog")
     options = parser.parse_args()
-    last = max(releases("--merged"), key=order, default=None)
+    fetch()
+    merging = (ROOT / git("rev-parse", "--git-path", "MERGE_HEAD").strip()).exists()
+    heads = ["--merged", "HEAD", "--merged", "MERGE_HEAD"] if merging else ["--merged", "HEAD"]
+    last = max(releases(*heads), key=order, default=None)
     if options.number:
-        prepare(options.number, last, max(HEADING.findall(read(CHANGELOG)), key=order, default=None))
-    newest = max(HEADING.findall(read(CHANGELOG)), key=order, default=None)
-    coming = newest if newest and (last is None or order(newest) > order(last)) else None
+        prepare(options.number, last)
+    number = newest()
+    coming = number if number and (last is None or order(number) > order(last)) else None
     check(last, coming)
     if options.publish and coming:
         publish(coming)
