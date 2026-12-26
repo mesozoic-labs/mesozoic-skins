@@ -1,0 +1,327 @@
+"""The nineteen plates and the four spikes: thin blades and cones of horn, and the collar of skin at the foot of each.
+
+A plate is a Cone of the kit with a small height: at every height it has a front and a rear edge and a thickness. Its
+own frame has x ahead along its foot, y toward the outside and z up.
+"""
+
+from functools import cache
+
+import numpy as np
+from scipy.ndimage import gaussian_filter, gaussian_filter1d, map_coordinates, maximum_filter
+from scipy.spatial import cKDTree
+
+import body
+import bones
+from adult import SPEC
+from sculptkit import horns, mesh, parts, surface
+from sculptkit.field import Field
+from sculptkit.frames import Frame
+from sculptkit.surface import step
+
+#: What horns.line() and horns.collar() of the kit do not take from the entry of a collar in adult.json.
+OWN = ("plates", "over", "rises", "ridge", "sheet", "from", "reach")
+#: The mesh of a plate and of a spike: vertices round it, and the least and the largest distance in mm of two rows.
+ROUND, ROWS = {"plate": 44, "spike": 28}, {"plate": (8.5, 16), "spike": (5, 16)}
+
+
+@cache
+def _back():
+    """The skin of the back without its collars."""
+    f = Field(1.0)
+    body.add(f)
+    return f
+
+
+def _skin_ends(one, rises):
+    """Where the skin ends on a plate: as high over the back as adult.json says for its two sides and for its two ends.
+
+    The back rises and falls along the foot of a plate. The line is given as horns.line() takes it.
+    """
+    turn, z = np.arange(8) * np.pi / 4, np.arange(-10, 200, 1.0)
+    inside = _back()(one.place(one.cone(np.repeat(z, 8), np.tile(turn, len(z))))).reshape(-1, 8) < 0
+    high = z[len(z) - 1 - inside[::-1].argmax(0)]
+    sides, ends = rises
+    high = high + (sides + ends) / 2 - (sides - ends) / 2 * np.cos(2 * turn)
+    tilt, saddle = (2 * (high * np.cos(k * turn)).mean() for k in (1, 2))
+    return {"edge": high.mean(), "tilt": tilt, "saddle": saddle, "highest": 0}
+
+
+class Faces:
+    """Both faces of the scanned bone of a plate as maps in its frame: how warped the bone is and where it is thick.
+
+    x runs ahead and z up, CELL mm between two places. The middle between the faces goes on smoothly beyond the bone.
+    """
+
+    CELL, SIZE = 8.0, (76, 96)
+
+    def __init__(self, points, warp):
+        x, y, z = points.T
+        at = np.round(np.column_stack([x / self.CELL + self.SIZE[0] / 2, z / self.CELL + 8])).astype(int)
+        i, k = np.clip(at, 0, np.array(self.SIZE) - 1).T
+        low, high = np.full(self.SIZE, np.inf), np.full(self.SIZE, -np.inf)
+        np.minimum.at(low, (i, k), y)
+        np.maximum.at(high, (i, k), y)
+        known = np.isfinite(low)
+        low, high = np.where(known, low, 0), np.where(known, high, 0)
+        self.middle = self._spread((low + high) / 2, known, 4.5)
+        across, up = np.meshgrid(*(np.arange(n) for n in self.SIZE), indexing="ij")
+        across, up = (across - self.SIZE[0] / 2) * self.CELL / 200, (up - 8) * self.CELL / 600
+        self.middle = self.middle + warp[0] * up**2 + warp[1] * across**2 + warp[2] * across * up
+        shift = self.middle if known.sum() and np.ptp(self.middle) > 0 else 0
+        # How far each face of the bone stands out from this middle. Horn is smoother than bone: it lies over the knobs.
+        self.stands = [
+            gaussian_filter(maximum_filter(np.where(known, far, 0), 5), 2.2) for far in (high - shift, shift - low)
+        ]
+
+    @staticmethod
+    def _spread(values, known, soft):
+        weight = sum(share * gaussian_filter(known.astype(float), soft * wide) for share, wide in ((1, 1), (1e-3, 4)))
+        total = sum(share * gaussian_filter(values * known, soft * wide) for share, wide in ((1, 1), (1e-3, 4)))
+        return total / np.maximum(weight, 1e-12)
+
+    def at(self, values, x, z):
+        place = [np.asarray(x) / self.CELL + self.SIZE[0] / 2, np.asarray(z) / self.CELL + 8]
+        return map_coordinates(values, place, order=1, mode="nearest")
+
+
+class Blade(horns.Cone):
+    """A plate as its mesh is laid: vertices at even angles would lie far apart on its faces and crowd at its edges."""
+
+    def __init__(self, cone):
+        super().__init__(cone.at, cone.center, cone.long, cone.high, cone.ahead, cone.up)
+
+    def __call__(self, at, turn, out=0.0):
+        return super().__call__(at, turn + 0.22 * np.sin(2 * turn), out)
+
+
+class Plate:
+    """One plate: its cone, its frame, the numbers of the skin round its foot, and its mesh.
+
+    The cone bends and twists from row to row as the bone does. The rest of its warp follows in the finished mesh.
+    """
+
+    def __init__(self, row):
+        self.row, self.number = row, row["number"]
+        ahead, up = np.array(row["ahead"], float), np.array(row["up"], float)
+        out = np.cross(up, ahead)
+        self.side = 1 if row["side"] == "left" else -1
+        self.place = Frame(np.array(row["base"], float), [ahead, out, up])
+        self.kind = next(name for name, c in SPEC["collars"].items() if self.number in c.get("plates", ()))
+        c = SPEC["collars"][self.kind]
+        self.c = {k: v for k, v in c.items() if k not in OWN} | {"seed": self.number}
+        name = next(name for name in bones.standing() if name.startswith(f"plate_{self.number:02d}"))
+        self.bone = self.place.back(bones.points(*bones.standing()[name], 5.0))
+        self.faces = Faces(self.bone, SPEC["blade"]["warp"].get(str(self.number), [0, 0, 0]))
+        self.cone = self._cone()
+        self.c |= _skin_ends(self, c["rises"])
+
+    def _cone(self, count=60):
+        """The outline as front and rear edge at many heights, thin at the top as it is in front and behind."""
+        p, c = np.array(self.row["outline"], float), SPEC["blade"]
+        top = p[:, 1].max()
+        share = np.concatenate(
+            [np.linspace(0.01, 0.9, count - 18), 0.9 + 0.095 * np.sin(np.linspace(0, np.pi / 2, 19))[1:]]
+        )
+        at, a, b, ends = share * top, p, np.roll(p, -1, 0), []
+        for height in at:
+            hit = (a[:, 1] > height) != (b[:, 1] > height)
+            x = a[hit, 0] + (height - a[hit, 1]) / (b[hit, 1] - a[hit, 1]) * (b[hit, 0] - a[hit, 0])
+            ends.append((x.min(), x.max()))
+        rear, front = np.array(ends).T
+        down = c["thins_over"][0 if top > 200 else 1]
+        half = np.interp(share, (0, 0.5, 1), self.row["thickness"]) / 2
+        half *= np.sqrt(np.clip(1 - (1 - np.clip((top - at) / down, 0, 1)) ** 2, 0.01, 1))
+        middle, long = (front + rear) / 2, (front - rear) / 2
+        across = np.linspace(-0.8, 0.8, 9)
+        bent = self.faces.at(self.faces.middle, middle[:, None] + across * long[:, None], np.repeat(at[:, None], 9, 1))
+        off, slope = bent.mean(1), (bent * across).sum(1) / (across**2).sum() / long
+        off, slope = (gaussian_filter1d(q, 3, mode="nearest") for q in (off, slope))
+        turn = np.arctan(slope)
+        ahead = np.column_stack([np.cos(turn), np.sin(turn), 0 * turn])
+        return horns.Cone(
+            at,
+            np.column_stack([middle, off, at]),
+            long,
+            half,
+            ahead,
+            np.column_stack([-ahead[:, 1], ahead[:, 0], 0 * turn]),
+        )
+
+    def _lived(self, v):
+        """The blade as it has grown and worn: warped like its bone, swollen where that is thick, uneven at its edge."""
+        c, cone, faces = SPEC["blade"], self.cone, self.faces
+        x, y, z = v.T
+        middle, ahead, long, half = (cone.there(name, z) for name in ("center", "ahead", "long", "high"))
+        along = (x - middle[:, 0]) * ahead[:, 0] + (y - middle[:, 1]) * ahead[:, 1]
+        flat = middle[:, 1] + along * ahead[:, 1]
+        near = np.clip(np.abs(along) / long, 0, 1)  # 1 at the front and the rear edge.
+        free, thin = step(z, self.c["edge"] - 5, self.c["edge"] + 60), step(1 - near, 0, 0.06)
+        thin = thin * (1 - step(z, cone.at[-1] - 30, cone.at[-1] - 5))
+        outer = np.clip((y - flat) / np.maximum(half, 1e-6), -1, 1)
+        warped = faces.at(faces.middle, x, z)
+        for sign, stands in zip((1, -1), faces.stands):
+            lack = np.clip(
+                faces.at(stands, x, z) + c["cover"] - half * np.sqrt(np.clip(1 - near**2, 0.05, 1)), 0, c["swells"]
+            )
+            y = y + sign * np.clip(sign * outer, 0, 1) * lack * thin
+        y = y + (warped - flat) * step(z, self.c["edge"] - 40, self.c["edge"] + 60)
+        # Wear runs along the edge: slow waves, and a few nicks that differ in front, behind and at the tip.
+        rng, top = np.random.default_rng(300 + self.number), cone.at[-1]
+        way = np.where(along > 0, z, 2 * top - z) / 1000
+        worn = sum(size * np.sin(2 * np.pi * (way / wave + rng.uniform())) for wave, size in c["waves"])
+        for _ in range(rng.integers(*c["nicks"]["count"])):
+            at, wide, deep = (
+                rng.uniform(0.25, 1.75) * top / 1000,
+                *(rng.uniform(*c["nicks"][k]) for k in ("wide", "deep")),
+            )
+            worn = worn + deep * np.exp(-(((way - at) / (wide / 1000)) ** 2))
+        size = min(1.0, top / 350)
+        edge = np.maximum(near**14, step(z, top - 45 * size, top))
+        inward = -worn * size * free * edge
+        inside = np.column_stack([along * near**14 / np.maximum(long, 1), 0.9 * step(z, top - 45 * size, top)])
+        inside /= np.maximum(np.linalg.norm(inside, axis=1, keepdims=True), 1e-6)
+        return np.column_stack([x + inward * inside[:, 0], y, z + inward * inside[:, 1]])
+
+    def _over_knobs(self, v, f, cover=1.0, near=24.0):
+        """Where a knob of the bone would still come out of the horn, the horn swells over it, broad and soft.
+
+        Deeper than 25 mm under the edge of the skin the collar covers the bone.
+        """
+        p, cone = self.bone, self.cone
+        away = p - cone.there("center", p[:, 2])
+        along, out = ((away * cone.there(name, p[:, 2])).sum(1) for name in ("ahead", "up"))
+        turn = np.arctan2(out / cone.there("high", p[:, 2]), along / cone.there("long", p[:, 2]))
+        p = p[p[:, 2] > horns.line(self.c, turn) - 25]
+        for _ in range(8):
+            solid = mesh.Solid(v, f)
+            far = solid(p) + cover
+            p = p[far > -cover]  # The horn only grows. What is well covered stays covered.
+            q, far = p[far[far > -cover] > 0], far[far > 0]
+            if not len(q):
+                break
+            way = np.stack([solid(q + e) - solid(q - e) for e in np.eye(3)], 1)
+            way /= np.maximum(np.linalg.norm(way, axis=1, keepdims=True), 1e-6)
+            count = min(24, len(q))
+            off, which = cKDTree(q).query(v, k=count, distance_upper_bound=2 * near)
+            off, which = off.reshape(len(v), count), np.minimum(which.reshape(len(v), count), len(q) - 1)
+            # Only the face on which the knob stands moves, or the other one would come to lie bare.
+            same = np.clip((way[which] * surface.normals(v, f)[:, None]).sum(2), 0, 1)
+            push = far[which] * np.exp(-((off / near) ** 2)) * same
+            toward = (push[..., None] * way[which]).sum(1)
+            v = v + push.max(1)[:, None] * toward / np.maximum(np.linalg.norm(toward, axis=1, keepdims=True), 1e-6)
+        return v
+
+    def mesh(self, fit=True):
+        """The horn as a closed mesh. fit makes sure that no knob of the bone comes out of it, which takes a second."""
+        c = SPEC["blade"]
+        v, f = horns.sheath(
+            Blade(self.cone),
+            self.place,
+            horns.lowest(self.c),
+            c["hidden"],
+            ROUND["plate"],
+            apart=ROWS["plate"],
+            below=16,
+        )
+        v = self._lived(self.place.back(v))
+        return self.place(self._over_knobs(v, f) if fit else v), f
+
+
+@cache
+def plates():
+    return {row["number"]: Plate(row) for row in SPEC["plates"]["rows"]}
+
+
+class Spike:
+    """One of the two left spikes. The right ones are mirrored."""
+
+    def __init__(self, row, number):
+        self.row, self.number, self.side = row, number, 0
+        d, whole, leaves = np.array(row["direction"], float), row["length"], row["in_the_skin"]
+        at = [leaves + share * (whole - leaves) for share in row["at"]]
+        wide, high = np.array(row["front_to_back"], float), np.array(row["side_to_side"], float)
+        self.cone = horns.bent(
+            row["base"],
+            [(0, np.degrees(np.arctan2(d[2], d[0])))],
+            [(0, np.degrees(np.arcsin(d[1])))],
+            [(-10, 1.05 * wide[:2].max()), *zip(at, wide), (whole, 8)],
+            [(0, high[0] / wide[0]), *zip(at, high / wide), (whole, 1.0)],
+        )
+        along, ahead, up = np.array(row["bow"], float).T  # The bone is no straight cone. Its horn follows it.
+        for name, off in (("ahead", ahead), ("up", up)):
+            self.cone.center += np.interp(self.cone.at, along, off)[:, None] * getattr(self.cone, name)
+        self.place, c = Frame((0, 0, 0)), SPEC["collars"]["spikes"]
+        self.kind = "spikes"
+        self.c = {k: v for k, v in c.items() if k not in OWN}
+        self.c |= {"edge": leaves + c["over"], "seed": 40 + number}
+
+    def mesh(self):
+        return horns.sheath(
+            self.cone, self.place, horns.lowest(self.c), 30, ROUND["spike"], apart=ROWS["spike"], below=16
+        )
+
+
+@cache
+def spikes():
+    return [Spike(row, i) for i, row in enumerate(SPEC["spikes"]["rows"])]
+
+
+def every():
+    """Each plate and spike, the numbers of its collar, and the sides on which it stands: the spikes are pairs."""
+    for one in (*plates().values(), *spikes()):
+        yield one, SPEC["collars"][one.kind], (1, -1) if one.side == 0 else (1,)
+
+
+def _ridge(f, one, c):
+    """The thick skin in which a plate stands: a low soft ridge that runs on before and behind it and sinks in there.
+
+    Without it the collar would rise from the back like a peg at both ends of the plate.
+    """
+    beyond, wide, high, blend = c["ridge"]
+    edge = one.c["edge"]
+    front, rear = (one.cone.there("center", edge)[0] + way * one.cone.there("long", edge) for way in (1, -1))
+    x = np.concatenate([rear + beyond * np.array([-1, -0.5, 0]), np.linspace(rear, front, 7)[1:-1]])
+    x = np.concatenate([x, front + beyond * np.array([0, 0.5, 1])])
+    z = np.arange(-160, 240, 2.0)
+    places = np.stack([np.repeat(x, len(z)), np.zeros(len(x) * len(z)), np.tile(z, len(x))], 1)
+    inside = _back()(one.place(places)).reshape(len(x), -1) < 0
+    top = z[len(z) - 1 - inside[:, ::-1].argmax(1)]
+    # Highest at both ends, where the collar would stand up like the end of a bar.
+    ends = np.array((-14, 0, high[1], 0.6 * high[1], high[0]))
+    rise = np.full(len(x), high[0], float)
+    rise[:5], rise[-5:] = ends, ends[::-1]
+    rise -= blend / 4  # So much higher does the blend make two surfaces that meet.
+    line = np.column_stack([x, 0 * x, gaussian_filter1d(top, 0.8, mode="nearest") + rise - wide])
+    one.place.on(f).tube(line, wide, blend=blend, side=1)
+
+
+def add_collars(f):
+    """First the skin round all of them, then its wrinkles, which a coarse preview could not show."""
+    for one, c, _ in every():
+        if "ridge" in c:
+            _ridge(f, one, c)
+    for one, c, sides in every():
+        horns.collar(one.place.on(f), one.cone, one.c, sides, sheet=c["sheet"])
+    if f.grain > 3:
+        return
+    for one, c, sides in every():
+        inside = c["from"]
+        if one.side:  # From inside the blade, where it is thinnest.
+            inside = 0.7 * min(one.cone.there("high", one.c["edge"] - np.array([0, inside])))
+        horns.wrinkles(one.place.on(f), one.cone, one.c, sides, inside=inside, reach=c["reach"])
+
+
+def edges():
+    """Places on the line where the skin ends on each plate and each spike. It needs small triangles."""
+    turn, out = np.linspace(0, 2 * np.pi, 160), []
+    for one, _, sides in every():
+        line = one.place(one.cone(horns.line(one.c, turn), turn))
+        out += [line * (1, side, 1) for side in sides]
+    return np.vstack(out)
+
+
+def meshes(fit=True):
+    """Each plate and the four spikes as closed meshes: {name: (vertices, triangles)}."""
+    made = {f"plate_{number:02d}": plate.mesh(fit) for number, plate in plates().items()}
+    made["spikes"] = parts.joined(*(parts.mirrored(*spike.mesh()) for spike in spikes()))
+    return made

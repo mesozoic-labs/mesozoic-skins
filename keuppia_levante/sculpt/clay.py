@@ -9,6 +9,7 @@ one looks at closely, "inside" what lies in the body.
 import argparse
 import os
 import sys
+from contextlib import contextmanager
 from pathlib import Path
 
 import numpy as np
@@ -17,7 +18,7 @@ from PIL import Image, ImageDraw, ImageFont
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools"))
 
 import skeleton
-from sculptkit import studio
+from sculptkit import atlas, studio
 
 #: Between the arms light falls only from where one looks.
 INTO = "crown", "mouth", "suckers"
@@ -91,7 +92,7 @@ SHEETS = {
 }
 WIDE = 2400
 COLORS = {
-    "hide": (0.30, 0.265, 0.235), "suckers": (0.40, 0.35, 0.30), "eyes": (0.013, 0.015, 0.022),
+    "hide": (0.30, 0.265, 0.235), "suckers": (0.30, 0.265, 0.235), "eyes": (0.013, 0.015, 0.022),
     "fins": (0.30, 0.265, 0.235),
 }  # fmt: skip
 
@@ -104,6 +105,18 @@ def meshes(path):
     }
 
 
+@contextmanager
+def light_of(path):
+    """In here studio.clay() lights each part the way the form file says, where it does: the feet of the suckers like
+    the skin around them."""
+    form, plain = np.load(path), atlas.make_mesh
+    atlas.make_mesh = lambda name, v, f: plain(name, v, f, normals=form[f"{name}_n"] if f"{name}_n" in form else None)
+    try:
+        yield
+    finally:
+        atlas.make_mesh = plain
+
+
 def labeled(shot, text):
     ImageDraw.Draw(shot).text(
         (14, 8), text, (24, 26, 30), ImageFont.load_default(26), stroke_width=2, stroke_fill=(172, 178, 184)
@@ -114,7 +127,8 @@ def labeled(shot, text):
 def picture(path, form, view, size, samples):
     """One view with its name in the corner."""
     place = VIEWS[view]
-    studio.clay(path, meshes(form), [place], size=size, samples=samples, light=_lamp(view))
+    with light_of(form):
+        studio.clay(path, meshes(form), [place], size=size, samples=samples, light=_lamp(view))
     with Image.open(path) as shot:
         return labeled(shot.convert("RGB"), LABELS.get(view, view.replace("_", " ")))
 

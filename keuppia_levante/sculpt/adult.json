@@ -675,7 +675,15 @@
    "basis": "chosen",
    "confidence": "low",
    "source": "bends seen in films of living octopuses (pophale2023, kennedy2020, amodio2021)",
-   "note": "degrees. Neck: mouth down, up, sideways, roll. Mantle: each way. Funnel, for each of its two joints: down and back, up, sideways; living ones manage 130, 15 and 90 in all, but this one would then go through the head or the edge of the mantle. Fin: up, down, folded back; its tip: up, down, twist. Arm: any way, for each joint from the mouth on"
+   "note": "degrees. Neck: mouth down, up, sideways, roll. Mantle: each way. Funnel, for each of its two joints: down and back, up, sideways; both together as in funnel_in_all. Fin: up, down, folded back; its tip: up, down, twist. Arm: any way, for each joint from the mouth on"
+  },
+  "funnel_in_all": {
+   "value": [96, 3, 60],
+   "range": [[0, 130], [0, 15], [0, 90]],
+   "basis": "chosen",
+   "confidence": "medium",
+   "source": "as far as this shape allows: trial weights on the finished form, see tried",
+   "note": "degrees over both joints of the funnel together: down and back, up, sideways when it is lowered by 35. Beyond them it goes through the head or the edge of the mantle. The range is the freer one that the evidence chose for a living animal"
   },
   "squeeze": {
    "value": [0.8, 1.1],
@@ -745,5 +753,381 @@
   "confidence": "medium",
   "source": "the volumes of all these tables",
   "note": "cubic centimeters. Only check.py uses them"
+ },
+ "colors": {
+  "about": "Nothing is known of the color of Keuppia. Every value is chosen after a living octopus with a smooth skin, above all Callistoctopus and Tremoctopus: warm and dark above, pale below with a faint silver sheen. sRGB from 0 to 255 as seen in white light, without the blue of the water. Each is the average over the color cells in the skin.",
+  "back": {
+   "value": [146, 94, 64],
+   "basis": "chosen",
+   "confidence": "low",
+   "source": "arms and mantle of living Callistoctopus (144,98,52 to 109,80,53)",
+   "note": "mantle and head from above"
+  },
+  "mantle_end": {
+   "value": [122, 76, 56],
+   "basis": "chosen",
+   "confidence": "low",
+   "source": "darker end as in most octopuses",
+   "note": "the last 10 mm"
+  },
+  "side": {"value": [178, 134, 102], "basis": "chosen", "confidence": "low", "source": "between back and belly"},
+  "belly": {
+   "value": [216, 204, 190],
+   "basis": "chosen",
+   "confidence": "low",
+   "source": "pale underside of Tremoctopus (193,205,220 in daylight), warmed"
+  },
+  "sheen": {
+   "value": [188, 206, 212],
+   "basis": "chosen",
+   "confidence": "low",
+   "source": "\"iridescent-silvery\" underside of Tremoctopus",
+   "note": "mixed into belly and lower sides by 0.15"
+  },
+  "head_top": {
+   "value": [132, 82, 58],
+   "basis": "chosen",
+   "confidence": "low",
+   "source": "head of Callistoctopus (116,78,51)",
+   "note": "between the eyes and on their domes"
+  },
+  "eye_ring": {
+   "value": [204, 158, 86],
+   "basis": "chosen",
+   "confidence": "low",
+   "source": "ring round the eye of O. vulgaris (210,163,64), less yellow",
+   "note": "as wide as eye.ring"
+  },
+  "eye_bar": {
+   "value": [92, 54, 42],
+   "basis": "chosen",
+   "confidence": "low",
+   "source": "dark eye bar of O. vulgaris",
+   "note": "a soft bar from the eye to the bases of the arms"
+  },
+  "clouds": {
+   "value": [108, 66, 50],
+   "basis": "chosen",
+   "confidence": "low",
+   "source": "soft dark clouds",
+   "note": "soft dark clouds on the back, 8 to 15 mm wide, at a quarter of their strength"
+  },
+  "pale_spots": {
+   "value": [206, 178, 150],
+   "basis": "chosen",
+   "confidence": "low",
+   "source": "soft pale spots",
+   "note": "2 to 4 mm wide, on back and arm bases, at a fifth of their strength"
+  },
+  "arm_back": {"value": [152, 102, 68], "basis": "chosen", "confidence": "low", "source": "arm back of Callistoctopus"},
+  "arm_side": {"value": [186, 146, 114], "basis": "chosen", "confidence": "low", "source": "paler toward the suckers"},
+  "arm_far": {
+   "value": [166, 122, 86],
+   "basis": "chosen",
+   "confidence": "low",
+   "source": "(156,117,81) in Callistoctopus",
+   "note": "the back of the arms from 100 mm on"
+  },
+  "arm_tip": {
+   "value": [172, 122, 94],
+   "basis": "chosen",
+   "confidence": "low",
+   "source": "clear flesh with crowded closed dots",
+   "note": "the last 25 mm"
+  },
+  "sucker_side": {
+   "value": [210, 190, 170],
+   "basis": "chosen",
+   "confidence": "low",
+   "source": "underside of the arms of Callistoctopus, pale",
+   "note": "the skin between the suckers and round the mouth"
+  },
+  "web_outside": {
+   "value": [158, 114, 84],
+   "basis": "chosen",
+   "confidence": "low",
+   "source": "web of Callistoctopus at the arm bases"
+  },
+  "web_outer_half": {
+   "value": [200, 178, 156],
+   "basis": "chosen",
+   "confidence": "low",
+   "source": "web of Callistoctopus at the arm bases",
+   "note": "there light shines through"
+  },
+  "web_edge": {
+   "value": [134, 90, 64],
+   "basis": "chosen",
+   "confidence": "low",
+   "source": "darker border in Callistoctopus Fig. 2C"
+  },
+  "web_inside": {"value": [212, 196, 180], "basis": "chosen", "confidence": "low", "source": "under side of the web"},
+  "web_strands": {
+   "value": [232, 226, 216],
+   "basis": "chosen",
+   "confidence": "low",
+   "source": "white strands in the spread web of Callistoctopus",
+   "note": "muscles in the web, 0.2 to 0.4 mm wide"
+  },
+  "fin_upper": {
+   "value": [164, 116, 84],
+   "basis": "chosen",
+   "confidence": "low",
+   "source": "inner 0.4 of the width as the back",
+   "note": "the inner 0.4 of the fin"
+  },
+  "fin_outer": {
+   "value": [212, 196, 178],
+   "basis": "chosen",
+   "confidence": "low",
+   "source": "inner 0.4 of the width as the back",
+   "note": "the thin rest of it, clear and without cells"
+  },
+  "fin_lower": {"value": [216, 204, 190], "basis": "chosen", "confidence": "low", "source": "as the belly, no dots"},
+  "funnel": {
+   "value": [202, 186, 164],
+   "basis": "chosen",
+   "confidence": "low",
+   "source": "O. bimaculoides (125,94,47 in shade; tip 148,126,88), lightened"
+  },
+  "funnel_inside": {"value": [184, 160, 142], "basis": "chosen", "confidence": "low", "source": "chosen"},
+  "mantle_inside": {
+   "value": [222, 206, 192],
+   "basis": "chosen",
+   "confidence": "low",
+   "source": "pale muscle seen through the open mantle edge",
+   "note": "seen through the open edge of the mantle"
+  },
+  "lips": {"value": [206, 176, 160], "basis": "chosen", "confidence": "low", "source": "pale flesh"},
+  "sucker_dish": {
+   "value": [222, 216, 206],
+   "basis": "chosen",
+   "confidence": "low",
+   "source": "white suckers of living Callistoctopus; 181,181,179 in O. conispadiceus",
+   "note": "slightly violet white, never pink"
+  },
+  "sucker_rim": {
+   "value": [190, 152, 132],
+   "basis": "chosen",
+   "confidence": "low",
+   "source": "156,107,96 in O. conispadiceus, white in Callistoctopus: chosen in between",
+   "note": "its outer edge, broken up into dots of sucker_dots"
+  },
+  "sucker_dots": {
+   "value": [120, 66, 52],
+   "basis": "chosen",
+   "confidence": "low",
+   "source": "O. conispadiceus",
+   "note": "0.1 mm wide, 38 on a mm2"
+  },
+  "sucker_hole": {"value": [104, 88, 82], "basis": "chosen", "confidence": "low", "source": "112,95,88 in O. conispadiceus"},
+  "sucker_stalk": {
+   "value": [196, 166, 148],
+   "basis": "chosen",
+   "confidence": "low",
+   "source": "145,120,122 in O. conispadiceus, lightened"
+  },
+  "iris_top": {
+   "value": [224, 166, 72],
+   "basis": "chosen",
+   "confidence": "low",
+   "source": "gold iris of O. vulgaris, less yellow",
+   "note": "a thin bright layer like a mirror"
+  },
+  "iris_low": {"value": [188, 170, 140], "basis": "chosen", "confidence": "low", "source": "silver-gold lower half"},
+  "pupil": {"value": [10, 10, 12], "basis": "chosen", "confidence": "low", "source": "black"}
+ },
+ "cells": {
+  "about": "The color cells of the skin, which octopuses open and close. Their size does not grow with the animal. sRGB, share of all cells, and how wide the open ones are in mm. Closed ones are 0.02 to 0.04 mm wide and too small to see. The skin between them is painted so much lighter that the average is that of colors",
+  "yellow": {
+   "value": [[204, 150, 62], 0.35, [0.06, 0.12]],
+   "basis": "chosen",
+   "confidence": "low",
+   "source": "sizes in living octopuses (hadjisolomou2021, second-hand)"
+  },
+  "orange": {
+   "value": [[190, 104, 52], 0.3, [0.06, 0.12]],
+   "basis": "chosen",
+   "confidence": "low",
+   "source": "sizes in living octopuses (hadjisolomou2021, second-hand)"
+  },
+  "red_brown": {
+   "value": [[126, 60, 44], 0.22, [0.1, 0.2]],
+   "basis": "chosen",
+   "confidence": "low",
+   "source": "sizes in living octopuses (hadjisolomou2021, second-hand)"
+  },
+  "dark_brown": {
+   "value": [[66, 36, 30], 0.13, [0.15, 0.3]],
+   "basis": "chosen",
+   "confidence": "low",
+   "source": "sizes in living octopuses (hadjisolomou2021, second-hand)"
+  },
+  "opaque": {"value": 0.55, "basis": "chosen", "confidence": "low", "source": "a cell lets light through"},
+  "open": {
+   "value": {
+    "mantle_back": [230, 0.6],
+    "mantle_end": [230, 0.7],
+    "mantle_side": [200, 0.4],
+    "mantle_belly": [80, 0.1],
+    "head_top": [230, 0.65],
+    "eye_ring": [300, 0.7],
+    "funnel": [40, 0.2],
+    "arm_back_near": [230, 0.6],
+    "arm_back_far": [350, 0.5],
+    "arm_tip": [1400, 0.3],
+    "between_sucker_rows": [30, 0.1],
+    "web_outside": [120, 0.4],
+    "web_inside": [30, 0.15],
+    "fin_upper": [120, 0.4]
+   },
+   "basis": "chosen",
+   "confidence": "low",
+   "source": "sizes in living octopuses (hadjisolomou2021, second-hand)",
+   "note": "cells on a mm2 and the share of them that is open, by day in calm swimming"
+  }
+ },
+ "relief": {
+  "about": "How far apart the folds and grains of the skin are and how high, in mm. A smooth octopus swims with a smooth skin (roper_hochberg1988), so only what folds with the body is there",
+  "grain": {
+   "value": [0.5, 0.04],
+   "basis": "chosen",
+   "confidence": "low",
+   "source": "living octopuses with a smooth skin (zheng2022, jimenez2021)",
+   "note": "everywhere, finer and lower on the arms; the material adds it, see stage.py"
+  },
+  "mantle": {
+   "value": [4.0, 0.1],
+   "basis": "chosen",
+   "confidence": "low",
+   "source": "living octopuses with a smooth skin (zheng2022, jimenez2021)",
+   "note": "across the body, hardly to be seen as long as the mantle is full"
+  },
+  "nape": {
+   "value": [1.5, 0.12],
+   "basis": "chosen",
+   "confidence": "low",
+   "source": "living octopuses with a smooth skin (zheng2022, jimenez2021)",
+   "note": "two to five folds across, no collar"
+  },
+  "head_top": {
+   "value": [2.5, 0.1],
+   "basis": "chosen",
+   "confidence": "low",
+   "source": "living octopuses with a smooth skin (zheng2022, jimenez2021)",
+   "note": "across"
+  },
+  "eye_bulge": {
+   "value": [1.2, 0.08],
+   "basis": "chosen",
+   "confidence": "low",
+   "source": "living octopuses with a smooth skin (zheng2022, jimenez2021)",
+   "note": "rings round the opening"
+  },
+  "eye_ring": {
+   "value": [0.4, 0.06],
+   "basis": "chosen",
+   "confidence": "low",
+   "source": "living octopuses with a smooth skin (zheng2022, jimenez2021)",
+   "note": "pleats that point to the pupil"
+  },
+  "cheek": {
+   "value": [1.0, 0.06],
+   "basis": "chosen",
+   "confidence": "low",
+   "source": "living octopuses with a smooth skin (zheng2022, jimenez2021)",
+   "note": "along the head"
+  },
+  "funnel": {
+   "value": [0.6, 0.02],
+   "basis": "chosen",
+   "confidence": "low",
+   "source": "living octopuses with a smooth skin (zheng2022, jimenez2021)",
+   "note": "along the tube"
+  },
+  "arm_bases": {
+   "value": [2.0, 0.1],
+   "basis": "chosen",
+   "confidence": "low",
+   "source": "living octopuses with a smooth skin (zheng2022, jimenez2021)",
+   "note": "along the arms and in the hollows between them"
+  },
+  "sucker_side": {
+   "value": [0.6, 0.12],
+   "basis": "chosen",
+   "confidence": "low",
+   "source": "living octopuses with a smooth skin (zheng2022, jimenez2021)",
+   "note": "from stalk to stalk, lower where the arm is thinner"
+  },
+  "web_outside": {
+   "value": [1.5, 0.05],
+   "basis": "chosen",
+   "confidence": "low",
+   "source": "living octopuses with a smooth skin (zheng2022, jimenez2021)",
+   "note": "forked strands that fan out from the bases of the arms"
+  },
+  "web_inside": {
+   "value": [1.0, 0.08],
+   "basis": "chosen",
+   "confidence": "low",
+   "source": "living octopuses with a smooth skin (zheng2022, jimenez2021)",
+   "note": "from the mouth to the edge"
+  },
+  "fin_upper": {
+   "value": [0.6, 0.02],
+   "basis": "chosen",
+   "confidence": "low",
+   "source": "living octopuses with a smooth skin (zheng2022, jimenez2021)",
+   "note": "rays from the root to the edge"
+  },
+  "fin_root": {
+   "value": [1.0, 0.1],
+   "basis": "chosen",
+   "confidence": "low",
+   "source": "living octopuses with a smooth skin (zheng2022, jimenez2021)",
+   "note": "two to four folds along the root"
+  }
+ },
+ "glow": {
+  "about": "How light soaks through the flesh: the share that does, and how far red, green and blue light reach in mm",
+  "body": {
+   "value": [0.3, 2.0, 1.2, 0.8],
+   "basis": "chosen",
+   "confidence": "low",
+   "source": "about twice as far as in the muscle of mammals (jacques2013); no value for octopus flesh was found"
+  },
+  "arms": {
+   "value": [0.35, 2.0, 1.2, 0.8],
+   "basis": "chosen",
+   "confidence": "low",
+   "source": "about twice as far as in the muscle of mammals (jacques2013); no value for octopus flesh was found"
+  },
+  "tips": {
+   "value": [0.6, 2.5, 1.6, 1.1],
+   "basis": "chosen",
+   "confidence": "low",
+   "source": "about twice as far as in the muscle of mammals (jacques2013); no value for octopus flesh was found",
+   "note": "the last quarter of the arms"
+  },
+  "suckers": {
+   "value": [0.35, 1.5, 1.2, 1.0],
+   "basis": "chosen",
+   "confidence": "low",
+   "source": "about twice as far as in the muscle of mammals (jacques2013); no value for octopus flesh was found"
+  },
+  "web": {
+   "value": [0.5, 3.0, 1.8, 1.2],
+   "basis": "estimated",
+   "confidence": "medium",
+   "source": "about twice as far as in the muscle of mammals (jacques2013); no value for octopus flesh was found",
+   "note": "its outer half lets 0.85, 0.82 and 0.75 of red, green and blue light through"
+  },
+  "fins": {
+   "value": [0.5, 3.0, 1.8, 1.2],
+   "basis": "chosen",
+   "confidence": "low",
+   "source": "about twice as far as in the muscle of mammals (jacques2013); no value for octopus flesh was found",
+   "note": "their outer third lets 0.80, 0.74 and 0.66 through"
+  }
  }
 }

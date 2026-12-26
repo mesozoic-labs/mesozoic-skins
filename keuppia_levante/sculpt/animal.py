@@ -74,8 +74,7 @@ class Hide(Field):
         out = np.minimum(
             out, 0.8 + 0.12 * np.maximum(np.linalg.norm(np.column_stack([x, np.abs(y), z]) - FIN, axis=1) - 11, 0)
         )
-        *_, high, lid = body.lids(points)
-        out = np.minimum(out, np.where(high > 1, 0.26 + 0.17 * np.maximum(np.abs(lid - 0.2) - 0.4, 0), np.inf))
+        out = np.minimum(out, 0.19 + 0.22 * np.maximum(body.beside_lids(points) - 0.4, 0))
         ahead, angle = body.beside_edge(points)
         out = np.minimum(
             out, 0.38 + 0.25 * np.maximum(np.abs(ahead) - 0.8, 0) + 0.2 * np.maximum(angle - body.ENDS[1], 0)
@@ -102,8 +101,9 @@ def field():
 #: plain ring.
 STRETCHES, FRONT = ((-130.0, 1.2, 27.0), (-57.0, 0.4, 27.0), (-6.0, 0.3, 34.0)), 36.5
 
-#: How far the middle of an edge may lie off the skin, and the length below which no edge is split for that, in mm.
-ERROR, SHORTEST = 0.05, 0.3
+#: How far the middle of an edge may lie off the skin, how far at the lids, whose line on the dark eye everybody sees,
+#: and the length below which no edge is split for that, in mm.
+ERROR, LIDS, SHORTEST = 0.05, 0.012, 0.3
 
 
 def boxes(coarse=1.0):
@@ -127,7 +127,7 @@ def carved(say, coarse=1.0):
         return coarse * hide.size(points)
 
     def error(points):
-        return np.full(len(points), ERROR)
+        return np.where(body.beside_lids(points) < 0.8, LIDS, ERROR)
 
     v, f = mesh.carve(hide, boxes(coarse), size, error, SHORTEST, say=say)
     # On the smooth back many more triangles can be spared than carve() takes away.
@@ -185,7 +185,9 @@ def sewn(v, f):
         vs.append(new), fs.append(np.append(ring, count + np.arange(len(new)))[t])
         part.append(np.full(len(new), k)), far.append(s), turn.append(angle)
     part, far, turn = (np.concatenate(values) for values in (part, far, turn))
-    return Skin(np.vstack(vs), np.vstack(fs), part, far, turn, (np.sin(turn) < 0.1) & (part >= 0))
+    v, f = np.vstack(vs), np.vstack(fs)
+    # A sliver at a seam shades as a speck. With its long edge turned the other way across it is gone.
+    return Skin(v, mesh.flip(v, f, surface.normals(v, f)), part, far, turn, (np.sin(turn) < 0.1) & (part >= 0))
 
 
 def hide(say=lambda line: None, coarse=1.0):

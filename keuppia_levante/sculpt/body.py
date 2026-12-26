@@ -26,6 +26,11 @@ RETURN = 14.0, 5.0
 SHUT, ENDS, BACK, FOLD = (75, 78.5), (68, 98), 3.0, (82, 97, 101, 128)
 #: On the left all this lies so many degrees lower than on the right.
 UNLIKE = 6.0
+#: The hole between the lids ends so many mm in front of the middle of the eyeball. That is well behind the line where
+#: ball and skin meet, so that this line runs along the straight wall of the hole and not through its bottom.
+HOLE = 3.9
+#: Over so many mm the edge of the lids rounds down to the eyeball.
+ROUNDED = 0.8
 
 
 @cache
@@ -161,6 +166,14 @@ def lids(points):
     return u, v, w, away
 
 
+def beside_lids(points):
+    """How far points in front of the eyes lie from the edge of the lids. Below the front of the eyeball, where nobody
+    sees the skin, the depth counts more than twice."""
+    *_, w, away = lids(points)
+    deep = np.maximum(0.5 * adult.value("eye", "ball") - 0.2 - from_eye(points), 0)
+    return np.where(w > 1, np.hypot(away, 2.5 * deep), np.inf)
+
+
 def rims(points):
     """The smooth ring of skin round the opening of the eye: a thin rolled edge, and a soft fold where the ring ends.
     The fold is deepest below and behind, where the lid slides, and hardly there above."""
@@ -179,7 +192,7 @@ def cut_eyes(points, d):
     some = np.flatnonzero(np.linalg.norm(points * (1, 0, 1) - skeleton.EYE * (1, 0, 1), axis=1) < 9)
     some = some[np.abs(points[some, 1]) > 12]
     _, _, w, away = lids(points[some])
-    d[some] = largest(d[some], -np.maximum(away, 5.1 - w), 0.35)
+    d[some] = largest(d[some], -np.maximum(away, HOLE - w), ROUNDED)
     return d
 
 

@@ -101,8 +101,9 @@ def skin(name):
 
 #: The free tubes: how many vertices go round an arm, how far apart its rows are in shares of its width (where the
 #: mounds under the suckers show and where they do not), but at least so many mm, and over how many mm behind the ring
-#: that it is sewn to a tube takes on its own form.
-ROUND, ROWS, LEAST, JOINING = 32, (0.125, 0.30), 0.28, 6.0
+#: that it is sewn to a tube takes on its own form. From so many mm on, where an arm is thinner than 4 mm, only every
+#: second vertex round it is left.
+ROUND, ROWS, LEAST, JOINING, SLIM = 32, (0.125, 0.30), 0.28, 6.0, 140.0
 
 
 def _columns():
@@ -136,22 +137,29 @@ def tube(name, ring):
     rows = _rows(arm, stop.mean() + 0.9)
     # The ring lies aslant on the arm. The rows straighten up over their first quarter.
     s = rows[:, None] + (stop - stop.mean()) * (1 - step(rows, rows[0], rows[0] + 25))[:, None]
-    angle = np.broadcast_to(turn, s.shape)
-    reach = skin_(s.ravel(), angle.ravel()).reshape(s.shape)
-    reach = reach + extra * (1 - step(rows, rows[0] - 1, rows[0] + JOINING))[:, None]
+    extra = extra * (1 - step(rows, rows[0] - 1, rows[0] + JOINING))[:, None]
+    # The first of these vertices, row by row, and then every second one of the others.
+    kept = np.ones(s.shape, bool)
+    kept[rows > SLIM, 1::2] = False
+    s, angle, extra = s[kept], np.broadcast_to(turn, s.shape)[kept], extra[kept]
+    reach = skin_(s, angle) + extra
     # The end is round.
     radius = 0.5 * float(arm.at(arm.length, "wide"))
     cap = np.sqrt(np.clip(radius**2 - np.clip(s - (arm.length - radius), 0, None) ** 2, 1e-4, None))
     reach = np.minimum(reach, np.where(s > arm.length - radius, cap, np.inf))
-    way = np.cos(angle)[..., None] * arm.at(s, "side") + np.sin(angle)[..., None] * arm.at(s, "out")
-    v = np.vstack([(arm.at(s) + reach[..., None] * way).reshape(-1, 3), arm.at(arm.length)])
-    count, many = len(ring), len(rows)
-    index = count + np.arange(many * ROUND).reshape(many, ROUND)
-    a, b, c, d = index[:-1], np.roll(index[:-1], -1, 1), np.roll(index[1:], -1, 1), index[1:]
-    f = [np.stack(t, -1).reshape(-1, 3) for t in ((a, b, c), (a, c, d))]
-    f.append(np.column_stack([index[-1], np.roll(index[-1], -1), np.full(ROUND, count + many * ROUND)]))
-    f.append(_sewn(order, first, index[0], turn))
-    return v, np.append(s.ravel(), arm.length), np.append(angle.ravel(), 0.0), np.vstack(f)
+    way = np.cos(angle)[:, None] * arm.at(s, "side") + np.sin(angle)[:, None] * arm.at(s, "out")
+    v = np.vstack([arm.at(s) + reach[:, None] * way, arm.at(arm.length)])
+    index, full = len(ring) + np.arange(len(s)), int((rows <= SLIM).sum())
+    f, last = [], (order, first)
+    for grid, round_ in (
+        (index[: full * ROUND].reshape(full, ROUND), turn), (index[full * ROUND :].reshape(-1, ROUND // 2), turn[::2]),
+    ):  # fmt: skip
+        f.append(_sewn(*last, grid[0], round_))
+        a, b, c, d = grid[:-1], np.roll(grid[:-1], -1, 1), np.roll(grid[1:], -1, 1), grid[1:]
+        f += [np.stack(t, -1).reshape(-1, 3) for t in ((a, b, c), (a, c, d))]
+        last = grid[-1], round_
+    f.append(np.column_stack([last[0], np.roll(last[0], -1), np.full(len(last[0]), index[-1] + 1)]))
+    return v, np.append(s, arm.length), np.append((angle + np.pi) % (2 * np.pi) - np.pi, 0.0), np.vstack(f)
 
 
 def _sewn(one, a, two, b):

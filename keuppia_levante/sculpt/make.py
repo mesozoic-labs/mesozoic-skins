@@ -28,8 +28,7 @@ SKIN = ("hide",)
 
 def small_parts(hide):
     """Everything that is not skin, as arrays named after the part they belong to."""
-    names = ("suckers_v", "suckers_f", "suckers_part", "suckers_number", "suckers_row")
-    out = dict(zip(names, suckers.standing(hide)))
+    out = {f"suckers_{name}": values for name, values in vars(suckers.standing(hide)).items()}
     out |= dict(zip(("fins_v", "fins_f", "fins_side", "fins_far"), fins.both(hide.v, hide.f)))
     return out | dict(zip(("eyes_v", "eyes_f", "eyes_uv"), eyes.both()))
 

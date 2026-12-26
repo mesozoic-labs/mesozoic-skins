@@ -16,6 +16,7 @@ import skeleton
 from sculptkit import cups, mesh, steps
 from sculptkit.crossing import edges, pierced
 from sculptkit.measure import Flesh, Probe, Table, closed, off_shading, pieces_volume, volume
+from suckers import ROWS
 
 #: The body from the mantle tip to the mouth: x, half the width and half the height. Eyes and funnel come on top.
 BODY = np.array([
@@ -293,7 +294,7 @@ def suckers(form):
     own = 1000 * arm + number
     label, own = np.unique(own, return_inverse=True)
     middle = np.column_stack([np.bincount(own, x) for x in v.T]) / np.bincount(own)[:, None]
-    rim = section == 4
+    rim, waist = section == ROWS.index("rim"), section == ROWS.index("waist")
     top = np.column_stack([np.bincount(own[rim], x[rim]) for x in v.T]) / np.bincount(own[rim])[:, None]
     size = 2 * np.bincount(own[rim], np.linalg.norm(v[rim] - top[own[rim]], axis=1)) / np.bincount(own[rim])
     far = np.empty(len(label))
@@ -305,14 +306,23 @@ def suckers(form):
         near = np.abs(far - s) < max(0.6 * want, 0.8)
         row(f"suckers {s:.0f} mm from the mouth, across", size[near].mean(), want, "mm", 0.92 * want, 1.08 * want)
     skin = cups.Skin(form["hide_v"], form["hide_f"], form["hide_inside"], 7, 0.04)
-    foot = section == 9
-    row("highest corner of a sucker's foot over the skin", skin.gap(v[foot], k=24)[0].max(), -0.03, "mm", -np.inf, 0)
+    # The feet of the large ones end below the skin. Those of the small ones lie on it, and it comes through nowhere.
+    foot, flush = (np.flatnonzero(section == ROWS.index(name)) for name in ("foot", "edge"))
+    over, deep = skin.gap(v[foot], k=24)[0], np.isin(own[foot], own[flush])
+    row("highest corner of a large sucker's foot over the skin", over[deep].max(), -0.025, "mm", -np.inf, 0)
+    row("highest corner of a small sucker's foot over the skin", over[~deep].max(), 0.05, "mm", 0, 0.1)
     # What one sees from the side: how high the rim stands over the skin right below it.
     high = np.bincount(own[rim], skin.gap(v[rim], k=24)[0]) / np.bincount(own[rim]) / size
     row("rim above the arm beside it, large suckers", np.median(high[size > 1.6]), 0.62, "wide", 0.55, 0.75)
     row("rim above the arm beside it, small suckers", np.median(high[size < 1.4]), 0.77, "wide", 0.65, 0.95)
+    # The narrowest place of the stalk of those that have one.
+    stalk = np.column_stack([np.bincount(own[waist], x[waist], len(size)) for x in v.T])
+    corners = np.bincount(own[waist], minlength=len(size))
+    away = np.linalg.norm(v[waist] - stalk[own[waist]] / corners[own[waist], None], axis=1)
+    slim = 2 * np.bincount(own[waist], away, len(size)) / np.maximum(corners, 1) / size
+    row("waist of a sucker's stalk", slim[corners > 0].mean(), 0.8, "wide", 0.75, 0.85)
     edge = edges(f)
-    edge = edge[section[edge].max(1) < 7]
+    edge = edge[section[edge].max(1) < ROWS.index("waist")]
     through = pierced(v, edge, v, f, lambda some, at: own[f[at, 0]] == own[edge[some, 0]][:, None], near=40)
     row("suckers that pass through another one", len(np.unique(own[edge[through, 0]])), 0, "", 0, 0)
     through = pierced(v, edge, form["hide_v"], form["hide_f"], near=30)
