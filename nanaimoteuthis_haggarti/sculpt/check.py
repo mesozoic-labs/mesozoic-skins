@@ -1,7 +1,6 @@
 """Measure the finished animal and print it beside the numbers of adult.json: python check.py OUT"""
 
 import sys
-from collections import Counter
 from pathlib import Path
 
 import numpy as np
@@ -18,19 +17,15 @@ import rigging
 import skeleton
 import suckers
 import web
-from crossing import edges, itself, meets, pierced
 from sculptkit import steps, surface
+from sculptkit.crossing import edges, pierced
+from sculptkit.measure import Flesh, Probe, Table, beyond, closed, off_shading, pieces_volume, tunnels, volume
 
 UP, LEFT = skeleton.UP, skeleton.LEFT
 #: Where the ridges of the web are counted, in mm from the mouth.
 RINGS = 1200, 2000
-ROWS = []
-
-
-def row(name, got, want, unit="m", low=None, high=None):
-    """Keep one line of the table. low and high are the range that is let pass, 3 percent either way if none is given."""
-    low, high = 0.97 * want if low is None else low, 1.03 * want if high is None else high
-    ROWS.append((name, got, want, unit, "" if low <= got <= high else "outside"))
+TABLE = Table()
+row = TABLE.row
 
 
 def size(name, got, section, key=None, pick=None, unit="m"):
@@ -38,52 +33,6 @@ def size(name, got, section, key=None, pick=None, unit="m"):
     entry = adult.SPEC[section] if key is None else adult.SPEC[section][key]
     want = entry["value"] if pick is None else entry["value"][pick]
     row(name, got, want, unit, *(entry.get("range") or (None, None)))
-
-
-class Probe:
-    """Measures a closed mesh with straight lines. Millimeters."""
-
-    def __init__(self, v, f):
-        self.v, self.f, self.corners = v, f, v[f]
-
-    def near(self, place, reach):
-        """The same with only the skin around a place: much faster for short lines."""
-        close = (np.linalg.norm(self.v - place, axis=1) < reach)[self.f].any(1)
-        return Probe(self.v, self.f[close])
-
-    def cuts(self, start, way):
-        """Every distance at which a straight line passes the skin, in order."""
-        start, way = np.asarray(start, float), np.asarray(way, float) / np.linalg.norm(way)
-        u, r, t = meets(start, way, *(self.corners[:, i] for i in range(3)))
-        return np.sort(t[(u >= 0) & (r >= 0) & (u + r < 1) & (t > 0)])
-
-    def reach(self, start, way):
-        """From a point inside to where the line first leaves the skin."""
-        found = self.cuts(start, way)
-        return found[0] if len(found) else np.nan
-
-    def across(self, start, way):
-        """The whole width through a point inside."""
-        return self.reach(start, way) + self.reach(start, -np.asarray(way, float))
-
-
-def volume(v, f, at=(0, 0, 0)):
-    a, b, c = (v[f[:, i]] - np.asarray(at, float) for i in range(3))
-    return (a * np.cross(b, c)).sum() / 6e9
-
-
-def beyond(v, f, axis, at):
-    """The volume beyond a plane across one of the axes. The cut lies in that plane, so measured from there it adds nothing."""
-    flat, start = v.copy(), np.zeros(3)
-    flat[:, axis] = np.maximum(flat[:, axis], at)
-    start[axis] = at
-    return volume(flat, f[v[f][:, :, axis].max(1) > at], start)
-
-
-def pieces_volume(v, f):
-    """The volume of many small pieces that are open where they stand on the skin."""
-    piece, foot = rigging.feet(v, f)
-    return volume(v - foot[piece], f)
 
 
 def trunk(probe, eyes):
@@ -211,7 +160,7 @@ def gathered(probe, part, far, inside):
         row(f"depth of the valleys there, {min(deep):.0f} to {max(deep):.0f} mm", np.mean(deep), 65, "mm", 50, 80)
     # From the outer skin to the nearest place on the inner one, wherever it lies clear of the arms. Straight in would run along
     # the folds. Closer to the mouth the arm bases fill the web like wedges.
-    thin, inner = adult.value("web", "thickness").T, suckers.Skin(v, probe.f, inside)
+    thin, inner = adult.value("web", "thickness").T, suckers.ground(v, probe.f, inside)
     outside, everyone = (part >= 0) & ~inside, list(skeleton.arms().values())
     for share in (0.3, 0.4, 0.5, 0.75, 0.95):
         got = []
@@ -269,7 +218,7 @@ def small_parts(form):
     row("least space between two suckers", space, suckers.APART, "mm", 3, np.inf)
     ring = edges(f)
     ring = ring[foot[ring].all(1)]
-    skin = suckers.Skin(form["hide_v"], form["hide_f"], form["hide_inside"])
+    skin = suckers.ground(form["hide_v"], form["hide_f"], form["hide_inside"])
     high = skin.gap(np.vstack([v[foot], v[ring].mean(1)]), k=40)[0].max()
     row("highest edge of a sucker's foot over the skin", high, -4, "mm", -np.inf, 0)
     v, f, place = (form[f"cirri_{n}"] for n in ("v", "f", "place"))
@@ -320,35 +269,14 @@ def jaws(form):
     space = cKDTree(corners[mine].reshape(-1, 3)).query(corners[~mine].reshape(-1, 3))[0].min()
     row("least space between the jaws", space, 2, "mm", 1.5, np.inf)
     for name, part in (("lower", mine), ("upper", ~mine)):
-        _whole(f"tunnels through the {name} jaw", v, f[part])
-
-
-def _whole(name, v, f):
-    """A row with the holes right through a closed mesh. For one piece without any, corners less edges plus faces are two."""
-    used = np.unique(f)
-    count = len(np.unique(surface.pieces(f, len(v))[1][used]))
-    row(name, count - (len(used) - len(edges(f)) + len(f)) / 2, 0, "", 0, 0)
-
-
-def closed(v, f):
-    edge = np.vstack([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]])
-    count = Counter(np.unique(np.sort(edge, 1), axis=0, return_counts=True)[1].tolist())
-    alone = sum(n for k, n in count.items() if k != 2)
-    row("edges of the skin that are not shared by two triangles", alone, 0, "", 0, 0)
-    row("triangles of the skin that lie the wrong way round", len(edge) - len(np.unique(edge, axis=0)), 0, "", 0, 0)
-    row("places where the skin passes through itself", len(itself(v, f)), 0, "", 0, 0)
-    row("pieces of the skin", surface.pieces(f, len(v))[0], 1, "", 1, 1)
-    _whole("tunnels through the skin", v, f)
+        row(f"tunnels through the {name} jaw", tunnels(v, f[part]), 0, "", 0, 0)
 
 
 def shaded(form):
     """Where the skin would show saw teeth: triangles that lie far off the shading of their corners, and long straight pieces
     of the free edge of the web."""
     v, f, part, inside = (form[f"hide_{n}"] for n in ("v", "f", "part", "inside"))
-    cross, normal = np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]]), surface.normals(v, f)
-    flat = cross / np.maximum(np.linalg.norm(cross, axis=1, keepdims=True), 1e-12)
-    off = np.rad2deg(np.arccos(np.clip((normal[f] * flat[:, None]).sum(2).min(1), -1, 1)))
-    outer = ~inside[f].all(1)
+    off, outer = off_shading(v, f), ~inside[f].all(1)
     for name, own in (("web", (part[f] >= 0).all(1)), ("rest", (part[f] < 0).any(1))):
         own &= outer
         row(f"skin of the {name} outside, shaded over 25 degrees off", 100 * (off[own] > 25).mean(), 0, "%", 0, 12)
@@ -375,23 +303,6 @@ def clearance(probe):
             if len(cuts) <= 2:
                 least = min(least, np.ptp(cuts) if len(cuts) else 0)
     row("least space between two arms", least, 28, "mm", 20, np.inf)
-
-
-class Flesh:
-    """Tells which points lie in the flesh: a line from there in any direction leaves the skin an odd number of times."""
-
-    WAY = np.array([0.31, 0.44, 0.84])
-
-    def __init__(self, probe):
-        # Seen along the line only the triangles whose box holds the point can be met.
-        self.probe, self.view = probe, np.linalg.svd(self.WAY[None])[2][1:]
-        flat = probe.corners @ self.view.T
-        self.low, self.high = flat.min(1), flat.max(1)
-
-    def __contains__(self, p):
-        at = self.view @ p
-        near = ((self.low <= at) & (self.high >= at)).all(1)
-        return len(Probe(self.probe.v, self.probe.f[near]).cuts(p, self.WAY)) % 2 == 1
 
 
 def joints(probe):
@@ -441,22 +352,12 @@ def main(out):
     # These two are held against the values alone. The ranges in adult.json are for an animal with its whole web.
     row("volume of the whole animal", whole, adult.value("volume", "all"), "m3")
     row("weight", whole * rigging.WATER / 1000, adult.value("weight"), "t")
-    closed(v, f), clearance(probe), joints(probe), shell(probe)
+    closed(v, f, row), clearance(probe), joints(probe), shell(probe)
     count = {n: len(form[f"{n}_f"]) for n in ("hide", "suckers", "cirri", "beak", "eyes")}
     row("triangles of the skin", count["hide"], 200_000, "", 0, 220_000)
     row("triangles in all", sum(count.values()), 500_000, "", 0, 520_000)
-    table()
+    TABLE.show()
     print("triangles:", ", ".join(f"{n} {c:,}" for n, c in count.items()))
-
-
-def table():
-    """Print the lines kept so far, and forget them."""
-    wide = max(len(r[0]) for r in ROWS)
-    print(f"{'':{wide}}  {'measured':>9} {'wanted':>9} {'difference':>11}")
-    for name, got, want, unit, note in ROWS:
-        style = ",.0f" if unit in ("", "mm", "deg") else ".3f"
-        print(f"{name:{wide}}  {got:>9{style}} {want:>9{style}} {got - want:>+11{style}} {unit:6} {note}")
-    ROWS.clear()
 
 
 if __name__ == "__main__":

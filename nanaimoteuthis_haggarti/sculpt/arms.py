@@ -9,6 +9,7 @@ import numpy as np
 
 import adult
 import skeleton
+from sculptkit.arm import outline
 from sculptkit.surface import step
 
 #: The back of an arm is an ellipse this much narrower than the whole arm.
@@ -32,26 +33,13 @@ def back(arm, s, height):
     return 0.5 * BACK * arm.at(s, "wide") * np.sqrt(1 - share**2)
 
 
-def _ellipse(angle, wide, tall, below):
-    """How far an ellipse reaches from a place below its middle, at angles from the sideways direction."""
-    x, y = np.cos(angle) / wide, np.sin(angle) / tall
-    a, b, c = x**2 + y**2, -below * y / tall, (below / tall) ** 2 - 1
-    return (np.sqrt(b**2 - a * c) - b) / a
-
-
 def section(arm, s, angle):
     """The skin round an arm: how far to the side and how far out it lies at angles from its side (0) to its back (90 degrees) or
     its suckers (-90)."""
     free, inner = wedge(arm, s)
-    wide, tall = 0.5 * arm.at(s, "wide"), 0.5 * arm.at(s, "tall")
-    # The body of the arm, which is less deep in a wedge, and the broad part.
-    upper = _ellipse(angle, BACK * wide, tall, -CENTER * tall)
-    lower = _ellipse(angle, BACK * wide, (0.45 + 0.5 * free) * tall, -CENTER * tall)
-    body = np.where(CENTER * tall + upper * np.sin(angle) > 0, upper, lower)
-    broad = _ellipse(angle, 0.5 * inner, BROAD[1] * tall, (BROAD[0] - CENTER) * tall)
-    soft = 0.2 * tall
-    reach = np.maximum(body, broad) + np.maximum(soft - np.abs(body - broad), 0) ** 2 / (4 * soft)
-    return reach * np.cos(angle), CENTER * tall + reach * np.sin(angle)
+    # The body of the arm is less deep in a wedge.
+    deep = 0.45 + 0.5 * free
+    return outline(angle, arm.at(s, "wide"), arm.at(s, "tall"), inner, deep, BACK, BROAD, CENTER, 0.2)
 
 
 def add(f, near, sunk=0.0, blend=84.0):

@@ -1,8 +1,8 @@
-"""Colors as people see them: L*a*b*, where equal steps look equally large. The animal's own colors come from adult.json."""
+"""Colors as people see them: L*a*b*, where equal steps look equally large. L* runs from 0, black, to 100, white, a*
+from green to red and b* from blue to yellow. sRGB is the usual red, green and blue of images, here from 0 to 1.
+"""
 
 import numpy as np
-
-import adult
 
 _TO_XYZ = np.array([[0.4124, 0.3576, 0.1805], [0.2126, 0.7152, 0.0722], [0.0193, 0.1192, 0.9505]], np.float32)
 _WHITE = np.array([0.9505, 1.0, 1.089], np.float32)
@@ -32,12 +32,8 @@ def srgb(color):
     return np.clip(np.where(light <= 0.0031308, 12.92 * light, 1.055 * light ** (1 / 2.4) - 0.055), 0, 1)
 
 
-def own(name):
-    """One of the animal's colors, as L*a*b*."""
-    return lab(adult.value("colors", name) / 255)
-
-
-def mix(a, b, share):
-    """From a to b, where each is one color or a row of colors, and share has a number per row."""
-    share = np.asarray(share, np.float32)[:, None]
-    return a * (1 - share) + b * share
+def ramp(at, stops):
+    """Colors at places of any shape between stops, rows of (place, color). `pattern.shade` does this for a row of
+    places and also takes colors such as "#7a5c3e"."""
+    place = np.array([s[0] for s in stops], float)
+    return np.stack([np.interp(at, place, [s[1][i] for s in stops]) for i in range(3)], -1)

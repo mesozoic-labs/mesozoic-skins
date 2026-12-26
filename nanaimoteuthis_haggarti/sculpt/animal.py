@@ -16,10 +16,10 @@ import mouth
 import skeleton
 import umbrella
 import web
-from crossing import itself
-from dense import Field
 from even import even, loops, turned
 from sculptkit import surface
+from sculptkit.crossing import itself
+from sculptkit.dense import Field
 
 #: The size of a voxel over the plain parts of the body, in mm.
 VOXEL = 36.0

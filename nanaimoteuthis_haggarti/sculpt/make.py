@@ -40,7 +40,7 @@ SKIN = ("body", "outside", "inside")
 
 def small_parts(hide):
     """Everything that is not skin, as arrays named after the part they belong to."""
-    skin = suckers.Skin(hide.v, hide.f, hide.inside)
+    skin = suckers.ground(hide.v, hide.f, hide.inside)
     names = ("suckers_v", "suckers_f", "suckers_part", "suckers_number", "suckers_row")
     out = dict(zip(names, suckers.rows(skin)))
     names = ("cirri_v", "cirri_f", "cirri_part", "cirri_far", "cirri_place", "cirri_touching")
@@ -162,48 +162,25 @@ def scenery(armature):
 
     import stage
     import swim
-    from sculptkit import atlas, studio
+    from sculptkit import sea, studio
 
     scene = studio.cycles((1920, 1080), 128)
     scene.cycles.use_adaptive_sampling, scene.cycles.adaptive_threshold = True, 0.03
-    anchor, place, views = studio.follow(armature, "mantle"), studio.stage(), []
+    anchor, eyes, views = studio.follow(armature, "mantle"), bpy.data.objects["eyes"], []
     for i, (name, (target, *view, more)) in enumerate(stage.CAMERAS.items()):
         shot = stage.USUAL | more
         camera = studio.camera(f"camera_{name}", target, *view, shot["lens"], anchor=anchor)
-        camera["lamps"], turned = i, np.array(camera.rotation_euler.to_matrix())
+        turned, lamps = np.array(camera.rotation_euler.to_matrix()), sea.Lamps(eyes, stage.AWAY)
         views.append((np.array(camera.location), turned[:, 0], turned[:, 1]))
-        before = set(place.objects)
         for *spot, share in shot["lit"] or [(*target, 1.0)]:
-            stage.lamps(spot, *view, share * shot["power"], shot["aside"], shot["above"], shot["fill"], shot["color"])
+            lamps.beside(spot, *view, share * shot["power"], shot["aside"], shot["above"], shot["fill"], shot["color"])
         for spot, away, aside, above, wide, strength in shot["torches"]:
-            stage.torch(spot, away, view[1] + aside, view[2] + above, wide, strength, shot["color"])
-        stage.glint(camera.location)
-        lamps = bpy.data.collections.new(f"lamps_{name}")
-        place.children.link(lamps)
-        for lamp in sorted(set(place.objects) - before, key=lambda lamp: lamp.name):
-            place.objects.unlink(lamp)
-            lamps.objects.link(lamp)
-            lamp.parent = anchor
-            for hidden in ("hide_render", "hide_viewport"):
-                driver = lamp.driver_add(hidden).driver
-                active = driver.variables.new()
-                active.name, seen = "active", active.targets[0]
-                seen.id_type, seen.id, seen.data_path = "SCENE", scene, 'camera["lamps"]'
-                # With a camera that somebody adds, the lamps of the last one shine.
-                seen.use_fallback_value, seen.fallback_value = True, 1
-                # The frame is in there so that a switch shows in the viewport with the next one.
-                driver.expression = f"active != {i} + 0 * frame"
-    stage.water()
-    stage.haze()
-    # The flakes stand still. Each cloud of them is as long as the way of one loop, and one follows the other. They glow a
-    # little: the lamps do not reach all of them, and the others would pass the animal as dark specks.
-    cloud, pale = atlas.make_mesh("snow", *swim.snow(views), place).data, (0.42, 0.44, 0.40)
-    cloud.materials.append(studio.plain_material("snow", pale, 0.9, specular=0.0))
-    shader = cloud.materials[0].node_tree.get_output_node("ALL").inputs["Surface"].links[0].from_node
-    shader.inputs["Emission Color"].default_value, shader.inputs["Emission Strength"].default_value = (*pale, 1), GLOW
-    cloud.materials[0].cycles.emission_sampling = "NONE"
-    for i in (-4, -3, -2, -1, 1):
-        studio.put(cloud, (i * swim.loop_way(), 0, 0))
+            lamps.torch(spot, away, view[1] + aside, view[2] + above, wide, strength, shot["color"])
+        stage.glint(lamps, camera.location)
+        lamps.belong(camera, i, len(stage.CAMERAS) - 1)
+    sea.water(stage.WATER, 1.8)
+    sea.haze(stage.LOST, 40.0)
+    sea.snow(*swim.snow(views), swim.loop_way(), range(-4, 2), (0.42, 0.44, 0.40), GLOW)
 
 
 def make_blend(options, say):

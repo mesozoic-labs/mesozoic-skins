@@ -14,6 +14,7 @@ from scipy.ndimage import gaussian_filter1d
 
 import skeleton
 import web
+from sculptkit.arm import free_end
 from sculptkit.surface import step
 
 #: Columns of a bay: half an arm on the outer side, half an arm on the side with the suckers, and the web.
@@ -236,25 +237,6 @@ def _down(columns, s, wanted):
     return columns[low, c] * (1 - part) + columns[low + 1, c] * part
 
 
-def _tip(arm, ring, stop, q):
-    """The free end of an arm: a tube that goes on from the last ring of vertices around it, which end at distances stop."""
-    offset = ring - arm.at(stop)
-    x, y = (
-        (offset * arm.at(stop, side)).sum(1) / arm.at(stop, size) for side, size in (("side", "wide"), ("out", "tall"))
-    )
-    angle = np.unwrap(np.arctan2(y, x))
-    even = np.linspace(angle[0], angle[0] + np.sign(angle[-1] - angle[0]) * 2 * np.pi, len(ring), endpoint=False)
-    even += np.mean(angle - even)
-    # Where the web has ended the columns gradually share out the whole circle.
-    turn = angle + step(q / 0.45) * (even - angle)
-    s = stop + q * (arm.length - 6 - stop)
-    wide, tall = (arm.at(s, n) / 2 for n in ("wide", "tall"))
-    along = (wide * np.cos(turn))[..., None] * arm.at(s, "side") + (tall * np.sin(turn))[..., None] * arm.at(s, "out")
-    # The first rows still have the size that the web gives the arm.
-    start = np.linalg.norm(offset, axis=1) / np.maximum(np.linalg.norm(along[0], axis=1), 1e-6)
-    return arm.at(s) + along * (1 + (start - 1) * (1 - step(q / 0.2)))[..., None], s
-
-
 def _begun(half, wide):
     """Which columns of a bay begin at the mouth and not where columns split."""
     return np.concatenate(
@@ -281,7 +263,7 @@ def lay(start):
     # The rows lie closer together near the head, where the pleats begin, and toward the rim, where the web flares.
     gaps = np.interp(np.linspace(0, 1, ROWS - 1), (0, 0.06, 0.15, 0.6, 1), (0.45, 0.7, 1.15, 1.15, 0.6))
     r = np.append(0, gaps.cumsum())
-    r, q = r / r[-1], np.linspace(0, 1, TIP_ROWS + 1)[1:, None]
+    r, q = r / r[-1], np.linspace(0, 1, TIP_ROWS + 1)[1:]
     first, hidden = ((np.array(x) - start) / STRAIGHT for x in (INSIDE, HIDDEN))
     later = r[r > first[-1] + 0.01]
     rows = r[:, None], np.concatenate([first, later[later < hidden][::2], later[later >= hidden]])[:, None]
@@ -360,7 +342,7 @@ def lay(start):
             corners = [(last[here + half], edge[0], rim[0]), (edge[-1], last[here + half + wide[k]], rim[-1])]
             f.append([c[::-1] if side else c for c in corners])
         loop = np.concatenate([ring[0], ring[1][::-1]])
-        points, run = _tip(arm, np.vstack(v)[loop], np.concatenate(far)[loop], q)
+        points, run = free_end(arm, np.vstack(v)[loop], np.concatenate(far)[loop], q, 6)
         below = ((points - arm.at(run)) * arm.at(run, "out")).sum(-1) < 0.15 * arm.at(run, "tall")
         tube = np.vstack([loop, number(points, run, k, below)])
         f.append(_faces(_closed(tube), False))

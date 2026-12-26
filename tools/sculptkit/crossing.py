@@ -1,4 +1,8 @@
-"""Where one surface passes through another, found edge by edge."""
+"""Where one surface passes through another, found edge by edge.
+
+For meshes in mm with edges of a few hundredths of a millimeter or more. In meters small triangles would count as
+parallel to every line and never be hit.
+"""
 
 import numpy as np
 from scipy.spatial import cKDTree
@@ -10,8 +14,8 @@ def edges(f):
 
 
 def meets(start, way, a, b, c):
-    """Where straight lines meet the planes of triangles with the corners a, b and c: as shares of the ways from a to b and from a
-    to c, and how far along the line in lengths of way. A line that runs along a plane gets three zeros."""
+    """Where straight lines meet the planes of triangles with the corners a, b and c: as shares of the ways from a to b
+    and from a to c, and how far along the line in lengths of way. A line that runs along a plane gets three zeros."""
     one, two = b - a, c - a
     cross = np.cross(way, two)
     size = (one * cross).sum(-1)
@@ -24,8 +28,8 @@ def meets(start, way, a, b, c):
 
 
 def pierced(v, edge, other, faces, together=None, near=60):
-    """The edges that pass through a triangle of a mesh, looked for among the triangles nearest to their middles. together says
-    for some edges and some triangles which of them belong to each other and may touch."""
+    """The edges that pass through a triangle of a mesh, looked for among the triangles nearest to their middles.
+    together says for some edges and some triangles which of them belong to each other and may touch."""
     corners, found = other[faces], []
     tree = cKDTree(corners.mean(1))
     for some in np.array_split(np.arange(len(edge)), len(edge) // 20000 + 1):

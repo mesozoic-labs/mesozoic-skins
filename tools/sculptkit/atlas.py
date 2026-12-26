@@ -81,11 +81,12 @@ def straighten(f, label, count, rounds=12):
     return names[score.argmax(1)]
 
 
-def unwrap(v, f, label, density=None, margin=0.002, least=0.4):
+def unwrap(v, f, label, density=None, margin=0.002, least=0.4, iterations=12):
     """Per-corner UVs, shape (triangles, 3, 2), for a surface in meters cut into charts by a label per triangle.
 
     density gives some charts more pixels than others: a number per triangle, of which each chart takes the mean of its own.
-    least is the share of the image that must end up used.
+    least is the share of the image that must end up used. iterations says how many times the stretch is evened out. One
+    side of a small thin arm needs about 60, or its tip gets several times as many pixels as its root. See pixels().
     """
     obj = make_mesh("unwrap", v, f)
     mesh = obj.data
@@ -101,7 +102,7 @@ def unwrap(v, f, label, density=None, margin=0.002, least=0.4):
     obj.select_set(True)
     bpy.ops.object.mode_set(mode="EDIT")
     bpy.ops.mesh.select_all(action="SELECT")
-    bpy.ops.uv.unwrap(method="MINIMUM_STRETCH", iterations=12, margin=margin)
+    bpy.ops.uv.unwrap(method="MINIMUM_STRETCH", iterations=iterations, margin=margin)
     bpy.ops.uv.select_all(action="SELECT")
     bpy.ops.uv.average_islands_scale()
     uv = np.empty(2 * len(mesh.loops), np.float32)

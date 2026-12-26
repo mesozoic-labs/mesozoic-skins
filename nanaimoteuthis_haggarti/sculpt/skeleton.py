@@ -4,13 +4,12 @@ A finned octopus has no bones. Hard are only the shell between its fins, a plate
 skeleton here is a set of lines that the flesh follows and that the joints of the rig lie on.
 """
 
-from dataclasses import dataclass
 from functools import cache
 
 import numpy as np
 
 import adult
-from sculptkit.surface import step
+from sculptkit.arm import laid
 
 UP, LEFT = np.array([0.0, 0.0, 1.0]), np.array([0.0, 1.0, 0.0])
 TIP = adult.mm("size", "mantle_tip_x")
@@ -20,44 +19,8 @@ EYE = np.array([TIP - adult.mm("eye", "back"), adult.mm("body", "head_width") / 
 ARMS = ("left_1", "left_2", "left_3", "left_4", "right_4", "right_3", "right_2", "right_1")
 #: The web between each arm and the next one in the list, A (dorsal) to E (ventral).
 SECTORS = ("B", "C", "D", "E", "D", "C", "B", "A")
+#: The arms are stored in steps of this many mm.
 STEP = 25.0
-
-
-@dataclass
-class Arm:
-    """An arm from inside the head to its tip. along is the distance from the mouth, out points away from the suckers."""
-
-    name: str
-    pair: int
-    length: float
-    along: np.ndarray
-    point: np.ndarray
-    out: np.ndarray
-    side: np.ndarray
-    wide: np.ndarray
-    tall: np.ndarray
-
-    def at(self, distance, what="point"):
-        """A column at any distances from the mouth."""
-        table = getattr(self, what)
-        distance = np.asarray(distance, float)
-        if table.ndim == 1:
-            return np.interp(distance, self.along, table)
-        found = np.stack([np.interp(distance, self.along, table[:, i]) for i in range(3)], -1)
-        if what == "point":
-            return found
-        return found / np.linalg.norm(found, axis=-1, keepdims=True)
-
-
-def _unit(v):
-    return v / np.maximum(np.linalg.norm(v, axis=-1, keepdims=True), 1e-12)
-
-
-def _turn(axis, angle):
-    """The matrix that turns by an angle in radians around a unit axis."""
-    x, y, z = axis
-    k = np.array([[0, -z, y], [z, 0, -x], [-y, x, 0]])
-    return np.eye(3) + np.sin(angle) * k + (1 - np.cos(angle)) * k @ k
 
 
 def axis(back):
@@ -83,32 +46,11 @@ def _arm(name):
     middle = axis(back)
     line = middle + room[:, :1] * np.cos(turn)[:, None] * LEFT + room[:, 1:] * np.sin(turn)[:, None] * UP
 
-    # Measure it off in even steps from the mouth to just beyond the tip.
-    run = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(line, axis=0), axis=1))])
-    run -= np.interp(0, back, run)
+    # From inside the head to just beyond the tip, with the arm's own curls.
     along = np.arange(-250, length + STEP, STEP)
-    even = np.stack([np.interp(along, run, line[:, i]) for i in range(3)], -1)
-    center = np.stack([np.interp(along, run, middle[:, i]) for i in range(3)], -1)
-    travel = _unit(np.gradient(even, axis=0))
-    out = even - center
-    out = _unit(out - (out * travel).sum(1, keepdims=True) * travel)
-
-    # Bend it further, outward and sideways, by the arm's own curls.
-    curls = np.zeros((len(along), 2))
-    for start, end, outward, sideways in pose["curl"]:
-        curls += np.deg2rad([outward, sideways]) * step(along / length, start, end)[:, None]
-    point, turned = even.copy(), np.eye(3)
-    for i in range(1, len(along)):
-        t, o = turned @ travel[i], turned @ out[i]
-        aside, sideward = curls[i] - curls[i - 1]
-        turned = _turn(np.cross(t, o), aside) @ _turn(o, sideward) @ turned
-        travel[i], out[i] = turned @ travel[i], turned @ out[i]
-        point[i] = point[i - 1] + 0.5 * (travel[i] + travel[i - 1]) * np.linalg.norm(even[i] - even[i - 1])
-    travel = _unit(np.gradient(point, axis=0))
-    out = _unit(out - (out * travel).sum(1, keepdims=True) * travel)
     share = np.clip(along / length, 0, 1)
-    wide = 1000 * width(share)
-    return Arm(name, pair, length, along, point, out, _unit(np.cross(out, travel)), wide, wide * ratio(share))
+    wide, mouth = 1000 * width(share), np.abs(back).argmin()
+    return laid(name, pair, length, line, middle, mouth, along, wide, wide * ratio(share), pose["curl"])
 
 
 @cache

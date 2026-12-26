@@ -220,6 +220,35 @@ def shelter(field, vertices, normal, reach=(4, 9, 20, 45, 90)):
     return np.clip(1 - closed / 1.5, 0, 1)
 
 
+def openness(vertices, faces, normal, reach, start, rays=48):
+    """The same for a mesh that has no field, or with thin sheets close together, such as a gathered web: how much of
+    the open each vertex sees when it looks around it. That takes about 0.2 ms for a vertex.
+
+    What lies farther away than reach does not count. The rays begin at start above the surface. It has to be less than
+    the narrowest gap between two folds.
+    """
+    import bpy  # noqa: F401  Without it there is no mathutils.
+    from mathutils.bvhtree import BVHTree
+
+    tree = BVHTree.FromPolygons(vertices.tolist(), faces.tolist(), all_triangles=True)
+    height, turn = np.sqrt((np.arange(rays) + 0.5) / rays), 2.39996 * np.arange(rays)
+    flat = np.sqrt(1 - height**2)
+    way = np.column_stack([flat * np.cos(turn), flat * np.sin(turn), height])
+    side = np.cross(normal, np.where(np.abs(normal[:, :1]) < 0.7, [[1.0, 0, 0]], [[0, 1.0, 0]]))
+    side /= np.linalg.norm(side, axis=1, keepdims=True)
+    other, spin = np.cross(normal, side), np.random.default_rng(5).random(len(vertices)) * 2 * np.pi
+    out, first = np.empty(len(vertices)), vertices + start * normal
+    for i in range(len(vertices)):
+        c, s = np.cos(spin[i]), np.sin(spin[i])
+        a, b = c * side[i] + s * other[i], c * other[i] - s * side[i]
+        total = 0.0
+        for ray in way @ np.stack([a, b, normal[i]]):
+            hit = tree.ray_cast(first[i], ray, reach)[3]
+            total += 1.0 if hit is None else (hit / reach) ** 0.7
+        out[i] = total / rays
+    return out
+
+
 class Spread:
     """Carry values from some of the vertices smoothly over the whole surface, never through the air."""
 

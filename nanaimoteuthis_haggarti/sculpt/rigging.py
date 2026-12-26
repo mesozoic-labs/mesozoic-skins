@@ -23,8 +23,9 @@ import adult
 import fins
 import skeleton
 from body import funnel
+from sculptkit import soft
 from sculptkit.rig import Bone, ordered
-from sculptkit.surface import pieces, step
+from sculptkit.surface import step
 
 #: Kilograms in a cubic meter of sea water. The animal is taken to be as dense as the sea it floats in: a living
 #: Stauroteuthis syrtensis is 92 to 96 percent water (Jacoby et al. 2009, Aquatic Biology 5:13-22, doi 10.3354/ab00117).
@@ -95,22 +96,11 @@ LONGEST = adult.value("cirri", "length")[:, 1].max() / 1000
 REACH = float(np.linalg.norm(STAND)) * LONGEST
 
 
-def _block(points, areas, at):
-    """Mass, its middle from the joint and the box it fills, for flesh along a line with these cross sections in square
-    mm."""
-    points = np.asarray(points, float)
-    long = np.linalg.norm(np.diff(points, axis=0), axis=1)
-    volume = long * 0.5 * (areas[1:] + areas[:-1])
-    middle = (0.5 * (points[1:] + points[:-1]) * volume[:, None]).sum(0) / volume.sum()
-    size = np.ptp(points, axis=0) + np.sqrt(np.mean(areas))
-    return {"mass": volume.sum() * 1e-9 * WATER, "middle": tuple((middle - at) / 1000), "size": tuple(size / 1000)}
-
-
 def _trunk(low, high, at):
     back, wide, tall = adult.mm("body", "stations").T
     x = np.linspace(low, high, 24)
     wide, tall = (np.interp(skeleton.TIP - x, back, v) for v in (wide, tall))
-    return _block(np.column_stack([x, 0 * x, 0 * x]), np.pi * wide * tall, at)
+    return soft.block(np.column_stack([x, 0 * x, 0 * x]), np.pi * wide * tall, at, WATER)
 
 
 def _arm(bones, name):
@@ -125,24 +115,14 @@ def _arm(bones, name):
 
     parent = "head"
     for i, (section, (share, outward, inward, aside)) in enumerate(SECTIONS.items()):
-        s = np.linspace(share, starts[i + 1], 9) * arm.length
-        point, wide, tall = arm.at(s), arm.at(s, "wide"), arm.at(s, "tall")
         body, (side, out) = section_body(name, section), axes(name, share)
-        bones[body] = Bone(
-            parent,
-            tuple(point[0] / 1000),
-            (
-                (joint(name, section, "lateral"), tuple(side), -outward, inward),
-                (joint(name, section, "vertical"), tuple(out), -aside, aside),
-            ),
-            # Two cylinders, because the tips curl.
-            tuple(
-                (tuple(a / 1000), tuple(b / 1000), 0.25 * float(np.mean(wide + tall)) / 1000)
-                for a, b in (point[[0, 4]], point[[4, 8]])
-            ),
-            # Half of the web near the rim hangs on the flaps.
-            **_block(point, 0.795 * wide * tall + web(s) * (0.5 if share >= SECTIONS[FLAPS][0] else 1), point[0]),
+        joints = (
+            (joint(name, section, "lateral"), tuple(side), -outward, inward),
+            (joint(name, section, "vertical"), tuple(out), -aside, aside),
         )
+        # Half of the web near the rim hangs on the flaps.
+        own = 0.5 if share >= SECTIONS[FLAPS][0] else 1
+        bones[body] = soft.segment(arm, share, starts[i + 1], parent, joints, WATER, 0.795, lambda s: web(s) * own)
         parent = body
     # The flaps end just before the rim.
     s = np.linspace(SECTIONS[FLAPS][0], RIM[1] - 0.005, 7) * arm.length
@@ -157,7 +137,7 @@ def _arm(bones, name):
                 (flap(name, way, "_slide"), tuple(np.cross(out, side)), 0, SAG, "slide"),
                 (flap(name, way, "_lift"), tuple(side), -NARROW.get((name, way), FLAP_LIMIT), FLAP_LIMIT),
             ),
-            **_block(arm.at(s) + toward(name, way) * beside, 0.25 * web(s), start),
+            **soft.block(arm.at(s) + toward(name, way) * beside, 0.25 * web(s), start, WATER),
         )
     _cirri(bones, name)
 
@@ -260,7 +240,7 @@ def _fin(bones, side):
             tuple(a / 1000),
             ((joints[0], (turn, 0, 0), -flap, flap), (joints[1], "y", -twist, twist)),
             ((tuple(a / 1000), tuple(b / 1000), 0.3),),
-            **_block(way, area * (1 - third if part else 1), a),
+            **soft.block(way, area * (1 - third if part else 1), a, WATER),
         )
         if part:
             a, b = rear[i - 1], rear[i]
@@ -270,7 +250,7 @@ def _fin(bones, side):
                 tuple(a / 1000),
                 ((f"{body}_rear_lift", tuple(np.sign(b[1]) * (b - a)), -REAR_LIMIT, REAR_LIMIT),),
                 ((tuple(a / 1000), tuple(b / 1000), 0.1),),
-                **_block(np.linspace(a, b, 7) - (90, 0, 0), area * third, a),
+                **soft.block(np.linspace(a, b, 7) - (90, 0, 0), area * third, a, WATER),
             )
         parent = body
 
@@ -289,7 +269,7 @@ def _walls():
             "mantle",
             tuple(flank[3] / 1000),
             ((f"mantle_{name}_breath", tuple(way), -BREATH / 1000, BREATH / 1000, "slide"),),
-            **_block(flank, np.full(7, 500.0 * 50), flank[3]),
+            **soft.block(flank, np.full(7, 500.0 * 50), flank[3], WATER),
         )
     return out
 
@@ -316,7 +296,7 @@ def bones():
         "funnel": Bone(
             "head", tuple(tube[0] / 1000), (("funnel_lift", "y", -5, 4), ("funnel_swing", "z", -10, 10)),
             ((tuple(tube[0] / 1000), tuple(tube[-1] / 1000), 0.06),),
-            **_block(tube, np.linspace(9000, 5000, len(tube)), tube[0]),
+            **soft.block(tube, np.linspace(9000, 5000, len(tube)), tube[0], WATER),
         ),
     }  # fmt: skip
     out |= walls
@@ -349,16 +329,6 @@ def sweep():
         raiser(name, section, side, "_raise") for name in arms for section in RAISED for side in ("next", "last")
     ]
     return out
-
-
-def _shares(at, joints, reach=0.95):
-    """How much each body of a chain moves the places at these distances along it: a column for the body before the
-    first joint and one behind every joint. A joint shares its bend with the skin almost as far as the next joints
-    before and behind it, so that the chain bends in a curve and not in corners."""
-    gaps = np.diff(joints)
-    before, after = np.append(gaps[:1], gaps), np.append(gaps, gaps[-1:])
-    past = np.stack([step(at, j - reach * a, j + reach * b) for j, a, b in zip(joints, before, after)], -1)
-    return -np.diff(np.pad(past, ((0, 0), (1, 1)), constant_values=((0, 0), (1, 0))), axis=1)
 
 
 def _film(hide, side, free, share, tied):
@@ -420,7 +390,7 @@ def _crown(web, share, s, column):
     for k, (name, arm) in enumerate(skeleton.arms().items()):
         table = [column[section_body(name, section)] for section in SECTIONS]
         for own, part in ((web == k, 1 - share), (web == (k - 1) % 8, share)):
-            shares = _shares(s[own] / arm.length, starts)
+            shares = soft.shares(s[own] / arm.length, starts)
             shares[:, 1] += shares[:, 0]
             out[np.ix_(own, table)] += part[own, None] * shares[:, 1:]
     return out
@@ -464,32 +434,6 @@ def _fins(hide, out, column):
             out[some, column[f"{name}_fin{part}"]] += own
 
 
-def _breathing(hide, out, column):
-    """Let the soft wall of the mantle go in and out on both sides."""
-    x, y, z = hide.v.T
-    begin, end, low, wide = WALL
-    round_ = np.degrees(np.arctan2(z, np.abs(y))) + low
-    share = step(x, *begin) * (1 - step(x, *end)) * (1 - step(np.abs(round_), 0, wide))
-    for name, side in (("left", 1), ("right", -1)):
-        some = np.flatnonzero((side * y > 0) & (share > 0))
-        out[some, column[f"mantle_{name}"]] = out[some, column["mantle"]] * share[some]
-        out[some, column["mantle"]] *= 1 - share[some]
-
-
-def _funnel(hide, out, column):
-    """Give the funnel its skin. Its free end moves with it, and the head beside its root gives way."""
-    path, wide, tall = (part[2:] for part in funnel())
-    some = np.flatnonzero(np.linalg.norm(hide.v - path.mean(0), axis=1) < 450)
-    share = np.linspace(0, 1, len(path))
-    along = np.interp(-hide.v[some, 0], -path[:, 0], share)
-    middle, half = np.stack([np.interp(along, share, line) for line in path.T], -1), np.interp(along, share, wide)
-    gap = (hide.v[some] - middle)[:, 1:] / np.column_stack([half, np.interp(along, share, tall)])
-    beyond = np.maximum(path[-1, 0] - hide.v[some, 0], 0) / half
-    free = step(along, 0.1, 0.8) * (1 - step(np.hypot(np.linalg.norm(gap, axis=1), beyond), 1.15, 2.6))
-    out[some] *= (1 - free)[:, None]
-    out[some, column["funnel"]] += free
-
-
 def weights(hide, bodies):
     """How much each body moves each vertex of the skin: a row for every vertex and a column for every body, summing to
     1."""
@@ -511,40 +455,18 @@ def weights(hide, bodies):
     head, end = 1 - step(x, *TRUNK["head"]), step(x, *TRUNK["mantle_end"])
     for name, share in (("head", head), ("mantle_end", end), ("mantle", 1 - head - end)):
         out[:, column[name]] += (1 - arms) * share
-    _breathing(hide, out, column)
+    soft.breathing(hide.v, out, column, "mantle", ("mantle_left", "mantle_right"), *WALL)
     _fins(hide, out, column)
-    _funnel(hide, out, column)
+    path, wide, tall = (part[2:] for part in funnel())
+    soft.funnel(hide.v, out, column, "funnel", path, wide, tall, 450)
     out[out < 2e-3] = 0
     return out / out.sum(1, keepdims=True)
 
 
-def feet(v, f):
-    """The piece that each vertex belongs to and the place where each piece stands. The foot is where a piece is
-    open."""
-    sides = np.sort(np.vstack([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]]), 1)
-    edge, count = np.unique(sides, axis=0, return_counts=True)
-    rim, (many, piece) = np.unique(edge[count == 1]), pieces(f, len(v))
-    foot = np.stack([np.bincount(piece[rim], line, many) for line in v[rim].T], 1)
-    return piece, foot / np.bincount(piece[rim], None, many)[:, None]
-
-
 def standing(v, f, hide, table):
-    """The weights of the suckers or of the feet of the cirri: each of them is one stiff piece that moves like the skin
-    under its foot. table are the weights of the skin."""
-    piece, foot = feet(v, f)
-    # The nearest place on the skin, as shares of the three corners of a triangle.
-    skin = hide.f[hide.inside[hide.f].all(1)]
-    near = skin[cKDTree(hide.v[skin].mean(1)).query(foot, k=12)[1]]
-    a, b, c = (hide.v[near[..., i]] for i in range(3))
-    one, two, way = b - a, c - a, foot[:, None] - a
-    normal = np.cross(one, two)
-    size = (normal * normal).sum(-1)
-    second, third = (np.cross(way, two) * normal).sum(-1) / size, (np.cross(one, way) * normal).sum(-1) / size
-    share = np.clip(np.stack([1 - second - third, second, third], -1), 0, None)
-    share /= share.sum(-1, keepdims=True)
-    gap = np.linalg.norm((share[..., None] * hide.v[near]).sum(2) - foot[:, None], axis=-1)
-    best = np.arange(len(foot)), gap.argmin(1)
-    return (share[best][..., None] * table[near[best]]).sum(1)[piece]
+    """The weights of the suckers or of the feet of the cirri, which stand on the side of the skin with the suckers.
+    table are the weights of the skin."""
+    return soft.standing(v, f, hide.v, hide.f[hide.inside[hide.f].all(1)], table)
 
 
 def cirri(threads, hide, table, bodies):
@@ -557,7 +479,7 @@ def cirri(threads, hide, table, bodies):
     # Four bodies are enough for a foot. With the sliding ones that makes eight for a vertex at most.
     out[out < np.partition(out, -4, axis=1)[:, [-4]]] = 0
     out /= out.sum(1, keepdims=True)
-    piece, foot = feet(threads.v, threads.f)
+    piece, foot = soft.feet(threads.v, threads.f)
     long = np.zeros(len(foot))
     np.maximum.at(long, piece, np.linalg.norm(threads.v - foot[piece], axis=1) / 1000)
     free = np.clip(threads.place, 0, 1) ** BEND * np.minimum(long[piece] / LONGEST, 1)

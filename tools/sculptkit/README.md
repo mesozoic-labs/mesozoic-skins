@@ -7,7 +7,7 @@ in **meters**. +x is forward, +y the animal's left, +z up, and the ground is at 
 | Module | What it does |
 | --- | --- |
 | `field.py` | Sculpt with distances. Shapes (`ellipsoid`, `tube`, `sweep`, `loft`, `sheet`, `plate`, `volume`) blend into one surface. `bump`, `crease` and `floor` add detail. Every shape is mirrored to the right side unless you give `side`. Only a `volume` stays as it is unless you give `side=0` |
-| `surface.py` | Turn a field into an even triangle mesh (`carve`), find hollows (`cavities`, `shelter`) and carry values smoothly over a surface (`Spread`) |
+| `surface.py` | Turn a field into an even triangle mesh (`carve`), find hollows (`cavities`, `shelter`, `openness`) and carry values smoothly over a surface (`Spread`) |
 | `pattern.py` | What skin is painted with: `noise`, `wrinkles`, scales of any size mix (`scatter`, `Mosaic`, `dome`), colors |
 | `atlas.py` | Lay a mesh out flat (`unwrap`), paint it pixel by pixel (`bake`) and save the images |
 | `parts.py` | Eyes, anything turned on a lathe, and the weights of loose stiff pieces such as hooves |
@@ -91,6 +91,44 @@ nobody sees it. Name the poses that `view.py --still` can hold in `stills`. They
 
 A recorded motion is a loop. Its file, `walk.npz` or `swim.npz`, ends with the first pose again, as far forward as the
 loop goes. The website finds the end of a walk by that.
+
+## Soft animals of the sea
+
+An octopus swims with its mantle ahead, so the mantle points toward +x and the arms trail behind. There are no bones to
+start from. The arms are lines with two directions that go along with them, and a distance from the mouth says where a
+sucker stands, where a joint lies and how thick the arm is there. The last four of these modules are of use for any
+animal.
+
+| Module | What it does |
+| --- | --- |
+| `arm.py` | The arms: bend them (`laid`), ask for any place on them (`Arm.at`), and draw their section (`outline`) and the thin end that is a plain tube (`free_end`) |
+| `cups.py` | Suckers: where they stand on the skin (`Skin`, `places`), how each of them leans (`Cup`), room between neighbors (`make_room`), one mesh of all of them (`meshed`) and their image (`picture`) |
+| `strips.py` | Lay the sides of eight arms side by side in an image. They get half as much again of it as when Blender packs them |
+| `creases.py` | Patterns of soft skin: wrinkles that flow round whatever is in their way (`Lines`), fine `grain`, spots such as color cells (`dots`) |
+| `soft.py` | Joints without bones: the sections of an arm (`segment`) and what follows them (`shares`), suckers that ride on the skin (`standing`), a mantle that breathes, a funnel, waves along an arm (`bent`) |
+| `swimming.py` | A loop of swimming: strokes without corners (`Cycle`), a body that gains speed with each of them (`Glide`), cameras that travel along, and still flakes that show the speed (`snow`) |
+| `sea.py` | The same water in Blender: light from above, `haze`, flakes, `Lamps` beside the camera, a glint in the eye, and skin that light soaks into (`soft_skin`) |
+| `dense.py` | The same as `field.py`, but quicker with thin sheets such as a web |
+| `crossing.py` | Find where a skin passes through itself or through something else |
+| `measure.py` | Measure a finished mesh (`Probe`, `volume`), look for faults in it (`closed`), see whether its colors change at a cut (`Paint.seams`), and print all that beside what was wanted (`Table`) |
+| `tones.py` | Colors in which equal steps look equally large (`L*a*b*`), and the way to them and back |
+
+Sculpt mantle, head and the bases of the arms in one field, mesh it and close the open arms with `free_end`. Suckers
+come after that, because they stand on the finished skin. `make_room` knows only the arm that it is given, so look with
+`crossing.pierced` for suckers of two arms that touch. Everything here gets its lengths from the caller and fits an
+animal of any size. Other modules have usual values that suit large ones, such as the `blend` of a shape in `field.py`
+and the `iterations` of `atlas.unwrap`. Thin arms need more of these.
+
+Some of these tools have a relative among the others:
+
+| Usually | For soft animals |
+| --- | --- |
+| `shelter` asks the field how open a place is, which is quick | `openness` looks around in a finished mesh, also between thin folds |
+| `pattern.wrinkles` squeezes all skin in one direction | `creases.Lines` lets the wrinkles run round an eye and along an arm |
+| `parts.rigid_weights` gives each hoof to one bone | `soft.standing` moves each sucker like the skin under it |
+| `rig.Reach` puts a foot exactly on its place | `soft.bent` and `soft.aimed` bend a chain of joints, section by section |
+| `rig.camera` is level and aims at a point | `swimming.camera` may look and lean any way |
+| `studio.hazy` puts the haze into the materials of a stage | `sea.haze` works on the finished picture, because the animal sinks into the blue as well and its materials get exported |
 
 ## What the exporters expect
 

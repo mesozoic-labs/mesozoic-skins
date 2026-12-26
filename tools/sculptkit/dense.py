@@ -1,18 +1,22 @@
-"""The kit's field, made fast for thin sheets and scattered points."""
+"""The field for thin sheets, such as a web or a fin, and for points that lie far apart.
+
+It takes the same shapes as `field.Field` and gives the same distances. That one measures points in groups, and each
+group is held against every triangle of a sheet that could be near one of its points. Here a point and the four samples
+around it are measured together, which makes for small groups and little work. For massive bodies `field.Field` is
+enough.
+"""
 
 import numpy as np
 
-from sculptkit import field
+from . import field
 
 CORNERS = np.array([(0, 0, 0), (1, -1, -1), (-1, -1, 1), (-1, 1, -1), (1, 1, 1)], float)
 
 
 class Field(field.Field):
-    """The kit measures points in groups, and each group is held against every triangle of a sheet that could be near one of
-    its points. Measured together with the four samples around it, each point makes for small groups and little work.
-    """
+    """Add shapes as usual. After the last one, dent may name a function that says how many mm the skin sinks in at
+    points, for relief that no simple shape has."""
 
-    #: A function that says how far the skin sinks in at points, for relief that no simple shape has.
     dent = None
     _last = None, None, None
 

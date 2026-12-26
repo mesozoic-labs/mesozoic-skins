@@ -5,16 +5,14 @@ hang like fingers in a slow current: neighbors bend alike, and none runs through
 stay away from the web, so that it can move.
 """
 
-from dataclasses import dataclass
-
 import numpy as np
 from scipy.interpolate import BSpline
 from scipy.spatial import cKDTree
 
 import adult
 import skeleton
-from crossing import edges, meets, pierced
-from sculptkit import surface
+from sculptkit import cups, surface
+from sculptkit.crossing import edges, pierced
 
 #: Half a section through each kind of sucker, from the floor of its pit over the round lip and down to the collar of skin at its
 #: foot: radius and height above the skin, in sucker diameters. All have as many points, so that one kind can turn into the next.
@@ -70,60 +68,9 @@ FREE = 0.06
 OFF = 30.0
 
 
-class Skin:
-    """The inner side of arms and web, for setting things down on it. The outer side of the thin web would only confuse."""
-
-    def __init__(self, v, f, inside):
-        self.v, self.normal = v, surface.normals(v, f)
-        self.f = f = f[inside[f].sum(1) > 1]
-        self.corners, self.middles = v[f], cKDTree(v[f].mean(1))
-        self.reach = np.linalg.norm(self.corners - self.corners.mean(1, keepdims=True), axis=2).max()
-
-    def first(self, p, way, tri):
-        """The first of some triangles that a straight line meets: how far away and the way it faces, or None."""
-        u, r, t = meets(p, way, *(self.corners[tri, i] for i in range(3)))
-        good = np.flatnonzero((u >= -1e-6) & (r >= -1e-6) & (u + r <= 1 + 1e-6) & (t > 1e-6))
-        if not len(good):
-            return None
-        i = good[t[good].argmin()]
-        face = np.array([1 - u[i] - r[i], u[i], r[i]]) @ self.normal[self.f[tri[i]]]
-        return t[i], face / np.linalg.norm(face)
-
-    def hit(self, start, way, around):
-        """Where straight lines first leave the skin and the way it faces there. around are points near all of the lines."""
-        tri = np.unique(np.concatenate(self.middles.query_ball_point(around, 330)).astype(int))
-        found = [self.first(p, w, tri) for p, w in zip(start, way)]
-        if None in found:
-            raise RuntimeError(f"No skin to stand on at {np.round(start[found.index(None)])}")
-        return start + np.array([t for t, _ in found])[:, None] * way, np.array([face for _, face in found])
-
-    def gap(self, p, k=8):
-        """How far points are from the skin, negative inside, and the way the skin faces at the place nearest to each."""
-        _, tri = self.middles.query(p, k=k)
-        a, b, c = (self.corners[tri, i] for i in range(3))
-        p = p[:, None]
-        n = np.cross(b - a, c - a)
-        n /= np.maximum(np.linalg.norm(n, axis=-1, keepdims=True), 1e-12)
-        flat = p - ((p - a) * n).sum(-1, keepdims=True) * n
-        inside = np.ones(tri.shape, bool)
-        best, away = flat.copy(), np.full(tri.shape, np.inf)
-        for one, two in ((a, b), (b, c), (c, a)):
-            edge = two - one
-            inside &= (np.cross(edge, flat - one) * n).sum(-1) >= 0
-            t = np.clip(((p - one) * edge).sum(-1) / np.maximum((edge * edge).sum(-1), 1e-12), 0, 1)
-            spot = one + t[..., None] * edge
-            far = np.linalg.norm(p - spot, axis=-1)
-            best = np.where((far < away)[..., None], spot, best)
-            away = np.minimum(away, far)
-        best = np.where(inside[..., None], flat, best)
-        away = np.where(inside, np.linalg.norm(p - flat, axis=-1), away)
-        i = away.argmin(1)[:, None]
-        spot, n = (np.take_along_axis(x, i[..., None], 1)[:, 0] for x in (best, n))
-        way = p[:, 0] - spot
-        high = np.linalg.norm(way, axis=1)
-        side = np.where((way * n).sum(1) >= 0, 1.0, -1.0)
-        smooth = np.where(high[:, None] > 1, side[:, None] * way / np.maximum(high, 1e-9)[:, None], n)
-        return side * high, smooth
+def ground(v, f, inside):
+    """The inner side of arms and web, for setting things down on it."""
+    return cups.Skin(v, f, inside, 330, 1)
 
 
 def _profile(number):
@@ -140,54 +87,8 @@ def _profile(number):
 def places(skin, arm):
     """Where an arm's suckers stand: distances out, points on the skin, the ways they face and lie, and their diameters."""
     row = adult.value("suckers", "row")
-    s, size = row[:, 1] * arm.length, row[:, 2]
-    center, out, side = arm.at(s), arm.at(s, "out"), arm.at(s, "side")
-    spot, normal = skin.hit(center, -out, center)
-    # A sucker mostly faces away from the arm's own middle, whatever the bumps of the skin beside it do.
-    face = 0.65 * -out + 0.35 * normal
-    face /= np.linalg.norm(face, axis=1, keepdims=True)
-    along = np.cross(side, face)
-    return s, spot, face, along / np.linalg.norm(along, axis=1, keepdims=True), size
-
-
-def _turned(profile, around):
-    """A sucker turned from half its section: vertices, triangles and for each vertex its row in the section."""
-    turn, rows = np.linspace(0, 2 * np.pi, around, endpoint=False), len(profile)
-    ring = np.column_stack([np.cos(turn), np.sin(turn)])
-    v = np.concatenate([(profile[:, :1, None] * ring), np.repeat(profile[:, 1:, None], around, 1)], 2).reshape(-1, 3)
-    index = np.arange(rows * around).reshape(rows, around)
-    a, b, c, d = index[:-1], np.roll(index[:-1], -1, 1), np.roll(index[1:], -1, 1), index[1:]
-    floor = np.column_stack([index[0], np.roll(index[0], -1), np.full(around, len(v))])
-    f = np.concatenate([np.stack(t, -1).reshape(-1, 3) for t in ((a, c, b), (a, d, c))] + [floor])
-    return np.vstack([v, [0, 0, profile[0, 1]]]), f, np.append(np.repeat(np.arange(rows), around), 0)
-
-
-@dataclass
-class Cup:
-    """One living sucker: its section in mm, where it stands, the ways it faces and lies, how far it leans along and across the
-    arm, how oval it is and which way."""
-
-    profile: np.ndarray
-    spot: np.ndarray
-    face: np.ndarray
-    along: np.ndarray
-    lean: np.ndarray
-    oval: float
-    turn: float
-
-    def set_down(self, p):
-        """The vertices of a turned sucker on the arm. The foot stays where it is, the cup leans."""
-        across = np.cross(self.face, self.along)
-        axis = self.face + self.lean[0] * self.along + self.lean[1] * across
-        axis /= np.linalg.norm(axis)
-        p = p.copy()
-        p[:, :2] *= 1 + self.oval * np.cos(2 * (np.arctan2(p[:, 1], p[:, 0]) - self.turn))[:, None]
-        one = self.along - (self.along @ axis) * axis
-        one /= np.linalg.norm(one)
-        straight = p @ np.array([self.along, across, self.face])
-        leaning = p @ np.array([one, np.cross(axis, one), axis])
-        share = np.clip(p[:, 2:] / self.profile[:, 1].max(), 0, 1)
-        return self.spot + straight * (1 - share) + leaning * share
+    s = row[:, 1] * arm.length
+    return s, *cups.places(skin, arm, s, 0.35), row[:, 2]
 
 
 def _alive(number, size, spot, face, along, rng):
@@ -204,61 +105,35 @@ def _alive(number, size, spot, face, along, rng):
     # They are never quite upright, and those on stalks lean the most.
     lean = rng.normal(0, 0.09 + 0.09 * (stalked - 1 <= number < kinds["barrel"][0]) + 0.04 * last, 2)
     oval, turn = rng.uniform(0, 0.07 + 0.04 * last), rng.uniform(0, np.pi)
-    return Cup(profile * size * rng.normal(1, 0.03), spot, face, along, np.clip(lean, -0.32, 0.32), oval, turn)
+    return cups.Cup(profile * size * rng.normal(1, 0.03), spot, face, along, np.clip(lean, -0.32, 0.32), oval, turn)
 
 
-def _make_room(cups):
-    """Neighbors in a row lean away from each other as far as it takes to keep their rims apart. Where that is not enough they
-    are rounder and a little smaller."""
-
-    def rim(cup):
-        return cup.set_down(_turned(cup.profile[1:8], 36)[0][:-1])
-
-    rims, close = [rim(cup) for cup in cups], np.arange(len(cups) - 1)
-    for _ in range(60):
-        gaps = np.array([cKDTree(rims[i]).query(rims[i + 1])[0].min() for i in close])
-        close = close[gaps < APART]
-        if not len(close):
-            return
-        for i in close:
-            for cup, toward in ((cups[i], 1), (cups[i + 1], -1)):
-                if cup.lean[0] * toward > -0.05:
-                    cup.lean[0] -= 0.02 * toward
-                else:
-                    cup.oval, cup.profile = 0.8 * cup.oval, cup.profile * (0.99, 1)
-        changed = np.unique([close, close + 1])
-        for k in changed:
-            rims[k] = rim(cups[k])
-        close = np.unique(np.clip([changed - 1, changed], 0, len(cups) - 2))
-    raise RuntimeError(f"Suckers {close + 1} have no room")
+def _around(number, size):
+    """How many times round the mesh of a sucker is divided."""
+    low, high, around = CLOSE
+    return around if low <= number <= high else next(n for least, n in AROUND if size >= least)
 
 
 def rows(skin, seed=5):
     """All suckers as one mesh: vertices, triangles and for each vertex its arm, the number of its sucker and its row in the
     section of it."""
-    rng = np.random.default_rng(seed)
-    v, f, owner, number, wide, rows_, count = [], [], [], [], [], [], 0
-    for k, arm in enumerate(skeleton.arms().values()):
-        _, *where, size = places(skin, arm)
-        cups = [_alive(i + 1, size[i], *(x[i] for x in where), rng) for i in range(len(size))]
-        _make_room(cups)
-        for i, cup in enumerate(cups):
-            low, high, around = CLOSE
-            if not low <= i + 1 <= high:
-                around = next(n for least, n in AROUND if size[i] >= least)
-            p, t, row = _turned(cup.profile, around)
-            v.append(cup.set_down(p))
-            f.append(t + count)
-            rows_.append(row)
-            for one, value in ((owner, k), (number, i + 1), (wide, size[i])):
-                one.append(np.full(len(p), value))
-            count += len(p)
-    v, rows_ = np.vstack(v), np.concatenate(rows_)
+    rng, everyone, sizes = np.random.default_rng(seed), [], []
+    for arm in skeleton.arms().values():
+        s, *where, size = places(skin, arm)
+        own = [_alive(i + 1, size[i], *(x[i] for x in where), rng) for i in range(len(size))]
+        # Here s should count with a minus, see make_room(). Without it the few pairs that stand too close lean toward
+        # each other and get smaller instead. This keeps them as they are.
+        cups.make_room(own, np.column_stack([s, 0 * s]), APART)
+        everyone += own
+        sizes.append(size)
+    number, sizes = np.concatenate([np.arange(len(size)) + 1 for size in sizes]), np.concatenate(sizes)
+    owner = np.repeat(np.arange(len(skeleton.ARMS)), len(sizes) // len(skeleton.ARMS))
+    v, f, own, row = cups.meshed(everyone, [_around(*which) for which in zip(number, sizes)])
     # The collar of every foot lies just under the skin, however that bends there.
-    foot = rows_ == len(SHUT) - 1
+    foot = row == len(SHUT) - 1
     gap, up = skin.gap(v[foot], k=24)
-    v[foot] -= (gap + 1 + 0.07 * np.concatenate(wide)[foot])[:, None] * up
-    return v, np.vstack(f), np.concatenate(owner), np.concatenate(number), rows_
+    v[foot] -= (gap + 1 + 0.07 * sizes[own[foot]])[:, None] * up
+    return v, f, owner[own], number[own], row
 
 
 def _hanging(foot, way, bend, normal, thick, curl, long):

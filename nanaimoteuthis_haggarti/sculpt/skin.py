@@ -15,13 +15,13 @@ from scipy.sparse.csgraph import dijkstra
 import adult
 import body
 import charts
-import creases
 import details
 import fins
+import flow
 import skeleton
-import tones
-from sculptkit import atlas, surface
+from sculptkit import atlas, creases, surface, tones
 from sculptkit.pattern import noise, wrinkles
+from sculptkit.strips import side_by_side
 from sculptkit.surface import step
 
 MOUTH, EYE = skeleton.MOUTH, skeleton.EYE
@@ -34,31 +34,6 @@ PATCHES = {
     1: ((14, 470, -190, 200, 90, -9, 0.33), (726, 560, 250, 205, 115, 7, 0.18)),
     -1: ((46, 474, -182, 175, 100, -3, 0.33), (680, 560, 246, 195, 120, -5, 0.23)),
 }
-
-
-def shelter(v, f, normal, reach=500.0, rays=48, seed=5):
-    """How much of the open water each vertex sees, from 0 in a deep fold to 1."""
-    from mathutils.bvhtree import BVHTree
-
-    tree = BVHTree.FromPolygons(v.tolist(), f.tolist(), all_triangles=True)
-    rng = np.random.default_rng(seed)
-    height, turn = np.sqrt((np.arange(rays) + 0.5) / rays), 2.39996 * np.arange(rays)
-    flat = np.sqrt(1 - height**2)
-    way = np.column_stack([flat * np.cos(turn), flat * np.sin(turn), height])
-    side = np.cross(normal, np.where(np.abs(normal[:, :1]) < 0.7, [[1.0, 0, 0]], [[0, 1.0, 0]]))
-    side /= np.linalg.norm(side, axis=1, keepdims=True)
-    other, spin = np.cross(normal, side), rng.random(len(v)) * 2 * np.pi
-    out = np.empty(len(v))
-    start = v + 0.6 * normal
-    for i in range(len(v)):
-        c, s = np.cos(spin[i]), np.sin(spin[i])
-        a, b = c * side[i] + s * other[i], c * other[i] - s * side[i]
-        total = 0.0
-        for ray in way @ np.stack([a, b, normal[i]]):
-            hit = tree.ray_cast(start[i], ray, reach)[3]
-            total += 1.0 if hit is None else (hit / reach) ** 0.7
-        out[i] = total / rays
-    return out
 
 
 def _upward(v, own):
@@ -89,8 +64,8 @@ def prepare(hide):
     normal, fine, broad = surface.cavities(v, f)
     web, x, y = part >= 0, v[:, 0], v[:, 1]
     out = {"normal": normal}
-    way = creases.ways(v, f, part, far, inside, normal)
-    lines = creases.Lines(v, f, way)
+    way = flow.ways(v, f, part, far, inside, normal)
+    lines = creases.Lines(v, f, way, flow.CELL)
     graph, links = surface.neighbors(f, len(v)), charts.edges(v, f)
 
     # From the outside, 0, to the inside, 1, softly round the rim of the web and the edges of the free arms.
@@ -161,7 +136,7 @@ def prepare(hide):
     out["hue"] = np.column_stack([0.8 * creases.grain(v, 430, 31), 0.5 * creases.grain(v, 540, 37)])
     out["patchy"] = np.clip(1 + 0.30 * creases.grain(v, 260, 61), 0.25, 1.8)
     out["freckled"] = np.clip(0.42 + 0.24 * creases.grain(v, 130, 47), 0.08, 0.85)
-    out["open"] = shelter(v, f, normal)
+    out["open"] = surface.openness(v, f, normal, 500.0, 0.6)
     for _ in range(2):
         out["open"] = 0.4 * out["open"] + 0.6 * (graph @ out["open"])
     return out, lines
@@ -212,6 +187,13 @@ def _round_mouth(p):
     return np.hypot(y, z), np.arctan2(z, y)
 
 
+def _mix(a, b, share):
+    """From a to b, where each is one color or a row of colors, and share has a number per row. `pattern.mix` does the
+    same but rounds the last digit differently, and with it this skin would not come out the same."""
+    share = np.asarray(share, np.float32)[:, None]
+    return a * (1 - share) + b * share
+
+
 def _patch(p):
     """How strongly each point lies in a pale patch."""
     out = np.zeros(len(p), np.float32)
@@ -234,7 +216,7 @@ class Painter:
     def __init__(self, lines):
         self.lines = lines
         self.tone = {
-            name: tones.own(name) for name in adult.SPEC["colors"] if name not in ("about", "clouds", "grooves")
+            name: adult.tone(name) for name in adult.SPEC["colors"] if name not in ("about", "clouds", "grooves")
         }
         self.clouds, self.grooves = adult.value("colors", "clouds"), adult.value("colors", "grooves")
         self.size = {name: adult.mm("relief", name) for name in adult.SPEC["relief"] if name != "about"}
@@ -266,7 +248,7 @@ class Painter:
         x, y, z = s.p[:, 0], np.abs(s.p[:, 1]), s.p[:, 2]
 
         # Swimming, mantle and head are smooth, most of all toward the tip. Behind the fins and at their roots the skin gathers.
-        away, fine, deep, fade = creases.rings(s.p, 71)
+        away, fine, deep, fade = flow.rings(s.p, 71)
         gather = step(y, 250, 420) * step(x, 60, 230) * (1 - step(x, 430, 640)) * (1 - step(np.abs(z - 40), 110, 330))
         root = step(y, 430, 540) * (1 - step(y, 600, 760)) * step(x, 250, 380) * (1 - step(x, 1010, 1130))
         root = root * (1 - step(np.abs(z - 105), 90, 210))
@@ -332,17 +314,15 @@ class Painter:
     def outer(self, s, away):
         """Mantle, head, fins, funnel and the outside of arms and web."""
         t, n = self.tone, len(s.p)
-        c = tones.mix(np.broadcast_to(t["flank"], (n, 3)), t["back"], step(s.up, -0.05, 0.62))
-        c = tones.mix(c, t["belly"], step(-s.up, 0.12, 0.80))
+        c = _mix(np.broadcast_to(t["flank"], (n, 3)), t["back"], step(s.up, -0.05, 0.62))
+        c = _mix(c, t["belly"], step(-s.up, 0.12, 0.80))
         tip = step(s.p[:, 0], 1380, 1880)
-        c = tones.mix(c, t["apex"], 0.95 * tip)
+        c = _mix(c, t["apex"], 0.95 * tip)
         # The web is redder and darker than the head.
         strand = self.lines.smear(s.p, 46, 151, steps=16)
         broad = self.lines.smear(s.p, 120, 157, steps=16)
-        web = tones.mix(
-            np.broadcast_to(t["web_outside"], (n, 3)), t["belly"] - (13, 0, 0), 0.62 * step(-s.up, 0.0, 0.9)
-        )
-        c = tones.mix(c, web, step(s.back, 40, 1000) * (1 - s.fin))
+        web = _mix(np.broadcast_to(t["web_outside"], (n, 3)), t["belly"] - (13, 0, 0), 0.62 * step(-s.up, 0.0, 0.9))
+        c = _mix(c, web, step(s.back, 40, 1000) * (1 - s.fin))
         # The muscle of each arm shows through as a pale band, clearest behind the head. It fades by half way out.
         bands = (1 - step(s.aside, 0.35, 1.05)) * np.clip(0.75 + 0.09 * strand + 0.06 * broad, 0.25, 1.0)
         bands = bands * (1 - 0.75 * step(s.back + 90 * creases.grain(s.p, 330, 205), 1100, 3100))
@@ -350,7 +330,7 @@ class Painter:
         # The fins. The color of their upper side reaches round the rim and runs out on the lower side.
         below = step(-s.n[:, 2] + 0.08 * creases.grain(s.p, 150, 179), -0.35, 0.45)
         below = below * (0.4 + 0.6 * step(s.fin_rim, 0, 90))
-        fin = tones.mix(np.broadcast_to(t["fin_upper"], (n, 3)), t["fin_lower"], below)
+        fin = _mix(np.broadcast_to(t["fin_upper"], (n, 3)), t["fin_lower"], below)
         # The stiff core of the fin is paler.
         core = (1 - step(s.fin_out, 0.35, 0.85)) * (1 - step(np.abs(s.fin_mantle - 330), 120, 330))
         fin = fin + np.outer(core, (3.5, 1.5, 2.0))
@@ -359,14 +339,14 @@ class Painter:
         # One edge is dark, and toward the other one the color fades.
         fin = fin + np.outer(1 - step(s.fin_eyes, 0, 280), (5.0, -2.0, -0.5))
         seam = np.clip(s.fin_seam * (1 + 0.16 * creases.grain(s.p, 230, 163)), 0, 1)
-        c = tones.mix(c, tones.mix(fin, t["fin_seam"], 0.85 * seam), s.fin_tone)
+        c = _mix(c, _mix(fin, t["fin_seam"], 0.85 * seam), s.fin_tone)
         # The funnel is redder toward its free end. This ends in a soft pale lip, and its bore gets dark behind it.
-        funnel = tones.mix(np.broadcast_to(t["funnel"], (n, 3)), t["funnel_tip"], 0.6 * s.funnel_tip)
+        funnel = _mix(np.broadcast_to(t["funnel"], (n, 3)), t["funnel_tip"], 0.6 * s.funnel_tip)
         funnel = funnel + np.outer(1 - step(s.funnel_edge, 2, 20), (10, -5, -4))
-        funnel = tones.mix(funnel, t["web_inside"], 0.75 * s.funnel_bore * step(s.funnel_edge, 6, 60))
-        c = tones.mix(c, funnel, 0.85 * s.funnel)
+        funnel = _mix(funnel, t["web_inside"], 0.75 * s.funnel_bore * step(s.funnel_edge, 6, 60))
+        c = _mix(c, funnel, 0.85 * s.funnel)
         pale = 0.5 * (t["pale_patch"] + c + np.array([24, 1, 0], np.float32))
-        c = tones.mix(c, pale, _patch(s.p))
+        c = _mix(c, pale, _patch(s.p))
         # Toward the slit under the free edge of the mantle the head gets darker, and the thin lip above it is paler.
         ends = (1 - step(np.abs(s.p[:, 1]), 160, 215)) * step(-s.p[:, 2], 300, 340)
         lip = step(s.slit, -9, -4) * (1 - step(s.slit, 6, 26)) * step(-s.n[:, 2], 0.5, 0.9) * step(s.open, 0.2, 0.5)
@@ -374,8 +354,8 @@ class Painter:
         # The edge of the skin round the eye, and the faint ring beyond it.
         wavy = away + 2.5 * noise(s.p, 30, 2, 167)
         ring = step(wavy, 5, 11) * (1 - step(wavy, 15, 28)) * np.clip(0.40 + 0.75 * noise(s.p, 60, 1, 173), 0.10, 0.62)
-        c = tones.mix(c, t["eye_ring"], ring)
-        c = tones.mix(c, t["eye_edge"], 0.9 * (1 - step(wavy, 3, 11)))
+        c = _mix(c, t["eye_ring"], ring)
+        c = _mix(c, t["eye_edge"], 0.9 * (1 - step(wavy, 3, 11)))
         # Thin edges let some light in and look warmer.
         warm = (1 - s.fin) * s.web * (1 - step(s.rim, 0, 110)) + 0.5 * s.fin * (1 - step(s.fin_rim, 0, 60)) * (1 - seam)
         c = c + np.outer(warm, (3.5, 5.0, 4.0))
@@ -395,12 +375,12 @@ class Painter:
         # Beyond suckers 16 to 18 it gets a little paler, and once more in the last meter before the rim.
         pale = 0.5 * step(s.back, 1500, 2600) + 0.5 * step(s.back, 3900, 4900)
         pale = pale * (0.55 + 0.45 * step(s.aside, 0.8, 1.3))
-        c = tones.mix(np.broadcast_to(t["web_inside"], (n, 3)), t["web_inside_rim"], pale)
+        c = _mix(np.broadcast_to(t["web_inside"], (n, 3)), t["web_inside_rim"], pale)
         # A strip on both sides of the suckers. Its edge is ragged and runs out into the cirri.
         edge = s.strip / s.half + 0.16 * strand + 0.18 * noise(s.p, 70, 2, 191)
         strip = (1 - step(edge, 0.34, 0.95)) * step(s.back, 260, 700)
-        c = tones.mix(c, t["beside_suckers"], 0.80 * strip)
-        c = tones.mix(c, t["lips"], 0.9 * s.lips)
+        c = _mix(c, t["beside_suckers"], 0.80 * strip)
+        c = _mix(c, t["lips"], 0.9 * s.lips)
         # Lighter and redder strands beside darker ones make this skin look alive. It starts lighter as well, see outer().
         c = c + np.outer(strand, (1, 0.6, 0.3)) + np.outer(1 - step(s.rim, 0, 90), (2.0, 4.0, 2.0))
         c[:, 0] += 3.2
@@ -451,7 +431,7 @@ def paint(form, out, share=1.0, only=None, say=print):
             continue
         uv, piece = charts.flat(hide["v"], f, piece, dense)
         if name == "outside":
-            uv = charts.side_by_side(uv, piece)
+            uv = side_by_side(uv, piece)
         size = int(SIZES[name] * share)
         images = atlas.bake(hide["v"], f, uv, size, painter, normal, carry, depth=None, chunk=1_500_000)
         few = min(size, RELIEF)

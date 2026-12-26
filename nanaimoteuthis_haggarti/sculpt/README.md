@@ -59,10 +59,10 @@ venv/bin/python $SCULPT/make.py skin $OUT --size 0.5 --only inside              
 | `skeleton.py`, `rigging.py`, `swim.py` | The middle lines of body and arms. The joints, how far they turn, what each part weighs and how the skin follows. The swimming movement |
 | `body.py`, `mouth.py`, `eyes.py`, `fins.py`, `beak.py` | Mantle, head, eyelids and funnel, the tube that lets water out. Lips. Eyeballs. Fins. The two jaws |
 | `arms.py`, `web.py`, `umbrella.py`, `suckers.py` | The cross-section of an arm, the folds of the web, and the mesh of both. The 584 suckers and the 944 cirri, soft fingers beside them |
-| `animal.py`, `dense.py`, `even.py`, `crossing.py` | Join body, fins, arms and web to one closed skin of even triangles, and find places where it passes through itself |
-| `charts.py`, `skin.py`, `creases.py`, `tones.py`, `details.py`, `stage.py` | Lay the skin out flat and paint it. Small images for suckers, cirri, eyes and jaws. Materials, water, lamps and cameras |
+| `animal.py`, `even.py` | Join body, fins, arms and web to one closed skin of even triangles |
+| `charts.py`, `flow.py`, `skin.py`, `details.py`, `stage.py` | Lay the skin out flat, say which way its wrinkles run, and paint it. Small images for suckers, cirri, eyes and jaws. Materials, water, lamps and cameras |
 | `make.py`, `clay.py`, `check.py`, `painted.py` | The commands above |
-| [`tools/sculptkit/`](../../tools/sculptkit/README.md) | The tools that all animals here except the T. rex share |
+| [`tools/sculptkit/`](../../tools/sculptkit/README.md) | The tools that all animals here except the T. rex share, with some [for soft animals of the sea](../../tools/sculptkit/README.md#soft-animals-of-the-sea) |
 
 ## Open the web in Blender
 
