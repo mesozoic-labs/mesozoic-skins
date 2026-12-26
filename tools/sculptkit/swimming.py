@@ -1,8 +1,8 @@
 """How an animal swims in a loop that nobody sees start over: smooth strokes, a body that speeds up with each of them,
 and still flakes in the water that show how it travels.
 
-Everything is in meters and in degrees. The animal swims toward +x, an octopus with its mantle ahead. A phase counts
-strokes, so that 0, 1 and 2 are the same moment of three strokes in a row.
+Everything is in meters and in degrees. The animal swims along the x axis, an octopus with its mantle ahead. A phase
+counts strokes, so that 0, 1 and 2 are the same moment of three strokes in a row.
 """
 
 import mujoco
@@ -88,8 +88,8 @@ def camera(name, view, more=""):
 
 def snow(views, way, dense, sizes, clear, height, space, share=1.0, drawn=None):
     """Marine snow, small still flakes that show how the animal travels: the corners and the triangles of a cloud that
-    is exactly as long as the way of one loop. Let it stand in the water several times in a row, and nobody sees when
-    the loop starts over.
+    is exactly as long as the way of one loop, in meters along x, negative for an animal that swims toward -x. Let it
+    stand in the water several times in a row, and nobody sees when the loop starts over.
 
     views are cameras that travel with the animal: where each stands and which ways the right and the upper side of its
     picture point. They may see up to 39 degrees from top to bottom, in pictures of 16 to 9. In front of them the flakes
@@ -107,7 +107,7 @@ def snow(views, way, dense, sizes, clear, height, space, share=1.0, drawn=None):
     (many, near, thin), (least, most, dot), (animal, lens), (beyond, side, around) = dense, sizes, clear, space
     rng, stand = np.random.default_rng(7), np.array([place for place, *_ in views], float)
     low, high = np.minimum(stand.min(0) - beyond, -side), np.maximum(stand.max(0) + beyond, side)
-    low[0], high[0] = 0, way
+    low[0], high[0] = min(0, way), max(0, way)
     at = rng.uniform(low, high, (round(share * many * np.prod(high - low)), 3))
     aside, along = np.hypot(at[:, 1], at[:, 2] - height), np.linspace(-near, near, 81)
     seen, past = np.zeros(len(at), bool), np.full(len(at), np.inf)

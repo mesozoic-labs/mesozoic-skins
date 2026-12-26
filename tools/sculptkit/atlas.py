@@ -126,20 +126,21 @@ def unwrap(v, f, label, density=None, margin=0.002, least=0.4, iterations=12):
     return uv
 
 
-def lay_out(v, f, label, fine, smallest, share, rounds, margin, least):
+def lay_out(v, f, label, fine, smallest, share, rounds, margin, least, iterations=12):
     """UVs for the corners of some triangles of a mesh in mm, and the chart that each of them lies in at last.
 
     label is the number of the chart that a triangle should go to, fine how many pixels to a millimeter each of the
     charts gets against the others. Scraps with fewer triangles than smallest, or than that share of the largest piece
     of their chart, go to their neighbors, and the borders are straightened over some rounds before the charts are laid
-    flat.
+    flat. margin, least and iterations are those of unwrap().
     """
     used, corner = np.unique(f, return_inverse=True)
     corner = corner.reshape(-1, 3)
     label = tidy(corner, label, len(used), smallest=smallest, share=share)
     label = straighten(corner, label, len(used), rounds=rounds)
     label = tidy(corner, label, len(used), smallest=smallest, share=share)
-    return unwrap(v[used] / 1000, corner, label, density=np.array(fine)[label], margin=margin, least=least), label
+    density = np.array(fine)[label]
+    return unwrap(v[used] / 1000, corner, label, density, margin, least, iterations), label
 
 
 def covered(uv):
