@@ -52,14 +52,14 @@ The T. rex's training model is its adult at 21% scale, with fewer joints and eac
 
 Every release has a number, and the [changelog](CHANGELOG.md) says what it changed. An animal's version is the number of
 the release that last changed it, so as long as its version stays the same, the finished animal does too. The version
-stands in the table above and in the animal's `adult.xml`, where a copy keeps it. If you copy an animal into another
-repository, take it from a release and write its version down there.
+stands in the table at the top and in the animal's `adult.xml`, so a copy of its folder carries it along. Files made for
+the website do not: make them from a release, and write its number beside them.
 
-To get the files of a release, switch to its number:
+To get the files of a release, switch to its number. `git switch main` takes you back:
 
 ```bash
 git fetch --tags
-git switch --detach 0.1.0  # and back: git switch main
+git switch --detach 0.1.0
 ```
 
 The ZIP files on the [releases page](https://github.com/mesozoic-labs/mesozoic-skins/releases) hold only placeholders
@@ -68,7 +68,7 @@ for the large files.
 ### Make a release
 
 1. Write in the changelog, under *Unreleased*, what has changed. Keep each entry on one line: it becomes the text of the
-   release on GitHub.
+   release on GitHub. A new animal also needs a row in the table at the top, with an empty last cell.
 2. Choose the next number. Raise the middle part if an animal is new, looks different or moves differently, and the last
    part for smaller corrections. The first stays 0 for now, as in `mesozoic-labs`. Then run the tool, here for 0.2.0:
 
@@ -76,11 +76,13 @@ for the large files.
    python tools/release.py 0.2.0
    ```
 
-   It gives this number to every animal whose files have changed, and to the new entries of the changelog.
+   It gives this number to every animal whose files have changed, and to the new entries of the changelog. If you change
+   more before the release is out, add that to the entries of the same number and run the same command again.
 3. Commit all of it in one pull request. When you merge that, GitHub publishes the release by itself.
 
-A check on every pull request makes sure that no changed animal keeps its old version. You can run it yourself with
-`python tools/release.py`. Changes to guides, scripts and tools can wait under *Unreleased* for the next release.
+A check on every pull request turns red if a changed animal still has its old version. Merge only when it is green. You
+can run it yourself with `python tools/release.py`. Changes to guides, scripts and tools can wait under *Unreleased* for
+the next release.
 
 ## Set up
 
@@ -183,8 +185,8 @@ the Animation workspace, change Dope Sheet to Action Editor and pick one from th
    in, and in the eyes a spot of light. Paint a change into both.
 4. Return to Object Mode, save and export.
 
-Commit the `.blend` when you have painted or sculpted it by hand. Git ignores `training_model/`, so first save a skin
-that you started there in a folder of its own.
+Commit the `.blend` when you have painted or sculpted it by hand, and give the animal a [new version](#make-a-release).
+Git ignores `training_model/`, so first save a skin that you started there in a folder of its own.
 
 Leave the bones where they are and keep their names. They must match MuJoCo.
 
@@ -255,8 +257,8 @@ It takes less than a minute and does not change the `.blend`. The Python environ
 Draco and MeshOptimizer. They are harmless, because gltfpack does that work.
 
 The tool prints the file's name, size, SHA-256 and dimensions. The viewer will need them once it shows these files. Do
-not commit the `.glb`: attach it to a [release](https://docs.github.com/en/repositories/releasing-projects-on-github) of
-this repository.
+not commit the `.glb`: [attach it](https://docs.github.com/en/repositories/releasing-projects-on-github/managing-releases-in-a-repository#editing-a-release)
+to the release whose number is the animal's [version](#versions).
 
 What the tool takes from the `.blend`:
 

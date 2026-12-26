@@ -11,7 +11,7 @@ To prepare a release, the tool gives its number to every animal that differs fro
 the unreleased entries of the changelog. If something changes after that, run it again with the same number. A script
 that builds an animal writes an adult.xml without a version, and this tool puts it back.
 
-It needs git and the tags of all releases (git fetch --tags).
+It needs git and the tags of all releases (git fetch --tags), and to publish also gh, signed in to GitHub.
 """
 
 import argparse
@@ -24,8 +24,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 CHANGELOG, FRONT_PAGE = ROOT / "CHANGELOG.md", ROOT / "README.md"
 NUMBER = r"\d+\.\d+\.\d+"
-UNRELEASED = "## [Unreleased]\n"
-HEADING = re.compile(rf"^## \[({NUMBER})\] - \d{{4}}-\d\d-\d\d\n", re.MULTILINE)
+UNRELEASED = re.compile(r"^## \[Unreleased\](.*)\n", re.MULTILINE)
+HEADING = re.compile(rf"^## \[({NUMBER})\].*\n", re.MULTILINE)
 VERSION = re.compile(r'^ *<custom><text name="version" data="([^"]*)"/></custom>\n', re.MULTILINE)
 
 
@@ -51,6 +51,13 @@ def order(number):
 def releases(*which):
     """The numbers of all releases, or with --merged of those that this checkout contains. The newest comes last."""
     return sorted((tag for tag in git("tag", *which).split() if re.fullmatch(NUMBER, tag)), key=order)
+
+
+def waiting():
+    """The entries of the changelog that belong to no release yet."""
+    text = read(CHANGELOG)
+    start = UNRELEASED.search(text)
+    return HEADING.split(text[start.end() :])[0].strip() if start else ""
 
 
 def animals():
@@ -90,21 +97,24 @@ def prepare(number, last, newest):
         sys.exit(f"{number} is not a number such as 0.2.0.")
     versions = {animal: kept(animal, last) for animal in animals()}
     if missing := [animal for animal in versions if not row(animal).search(read(FRONT_PAGE))]:
-        sys.exit(f"In README.md, the first table needs a row with an empty last cell for {', '.join(missing)}.")
+        sys.exit(
+            f"In README.md, the first table needs a row for {', '.join(missing)}. "
+            "It must link to ANIMAL/sculpt/ and end with an empty cell."
+        )
     if number == last and None in versions.values():
         sys.exit(f"Release {last} is out, and an animal has changed since. Choose a higher number.")
     if number != newest:
         if newest and newest not in releases():
             sys.exit(
-                f"The changelog's newest release, {newest}, has no tag. If it is out, run git fetch --tags. If it is "
-                "still to come, use its number again, or change that in the changelog first."
+                f"The changelog's newest release, {newest}, has no tag. If it is out, run git fetch --tags. If not, "
+                f"use {newest} again, or first change it to {number} in CHANGELOG.md."
             )
         if number in releases() or (last and order(number) < order(last)):
             sys.exit(f"{number} is taken or lower than that of the last release, {last}. Choose a higher number.")
-        before, _, entries = read(CHANGELOG).partition(UNRELEASED)
-        if not HEADING.split(entries)[0].strip():
-            sys.exit("First write under [Unreleased] in CHANGELOG.md what has changed.")
-        save(CHANGELOG, f"{before}{UNRELEASED}\n## [{number}] - {datetime.date.today()}\n{entries}")
+        if not waiting():
+            sys.exit("First write in CHANGELOG.md what has changed, below the line ## [Unreleased].")
+        heading = rf"## [Unreleased]\n\n## [{number}] - {datetime.date.today()}\1\n"
+        save(CHANGELOG, UNRELEASED.sub(heading, read(CHANGELOG), count=1))
     for animal, version in versions.items():
         mark(animal, version or number)
 
@@ -114,6 +124,8 @@ def check(last, coming):
     wrong = []
     if coming in releases():
         wrong.append(f"Release {coming} is out already, without these changes. Merge main and use a higher number.")
+    elif coming and waiting():
+        wrong.append(f"Move the entries below [Unreleased] to [{coming}]. If that is out, run git fetch --tags.")
     for animal in animals():
         version, note = kept(animal, last), ""
         if version is None:

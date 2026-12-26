@@ -15,5 +15,5 @@ The first release: four life-size animals, built in Blender from published measu
 - *Velociraptor mongoliensis*: 1.7 m long with its tail feathers, about 14.6 kg, with its walk.
 - *Nanaimoteuthis haggarti*, a finned octopus: 8 m long with its arms stretched out, about 3.6 tonnes, with its swim.
 - `tools/sculptkit/`, the sculpting tools that all animals but the T. rex share.
-- Tools that export a skin to MuJoCo, make a small file for the website, give the T. rex's training model its skin and start a new skin from any training model.
+- Tools that export a skin to MuJoCo, make a small file for the website, give the T. rex's training model its skin, and start a new skin from a training model.
 - Version numbers for the animals and releases, and this changelog.
