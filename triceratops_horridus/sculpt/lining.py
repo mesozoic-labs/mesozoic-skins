@@ -7,8 +7,8 @@ chosen: no soft part of a mouth is preserved.
 import numpy as np
 from scipy.spatial import cKDTree
 
-import mouth
 from colors import TONE
+from mouth import mouth
 from sculptkit.pattern import mix, noise
 from sculptkit.surface import step
 from spec import SPEC, head_frame
@@ -21,7 +21,7 @@ def places(v, f):
     local = head_frame().back(v)
     sides, count = np.unique(np.sort(f[:, [0, 1, 1, 2, 2, 0]].reshape(-1, 2), axis=1), axis=0, return_counts=True)
     lips = v[np.unique(sides[count == 1])]
-    return {"above": (local[:, 2] > mouth.middle(local)).astype(float), "inside": cKDTree(lips).query(v)[0]}
+    return {"above": (local[:, 2] > mouth().middle(local)).astype(float), "inside": cKDTree(lips).query(v)[0]}
 
 
 def charts(v, f, where):

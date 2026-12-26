@@ -1,8 +1,9 @@
-"""A mesh whose triangles follow the sculpted form.
+"""A mesh whose triangles follow the sculpted form. All lengths are in mm.
 
-The kit lays one even grid through the field and halves the edges that are too long for their place. The fine forms of
-this animal need more: an edge is also split where its middle leaves the sculpted surface, edges that cut across a fold
-are turned to run along it, and where triangles are smaller than anybody needs they are merged again.
+surface.carve() lays one even grid through the field and halves the edges that are too long for their place. That is
+quick and does for previews and for smooth forms. An animal with fine forms on a large body needs carve() of this
+module: an edge is also split where its middle leaves the sculpted surface, edges that cut across a fold are turned to
+run along it, and where triangles are smaller than anybody needs they are merged again.
 """
 
 import numpy as np
@@ -11,10 +12,7 @@ from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components
 from scipy.spatial import cKDTree
 
-from sculptkit import surface
-
-#: No edge is split below this length in mm.
-SHORTEST = 4.5
+from . import surface
 
 
 class Solid:
@@ -217,7 +215,7 @@ def _lies(v, f, n, some):
 
 
 def settle(field, v, f, n, moving=None, rounds=3, still=1):
-    """Even out the triangles without leaving the surface, as relax() of the kit does, but only round some vertices.
+    """Even out the triangles without leaving the surface, as surface.relax() does, but only round some vertices.
 
     A triangle that is folded already may move as long as it does not get worse. Otherwise it would stay folded.
     Returns the vertices and the directions of the surface there.
@@ -259,7 +257,7 @@ def _near(f, count, chosen, rings=2):
 
 
 def mend(field, v, f, n, rounds=12):
-    """Smooth the few spots that have crumpled. settle() leaves them, because there every small step first makes it worse.
+    """Smooth the few spots that have crumpled. settle() leaves them, because every small step first makes them worse.
 
     Each spot is drawn even and laid on the surface again, and kept that way only if fewer triangles face wrongly then.
     """
@@ -290,18 +288,19 @@ def mend(field, v, f, n, rounds=12):
     return v, flip(v, f, n), n
 
 
-def split(field, v, f, size, error, moved):
-    """Halve the edges that are too long for their place or leave the surface by more than error mm.
+def split(field, v, f, size, error, shortest, moved):
+    """Halve the edges that are too long for their place, or longer than shortest and off the surface by error.
 
     size and error are functions of points. Only edges with a vertex that has moved are looked at: the others were found
-    good before. Returns the vertices, the triangles and which vertices are new.
+    good before. An edge that leaves the surface by less than 0.1 mm is always good. Returns the vertices, the triangles
+    and which vertices are new.
     """
     ends = np.stack([f, np.roll(f, -1, axis=1)], -1)
     pairs, back = np.unique(np.sort(ends, -1).reshape(-1, 2), axis=0, return_inverse=True)
     marks, look = np.zeros(len(pairs), bool), np.flatnonzero(moved[pairs].any(1))
     middle, long = v[pairs[look]].mean(1), np.linalg.norm(v[pairs[look, 0]] - v[pairs[look, 1]], axis=1)
     marks[look] = long > 1.4 * size(middle)
-    rest = np.flatnonzero(~marks[look] & (long > SHORTEST))
+    rest = np.flatnonzero(~marks[look] & (long > shortest))
     off = np.abs(field(middle[rest]))
     rest, off = rest[off > 0.1], off[off > 0.1]
     off /= _direction(field, middle[rest])[1]
@@ -312,6 +311,15 @@ def split(field, v, f, size, error, moved):
     new = np.zeros(len(v) + len(cut), bool)
     new[len(v) :] = True
     return np.vstack([v, v[np.array(cut)].mean(1)]), np.array(out), new
+
+
+def section(v, f, axis, at):
+    """The points where the edges of a mesh cross the plane that lies at at mm along the axis 0, 1 or 2."""
+    ends = np.vstack([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]])
+    a, b = v[ends[:, 0]], v[ends[:, 1]]
+    crosses = (a[:, axis] > at) != (b[:, axis] > at)
+    a, b = a[crosses], b[crosses]
+    return a + ((at - a[:, axis]) / (b[:, axis] - a[:, axis]))[:, None] * (b - a)
 
 
 def cut(v, f, side):
@@ -428,8 +436,11 @@ def _bridge(v, a, b):
 def start(field, boxes):
     """A first mesh from boxes that stand side by side, each with a grid of its own: low, high, voxel.
 
-    The faces of two neighbors lie one fine voxel apart. There the open borders of their meshes are joined.
+    The faces of two neighbors lie one fine voxel apart. There the open borders of their meshes are joined. A grid grows
+    beyond high until it measures a multiple of four voxels. Choose the faces so that it does not grow into the next
+    box, where triangles would then lie over each other.
     """
+    apart = 3 * max(voxel for *_, voxel in boxes)
     made = [surface.extract(field, *box) for box in boxes]
     first = np.cumsum([0, *(len(v) for v, _ in made)])
     v, f = np.vstack([v for v, _ in made]), np.vstack([f + n for (_, f), n in zip(made, first)])
@@ -439,19 +450,23 @@ def start(field, boxes):
         box = np.searchsorted(first, [ring[0] for ring in rings], side="right")
         for i, one in enumerate(rings):
             away = np.linalg.norm(middle - middle[i], axis=1) + 1e6 * (box <= box[i])
-            if away.min() < 60:
+            if away.min() < apart:
                 f = np.vstack([f, _bridge(v, one, rings[away.argmin()])])
     return surface.largest(v, f)
 
 
-def carve(field, boxes, size, error, rounds=3, say=lambda line: None):
-    """From a field to its finished mesh. size(points) and error(points) are in mm."""
+def carve(field, boxes, size, error, shortest, rounds=3, say=lambda line: None):
+    """From a field to its finished mesh.
+
+    boxes are for start(). size(points) is how long the edges of the triangles may be at each place, and error(points)
+    how far their middle may lie off the surface. No edge is split for that below the length shortest.
+    """
     v, f = start(field, boxes)
     say(f"{len(f):,} triangles to start with")
     v, n = settle(field, v, f, np.zeros_like(v), rounds=4)
     around = np.ones(len(v), bool)
     for turn in range(rounds):
-        v, f, new = split(field, v, f, size, error, around)
+        v, f, new = split(field, v, f, size, error, shortest, around)
         n = np.vstack([n, np.zeros((len(v) - len(n), 3))])
         around = _near(f, len(v), new)
         v, n = settle(field, v, f, n, around)

@@ -1,25 +1,34 @@
-"""Lay the scales of Triceratops over its skin: many-sided, uneven, close together, with a large one here and there.
+"""Lay scales over the skin of an animal: many-sided, uneven, close together, with a large one here and there.
 
-This is the recipe that was tested against the flank of HMNS PV.1506, where 47 scales have a mean width of 56 mm:
-large scales lie at random but keep apart, ordinary ones fill the rest at random, each place belongs to the scale whose
-middle is nearest after the scale's own size is taken off, and the ordinary ones move three times to the middle of what
-belongs to them. Elsewhere on the body all lengths follow the size of the scales there.
+This is the recipe that was tested against the flank of a Triceratops (HMNS PV.1506), where 47 scales have a mean width
+of 56 mm: large scales lie at random but keep apart, ordinary ones fill the rest at random, each place belongs to the
+scale whose middle is nearest after the scale's own size is taken off, and the ordinary ones move three times to the
+middle of what belongs to them. Everywhere all lengths follow the size of the scales there. All lengths are in mm.
 
 Every random number belongs to a place in space and not to a vertex. The pattern therefore stays where it is when the
 form changes a little, and it differs from left to right.
+
+Mosaic lays scales that are drawn one by one, each with its own width, form and corners. Small even ones need less:
+scatter() and Mosaic of pattern.py lay them in a fifth of the time and with a quarter of the memory, with straight
+borders and all about round.
+
+The skin is a namespace with one number for each vertex: size, the usual width of an ordinary scale; large and dense,
+how wide the large ones are and how many lie on a square meter; apart, how far from middle to middle two of them keep;
+long, how much longer than wide a scale is along way, a direction. rows is None, or a Rows of layout.py: how strictly
+the scales keep to rows, the direction across them, their distance and how many lie before each vertex.
 """
 
 import numpy as np
 from numba import njit, prange
 from scipy.spatial import cKDTree
 
-from sculptkit import surface
-from sculptkit.pattern import noise
-from sculptkit.surface import step
+from . import surface
+from .pattern import noise
+from .surface import step
 
 #: Scales are measured by the width of a round one of the same area.
 ROUND = np.pi / 4
-#: The numbers of the recipe for scales 56 mm wide.
+#: The numbers of the recipe for scales 56 mm wide. Only their shares of that width count.
 TYPICAL, UNEVEN, LARGER = 56.0, 4.2, 31.0
 #: How soft the corners are: the larger, the sharper.
 CORNERS = 0.55 * TYPICAL
@@ -27,10 +36,13 @@ CORNERS = 0.55 * TYPICAL
 THIN = 0.12
 #: So many scales have to be sown for each that is left in the end.
 SPARE = 1.08
-#: Points are thrown into the cells of a grid that lie close to the skin. Its pitch and the depth of that layer in mm.
-CELL, LAYER = 24.0, 9.0
+#: Points are thrown into the cells of a grid that lie close to the skin. Its pitch and the depth of that layer, and how
+#: far a place on the skin may lie from the nearest vertex: the edges of the mesh are no longer than 40 mm.
+CELL, LAYER, EDGE = 24.0, 9.0, 24.0
 #: How many random numbers each scale brings along, for its width, its form and its color.
 CHANCES = 6
+#: So many points are worked out at once, to save memory.
+PART = 500_000
 
 
 @njit(cache=True)
@@ -86,7 +98,7 @@ class Ground:
         cells = np.unique((cells[:, None] + around).reshape(-1, 3), axis=0)
         middle = (cells + 0.5) * CELL
         away, self.at = self.tree.query(middle, workers=2)
-        near = away < CELL * 3**0.5 / 2 + LAYER + 24
+        near = away < CELL * 3**0.5 / 2 + LAYER + EDGE
         self.cells, self.at = cells[near], self.at[near]
 
     def foot(self, points):
@@ -100,22 +112,25 @@ class Ground:
         height = ((gap * self.n[near]).sum(2) * weight).sum(1)
         return points - height[:, None] * normal, normal, height, near[:, 0]
 
-    def sow(self, dense, seed):
-        """Points strewn at random over the skin. dense tells for each vertex how many lie on a square millimeter.
-
-        Returns the points, the skin's direction, the nearest vertex and some random numbers for each.
-        """
+    def _strewn(self, dense, seed):
+        """What sow() returns, part by part. Only one of six points stays, and all at once would need much memory."""
         hoped = dense[self.at] * CELL**3 / (2 * LAYER)
         count = np.floor(hoped + _chance(self.cells, seed + 7919)).astype(np.int64)
-        first = np.concatenate([[0], np.cumsum(count)])
-        out = np.empty((first[-1], 3 + CHANCES))
-        _throw(self.cells, count, first, seed, out)
-        parts = []
-        for part in np.array_split(out, max(len(out) // 2_000_000, 1)):
-            place, normal, height, near = self.foot(part[:, :3] * CELL)
+        for some in np.array_split(np.arange(len(count)), count.sum() // PART + 1):
+            first = np.concatenate([[0], np.cumsum(count[some])])
+            thrown = np.empty((first[-1], 3 + CHANCES))
+            _throw(self.cells[some], count[some], first, seed, thrown)
+            place, normal, height, near = self.foot(thrown[:, :3] * CELL)
             keep = np.abs(height) < LAYER
-            parts.append((place[keep], normal[keep], near[keep], part[keep, 3:]))
-        return [np.concatenate(rows) for rows in zip(*parts)]
+            yield place[keep], normal[keep], near[keep], thrown[keep, 3:]
+
+    def sow(self, dense, seed, count=4):
+        """Points strewn at random over the skin. dense tells for each vertex how many lie on a square millimeter.
+
+        Returns the first count of these: the points, the skin's direction, the nearest vertex and some random numbers
+        for each.
+        """
+        return [np.concatenate(rows) for rows in zip(*(part[:count] for part in self._strewn(dense, seed)))]
 
 
 def _darts(coverage):
@@ -145,41 +160,44 @@ def _areas(ground):
     return np.bincount(ground.f.ravel(), np.repeat(area, 3), len(ground.v))
 
 
-def _room(ground, wanted, free, reach=150.0, block=60.0):
+def _room(ground, wanted, free, reach, block):
     """Which share of the skin near each vertex is free for large scales. The rest lies too close to a fold."""
     add, area = _within(ground, reach, block)[0], _areas(ground) * wanted
     return np.clip(add(area * free) / np.maximum(add(area), 1e-9), 0.3, 1)
 
 
-def _missing(ground, dense, place, reach=420.0, block=110.0):
+def _missing(ground, dense, place, reach, block):
     """Which share of the scales that should lie within reach of each vertex is not there."""
     add, tree, own = _within(ground, reach, block)
     found = cKDTree(place).query_ball_point(tree.data, reach, return_length=True)[own]
     return np.clip(1 - found / np.maximum(add(_areas(ground) * dense), 1e-9), 0, 1)
 
 
-def large(ground, skin, seed, closed=None, rounds=3):
-    """The large scales: at random, but none closer to another than the skin's apart. closed says where none may lie.
+def large(ground, skin, seed, broad, closed, rounds=3):
+    """The large scales: at random, but none closer to another than the skin's apart.
 
-    Some are lost beside folds and other large ones. So more are sown where folds leave less room, and later rounds
-    sow as many more where they are missing.
+    broad is how wide they usually are, and closed(places, widths) says where none may lie. None are sown where the skin
+    asks for less than 0.4 on a square meter. Some are lost beside folds and other large ones. So more are sown where
+    folds leave less room, and later rounds sow as many more where they are missing. Returns their places, the skin's
+    direction, the nearest vertex, their widths and their random numbers.
     """
+    share = broad / 115
     dense = np.where(skin.dense > 0.4, skin.dense, 0) * 1e-6
-    thrown = dense if closed is None else dense / _room(ground, dense > 0, ~closed(ground.v, skin.large))
+    thrown = dense / _room(ground, dense > 0, ~closed(ground.v, skin.large), 150.0 * share, 60.0 * share)
     thrown = thrown * _darts(np.minimum(thrown * ROUND * skin.apart**2, 0.3))
-    taken, share = [], 1.0
+    taken, more = [], 1.0
     for turn in range(rounds):
-        rows = ground.sow(thrown * share, seed + 5000 * turn)
+        rows = ground.sow(thrown * more, seed + 5000 * turn)
         apart, chance = skin.apart[rows[2]], rows[3]
         width = skin.large[rows[2]] * np.clip(1 + 0.17 * (2 * chance[:, 1] - 1), 0.8, 1.2)
-        free = np.ones(len(width), bool) if closed is None else ~closed(rows[0], width)
+        free = ~closed(rows[0], width)
         for i in np.argsort(chance[:, 0]):
             place, own = rows[0][i], apart[i]
             if free[i] and all(np.linalg.norm(place - other[0]) > 0.5 * (own + other[-1]) for other in taken):
                 taken.append((place, rows[1][i], rows[2][i], width[i], chance[i], own))
         if not taken:
             break
-        share = _missing(ground, dense, np.array([row[0] for row in taken]))
+        more = _missing(ground, dense, np.array([row[0] for row in taken]), 420.0 * share, 110.0 * share)
     if not taken:
         return np.zeros((0, 3)), np.zeros((0, 3)), np.zeros(0, int), np.zeros(0), np.zeros((0, CHANCES))
     return tuple(np.array(column) for column in list(zip(*taken))[:5])
@@ -233,7 +251,8 @@ class Mosaic:
         self.chance, count = chance, len(self.center)
         self.way = np.zeros((count, 3)) if way is None else np.asarray(way, float)
         self.longer = np.ones(count) if longer is None else np.asarray(longer, float)
-        self.weight = np.where(self.kind > 0, LARGER * (self.width - self.size) / 59.0, 0.5 * (self.width - self.size))
+        more = self.width - self.size
+        self.weight = np.where(self.kind > 0, LARGER * more / (115 - TYPICAL), 0.5 * more)
         self.small, self.big = np.flatnonzero(self.kind == 0), np.flatnonzero(self.kind > 0)
         self._trees = [cKDTree(self.center[rows]) if len(rows) else None for rows in (self.small, self.big)]
 
@@ -279,18 +298,26 @@ def _in_rows(ground, rows, place):
     return place + ((np.rint(at) - at) * rows.wide[near] * rows.strict[near])[:, None] * rows.across[near]
 
 
-def even(ground, mosaic, skin, seed, rounds=3, slide=None, each=40):
-    """Move the ordinary scales to the middle of what belongs to them, and in some places toward the middle of their row.
+def _shared_out(mosaic, place, normal):
+    """The scale of each of many points and how far its border is, worked out part by part to save memory."""
+    count = len(place) // PART + 1
+    parts = zip(np.array_split(place, count), np.array_split(normal, count))
+    return [np.concatenate(rows) for rows in zip(*(mosaic(p, n, mosaic.near(p, 8, 2))[:2] for p, n in parts))]
 
-    slide holds a direction for each scale that may only move along it, and NaN for the others. What belongs to a scale is
-    felt out with about each points, a number for all or one for each vertex.
+
+def even(ground, mosaic, skin, seed, rounds=3, slide=None, each=40):
+    """Move the ordinary scales to the middle of what belongs to them, and in places toward the middle of their row.
+
+    slide holds a direction for each scale that may only move along it, and NaN for the others. What belongs to a scale
+    is felt out with about each points, a number for all or one for each vertex. Returns the new Mosaic, which also has
+    the nearest vertex of each scale, its width across and how deep its middle lies.
     """
     each = np.broadcast_to(np.asarray(each, float), len(ground.v))
     slide = np.full((len(mosaic.center), 3), np.nan) if slide is None else slide
     bound, free = np.isfinite(slide).all(1), mosaic.kind == 0
-    place, normal, _, _ = ground.sow(each / (ROUND * skin.size**2), seed)
+    place, normal = ground.sow(each / (ROUND * skin.size**2), seed, 2)
     for turn in range(rounds + 1):
-        number, edge, _, _ = mosaic(place, normal, mosaic.near(place, 8, 2))
+        number, edge = _shared_out(mosaic, place, normal)
         if (number < 0).any():  # On thin edges a point may find only scales of the other side.
             place, normal, number, edge = (rows[number >= 0] for rows in (place, normal, number, edge))
         count = np.bincount(number, minlength=len(mosaic.center)).astype(float)
@@ -300,7 +327,7 @@ def even(ground, mosaic, skin, seed, rounds=3, slide=None, each=40):
             break
         moved = np.stack([np.bincount(number, place[:, a], len(mosaic.center)) for a in range(3)], 1)
         moved = np.where((free & (count > 0))[:, None], moved / np.maximum(count, 1)[:, None], mosaic.center)
-        if getattr(skin, "rows", None) is not None:
+        if skin.rows is not None:
             moved = np.where((free & ~bound)[:, None], _in_rows(ground, skin.rows, moved), moved)
         way = slide[bound]
         moved[bound] = mosaic.center[bound] + ((moved - mosaic.center)[bound] * way).sum(1, keepdims=True) * way

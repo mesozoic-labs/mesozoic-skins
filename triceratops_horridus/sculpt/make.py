@@ -54,15 +54,15 @@ def make_rig(options, say):
     import gait
     import rigging
     import skeleton
-    from sculptkit import rig
+    from sculptkit import joints, rig
 
     out, (made, _) = options.out, meshes(load(options.out / "form.npz"))
     bones = rigging.loaded(made, skeleton.bodies())
     say(f"{len(bones)} bones that weigh {sum(bone.mass for bone in bones.values()):,.0f} kg")
     rig.write_model(out / "bones.xml", SPECIES, "The bones without their skin.", bones)
     model = rig.load(out / "bones.xml")
-    walk = gait.Walk(model, bones, gait.soles(made))(say=say)
-    rig.write_rig(out, model, walk, gait.WAY, SPECIES, "adult, 6.8 m long", together=rigging.together(bones))
+    walk = gait.walking(model, bones, made, say)
+    rig.write_rig(out, model, walk, gait.WAY, SPECIES, "adult, 6.8 m long", together=joints.together(bones))
 
 
 def make_skin(options, say):
@@ -99,8 +99,8 @@ def make_blend(options, say):
     build.whole_skin(*whole, rows, names, armature)
     studio.cycles()
     stage.ground()
-    for name, press in (("ground", stage.press), ("trodden_leaves", stage.flatten)):
-        tracks.tread(bpy.data.objects[name], armature, meta, table, stage.soles(), press)
+    for name, press in (("ground", stage.PRINTS.press), ("trodden_leaves", stage.PRINTS.flatten)):
+        tracks.tread(bpy.data.objects[name], armature, meta, table, stage.SOLES, press)
     stage.light()
     anchor = studio.follow(armature, "trunk")
     anchor.constraints[0].use_y = False  # Going straight on, the cameras show how the body sways.
@@ -117,9 +117,8 @@ def surroundings(model, bones):
 
     world = [rig.camera(name, *how) for name, how in CAMERAS.items()]
     # The pattern of the ground is as long as a third of the extent. So it looks the same again after each loop.
-    way = gait.WALK["stride"] * gait.STRIDES
     keys = [(name, gait.still(model, bones, name)) for name in ("standing", "grazing")]
-    return {"frame": ((0.6, 0, 1.2), 1.5 * way), "shadow": 2, "world": world, "keys": keys}
+    return {"frame": ((0.6, 0, 1.2), 1.5 * gait.WAY), "shadow": 2, "world": world, "keys": keys}
 
 
 def make_model(options, say):

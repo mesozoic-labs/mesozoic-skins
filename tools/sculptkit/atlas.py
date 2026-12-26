@@ -125,6 +125,22 @@ def unwrap(v, f, label, density=None, margin=0.002, least=0.4):
     return uv
 
 
+def lay_out(v, f, label, fine, smallest, share, rounds, margin, least):
+    """UVs for the corners of some triangles of a mesh in mm, and the chart that each of them lies in at last.
+
+    label is the number of the chart that a triangle should go to, fine how many pixels to a millimeter each of the
+    charts gets against the others. Scraps with fewer triangles than smallest, or than that share of the largest piece
+    of their chart, go to their neighbors, and the borders are straightened over some rounds before the charts are laid
+    flat.
+    """
+    used, corner = np.unique(f, return_inverse=True)
+    corner = corner.reshape(-1, 3)
+    label = tidy(corner, label, len(used), smallest=smallest, share=share)
+    label = straighten(corner, label, len(used), rounds=rounds)
+    label = tidy(corner, label, len(used), smallest=smallest, share=share)
+    return unwrap(v[used] / 1000, corner, label, density=np.array(fine)[label], margin=margin, least=least), label
+
+
 def covered(uv):
     """The share of the image that lies under triangles."""
     e = uv[:, 1:] - uv[:, :1]
@@ -137,6 +153,12 @@ def pixels(v, f, uv, size):
     d1, d2 = (uv[:, 1] - uv[:, 0]) * size, (uv[:, 2] - uv[:, 0]) * size
     skin = np.linalg.norm(np.cross(e1, e2), axis=1)
     return np.sqrt(skin / np.maximum(np.abs(d1[:, 0] * d2[:, 1] - d1[:, 1] * d2[:, 0]), 1e-9))
+
+
+def pixels_at(v, f, uv, size):
+    """The same round each vertex."""
+    own = np.repeat(pixels(v, f, uv, size), 3)
+    return np.bincount(f.ravel(), own, len(v)) / np.maximum(np.bincount(f.ravel(), minlength=len(v)), 1)
 
 
 @njit(cache=True, parallel=True)
@@ -246,3 +268,26 @@ def save_images(folder, name, images):
         else:
             Image.fromarray(as_bytes(image)).save(folder / f"{name}_{'mujoco' if key == 'lit' else key}.png")
     return (high - low) / 1000
+
+
+def save_small(folder, name, images, step, quality=93):
+    """The same in smaller files, for the large images of a large animal: NAME_color.jpg, NAME_mujoco.jpg,
+    NAME_rough.jpg at half the size, and NAME_relief.png (16-bit) in steps of so many mm.
+
+    The relief images look nearly black when opened: one step of the relief is one gray, so a few thousand of the 65,535
+    grays are all they use. Spread over all grays the same steps would fill much larger files.
+    """
+    folder = Path(folder)
+    folder.mkdir(parents=True, exist_ok=True)
+    images, relief = dict(images), np.round(images["relief"] / step)
+    for key, stem in (("color", "color"), ("lit", "mujoco")):
+        if key in images:
+            image = Image.fromarray(as_bytes(images.pop(key)))
+            image.save(folder / f"{name}_{stem}.jpg", quality=quality, subsampling=0)
+    rough = images.pop("rough", None)
+    if rough is not None:  # It changes slowly, so half the pixels do.
+        half = Image.fromarray(as_bytes(rough)).resize((rough.shape[1] // 2, rough.shape[0] // 2), Image.BOX)
+        half.save(folder / f"{name}_rough.jpg", quality=90)
+    low, high = np.round(np.percentile(relief, [0.01, 99.99]))
+    Image.fromarray((relief.clip(low, high) - low).astype(np.uint16)).save(folder / f"{name}_relief.png")
+    return 65535 * step / 1000

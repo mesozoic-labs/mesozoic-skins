@@ -1895,7 +1895,7 @@
       "stride": 1.65,
       "frames": 68,
       "strides": 3,
-      "down": 0.775,
+      "down": {"hind": 0.775, "fore": 0.775},
       "order": {"left_hind": 0, "left_fore": 0.17, "right_hind": 0.5, "right_fore": 0.67},
       "body": {"hip": 2.0, "shoulder": 1.212, "bob": [0.02, 0.015], "yaw": [1.5, 0.09], "roll": [-1.5, 0.45]},
       "hind": {

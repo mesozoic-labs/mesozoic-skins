@@ -4,9 +4,10 @@ import numpy as np
 from scipy.special import ndtri
 
 import accents
-import scales
 from colors import TONE
-from layout import LARGE, ORDINARY, ROW, SNOUT, TOE
+from rows import ROW, SNOUT, TOE
+from sculptkit import scales
+from sculptkit.layout import LARGE, ORDINARY
 from sculptkit.pattern import mix, noise, wrinkles
 from sculptkit.surface import step
 from spec import SPEC

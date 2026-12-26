@@ -1,9 +1,14 @@
-"""Frames of single bones and body parts, so that each can be described in its own upright, level frame."""
+"""Frames of single bones and body parts, so that each can be described in its own upright, level frame.
+
+A scanned bone comes as a grid of distances, stored as a dictionary: distance, in mm and below 0 inside the bone,
+origin, the lowest corner of the grid, and spacing, the mm between its points. half=True says that the grid holds only
+the left half of a bone on the midline, from y = 0 or a little less.
+"""
 
 import numpy as np
 from scipy import ndimage
 
-from sculptkit.field import rotation
+from .field import rotation
 
 
 def angles(rows):
@@ -32,6 +37,11 @@ class Frame:
 
     def on(self, field):
         return Laid(field, self)
+
+
+def at_joint(joint, own, rows, scale=1.0):
+    """The frame of a part whose place own lies at joint: a skull on its neck, or a foot under its ankle."""
+    return Frame(joint - scale * np.asarray(own, float) @ rows, rows, scale)
 
 
 class Laid:
@@ -89,7 +99,7 @@ class Laid:
         return self.field.normal(self.frame(points)) @ self.frame.rows.T
 
     def volume(self, stored, step, grow=0.0, blend=20.0, cut=False, side=1):
-        """A stored bone, turned into the animal's axes. stored is the dictionary that bones.load returns.
+        """A stored bone, turned into the animal's axes and sampled there every step mm.
 
         With side=1 the grid is read as it is, with side=0 it is mirrored to the other side as well.
         """

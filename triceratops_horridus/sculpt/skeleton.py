@@ -12,17 +12,18 @@ from skimage.measure import marching_cubes
 
 import head as parts_of_head
 import horn
+from sculptkit.joints import joints
 from sculptkit.rig import Bone, ordered
 from spec import SPEC, entries, head_frame, joint
 
 HERE = Path(__file__).resolve().parent
-#: The axis of every kind of joint. A positive turn lowers what lies ahead and carries what hangs down backward.
-AXES = dict.fromkeys(("pitch", "swing", "elbow", "wrist", "bend", "knee", "ankle"), "y")
-AXES |= {"yaw": "z", "turn": "z", "roll": "x", "spread": "x", "tilt": "x"}
 
 
 def turned(v, through, axis, turn, moved):
-    """A bone turned by turn degrees about an axis through a place, and then moved by some mm."""
+    """A bone turned by turn degrees about an axis through a place, and then moved by some mm.
+
+    The axis may point anywhere. rig.turn() is for those of x, y and z.
+    """
     x, y, z = np.array(axis, float) / np.linalg.norm(axis)
     cross, a = np.array([[0, -z, y], [z, 0, -x], [-y, x, 0]]), np.deg2rad(turn)
     rows = np.eye(3) + np.sin(a) * cross + (1 - np.cos(a)) * cross @ cross
@@ -52,9 +53,8 @@ def _core(around=32):
     The horns of the scanned skull rise the least of six skulls. Only their thickness and length are used.
     """
     at, diameter = np.array(SPEC["brow_horn"]["core"], float).T
-    horn_line = horn.CONES["brow_horn"]()
-    share = np.interp(at, horn_line.at, horn_line.long + horn_line.high) / diameter
-    line = horn.Cone(horn_line.at, horn_line.center, horn_line.long, horn_line.high, horn_line.ahead, horn_line.up)
+    line = horn.CONES["brow_horn"]()
+    share = np.interp(at, line.at, line.long + line.high) / diameter
     turn = 2 * np.pi * np.arange(around) / around
     middle = np.stack([np.interp(at, line.at, line.center[:, k]) for k in range(3)], 1)[:, None]
     v = middle + (line(at[:, None], turn[None]) - middle) / share[:, None, None]
@@ -91,14 +91,8 @@ def standing():
 
 
 def _joints(body, kind=None, mirrored=False):
-    """The joints of a body: (name, axis, low, high) for each. Their names begin with that of the body, because MuJoCo
-    wants every name only once."""
-    out = []
-    for name, (low, high) in SPEC["movement"]["limits"][kind or body].items():
-        if mirrored and AXES[name] != "y":
-            low, high = -high, -low
-        out.append((f"{body}_{name}", AXES[name], low, high))
-    return tuple(out)
+    """The joints of a body, with the limits of adult.json for this kind of body."""
+    return joints(body, SPEC["movement"]["limits"][kind or body], mirrored)
 
 
 def bodies():

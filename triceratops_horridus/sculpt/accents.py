@@ -9,12 +9,12 @@ import numpy as np
 from scipy.spatial import cKDTree
 
 import face
-import folds
 import head
 from colors import TONE
-from sculptkit import surface
+from sculptkit import folding, surface
 from sculptkit.pattern import mix, noise
 from sculptkit.surface import step
+from spec import SPEC
 
 #: How far the caps of horn reach from the edge of the frill onto its faces, in mm, and how much of that is left at their
 #: ends. Without blunt ends the gaps between them would open into wide notches below the edge.
@@ -82,7 +82,7 @@ def places(q, points):
     for own, name in face.SIDES:
         line, mine = face.slit(name)[:, [0, 2]], (side == own) & (p[:, 1] > 200)
         out["slit"][near[mine]] = surface.from_segments(p[mine][:, [0, 2]], line[:-1], line[1:])[0].min(1)
-    slit = folds.slit()
+    slit = folding.slit(SPEC["folds"]["vent"])
     away = surface.from_segments(points[:, :2], slit[:-1, :2], slit[1:, :2])[0].min(1)
     out["vent"] = np.where(points[:, 2] < slit[0, 2] + 150, away, FAR)
     rear = p[:, 0] < -1060

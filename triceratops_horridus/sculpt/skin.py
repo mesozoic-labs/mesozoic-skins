@@ -6,7 +6,6 @@ Everything is worked out from the form and the fields behind it, so this can run
 from types import SimpleNamespace
 
 import numpy as np
-from PIL import Image
 
 import accents
 import animal
@@ -15,11 +14,10 @@ import colors
 import cones
 import hide
 import keratin
-import layout
 import lining
 import regions
-import scales
-from sculptkit import atlas, surface
+import rows
+from sculptkit import atlas, fibers, layout, scales, surface
 
 #: Pixels along each side of the images.
 SIZE = {"body": 4096, "head": 4096, "horn": 2048, "claws": 1024, "eyes": 1024, "mouth": 512}
@@ -29,6 +27,8 @@ STEP = 0.02
 #: How much of the relief's own shading goes into the image for MuJoCo. The hide needs less: with more, the seams between
 #: its scales join into a dark net that is stronger than the folds.
 SHADED, SHADED_HIDE = 0.80, 0.46
+#: Only folds deeper than the first number and narrower than the second, in mm, have scales in rows beside them.
+FOLDS = 1.8, 36.0
 
 
 def facts(form, say=print):
@@ -36,7 +36,7 @@ def facts(form, say=print):
     field = animal.hide()
     say("the field")
     v, f = form["hide_v"], form["hide_f"]
-    lines = layout.folds(field)
+    lines = layout.folds(field, *FOLDS)
     seen = surface.shelter(field, v, surface.normals(v, f))
     say(f"{len(lines)} folds, and how much light reaches into them")
     return lines, seen
@@ -59,7 +59,7 @@ def prepare(form, lines, seen, say=print):
     skin = regions.values(share, regions.Places(v, smooth))
     say("the kinds of skin")
     ground = scales.Ground(v, f, smooth)
-    mosaic = layout.lay(ground, skin, lines, say=say)
+    mosaic = rows.lay(ground, skin, lines, say)
     say(f"{len(mosaic.kind):,} scales")
     q = regions.Places(mosaic.center, mosaic.normal)
     color = colors.pattern(q, share[mosaic.vertex], regions.NAMES, mosaic.chance, mosaic.kind, mosaic.center)
@@ -101,15 +101,9 @@ def carried(made):
     return out
 
 
-def _pixel(v, f, uv, size):
-    """The size of a pixel on the skin round each vertex, in mm."""
-    own = np.repeat(atlas.pixels(v, f, uv, size), 3)
-    return np.bincount(f.ravel(), own, len(v)) / np.maximum(np.bincount(f.ravel(), minlength=len(v)), 1)
-
-
 def paint_hide(made, part, carry, size):
     f, uv, _ = part
-    carry = carry | {"pixel": _pixel(made.v, f, uv, size)}
+    carry = carry | {"pixel": atlas.pixels_at(made.v, f, uv, size)}
     return atlas.bake(made.v, f, uv, size, made.painter, made.n, carry=carry, openness=made.open, depth=SHADED_HIDE)
 
 
@@ -117,8 +111,8 @@ def paint_piece(form, name, size):
     """The horns and the beak, the hooves, or the lining of the mouth."""
     v, f = form[f"{name}_v"], form[f"{name}_f"]
     places, cutter, painter, margin = {
-        "horn": (keratin.horn_places, keratin.horn_charts, keratin.Horn(), 0.004),
-        "claws": (keratin.hoof_places, keratin.hoof_charts, keratin.Hoof(), 0.006),
+        "horn": (keratin.horn_places, keratin.horn_charts, keratin.horn_painter(), 0.004),
+        "claws": (keratin.hoof_places, fibers.hoof_charts, keratin.hoof_painter(), 0.006),
         "mouth": (lining.places, lining.charts, lining.Lining(), 0.006),
     }[name]
     where = places(v, f)
@@ -129,27 +123,6 @@ def paint_piece(form, name, size):
     if "hollow" in images:
         images["lit"] *= images.pop("hollow")[..., None]
     return uv, images
-
-
-def save(folder, name, images, quality=93):
-    """Write the images of one mesh. Returns how much height in meters black to white spans in the relief.
-
-    The relief images look nearly black when opened: one step of the relief is one gray, so a few thousand of the 65,535
-    grays are all they use. Spread over all grays the same steps would fill much larger files.
-    """
-    folder.mkdir(parents=True, exist_ok=True)
-    images, relief = dict(images), np.round(images["relief"] / STEP)
-    for key, stem in (("color", "color"), ("lit", "mujoco")):
-        if key in images:
-            image = Image.fromarray(atlas.as_bytes(images.pop(key)))
-            image.save(folder / f"{name}_{stem}.jpg", quality=quality, subsampling=0)
-    rough = images.pop("rough", None)
-    if rough is not None:  # It changes slowly, so half the pixels do.
-        half = Image.fromarray(atlas.as_bytes(rough)).resize((rough.shape[1] // 2, rough.shape[0] // 2), Image.BOX)
-        half.save(folder / f"{name}_rough.jpg", quality=90)
-    low, high = np.round(np.percentile(relief, [0.01, 99.99]))
-    Image.fromarray((relief.clip(low, high) - low).astype(np.uint16)).save(folder / f"{name}_relief.png")
-    return 65535 * STEP / 1000
 
 
 def paint(form, out, share=1.0, only=None, say=print):
@@ -165,12 +138,12 @@ def paint(form, out, share=1.0, only=None, say=print):
             if name in wanted:
                 images = paint_hide(made, parts[name], carry, sizes[name])
                 result |= {f"{name}_f": parts[name][0], f"{name}_uv": parts[name][1]}
-                result[f"{name}_depth"] = save(folder, name, images)
+                result[f"{name}_depth"] = atlas.save_small(folder, name, images, STEP)
                 say(f"{name} painted")
     for name in ("horn", "claws", "mouth"):
         if name in wanted:
             uv, images = paint_piece(form, name, sizes[name])
-            result |= {f"{name}_uv": uv, f"{name}_depth": save(folder, name, images)}
+            result |= {f"{name}_uv": uv, f"{name}_depth": atlas.save_small(folder, name, images, STEP)}
             say(f"{name} painted")
     if "eyes" in wanted:
         folder.mkdir(parents=True, exist_ok=True)

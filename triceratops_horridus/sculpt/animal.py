@@ -21,10 +21,9 @@ import folds
 import head
 import horn
 import legs
-import mesh
 import mouth
 import nape
-from sculptkit import parts, surface
+from sculptkit import jaws, limbs, mesh, parts, surface
 from sculptkit.field import Field
 from spec import SPEC, foot_frame, head_frame
 
@@ -35,6 +34,8 @@ COARSE = 22.0
 NECK_CUT, FOOT_CUT = -3120 + 88 * 61, -4 + 88 * 4
 #: Nothing of the head lies behind this, and nothing of the neck shows in front of that.
 HEAD_FROM, NECK_TO = 2350, 2900
+#: No edge of a triangle is split below this length in mm.
+SHORTEST = 4.5
 #: Triangles of the lining of the mouth, and of whatever horn or skin covers. The lining may lie off by ROUGH.
 LINING, COVERED, ROUGH = 16.0, 18.0, 0.8
 #: Boxes for previews, with a voxel size in mm that shows the forms there.
@@ -103,12 +104,7 @@ def _fine_places():
     made = [(skull(np.atleast_2d(places)), reach, size) for places, reach, size in made]
     for part in ("hind_foot", "hand"):  # The edge of the skin on each hoof.
         for digit in SPEC[part]["digits"].values():
-            turn, a = np.deg2rad(digit["turn"]), np.linspace(-1, 1, 15)
-            ahead, across = np.array((np.cos(turn), np.sin(turn))), np.array((-np.sin(turn), np.cos(turn)))
-            back = digit["length"] * np.where(np.abs(a) > 0.99, 0.45, 0.95)[:, None]
-            flat = np.array(digit["tip"], float) - back * ahead + a[:, None] * 0.52 * digit["width"] * across
-            high = np.where(np.abs(a) > 0.99, 0.3, 0.8) * digit["height"]
-            made.append((foot_frame(part)(_dense(np.column_stack([flat, high]))), 26, 6.0))
+            made.append((foot_frame(part)(_dense(limbs.skin_edge(digit))), 26, 6.0))
     return [(cKDTree(places), reach, size) for places, reach, size in made]
 
 
@@ -158,6 +154,10 @@ def _covered(skin, size):
     return lambda points: np.where(skin(points) < -7, COVERED, size)
 
 
+def _even(error):
+    return lambda points: np.full(len(points), error)
+
+
 def horns(skin):
     """The sheaths of the horns and the two halves of the beak in one mesh, and which of its vertices go with the jaw."""
     frame, made = head_frame(), []
@@ -166,7 +166,7 @@ def horns(skin):
         made.append(sheath if name == "nose_horn" else parts.mirrored(*sheath))
     for make, size in horn.BEAKS.values():  # The lower beak comes last.
         field, *box = make(frame)
-        made.append(mesh.carve(field, [(*box, 6.0)], _covered(skin, size), lambda p: np.full(len(p), 0.3)))
+        made.append(mesh.carve(field, [(*box, 6.0)], _covered(skin, size), _even(0.3), SHORTEST))
     lower = len(made[-1][0])
     v, f = parts.joined(*made)
     return (v, f), (np.arange(len(v)) >= len(v) - lower).astype(float)
@@ -177,7 +177,7 @@ def claws(skin):
     made = []
     for part in ("hind_foot", "hand"):
         for field, *box in feet.hooves(foot_frame(part), part).values():
-            one = mesh.carve(field, [(*box, 7.0)], _covered(skin, 8.0), lambda p: np.full(len(p), 0.3))
+            one = mesh.carve(field, [(*box, 7.0)], _covered(skin, 8.0), _even(0.3), SHORTEST)
             made.append(parts.mirrored(*one))
     return parts.joined(*made)
 
@@ -206,48 +206,27 @@ def eyes():
 def skin(field, say):
     """The hide and the lining of the mouth, and how much each of their vertices goes with the jaw.
 
-    The mesh is laid on the animal with its mouth wide open and then closed again: see mouth.py.
+    The mesh is laid on the animal with its mouth wide open and then closed again: see jaws.py of the kit.
     """
-    wide = mouth.Opened(field, SPEC["mouth"]["opens"])
     fine = COARSE / 2
     boxes = [
         ((*LOW[:2], FOOT_CUT), (NECK_CUT, *HIGH[1:]), COARSE),
         (LOW, (NECK_CUT, HIGH[1], FOOT_CUT - fine), fine),
         ((NECK_CUT + fine, LOW[1], FOOT_CUT), HIGH, fine),
     ]
-
     beaks = [make(head_frame()) for make, _ in horn.BEAKS.values()]
 
-    def size(points):
-        places, _, hollow = wide.closed(points)
+    def size(places, hollow):
         out = np.where(hollow > -1.2, LINING, spacing(places))
         for beak, low, high in beaks:
             near = np.flatnonzero(((places > low) & (places < high)).all(1))
             out[near[beak(places[near]) < -5]] = COVERED
         return out
 
-    def error(points):
-        places, _, hollow = wide.closed(points)
+    def error(places, hollow):
         return np.where(hollow > -1.2, ROUGH, tolerance(places))
 
-    v, f = mesh.carve(wide, boxes, size, error, say=say)
-    places, moved, hollow = wide.closed(v)
-    v, f, inside = mesh.cut(v, f, hollow - field(places) - mouth.rim(places, moved))
-    v, share, _ = wide.closed(v)
-    share = share.astype(np.float32)
-    for own in (False, True):  # Neither part has islands in the other.
-        rest = inside if own else ~inside
-        _, piece = surface.pieces(f[rest], len(v))
-        inside[np.flatnonzero(rest)[piece[f[rest, 0]] != np.bincount(piece[f[rest, 0]]).argmax()]] = not own
-    made, shares = {}, {}
-    for name, own in (("hide", ~inside), ("mouth", inside)):
-        used = np.isin(np.arange(len(v)), f[own])
-        made[name], shares[name] = (v[used], (np.cumsum(used) - 1)[f[own]]), share[used]
-    v, f = made["hide"]
-    made["hide"] = mesh.unfold(v, f), f
-    v, f, shares["mouth"] = mesh.thin(*made["mouth"], LINING, ROUGH, shares["mouth"])
-    made["mouth"] = v, f
-    return made, shares
+    return jaws.skin(mouth.opened(field), boxes, size, error, SHORTEST, mouth.rim, (LINING, ROUGH), say)
 
 
 def meshes(region="all", voxel=None, say=lambda line: None):

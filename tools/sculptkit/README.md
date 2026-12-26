@@ -19,6 +19,55 @@ in **meters**. +x is forward, +y the animal's left, +z up, and the ground is at 
 | `tracks.py` | The ground of the `.blend` takes a print wherever a foot of the recorded walk comes down. For that an animal's `stage.py` says in a function `press` what one step does to the ground, and its `make.py` gives it to `tread()` before `build.finish()` |
 | `viewer.py` | Watch or film the display model |
 
+## Large animals on four legs
+
+These modules are for an animal with thick scaly skin, hooves and horn. They hold none of its numbers. Its scripts hand
+them in, mostly as the part of `adult.json` that describes a foot, a horn or a walk. The text at the top of each module
+says what the numbers are called, their units and which way they count. The small lengths that stand in the code follow
+`size`. It is 1 for a hind foot 55 cm long, a horn 90 cm long, a beak 25 cm long or a hoof 10 cm long, and 0.5 for one
+that is half as long.
+
+| Module | What it does |
+| --- | --- |
+| `frames.py` | Describe a skull, a foot or a horn level in its own `Frame`, and add it to the animal where it belongs |
+| `limbs.py` | The flesh of a leg (`limb`, `relief`), the `column` of a foot, its toes, hooves and pads |
+| `folding.py` | Folds of thick skin: round a limb or a tail (`rings`), in the bend of a joint, in a web of loose skin, round the vent |
+| `horns.py` | Horns, spikes and thin plates (`Cone`): their mesh, the skin at their foot, and the skin that they hide |
+| `jaws.py` | A mouth that opens: the cut between the lips, the hollow behind it, and how the skin goes with the jaw |
+| `mesh.py` | Lay a mesh on the form (`carve`), cut it, thin it out, and tell the distance to it (`Solid`) |
+| `patches.py` | Which kind of skin covers each place. Where two kinds meet, their numbers mix |
+| `scales.py`, `layout.py` | Scales that are drawn one by one: how they share the skin, and where they lie along folds, in rows and round larger ones |
+| `fibers.py` | The paint of horns, beaks and hooves |
+| `joints.py`, `masses.py` | Joints, how the skin goes with them (`divided`, `leg`, `chain`), and how heavy each part is |
+| `walk.py` | The walk: feet that roll over the ground, and a body that keeps its balance over them. Also poses at rest |
+| `plants.py`, `mud.py` | Ferns, twigs, trees and dead wood for the stage, and damp ground that takes prints |
+
+Sculpt the skin in one field, and each horn, beak and hoof in a field of its own, because they become meshes of their
+own. `jaws.skin` lays the mesh of the skin with the mouth wide open and closes it again. If the mouth stays closed, take
+`mesh.carve`. `horns.visible` tells which skin can be seen beside the horn. Leave the rest away before `atlas.lay_out`
+cuts the skin into charts. `layout.lay` lays the scales on the finished mesh, and a painter of the animal's own gives
+them color and relief.
+
+`walk.Walk` wants a model with its masses (`masses.loaded`), what its bones are called (`Names`), the numbers of the
+walk, and the skin of the left foot and hand on which it rolls. Hind and fore legs may be of unlike length and stand for
+unlike times, and neck and tail may have any number of pieces. It prints how far the feet miss their prints. If that is
+more than a tenth of a millimeter, a joint of a leg has reached its limit. Widen the limit, or change the height of the
+body or the place of the print.
+
+Every scale that `layout.lay` draws costs time and memory. A hide of 13 square meters with 680,000 scales 5 mm wide took
+two minutes and 1.9 GB. In one image of 4,096 pixels a pixel of such a hide is more than 1 mm wide, so smaller scales
+would hardly show.
+
+Some of these tools have a relative among the others:
+
+| Usually | For large animals |
+| --- | --- |
+| `surface.carve` lays an even grid through the form, which is quick and does for smooth ones | `mesh.carve` puts small triangles where fine forms need them, and only there |
+| `pattern.scatter` and `pattern.Mosaic` lay small scales, all about round, in a fifth of the time | `layout.lay` and `scales.Mosaic` give each scale a width, corners and a wavering border of its own |
+| `rig.turn` turns everything by one angle about x, y or z | `jaws.turned` lowers each place of the jaw by an angle of its own |
+| `atlas.save_images` writes PNG files | `atlas.save_small` writes smaller files, as JPEG and with a relief in fixed steps |
+| `studio.clay` takes pictures of one size, all in the same light | `studio.clay_page` takes rows of several sizes, and the light goes with the camera |
+
 ## How the skin gets its weights
 
 The `rigging.py` of each animal says how much each place of the skin moves with each bone. The Velociraptor and the

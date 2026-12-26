@@ -9,10 +9,12 @@ import numpy as np
 
 import animal
 import regions
-from sculptkit import atlas
+from sculptkit import atlas, horns
 
 #: Where the image of the head ends, in mm: x at the height z, on a line that leans with the front of the shoulder.
 SEAM_X, SEAM_Z, SEAM_LEAN = 2080.0, 1450.0, 0.12
+#: The skin deeper than this in horn is covered, and the strip that runs on under the horn ends at this depth, in mm.
+HIDDEN = 1.5, 9.0
 #: Pixels to a millimeter of each piece against the finest of its image.
 FINE = {
     "body": {
@@ -34,36 +36,13 @@ def of_head(points):
 
 
 def under_horn(points, jaw=None):
-    """How many mm deep each point lies in horn. Below 0 it is free.
-
-    jaw tells how much each point goes with the lower jaw. Then the lower beak covers only what moves with it, and the
-    upper beak only what does not: the mouth opens.
-    """
-    out = np.full(len(points), -1e3)
-    for side in (1, -1):
-        for field, low, high, middle, moves in animal.horn_fields():
-            p = points * (1, side, 1)
-            near = ((p > low) & (p < high)).all(1)
-            if jaw is not None:
-                near &= (jaw > 0.5) == moves
-            near = np.flatnonzero(near)
-            if len(near) and not (middle and side < 0):
-                out[near] = np.maximum(out[near], -field(p[near]))
-    return out
+    """How many mm deep each point lies in horn. jaw tells how much each point goes with the lower jaw."""
+    return horns.depth(points, animal.horn_fields(), jaw)
 
 
 def visible(v, f, jaw):
-    """The vertices that can be seen, whether the mouth is closed or open. Nobody sees what horn covers.
-
-    Every triangle stays of which a part comes out of the horn, and behind it a narrow strip that runs on under the horn.
-    """
-    deep = under_horn(v, jaw)
-    covered = deep > 1.5
-    seen = np.isin(np.arange(len(v)), f[~covered[f].any(1)])  # Beside the lower beak these are several pieces.
-    out = seen.copy()
-    for _ in range(12):
-        seen |= np.isin(np.arange(len(v)), f[seen[f].any(1)]) & covered & (deep < 9)
-    return np.isin(np.arange(len(v)), f[seen[f].all(1) | out[f].any(1)])
+    """The vertices that can be seen, whether the mouth is closed or open."""
+    return horns.visible(v, f, under_horn(v, jaw), *HIDDEN)
 
 
 def body(v, f, q, share):
@@ -133,10 +112,6 @@ def head(v, f, q, share):
 def lay_out(v, f, kind, name, image, least=0.35):
     """UVs for the corners of the triangles f, and the charts they lie in."""
     names, label = np.unique(name, return_inverse=True)
-    used, corner = np.unique(f, return_inverse=True)
-    corner = corner.reshape(-1, 3)
-    label = atlas.tidy(corner, label, len(used), smallest=260, share=0.05)
-    label = atlas.straighten(corner, label, len(used), rounds=14)
-    label = atlas.tidy(corner, label, len(used), smallest=260, share=0.05)
-    fine = np.array([FINE[image][kind[name == n][0]] for n in names])[label]
-    return atlas.unwrap(v[used] / 1000, corner, label, density=fine, margin=0.0012, least=least), names[label]
+    fine = [FINE[image][kind[name == n][0]] for n in names]
+    uv, label = atlas.lay_out(v, f, label, fine, smallest=260, share=0.05, rounds=14, margin=0.0012, least=least)
+    return uv, names[label]

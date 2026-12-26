@@ -365,3 +365,28 @@ def clay(path, meshes, views, size=(900, 560), samples=24, columns=2, light=((0.
         shots.append(Image.open(single).convert("RGB"))
     os.remove(single)
     page([shots[i : i + columns] for i in range(0, len(shots), columns)]).save(path)
+
+
+def clay_page(path, meshes, rows, samples=16, bones=None):
+    """Clay pictures of several sizes on one page. rows holds the size of the pictures in each row and their views.
+
+    meshes and views are those of clay(). The light falls over the left shoulder of the camera, low or from below when
+    the camera looks up. With bones, the meshes of a skeleton, each picture shows it inside the body, beside a line 1 m
+    long.
+    """
+    single = f"{path}.one.png"
+
+    def shot(shown, view, size):
+        height = max(46 + 2 * min(view[3], 0), -50)
+        light = (np.deg2rad((90 - height, 0, view[2] - 50 + 90)), 2.5)
+        clay(single, shown, [view], size, samples, 1, light)
+        return Image.open(single).convert("RGB")
+
+    def picture(view, size):
+        if bones is None:
+            return shot(meshes, view, size)
+        return see_through(*(np.asarray(shot(shown, view, size), float) for shown in (meshes, bones)), view, 1000)
+
+    done = [[picture(view, size) for view in views] for size, views in rows]
+    os.remove(single)
+    page(done).save(path)

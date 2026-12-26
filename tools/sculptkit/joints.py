@@ -1,0 +1,125 @@
+"""The joints of an animal on four legs: the axis of each, which of them move together, and how the skin follows them.
+
+The skin is shared out in two steps. First each vertex belongs to a part of the body: divided(). Then each part is
+shared among its own bones: leg() for a leg, chain() for a neck or a tail of several pieces.
+
+Names of joints begin with that of their bone, because MuJoCo wants every name only once: hind_lower_knee. Those of a
+pair begin with left_ or right_. Places are in meters with x ahead, y to the left and z up. Angles are in degrees.
+"""
+
+import numpy as np
+
+from . import rig
+from .surface import step
+
+#: The axis of every kind of joint. A positive turn lowers what lies ahead and carries what hangs down backward.
+AXES = dict.fromkeys(("pitch", "swing", "elbow", "wrist", "bend", "knee", "ankle"), "y")
+AXES |= {"yaw": "z", "turn": "z", "roll": "x", "spread": "x", "tilt": "x"}
+#: The parts of a body: the front is neck and head. The two legs on the right have numbers of their own after these.
+TRUNK, FRONT, TAIL, HIND, FORE = range(5)
+
+
+def joints(bone, limits, mirrored=False):
+    """The joints of a bone, as rig.Bone wants them: (name, axis, low, high) for each.
+
+    limits holds the lowest and the highest angle for each kind of joint, {"yaw": (-25, 25)}, as they are on the left.
+    mirrored is for a bone on the right.
+    """
+    out = []
+    for kind, (low, high) in limits.items():
+        if mirrored and AXES[kind] != "y":
+            low, high = -high, -low
+        out.append((f"{bone}_{kind}", AXES[kind], low, high))
+    return tuple(out)
+
+
+def together(bones):
+    """The joints that move at the same time when the model shows what it can do: {label: joints}.
+
+    Both sides move as mirror images. Only the spread of the legs comes one leg at a time, because both may not go as
+    far inward at once as one alone.
+    """
+    out, alone = {}, {}
+    for bone in bones.values():
+        for name, *_ in bone.joints:
+            (side, _, rest), kind = name.partition("_"), name.rpartition("_")[2]
+            if side not in ("left", "right"):
+                out[name] = [name]
+            elif kind == "spread":
+                alone[name] = [name]
+            else:
+                turned = side == "right" and AXES[kind] != "y"
+                out.setdefault(rest, []).append(f"-{name}" if turned else name)
+    return out | alone
+
+
+def unit(a):
+    return np.asarray(a, float) / np.linalg.norm(a)
+
+
+def left(v):
+    """Places on the right as if they were on the left."""
+    return v * np.where(v[:, 1:2] < 0, (1, -1, 1), 1)
+
+
+def oval(v, at, ahead, behind, above, below):
+    """How far out a place lies, seen from the side: 1 on the rim of an egg round at, x and z, with its own half axis in
+    each direction. Over hip and shoulder the skin gives way in such ovals."""
+    x, z = v[:, 0] - at[0], v[:, 2] - at[1]
+    return np.hypot(np.where(x > 0, x / ahead, x / behind), np.where(z > 0, z / above, z / below))
+
+
+def divided(f, owner, free, right, soft):
+    """How much each vertex of a skin with the triangles f goes with every part of the body: one column for each of
+    TRUNK, FRONT, TAIL, HIND and FORE on the left, then two for the legs on the right, each row adding up to 1.
+
+    owner is the part that each vertex belongs to, a leg on the right counting as one on the left, and right marks the
+    vertices on the right. free, from 0 to 1, is where the skin gives way, as for rig.weigh(). The owner has to change
+    there. Where the skin is held, it would tear. Where free skin crosses the middle of the body, both legs pull at it.
+    soft is for rig.blur().
+    """
+    table = rig.weigh(f, owner + 2 * (right & (owner >= HIND)), free, 7, soft=0)
+    # An even field in a round zone gives way most close to the leg. This spreads the folding out to the rim.
+    rest = table[:, 1:].sum(1)
+    even = 2 * (1 - 0.5**rest)
+    table[:, 1:] *= (even / np.maximum(rest, 1e-9))[:, None]
+    table[:, 0] = 1 - even
+    return rig.blur(f, table, soft)
+
+
+def chain(v, at, ways, spans):
+    """How much each place of a neck or a tail goes with its pieces: one column for each, each row adding up to 1.
+
+    at holds the joints between two pieces, from the trunk outward, and ways the direction in which the part goes on at
+    each of them. The skin gives way over so many meters before and after a joint as spans says.
+    """
+    out, rest = [], np.ones(len(v))
+    for joint, way, span in zip(at, ways, spans, strict=True):
+        beyond = step((v - joint) @ unit(way), -span, span)
+        out.append(rest * (1 - beyond))
+        rest = rest * beyond
+    return np.stack([*out, rest], 1)
+
+
+def past(v, a, b, c, before, after):
+    """0 before the joint b of a leg and 1 after it, across a plane that halves the angle between its bones.
+
+    a and c are the joints above and below it. The skin gives way over so many meters before and after the plane.
+    """
+    return step((v - b) @ unit(unit(b - a) + unit(c - b)), -before, after)
+
+
+def leg(v, at, spans, size=1.0):
+    """How much each place of a left leg goes with its four bones: one column for each, each row adding up to 1.
+
+    at holds the upper joints of thigh, shin, foot and toes, or of the same bones of the arm. spans are the ways over
+    which the first two of the joints between them bend, before and after each. size is 1 for a foot 55 cm long.
+    """
+    a, b, c, d = at
+    first, second = past(v, a, b, c, *spans[0]), past(v, b, c, d, *spans[1])
+    # On the sole all the bending lies behind the joint of the toes, so that the hooves stay flat on the ground. On the
+    # instep the fold runs forward as it rises.
+    low, high = 0.04 * size, 0.18 * size
+    top, ahead = step(v[:, 2], low, high), v[:, 0] - d[0] - np.maximum(v[:, 2] - high, 0)
+    toes = step(ahead, size * (-0.13 + 0.05 * top), size * (0.09 * top))
+    return np.stack([1 - first, first * (1 - second), first * second * (1 - toes), first * second * toes], 1)
