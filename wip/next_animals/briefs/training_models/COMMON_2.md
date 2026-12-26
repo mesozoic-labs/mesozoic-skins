@@ -15,7 +15,7 @@ say truthfully what changed, why, and what that breaks.
 | Stegosaurus | /home/user/mesozoic-labs/stego | /home/user/website-stego | work-stegosaurus | S/venvs/stego/bin/python | S/labs/stego |
 | Keuppia | /home/user/mesozoic-labs/keuppia | /home/user/website-keuppia | work-keuppia | S/venvs/keuppia/bin/python | S/labs/keuppia |
 
-- Both main-repository trees start at **e9f6c797** (pull request 832, the correction of the first three animals, is merged), both website trees at **e70d98c**. Edit only your own trees and scratch folder. Never touch the other
+- Both main-repository trees start at **e9f6c797** (pull request 832, the correction of the first three animals, is merged), both website trees at **a821e9eb**. Edit only your own trees and scratch folder. Never touch the other
   trees, /home/user/mesozoic-labs/{mesozoic-labs,proportions}, /home/user/website, /home/user/mesozoic-skins, or S/evidence and S/maps.
 - Always `cd` into your tree, `export MUJOCO_GL=egl PYTHONPATH=$PWD TMPDIR=<your scratch>/tmp`. Your python imports your tree. ruff, mypy and pytest: `S/venvs/<name>/bin/{ruff,mypy,pytest}`.
 - Website tree: `PATH=/opt/node24/bin:$PATH`. `node_modules` is a link to an installed copy: run no npm command that installs or removes packages.
@@ -45,7 +45,7 @@ say truthfully what changed, why, and what that breaks.
 - Dated records (docs/investigations, older reviews, older changelog entries, timeline) stay as they are.
 - **Fingerprints:** `environments/shared/tests/test_assemble_recovery_profile.py` pins sha256 values of files in `EDITED_SINCE_MEASUREMENT` (environments/shared/{base_env,perturbation,episode_outcome,recovery_evaluation}.py,
   environments/shared/gait/events.py, curriculum/recovery_gate.py, scripts/calibrate_recovery.py and the Compsognathus files). Any edit of one of them, even of a comment, needs a dated explanation and the new hash there. Better not to touch them.
-- Say what is not known. If nobody has trained on the new body, write that plainly.
+- Say what is not known. If nobody has trained on the new body, write that plainly. In this project a behavior is called solved only after three different seeds of the same setup have succeeded: call nothing solved here.
 - Texts: plain, complete, short sentences for a reader who did not follow the work. American spelling. No slogans, no internal nicknames, no "not X but Y" constructions, no chains of dashes. Follow the look of the neighboring entries.
   Use they/them for people.
 

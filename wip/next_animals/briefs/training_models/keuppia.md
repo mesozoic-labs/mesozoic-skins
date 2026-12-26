@@ -5,7 +5,7 @@ behind them hold the tables). K = examples/keuppia_levante. If a number here dif
 
 ## What is known
 
-Two flattened fossils show the whole outline of the animal: mantle, eight arms with their suckers, eyes, ink sac and shell blades. Lengths in the plane of the stone can be measured on them. Thickness, the shape of the living body, weight, colors, the web and any fins are not preserved: they are estimated from living octopuses, or chosen. The texts must keep saying that.
+One flattened fossil, the holotype MSNM i26320a, shows the whole outline of the animal: mantle, eight arms, eyes, ink sac and shell blades. A second one, LI2011, shows arms with their two rows of suckers in ultraviolet light. Lengths in the plane of the stone can be measured on them. Thickness, the shape of the living body, weight, colors, the web and any fins are not preserved: they are estimated from living octopuses, or chosen. The texts must keep saying that.
 
 ## What the evidence says about the present model
 

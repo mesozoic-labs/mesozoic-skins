@@ -1,0 +1,11 @@
+SPECIAL POINTS FOR THIS ANIMAL
+- Frame: millimeters, origin = mouth, +x toward the arms, +y the animal's own left, +z its back, mantle tip at x = -128. S/next/keuppia.md lists what is settled and what people who know octopuses will check; S/evidence/keuppia/BRIEF.md has the numbers with their labels.
+- Living witnesses: Octopus vulgaris, O. bimaculoides, O. rubescens, Amphioctopus, Muusoctopus. Say which one you compare with and in what.
+- It has to read as a SMALL, firm, muscular, smooth octopus that a diver has just met. What makes it look like a toy, a balloon, a glove, a machine or a giant?
+- Arm bases: do the arms grow out of the head as bodies of their own that melt into each other, or are they pipes in a ring? Is there a step, a collar, a crease all round? Do the tips end in a fine point? Are eight arms eight individuals?
+- Head: do the eyes sit in soft domes with a thin lid, or are they buttons? Is the opening level, 10.5 x 8 mm, and does the dome stand 5.9 mm over the skin round it? No neck and no fold on the back.
+- Mantle: broad and round behind, widest 40 mm in front of its end. Is its edge below a real lip with a dark hollow behind it, and does the funnel come out of there as flesh?
+- Suckers: 98 in each row, two rows in a loose zigzag, largest 4.9 mm at 19 mm from the mouth. Do they stand on short stalks, lean outward, have rim, dish and a small dark hole? Does one float, sink, touch its neighbor or poke through the web? Do they look strewn by a machine?
+- Web: shallow, thin at its edge, running on as a low crest along the arms. Is it a membrane or a wall?
+- Fins are an inference and a part that can be switched off: does the skin under them look finished without them, and does their root lie flush?
+- Neutral pose: arms spread in a slender cone, no arm touches another. The cruise closes them to a slim bundle: do the suckers of neighbors collide then?

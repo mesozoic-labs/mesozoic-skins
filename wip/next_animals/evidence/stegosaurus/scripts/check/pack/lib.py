@@ -21,6 +21,11 @@ def r3(x):
     if isinstance(x,(list,tuple)): return [r3(v) for v in x]
     if isinstance(x,dict): return {k:r3(v) for k,v in x.items()}
     return x
-def load(n): return json.load(open(B+n))
+HEADFIX={2.50:dict(top=1.312),2.56:dict(top=1.277),2.62:dict(top=1.248)}   # second check: a neck spine stood 8 mm out behind the skull, the brow lay bare
+def load(n):
+    d=json.load(open(B+n))
+    if n=='work_check/fixed.json':
+        for q in d['rec']['head_stations']: q.update(HEADFIX.get(round(q['x'],2),{}))
+    return d
 def meas(id,what,value,unit,specimen,source,where,status,how,note='',check='confirmed',check_note='added by the checker, who read or measured it himself'):
     return dict(id=id,what=what,value=value,unit=unit,specimen=specimen,source=source,where=where,status=status,how=how,note=note,check=check,check_note=check_note)

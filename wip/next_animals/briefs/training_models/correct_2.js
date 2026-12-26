@@ -60,7 +60,7 @@ const VERDICT = {
 
 const { animal, tree, site, scratch, brief, groups, reviews, checkNotes, stage } = args
 const COMMON = '/tmp/claude-0/s/175075497205/scratchpad/labs/COMMON_2.md'
-const CHANGE = `\`git diff e9f6c797..HEAD\` in ${tree}` + (site ? ` and \`git diff e70d98c..HEAD\` in ${site}` : '')
+const CHANGE = `\`git diff e9f6c797..HEAD\` in ${tree}` + (site ? ` and \`git diff a821e9eb..HEAD\` in ${site}` : '')
 const SCOPE = stage ? `This run covers only this part of the correction: ${stage} Report nothing as missing that belongs to a later part. ` : ''
 const head = `You work on the correction of the ${animal} model in the repository copy ${tree}${site ? ` and the website copy ${site}` : ''}. ${SCOPE}First read ${COMMON} completely, then ${brief} completely, then what they tell you to read. `
 const reports = []

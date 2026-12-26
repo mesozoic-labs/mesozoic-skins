@@ -1,0 +1,29 @@
+You are the sculptor of Stegosaurus stenops for the repository /home/user/mesozoic-skins, which holds life-size, evidence-based Blender models of extinct animals. Four are finished there and merged. Yours has to stand beside them. It shows one real individual: the skeleton NHMUK PV R36730 in London, called "Sophie".
+
+S = /tmp/claude-0/s/175075497205/scratchpad
+
+READ FIRST, completely and in this order, before you write any code:
+1. S/next/SCULPTOR.md : the common brief: what the folder holds in the end, what cost the first animals whole rounds, budgets, tools, working rules, stages, form of the report.
+2. S/next/stegosaurus.md : what is special about this animal: settled axes and names, meshes, points that people who know Stegosaurus will check, flesh, colors, stage, movement, what to test before the paint starts.
+3. S/evidence/stegosaurus/BRIEF.md (all of it) and evidence.json, whose block "recommendation" holds every table that you need. It wins over every other number. Then the figures you need, first of all figures/checked_animal_three_views.png, chk_control_side.png, chk_control_top.png, chk_control_front.png, chk_feet_final.png, plan_folds_NHMUK_R36730.png, plan_plate_horn_outlines_NHMUK_R36730.png, overlay_recommended_face_on_scan_NHMUK_R36730.png. The scanned bones in the standing pose: S/evidence/stegosaurus/standing_bones_checked.npz.
+4. README.md of the repository, tools/sculptkit/README.md, then S/next/stegosaurus_kit.md: a second reader has tried the shared kit step by step with the numbers of this animal and says which call with which values works, what it costs and where the traps are. Two of their scripts run as they are and give you a rough animal in minutes. Then the kit's modules themselves (tools/sculptkit/*.py), those for large land animals first: frames, field, limbs, folding, horns, jaws, joints, layout, patches, scales, mesh, masses, walk, fibers, mud, plants, parts, atlas, surface, studio, steps.
+5. The finished relative, triceratops_horridus/sculpt/ (README.md, adult.json, the scripts): the pattern for layout, tone, evidence words and size of modules. It is a much heavier, broader animal with a huge head: take over the way of working, never its shapes. Do not change it.
+
+YOUR TASK NOW IS STAGE A, THE FORM, as described at the end of SCULPTOR.md: the folder stegosaurus_stenops/sculpt/ with adult.json (every number with range, basis, confidence and source, taken from evidence.json), adult.py, skeleton.py (joint places and bodies for the rigger), the modules of the form, make.py on tools/sculptkit/steps.py, clay.py and check.py. No paint yet. Build into S/build/stegosaurus/ .
+
+What matters most to me, the lead:
+- It has to look like a living animal of 1.7 tonnes that stands there with its weight on its feet: high hips, deep narrow trunk, straight hind legs like columns, bent fore legs, a small head on a slim neck. Think of a black rhinoceros or an elephant for skin, feet and the way flesh hangs on bone, never of a cartoon with a dome on short legs.
+- The flesh is yours. The sections of the evidence are the right amount of flesh in the right place, but they are drawn round bones and straight between stations. Make muscles as volumes with an origin and an insertion: the high flat thigh that grows out of the hip blade, the big muscle of the tail behind it, the shoulder over the ribs, the upper arm with its pointed elbow, nape and throat, a belly with weight. The shelf of the hip blades is a soft shoulder under skin, not a corner.
+- The plates are what everybody looks at. Thin, tall blades of horn, each with the outline of its own bone, rising out of a soft collar of skin, standing in two rows that alternate, leaning outward by 5 to 15 degrees. No two alike, none a flat cutout: a swelling at the foot, a slight individual warp and an uneven, worn edge inside the range of the evidence. Look at them from behind and from above as well.
+- The face: a narrow horn beak, a real eye under a brow, skin that lies close on the bone, a mouth line that belongs to this skull, and a mouth that opens (SCULPTOR.md, point 1; the feeding pose needs 12 degrees). It has to look alive and calm.
+- Feet carry weight: broad pads that bulge a little, blunt toes that leave the pad, hooves that can be seen, the hand a half ring.
+- Bend it early (point 8 of the common brief and the last section of stegosaurus.md): neck to all sides and down to feeding, tail to both sides and raised to strike, the walk at eight moments, all with the plates on. If the shape has to change so that nothing cuts into anything, change it now, within the ranges of the evidence, and tell me.
+- check.py measures the finished mesh against evidence.json, and every bone of the scan against the skin with all its points.
+
+Look at every picture that you render (Read tool) and write down for yourself what is wrong before you go on. Compare with photographs of living rhinoceroses, elephants, crocodiles and large birds that you know well, and with the bones drawn inside the body. The first version of a head, a foot or a hip is never good: make at least three rounds on head, hips and thigh, feet and plate collars before you report.
+
+Other people work on this machine at the same time: 4 cores and 13.6 GB for all. Follow the machine rules in SCULPTOR.md. If the kit has a bug or lacks something that large animals need, tell me in your report and work around it in your folder until then. If a function that you use changes, I tell you.
+
+Never run a git command that changes anything. Write only in /home/user/mesozoic-skins/stegosaurus_stenops/ and S/build/stegosaurus/ . Do not start other agents.
+
+Report when stage A is done, in the form that SCULPTOR.md gives (under 500 words, paths of the pictures, check table, what is still weak, what you need). You keep your context: I will answer with corrections, then with stage B.

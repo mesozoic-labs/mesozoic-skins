@@ -6,8 +6,8 @@ Folder in the repository: `keuppia_levante/`. Finished file: `keuppia_levante.bl
 Evidence: `S/evidence/keuppia/BRIEF.md` and `evidence.json` (checked; they win over every number below), with `figures/`, `fossils.json`, `surface.json` and `movement.json` behind them.
 Finished relative: `nanaimoteuthis_haggarti/`, the giant finned octopus. What both need is in the kit now: `arm, strips, cups, creases, dense, crossing, soft, swimming, sea, measure, tones` in `tools/sculptkit/`. Read its README on them first.
 
-**The animal.** A small, firm, muscular octopus of the Late Cretaceous, about 95 million years old, from Lebanon. It is known from flattened fossils that show the whole outline: mantle, eight arms with their suckers, eyes, ink sac and two shell
-blades in the back. 316 mm from the mantle tip to the tips of the arms laid straight, body 50 mm wide, about 170 g: it fits into two hands. It is NOT a small copy of the giant octopus. That one is soft, deep-webbed, one-rowed and slow. This one is an ordinary-looking,
+**The animal.** A small, firm, muscular octopus of the Late Cretaceous, about 95 million years old, from Lebanon. Only ONE flattened fossil, the holotype MSNM i26320a, shows the outline of the body and the arms, with eyes, ink sac and two shell
+blades in the back; a second one shows only arms with suckers. The guide has to say so. 316 mm from the mantle tip to the tips of the arms laid straight, body 50 mm wide, about 170 g: it fits into two hands. It is NOT a small copy of the giant octopus. That one is soft, deep-webbed, one-rowed and slow. This one is an ordinary-looking,
 quick, smooth-skinned octopus with two rows of small suckers, a shallow web, arms that are thin for its body, and the bar-shaped pupil of an octopus. The feeling: alert, elegant, wet and firm, a living animal that a diver has just met.
 
 ## Axes, sides and names (settled, do not change)
