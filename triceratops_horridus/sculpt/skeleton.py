@@ -104,12 +104,11 @@ def bodies():
     at = {name: joint(name) / 1000 for name in entries("joints")}
     centra = {name: np.array((x, 0, z)) for name, (x, z) in SPEC["skeleton"]["centra"].items()}
     jaw = at["jaw_joint"] * (1, 0, 1)
-    opens = (("dentary_open", "y", 0, SPEC["mouth"]["opens"]),)
     made = {
         "trunk": Bone(None, (0, 0, at["hip"][2]), (), (((-0.55, 0, 1.85), (1.95, 0, 1.45), 0.70),)),
         "cervicals": Bone("trunk", centra["C7"], _joints("cervicals")),
         "skull": Bone("cervicals", at["head"], _joints("skull")),
-        "dentary": Bone("skull", jaw, opens),
+        "dentary": Bone("skull", jaw, joints("dentary", {"open": (0, SPEC["mouth"]["opens"])})),
     }
     tail = [centra["Ca1"], centra["Ca10"], centra["Ca22"], np.array((*SPEC["tail_tip"][:1], 0, SPEC["tail_tip"][1]))]
     for i in range(3):

@@ -238,8 +238,8 @@ def shelter(field, vertices, normal, reach=(4, 9, 20, 45, 90)):
 
 
 def openness(vertices, faces, normal, reach, start, rays=48):
-    """The same for a mesh that has no field, or with thin sheets close together, such as a gathered web: how much of
-    the open each vertex sees when it looks around it. That takes about 0.2 ms for a vertex.
+    """What shelter() tells, for a mesh that has no field or has thin sheets close together, such as a gathered web: how
+    much of the open each vertex sees when it looks around, from 0 to 1. That takes about 0.2 ms for a vertex.
 
     What lies farther away than reach does not count. The rays begin at start above the surface. It has to be less than
     the narrowest gap between two folds.

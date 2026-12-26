@@ -3,8 +3,11 @@
 A leg is sculpted on the animal itself, on the left side, in mm. A foot stands in a level frame of its own (h, a Frame
 laid on the field): x forward along the middle toe, y outward and z up from the ground. A digit is a dictionary: tip,
 the x and y of the front edge of its hoof, turn, by how many degrees it points outward, and width, length and height of
-its hoof. rise and reach say how high and how far back the flesh of the toe goes, 1 for a main toe, and tops how high
-the hoof stands over the ground at distances behind its tip, so that it just covers the bone.
+its hoof. rise and reach say how high and how far back the flesh of the toe goes, 1 for a main toe. tops has rows of a
+distance behind the tip and how high the hoof stands over the ground there, so that it just covers the bone.
+
+Column and toes run on a little below the ground. When everything is laid, Field.floor() cuts them flat. hoof() does
+that by itself. A digit that hangs over the ground gets a frame of its own that stands so much higher.
 
 The small lengths in here fit a hind foot that is 55 cm long. size makes them larger or smaller with the foot: it is 0.5
 for one that is half as long.
@@ -21,7 +24,8 @@ from .folding import rings
 class Shaft:
     """Places round a bone: a share of the way along it, then mm to the front of it and mm outward.
 
-    start and end are its joints. out says roughly which way is outward. Front and outward stand square to the bone.
+    start and end are its joints. out says roughly which way is outward. Front and outward stand square to the bone. One
+    that lies level and points straight ahead has no front.
     """
 
     def __init__(self, start, end, out=(0, 1, 0)):
@@ -37,6 +41,7 @@ class Shaft:
         return self.start + share * (self.end - self.start) + front * self.front + out * self.out
 
     def path(self, rows):
+        """The places of several such rows: share, mm to the front and mm outward."""
         return np.array([self(*row) for row in rows])
 
 
@@ -44,8 +49,12 @@ def limb(f, start, end, rows, blend):
     """The flesh round one long bone between two joints.
 
     Each row is a section: the share of the way along the bone, how far its middle lies in front of the bone and outside
-    it, half its width, and its thickness behind and in front of that middle. Let the rows run on past both joints, from
-    a share below 0 to one above 1. Otherwise a slit stays open in the bend.
+    it, half its width, and its thickness behind and in front of that middle. Keep the middles close to the bone and
+    shape the limb with the two thicknesses. Where the line of the middles bends more sharply than the sections are
+    thick, ribs appear on its inner side.
+
+    Let the rows run on past both joints, from a share below 0 to one above 1. Otherwise a slit stays open in the bend.
+    Make the first and the last about half as thick, so that the ends lie hidden in what comes next.
     """
     rows = np.array(rows, float)
     path, sections = Shaft(start, end).path(rows[:, :3]), np.column_stack([rows[:, 3:], np.full(len(rows), 2.2)])
@@ -77,8 +86,12 @@ def _beside(part, joint):
 def column(h, rows, blend=50, spacing=8.0):
     """The leg standing on its pad, from level sections: height, middle in x and y, half width, back, front, squareness.
 
-    An eighth number turns the section outward, in degrees. A sweep would fold where its wide sections meet in the bend
-    above the pad. So the distances are worked out here on a grid, level by level. spacing is the mm between its points.
+    The rows rise from a little below the ground. Make the last one about half as wide as the leg. Then the column ends
+    inside the leg and leaves no step. An eighth number turns the section outward, in degrees.
+
+    A sweep would fold where its wide sections meet in the bend above the pad. So the distances are worked out here on a
+    grid, level by level. spacing is the mm between its points. Its usual value and that of blend suit a foot 55 cm
+    long.
     """
     rows = np.array([(*row, 0.0)[:8] for row in rows], float)
     reach = rows[:, 3:6].max() + 1.2 * blend

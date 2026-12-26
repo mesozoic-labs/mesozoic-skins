@@ -167,6 +167,9 @@ class Walk:
     model holds the bones with their masses, and bones is what it was written from. skin is the skin and the hooves of
     the left foot and the left hand of the sculpture, {"hind": places, "fore": places}. What lies less than sole over
     the ground in it can touch the ground.
+
+    turns has the course of each joint that does not carry a foot, {name: radians for each frame}. A back that bends has
+    joints that this module does not know. Add their course there before calling the Walk, and the legs follow.
     """
 
     def __init__(self, model, bones, names, c, skin, sole):

@@ -107,10 +107,11 @@ def crown(rng, ends, count, long, wide, reach, *leaf):
 
 
 def conifer(rng, high, thick, bare, wide):
-    """A tree with a straight trunk, grooves at its foot, and whorls of feathery branches: its wood and its leaves.
+    """A tree with a straight trunk, wider at its foot, and feathery branches all round it: its wood and its leaves.
 
     high is its height and thick its radius. The lowest branches grow at the height bare, and below the top they get
-    longer by wide for each meter.
+    longer by wide for each meter. A tree of any height has a branch every 0.21, leaves 0.35 to 0.75 long, and at the
+    ground a radius that is larger by 0.2.
     """
     z = np.concatenate([[-0.4, 0, 0.3, 0.8, 1.6], np.linspace(3, high, 12)])
     radius = thick * (1 - z.clip(0) / (high + 0.4)) + 0.34 * np.exp(-(z + 0.4) / 0.7)

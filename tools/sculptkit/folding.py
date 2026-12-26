@@ -102,7 +102,8 @@ def bend(f, rng, joint, folds, tilt, fan, side, ahead, reach):
 
     joint is its center. Each fold is a row: its height over the joint along the limb, its middle and span as angles,
     width and depth. tilt says by how many degrees below level the bend opens, fan how much the folds run together, from
-    0 to 1. ahead is 1 for a limb that bends to the front and -1 for one that bends to the back.
+    0 to 1. ahead is 1 for a limb that bends to the front and -1 for one that bends to the back. The skin is looked for
+    up to reach mm from the joint.
     """
     tilt = np.deg2rad(tilt)
     front = np.array((ahead * np.cos(tilt), 0, -np.sin(tilt)))
@@ -118,6 +119,7 @@ def spread(f, rng, edge, folds, side, above, waver, reach):
 
     Each fold is a row: how far it rises over the edge at the far end, the share of the way along the edge where it
     begins, its depth and width. above is how high over the edge they run together, waver how unsteady their lines are.
+    The skin is looked for up to reach mm to the left and right of these lines.
     """
     for rise, start, depth, width in folds:
         share = np.linspace(start, 0.98, 9)
@@ -132,8 +134,8 @@ def spread(f, rng, edge, folds, side, above, waver, reach):
 def furrows(f, rng, lines, side, waver, reach):
     """Soft furrows between muscles down the side of the body, and low ridges where the depth is below 0.
 
-    Each has its line on the left side, half its width and its depth. waver is how far a side strays from that line, and
-    the skin is looked for up to reach mm from the middle of the animal.
+    Each has its line on the left side, half its width and its depth. waver is how far a side strays from that line. The
+    skin is looked for on both sides of 0.6 times the y of the line, up to reach mm away. So y may be a rough guess.
     """
     for groove in lines:
         line = np.array(groove["line"], float)
@@ -156,7 +158,7 @@ def vent(f, rng, c, down):
     from and to are the x of its ends, and under is a height inside the body from where the skin is looked for in the
     direction down. The slit has a width, a depth and a line that sways by so many mm. A lobe is a bump: how far it lies
     ahead of the middle and to the left, its three radii and its height. A fold across has its x, how far its ends lie
-    ahead of that, y of its middle, half its length, its width and depth.
+    ahead of that, y of its middle, half its length, its width and depth. The skin may lie no more than 400 mm away.
     """
     down, line, least = np.asarray(down, float), slit(c), 0.6 * c["width"]
     middle = f.trace(line, down)[6]

@@ -566,11 +566,15 @@ class Field:
         return points
 
     def edge(self, point, direction, reach=400.0):
-        """The outermost surface point met when looking back along direction, for placing details."""
+        """The outermost surface point met when looking back along direction, for placing details. See trace()."""
         return self.trace([point], direction, reach=reach)[0]
 
     def trace(self, points, direction, sink=0.0, reach=400.0):
-        """Drop a path onto the surface along a direction (one, or one per point), optionally sinking it below."""
+        """Drop a path onto the surface along a direction (one, or one per point), optionally sinking it below.
+
+        The direction leads out of the body. The surface is looked for on the way back, from reach mm outside each
+        point to reach mm inside it, and the first one met counts.
+        """
         points = np.asarray(points, float)
         direction = np.broadcast_to(np.asarray(direction, float), points.shape)
         direction = direction / np.linalg.norm(direction, axis=1, keepdims=True)

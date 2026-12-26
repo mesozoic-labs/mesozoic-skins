@@ -19,7 +19,12 @@ def soles(feet, size=1.0):
     """What presses the ground at rest: circles of the pad and the toes in x, y and radius, for each foot.
 
     feet holds for each bone that lies in a print, without its side, the numbers of the foot in mm as limbs.py takes
-    them, and the frames.Frame that sets it on the ground: {"toes": (numbers, frame)}. size is 1 for feet 55 cm long.
+    them, and the frames.Frame that sets it on the ground: {"toes": (numbers, frame)}. The numbers are a dictionary with
+    the rows for column() in column and the digits in digits: {name: digit}. size is 1 for feet 55 cm long.
+
+    The pad becomes one circle as wide as its lowest section. For a foot that is far from round, such as a hand that is
+    wider than long, write circles of your own: an array of x, y and radius in meters for each foot, under names such as
+    left_fingers.
     """
     out = {}
     for bone, (c, frame) in feet.items():

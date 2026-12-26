@@ -156,8 +156,10 @@ def lay(ground, skin, lines, chosen, broad, rng, seed, rounds=3, say=print):
     """The layout of all scales of a hide, as a scales.Mosaic.
 
     ground is a scales.Ground, and skin the namespace that scales.py describes. lines are the folds, chosen is a Placed,
-    and broad is how wide the large scales usually are. The scales beside folds take their random numbers from rng, and
-    the others follow from seed and from their place.
+    with empty arrays if nothing was chosen, and broad is how wide the large scales usually are. The scales beside folds
+    take their random numbers from rng, and the others follow from seed and from their place.
+
+    The large scales that lie at random do not keep away from the chosen ones. Set the skin's dense to 0 round those.
     """
     lines = [line for line in lines if ground.tree.query(line)[0].max() < ELSEWHERE]
     valley = cKDTree(np.vstack(lines)) if lines else None

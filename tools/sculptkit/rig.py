@@ -408,7 +408,8 @@ def frames(model, poses):
 def write_rig(folder, model, motion, way, species, size, name="walk", along=None, together=None, fps=FPS):
     """Save NAME.npz with the motion for MuJoCo, and rig.npz with the skeleton and its animations for Blender.
 
-    motion is one loop with one pose per row, fps of them for a second, and way is how far forward it goes, in meters.
+    motion is one loop with one pose per row, fps of them for a second, and way is how far forward it goes, in meters,
+    less than 0 for an animal that moves toward -x.
     NAME.npz ends with the first pose again, that much farther on, so everyone can see that the loop closes and where.
     along and together are those of sweep().
     """

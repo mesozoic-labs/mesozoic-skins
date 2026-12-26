@@ -5,14 +5,20 @@ skin at its foot. There the skin climbs a little way up the horn, thins out and 
 same on the left and on the right: collar(). The numbers of that skin come as a dictionary, c in here:
 
 edge, tilt, saddle, highest: where the skin ends, in mm along the horn. That line lies higher by tilt at the angle
-    highest round the horn, and by saddle there and opposite. uneven is how far it strays from that.
+    highest round the horn, in degrees from ahead over up, and by saddle there and opposite. uneven is how far it
+    strays from that.
 length, height, blend: how far down the horn the roll reaches from its edge, how thick it is and how softly it ends
     below.
 flare, flare_blend: rows of mm from the edge, up the horn positive, and how far outside the horn the flesh lies there
     that swells round the root and carries it. Let the first row lie so deep that the horn is in the body there on every
     side. Otherwise a gap may stay open.
 wrinkles: rows of mm below the edge, width and depth. follows: how far outside the horn the skin may lie where they
-    begin to fade and where they are gone. seed: which of all uneven lines this is.
+    begin to fade and where they are gone. Without it they follow the skin as far as it is looked for. seed: which of
+    all uneven lines this is.
+
+A plate is a horn as well. In its Cone at is the height over its foot, center and long follow its outline, and high is
+half its thickness. Let high go down to almost nothing over the last tenth of the height. Then the rim is as thin at the
+top as in front and behind.
 """
 
 import numpy as np
@@ -23,8 +29,10 @@ from . import surface
 class Cone:
     """The surface of a horn: at a distance along it, at an angle round it, and so many mm outside it.
 
-    at and center are places on its axis from the root to the tip and their distances along it. long is half its width
-    along ahead, high its height over the axis along up and low its depth below it. A blade is a cone with a small high.
+    at holds rising distances along its axis from the root to the tip, and center the place of the axis at each of them.
+    ahead and up are two directions square to each other in which each section lies, one for all sections or one for
+    each. long is half the width of the horn along ahead, high its height over the axis along up and low its depth below
+    it. An angle round the horn is in radians, 0 toward ahead and a quarter turn toward up.
     """
 
     def __init__(self, at, center, long, high, ahead, up, low=None):
@@ -67,8 +75,9 @@ def bent(base, rise, outward, diameter, oval, count=49):
     """The Cone of a horn that leaves its base in one direction and bends to another.
 
     The other four are rows of a distance from the base along the horn, less than 0 inside the flesh, and a value there.
-    rise is an angle in degrees from straight ahead up, outward one to the left. oval is the height as a share of the
-    width.
+    rise is an angle in degrees from straight ahead up, 180 straight back, and outward one to the left. oval is the
+    height as a share of the width, which lies level. The horn may not bend through straight up: there its left and its
+    right would change places. Give a Cone of your own for that.
     """
     diameter, oval = np.array(diameter, float), np.array(oval, float)
     at = np.linspace(diameter[0, 0], diameter[-1, 0], count)
@@ -116,7 +125,8 @@ def collar(h, cone, c, sides, sheet=None):
     The flesh that swells round the root is a solid whose sections stand square to the axis of the horn. On a blunt horn
     where the skin ends askew, on a plate that leans or a spike that leaves the body at a slant it has to follow the
     surface of the horn instead. Then sheet makes it a layer so many mm thick: more than the flare is high, or a gap
-    stays under it, and no more than flare and horn together.
+    stays under it, and no more than flare and horn together. In a plate the layers of both faces have to meet. If a
+    pocket of a few mm stays between them, the mesh cannot follow it, and the edge of the skin crumbles.
     """
     turn, where = np.linspace(0, 2 * np.pi, 49), 0 if len(sides) > 1 else sides[0]
     # Bone and flesh swell round the root and carry the horn.
@@ -199,9 +209,11 @@ def depth(points, pieces, jaw=None):
     """How many mm deep each point lies in horn. Below 0 it is free.
 
     pieces holds for each sheath or beak its field, the low and the high corner of a box round it, whether there is only
-    this one and no twin on the right, and whether it goes with the lower jaw. jaw tells how much each point goes with
-    the lower jaw. Then the lower beak covers only what moves with it, and the upper beak only what does not: the mouth
-    opens.
+    this one and no twin on the right, and whether it goes with the lower jaw. mesh.Solid() makes the field of a sheath,
+    and the box needs a few mm more than the sheath on every side.
+
+    jaw tells how much each point goes with the lower jaw. Then the lower beak covers only what moves with it, and the
+    upper beak only what does not: the mouth opens.
     """
     out = np.full(len(points), -1e3)
     for side in (1, -1):
@@ -221,7 +233,8 @@ def visible(v, f, deep, hidden, strip, rounds=12):
 
     What lies deeper than hidden mm is covered. Every triangle stays of which a part comes out of the horn, and behind
     it a narrow strip that runs on under the horn, down to the depth strip and over no more than so many rounds of
-    triangles.
+    triangles. On a part that bends, such as a back with plates, let the skin close to the horn move with the bone of
+    the horn. Otherwise the edge of this strip comes out.
     """
     covered = deep > hidden
     seen = np.isin(np.arange(len(v)), f[~covered[f].any(1)])  # Beside the lower beak these are several pieces.

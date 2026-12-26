@@ -159,7 +159,7 @@ def pixels(v, f, uv, size):
 
 
 def pixels_at(v, f, uv, size):
-    """The same round each vertex."""
+    """How many mm of skin one pixel covers round each vertex: the mean of the triangles there, as pixels() gives it."""
     own = np.repeat(pixels(v, f, uv, size), 3)
     return np.bincount(f.ravel(), own, len(v)) / np.maximum(np.bincount(f.ravel(), minlength=len(v)), 1)
 
@@ -274,8 +274,10 @@ def save_images(folder, name, images):
 
 
 def save_small(folder, name, images, step, quality=93):
-    """The same in smaller files, for the large images of a large animal: NAME_color.jpg, NAME_mujoco.jpg,
-    NAME_rough.jpg at half the size, and NAME_relief.png (16-bit) in steps of so many mm.
+    """Write what save_images() writes in smaller files, for the large images of a large animal: NAME_color.jpg,
+    NAME_mujoco.jpg, NAME_rough.jpg at half the size, and NAME_relief.png (16-bit) in steps of so many mm.
+
+    Returns how much height in meters black to white spans in the relief.
 
     The relief images look nearly black when opened: one step of the relief is one gray, so a few thousand of the 65,535
     grays are all they use. Spread over all grays the same steps would fill much larger files.

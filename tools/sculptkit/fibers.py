@@ -36,6 +36,10 @@ class Horn:
     and left, how far it lies from the edge of the skin and from the end or the cutting edge in mm, ahead and up, the
     direction away from the axis of the horn, and wide, half the width of the horn there. An angle instead of that
     direction would jump somewhere, and a triangle there would get all angles between.
+
+    On a flat plate wide is how far the vertex itself lies from the axis, np.hypot(ahead, up). With half the width of
+    the plate the fibers would run across it. Measure along square to the edge of the skin and not along a leaning axis.
+    left may be the distance to the nearest rim. Then the worn color of the end runs all the way round.
     """
 
     def __init__(self, pieces, back, polish, shade, dust):
@@ -113,6 +117,7 @@ def hoof_places(v, f, digits):
     """For each vertex of the hooves: which hoof, how far behind its tip, how far across, and its height, all as shares.
 
     digits lists the hooves of the left side as pairs: the frame of the foot, and the digit as limbs.py describes it.
+    Hoof wants the result in carry.
     """
     count, label = surface.pieces(f, len(v))
     out = {name: np.zeros(len(v)) for name in ("hoof", "behind", "across", "high", "long")}
@@ -134,7 +139,8 @@ def hoof_places(v, f, digits):
 
 
 def hoof_charts(v, f, places):
-    """The worn upper face and the sole of each hoof."""
+    """Label and density for atlas.unwrap(): the worn upper face and the sole of each hoof are charts, all as fine as
+    each other. places comes from hoof_places()."""
     down = surface.normals(v, f)[f].mean(1)[:, 2] < -0.55
     return 2 * places["hoof"][f[:, 0]].astype(int) + down, None
 

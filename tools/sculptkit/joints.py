@@ -13,7 +13,7 @@ from . import rig
 from .surface import step
 
 #: The axis of every kind of joint. A positive turn lowers what lies ahead and carries what hangs down backward.
-AXES = dict.fromkeys(("pitch", "swing", "elbow", "wrist", "bend", "knee", "ankle"), "y")
+AXES = dict.fromkeys(("pitch", "open", "swing", "elbow", "wrist", "bend", "knee", "ankle"), "y")
 AXES |= {"yaw": "z", "turn": "z", "roll": "x", "spread": "x", "tilt": "x"}
 #: The parts of a body: the front is neck and head. The two legs on the right have numbers of their own after these.
 TRUNK, FRONT, TAIL, HIND, FORE = range(5)
@@ -88,10 +88,12 @@ def divided(f, owner, free, right, soft):
 
 
 def chain(v, at, ways, spans):
-    """How much each place of a neck or a tail goes with its pieces: one column for each, each row adding up to 1.
+    """How much each place of a neck, tail or back goes with its pieces: one column for each, each row adding up to 1.
 
     at holds the joints between two pieces, from the trunk outward, and ways the direction in which the part goes on at
-    each of them. The skin gives way over so many meters before and after a joint as spans says.
+    each of them. So the first column is for what lies before the first joint, and there is one more than there are
+    joints. The skin gives way over so many meters before and after a joint as spans says. About 0.7 times the distance
+    to the next joint lets the part bend evenly all along. With much less it breaks into flat pieces between the joints.
     """
     out, rest = [], np.ones(len(v))
     for joint, way, span in zip(at, ways, spans, strict=True):

@@ -19,7 +19,11 @@ def angles(rows):
 
 
 class Frame:
-    """An origin, three axes and a scale. Calling it turns points of the part into points of the animal."""
+    """An origin, three axes and a scale. Calling it turns points of the part into points of the animal.
+
+    origin is where the zero of the part lies in the animal, in mm. The rows are the x, y and z axes of the part as the
+    animal sees them, which is what field.rotation() returns. A part twice as large has the scale 2.
+    """
 
     def __init__(self, origin, rows=None, scale=1.0):
         self.origin = np.asarray(origin, float)
@@ -30,12 +34,15 @@ class Frame:
         return self.origin + self.scale * np.asarray(points, float) @ self.rows
 
     def turn(self, vectors):
+        """Directions of the part as directions of the animal."""
         return np.asarray(vectors, float) @ self.rows
 
     def back(self, points):
+        """Points of the animal as points of the part."""
         return (np.asarray(points, float) - self.origin) @ self.rows.T / self.scale
 
     def on(self, field):
+        """A field of the animal on which the shapes can be laid in the coordinates of this frame."""
         return Laid(field, self)
 
 
@@ -45,7 +52,11 @@ def at_joint(joint, own, rows, scale=1.0):
 
 
 class Laid:
-    """The kit's shapes, given in a frame's own coordinates and sizes and added to the animal's field."""
+    """The kit's shapes, given in a frame's own coordinates and sizes and added to the animal's field.
+
+    They want what the functions of Field with the same names want. The direction for edge() and trace() points out of
+    the body: the skin is found on the way back, from reach mm outside the place to reach mm inside it.
+    """
 
     def __init__(self, field, frame):
         self.field, self.frame = field, frame

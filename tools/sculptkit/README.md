@@ -36,7 +36,7 @@ that is half as long.
 | `jaws.py` | A mouth that opens: the cut between the lips, the hollow behind it, and how the skin goes with the jaw |
 | `mesh.py` | Lay a mesh on the form (`carve`), cut it, thin it out, and tell the distance to it (`Solid`) |
 | `patches.py` | Which kind of skin covers each place. Where two kinds meet, their numbers mix |
-| `scales.py`, `layout.py` | Scales that are drawn one by one: how they share the skin, and where they lie along folds, in rows and round larger ones |
+| `scales.py`, `layout.py` | Scales that are drawn one by one: how they share the skin, where they lie along folds, in rows and round larger ones, and how they stand out (`Relief`) |
 | `fibers.py` | The paint of horns, beaks and hooves |
 | `joints.py`, `masses.py` | Joints, how the skin goes with them (`divided`, `leg`, `chain`), and how heavy each part is |
 | `walk.py` | The walk: feet that roll over the ground, and a body that keeps its balance over them. Also poses at rest |
@@ -45,8 +45,8 @@ that is half as long.
 Sculpt the skin in one field, and each horn, beak and hoof in a field of its own, because they become meshes of their
 own. `jaws.skin` lays the mesh of the skin with the mouth wide open and closes it again. If the mouth stays closed, take
 `mesh.carve`. `horns.visible` tells which skin can be seen beside the horn. Leave the rest away before `atlas.lay_out`
-cuts the skin into charts. `layout.lay` lays the scales on the finished mesh, and a painter of the animal's own gives
-them color and relief.
+cuts the skin into charts. `layout.lay` lays the scales on the finished mesh, and `scales.Relief` gives them their form.
+Their colors, and the finer relief on them, come from a painter of the animal's own.
 
 `walk.Walk` wants a model with its masses (`masses.loaded`), what its bones are called (`Names`), the numbers of the
 walk, and the skin of the left foot and hand on which it rolls. Hind and fore legs may be of unlike length and stand for
@@ -74,6 +74,7 @@ The `rigging.py` of each animal says how much each place of the skin moves with 
 octopus work that out from where a place lies. The Triceratops first gives every place to a part of the body and marks
 the skin between two parts as free. There `weigh` lets the skin share the movement of both, evenly over the surface and
 never through the air. So a leg cannot pull at the belly that it only comes close to. `blur` makes the result softer.
+`joints.divided` does both for any animal on four legs.
 
 A bone can list its flesh as cylinders. `owners` tells for any point which of these bones has the nearest flesh. The
 Velociraptor and the Triceratops find out with it how heavy each bone is.

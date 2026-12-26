@@ -5,7 +5,7 @@ In the notes, `S/` means the scratch folder of the session. `S/next` and `S/labs
 
 ## State on 26 December 2026, 20:15 UTC
 - **Evidence:** complete for both animals and checked by a second reader. Start with `BRIEF.md`; `evidence.json` holds every number with its source and its label; `MODEL_COMPARISON.md` compares it with the training models in mesozoic-labs. For the Stegosaurus these three files replace `skeleton.json`, `surface.json` and `movement.json`, which stay as a record.
-- **Shared code:** both parts are in `tools/sculptkit` on this branch. Triceratops and giant octopus came back identical with the first version. The second reader of the sea part is done and the corrections are in; the second reader of the land part is still at work. After that both animals are to be rebuilt and compared once more.
+- **Shared code:** both parts are in `tools/sculptkit` on this branch, with the corrections of their second readers. Triceratops and giant octopus came back identical with the first version (commit dc24cfc); before the pull request they are to be rebuilt and compared once more.
 - **Sculptures:** both forms are being modeled (`keuppia_levante/`, `stegosaurus_stenops/`; not committed yet). Paint, joints, movement and guides follow.
 - **Training models in mesozoic-labs:** the correction of both is under way in local copies, following `briefs/training_models/`. The website follows after that.
 

@@ -62,7 +62,10 @@ def _fit(v, n, a, b, c):
 
 
 def edges(f, count):
-    """The inner edges: their ends, the corners opposite on either side, and the two triangles. Also all edges as keys."""
+    """The inner edges: their ends, the corners opposite on either side, and the two triangles. Also all edges as keys.
+
+    crossing.edges() is enough if only the ends are wanted.
+    """
     ends = np.concatenate([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]])
     other, own = np.concatenate([f[:, 2], f[:, 0], f[:, 1]]), np.tile(np.arange(len(f)), 3)
     key = ends.min(1) * count + ends.max(1)
@@ -107,7 +110,7 @@ def _turned(f, rows, order, count):
 
 
 def flip(v, f, n, passes=8):
-    """Turn edges until the triangles face the way the surface does. n is the direction of the surface at each vertex."""
+    """Turn edges until the triangles face the way the surface does. n is the surface's direction at each vertex."""
     f = f.copy()
     for _ in range(passes):
         rows, key = edges(f, len(v))
@@ -259,7 +262,8 @@ def _near(f, count, chosen, rings=2):
 def mend(field, v, f, n, rounds=12):
     """Smooth the few spots that have crumpled. settle() leaves them, because every small step first makes them worse.
 
-    Each spot is drawn even and laid on the surface again, and kept that way only if fewer triangles face wrongly then.
+    Each spot is drawn even and laid on the surface again, by no more than 4 mm in each round. It is kept that way only
+    if fewer triangles face wrongly then.
     """
     lies = _lies(v, f, n, np.arange(len(f)))
     bad = np.zeros(len(v), bool)
@@ -323,7 +327,10 @@ def section(v, f, axis, at):
 
 
 def cut(v, f, side):
-    """Cut a mesh along the line where side, a number for each vertex, is 0. Also tells which triangles lie above 0."""
+    """Cut a mesh along the line where side, a number for each vertex, is 0. It may be infinite far from that line.
+
+    Returns the vertices, the triangles, and which of these lie above 0.
+    """
     side, middle = np.clip(side, -99.0, 99.0), np.clip(side, -99.0, 99.0)[f].sum(1)
     ends = np.unique(np.sort(np.concatenate([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]]), axis=1), axis=0)
 
@@ -373,7 +380,11 @@ def _open(f):
 
 
 def _borders(f):
-    """The open borders of a mesh, each as a ring of vertices in the order in which its triangles name them."""
+    """The open borders of a mesh, each as a ring of vertices in the order in which its triangles name them.
+
+    surface.loops() finds the same rings and is the one to use elsewhere. It begins them at other vertices, and that
+    would lay the triangles between two boxes in another way.
+    """
     after, out = dict(_open(f).tolist()), []
     while after:
         ring = list(after.popitem())
@@ -438,7 +449,9 @@ def start(field, boxes):
 
     The faces of two neighbors lie one fine voxel apart. There the open borders of their meshes are joined. A grid grows
     beyond high until it measures a multiple of four voxels. Choose the faces so that it does not grow into the next
-    box, where triangles would then lie over each other.
+    box, where triangles would then lie over each other. One that is such a multiple already keeps its size.
+
+    Only the largest piece comes back. A shape of the field that does not touch it is missing from the mesh.
     """
     apart = 3 * max(voxel for *_, voxel in boxes)
     made = [surface.extract(field, *box) for box in boxes]
@@ -456,10 +469,11 @@ def start(field, boxes):
 
 
 def carve(field, boxes, size, error, shortest, rounds=3, say=lambda line: None):
-    """From a field to its finished mesh.
+    """From a field to its finished mesh in one piece. It is closed unless the body goes on beyond the boxes.
 
     boxes are for start(). size(points) is how long the edges of the triangles may be at each place, and error(points)
-    how far their middle may lie off the surface. No edge is split for that below the length shortest.
+    how far their middle may lie off the surface. No edge is split for that below the length shortest, nor where it is
+    less than 0.1 mm off.
     """
     v, f = start(field, boxes)
     say(f"{len(f):,} triangles to start with")

@@ -12,7 +12,8 @@ def _left_of(a, b, p):
 def fill(meshes, cell):
     """The middles in mm of all cells, cell mm wide, that lie inside any of these closed meshes with vertices in mm.
 
-    A mesh may cross itself: what any part of it encloses is inside.
+    A mesh may cross itself: what any part of it encloses is inside. If it does not and only the volume is wanted,
+    measure.volume() is quicker.
     """
     low = np.min([v.min(0) for v, _ in meshes], 0) - cell
     count = np.ceil((np.max([v.max(0) for v, _ in meshes], 0) + cell - low) / cell).astype(int)
@@ -46,7 +47,8 @@ def loaded(bones, owner, places, mass):
     """The same bones with the mass of the flesh round them, its middle and how widely it is spread.
 
     The flesh is given in cells: owner is the number of the bone in bones that each goes with, places are their middles
-    in meters and mass is in kg.
+    in meters and mass is in kg. Every bone needs a few of them, also the thin end of a tail. If one has none, take
+    smaller cells.
     """
     out, x = {}, np.ascontiguousarray(places.T)
     for i, (name, bone) in enumerate(bones.items()):

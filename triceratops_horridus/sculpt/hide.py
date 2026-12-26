@@ -1,7 +1,6 @@
 """Paint the hide: the relief of its scales, the grooves and folds between them, their colors, dust and mud."""
 
 import numpy as np
-from scipy.special import ndtri
 
 import accents
 from colors import TONE
@@ -47,31 +46,18 @@ class Hide:
     """The painter for atlas.bake().
 
     Its spots bring along size, open, raised, pixel, tone, what accents.places() gives, and the strengths of the fine
-    folds.
+    folds. Most scales are cobbles and the others plates: casts of the skin of the specimen Lane show both.
     """
 
     def __init__(self, mosaic, skin, color, cones):
-        self.mosaic, self.cones, self.color = mosaic, cones, color
-        at, chance, kind = mosaic.vertex, mosaic.chance, mosaic.kind
-        domes, pick = skin.domes[at], chance[:, 1]
-        # 0 is a dome, 1 a plate. Between the two kinds lies a gap, but every scale is a little different.
-        dome, plate = pick / np.maximum(domes, 1e-6), (pick - domes) / np.maximum(1 - domes, 1e-6)
-        self.flat = np.where(pick < domes, 0.28 * dome, 0.6 + 0.4 * plate)
-        self.high = skin.dome[at] * (1 - self.flat) + skin.plate[at] * self.flat
-        self.high *= np.interp(chance[:, 2], (0, 1), (0.7, 1.3))
-        self.groove = 0.42 * skin.groove[at]
-        self.across = np.maximum(mosaic.across, 0.4 * mosaic.size)
-        # The points that felt out the depth of a scale miss its very middle by a little.
-        self.deep = np.maximum(1.05 * mosaic.deep, 0.22 * self.across)
+        self.mosaic, self.cones, self.color, self.form = mosaic, cones, color, scales.Relief(mosaic, skin)
         # A large scale among small ones has a groove, a border and a surface of its own.
+        kind, form = mosaic.kind, self.form
         lone = kind >= ROW
-        self.groove[lone] = np.maximum(self.groove[lone], 0.005 * mosaic.width[lone])
+        form.groove[lone] = np.maximum(form.groove[lone], 0.005 * mosaic.width[lone])
         self.own = np.where(kind > ORDINARY, np.maximum(mosaic.size, 0.45 * mosaic.width), mosaic.size)
-        self.high[lone] = np.interp(chance[lone, 2], (0, 1), (0.020, 0.030)) * mosaic.width[lone]
-        # No scale lies quite level. The later digits of the random numbers are as random as the first.
-        slope = ndtri(np.clip(61.8 * chance[:, [0, 3, 5]] % 1, 0.02, 0.98))
-        self.tilt = 0.055 * slope * (kind == ORDINARY)[:, None]
-        self.high[kind == TOE] += 1.0
+        form.high[lone] = np.interp(mosaic.chance[lone, 2], (0, 1), (0.020, 0.030)) * mosaic.width[lone]
+        form.high[kind == TOE] += 1.0
         self.which = np.full(len(kind), -1)
         self.which[cones.rows] = np.arange(len(cones.rows))
         #: How deep in the horn on the edge of the frill each scale lies, in mm. skin.carried() fills this in.
@@ -79,20 +65,12 @@ class Hide:
 
     def _relief(self, p, spot, number, edge, gap, inward, fold):
         """The height of the skin in mm over the bottom of the grooves, without what is already in the mesh."""
-        own, wide, flat, kind = self.own[number], self.across[number], self.flat[number], self.mosaic.kind[number]
+        own, wide, kind = self.own[number], self.form.across[number], self.mosaic.kind[number]
         x = np.clip((edge - gap) / (0.40 * wide), 0, 1)
-        # Most scales are cobbles, round right up to a narrow groove, so the curve begins almost at the border. Others are
-        # plates with round shoulders. Casts of the skin of the specimen Lane show both.
-        floor = 0.15 * gap
-        away = np.maximum(edge - floor, 0)
-        cobble = (1 - (1 - np.clip(away / np.maximum(self.deep[number] - floor, 0.1), 0, 1)) ** 2) ** 0.9
-        plate = 1 - (1 - np.clip(away / (0.24 * wide), 0, 1)) ** 2.2
-        z = (cobble + flat * (0.75 * plate - 0.75 * cobble)) * self.high[number]
-        z -= (self.tilt[number] * inward).sum(1) * step(away, 0, 0.12 * wide)
+        z, away = self.form(number, edge, inward, gap)
         rim = np.clip(away / np.where(kind == LARGE, 0.30 * wide, 0.36 * wide), 0, 1)
-        z = np.where(
-            kind > ORDINARY, (1 - (1 - rim) ** 3) * np.where(kind == LARGE, 0.039 * wide, self.high[number]), z
-        )
+        high = np.where(kind == LARGE, 0.039 * wide, self.form.high[number])
+        z = np.where(kind > ORDINARY, (1 - (1 - rim) ** 3) * high, z)
         cone = np.flatnonzero(kind == LARGE)
         if len(cone):
             which = self.which[number[cone]]
@@ -136,7 +114,7 @@ class Hide:
         number, edge, _, inward = self.mosaic(scales.bent(p, self.mosaic.felt(p, spot.size)), n)
         fold = self._fine_folds(p, spot)
         # The smallest scales are hardly larger than the pixels. Their grooves cannot be narrower than one.
-        gap = np.maximum(self.groove[number], 0.42 * spot.pixel) * (1 + fold)
+        gap = np.maximum(self.form.groove[number], 0.42 * spot.pixel) * (1 + fold)
         relief, x, grain, lines = self._relief(p, spot, number, edge, gap, inward, fold)
 
         kind, own = self.mosaic.kind[number], self.own[number]
@@ -155,7 +133,7 @@ class Hide:
         color[snout] = mix(color[snout], TONE["beak"] * 1.15, 0.45)
         deep = np.exp(-((np.maximum(edge, 0) / np.maximum(1.0 * gap, 0.55 * spot.pixel)) ** 1.8))
         # Domes have dark grooves between them. The seams between flat plates are narrow and hardly darker than the skin.
-        dark = np.clip(1.15 * deep, 0, 1) * (0.86 + 0.14 * fold) * (1 - 0.60 * self.flat[number])
+        dark = np.clip(1.15 * deep, 0, 1) * (0.86 + 0.14 * fold) * (1 - 0.60 * self.form.flat[number])
         color = mix(color, 0.72 * color + 0.12 * TONE["groove"], dark)
         # Little of the sky reaches the bottom of a groove, and no renderer finds that out from a relief image.
         bottom = 1 - np.clip(edge / np.minimum(0.07 * own, 4), 0, 1)

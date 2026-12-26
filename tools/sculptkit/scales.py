@@ -21,6 +21,7 @@ the scales keep to rows, the direction across them, their distance and how many 
 import numpy as np
 from numba import njit, prange
 from scipy.spatial import cKDTree
+from scipy.special import ndtri
 
 from . import surface
 from .pattern import noise
@@ -83,7 +84,7 @@ def _chance(cells, seed):
 
 
 class Ground:
-    """The skin that the scales lie on."""
+    """The skin that the scales lie on, a mesh in mm. No edge of its triangles may be longer than 40 mm."""
 
     def __init__(self, vertices, faces, normals=None):
         self.v, self.f = vertices, faces
@@ -178,8 +179,9 @@ def large(ground, skin, seed, broad, closed, rounds=3):
 
     broad is how wide they usually are, and closed(places, widths) says where none may lie. None are sown where the skin
     asks for less than 0.4 on a square meter. Some are lost beside folds and other large ones. So more are sown where
-    folds leave less room, and later rounds sow as many more where they are missing. Returns their places, the skin's
-    direction, the nearest vertex, their widths and their random numbers.
+    folds leave less room, and later rounds sow as many more where they are missing. None is ever taken away, so up to
+    40 percent more can come out than dense asks for. Returns their places, the skin's direction, the nearest vertex,
+    their widths and their random numbers.
     """
     share = broad / 115
     dense = np.where(skin.dense > 0.4, skin.dense, 0) * 1e-6
@@ -205,7 +207,7 @@ def large(ground, skin, seed, broad, closed, rounds=3):
 
 @njit(cache=True, parallel=True, fastmath=True)
 def _own(p, n, near, c, cn, weight, sharp, way, longer, number, edge, second, out):
-    """The scale of each point, how far its border is, the scale beyond that border and the way to the scale's middle."""
+    """The scale of each point, how far its border is, the scale beyond that border and the way to its own middle."""
     k = near.shape[1]
     for i in prange(len(p)):
         cost = np.empty(k)
@@ -279,14 +281,15 @@ class Mosaic:
         return size + (share * np.maximum(0.55 * width - size[:, None], 0)).max(1)
 
     def __call__(self, points, normals, near=None):
-        """The number of each point's scale, the distance in mm to its border, the next scale and the way to its middle."""
+        """The number of each point's scale, how many mm off its border is, the next scale and the way to its middle."""
         near = self.near(points) if near is None else near
         count = len(points)
         number, second = np.empty(count, np.int64), np.empty(count, np.int64)
         edge, out = np.empty(count, np.float32), np.zeros((count, 3), np.float32)
         _own(
             np.asarray(points, np.float64), np.asarray(normals, np.float64), np.asarray(near, np.int64),
-            self.center, self.normal, self.weight, CORNERS / self.size, self.way, self.longer, number, edge, second, out,
+            self.center, self.normal, self.weight, CORNERS / self.size, self.way, self.longer, number, edge, second,
+            out,
         )  # fmt: skip
         return number, edge, second, out
 
@@ -344,6 +347,51 @@ def even(ground, mosaic, skin, seed, rounds=3, slide=None, each=40):
     #: How far the middle of each scale lies from its border.
     mosaic.deep = deep
     return mosaic
+
+
+class Relief:
+    """How the ordinary scales stand out. Some are cobbles, round right up to a narrow groove, others are plates with
+    round shoulders.
+
+    For this the skin holds four more numbers for each vertex: dome and plate, how high a cobble and a plate stand in
+    mm, domes, which share of the scales are cobbles, and groove, how wide the grooves between the scales are in mm.
+
+    What follows from them for each scale of the mosaic is flat, from 0 for a cobble to 1 for a plate, high in mm,
+    groove, how many mm of it lie on this scale, across and deep, its size in mm, and tilt, which way it leans. The
+    painter may change these for kinds of scales of its own before it asks for the relief.
+    """
+
+    def __init__(self, mosaic, skin):
+        at, chance = mosaic.vertex, mosaic.chance
+        domes, pick = skin.domes[at], chance[:, 1]
+        # Between the two kinds lies a gap, but every scale is a little different.
+        dome, plate = pick / np.maximum(domes, 1e-6), (pick - domes) / np.maximum(1 - domes, 1e-6)
+        self.flat = np.where(pick < domes, 0.28 * dome, 0.6 + 0.4 * plate)
+        self.high = skin.dome[at] * (1 - self.flat) + skin.plate[at] * self.flat
+        self.high *= np.interp(chance[:, 2], (0, 1), (0.7, 1.3))
+        self.groove = 0.42 * skin.groove[at]
+        self.across = np.maximum(mosaic.across, 0.4 * mosaic.size)
+        # The points that felt out the depth of a scale miss its very middle by a little.
+        self.deep = np.maximum(1.05 * mosaic.deep, 0.22 * self.across)
+        # No scale lies quite level. The later digits of the random numbers are as random as the first.
+        slope = ndtri(np.clip(61.8 * chance[:, [0, 3, 5]] % 1, 0.02, 0.98))
+        self.tilt = 0.055 * slope * (mosaic.kind == 0)[:, None]
+
+    def __call__(self, number, edge, inward, gap):
+        """The height of the skin in mm over the bottom of the grooves, and how far each place lies inside its scale.
+
+        number, edge and inward come from the Mosaic: the scale of each point, how far its border is and the way to its
+        middle. gap is how far the groove reaches into the scale there, at least 0.4 pixels, or it would not show.
+        """
+        wide, flat = self.across[number], self.flat[number]
+        # The curve of a cobble begins almost at the border.
+        floor = 0.15 * gap
+        away = np.maximum(edge - floor, 0)
+        cobble = (1 - (1 - np.clip(away / np.maximum(self.deep[number] - floor, 0.1), 0, 1)) ** 2) ** 0.9
+        plate = 1 - (1 - np.clip(away / (0.24 * wide), 0, 1)) ** 2.2
+        z = (cobble + flat * (0.75 * plate - 0.75 * cobble)) * self.high[number]
+        z -= (self.tilt[number] * inward).sum(1) * step(away, 0, 0.12 * wide)
+        return z, away
 
 
 def tuned(points, size, seed, share=0.62):

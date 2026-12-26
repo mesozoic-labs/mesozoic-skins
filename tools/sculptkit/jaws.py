@@ -4,8 +4,8 @@ An animal is sculpted with its mouth closed, and its lips touch. A mesh laid on 
 mesh is laid on the animal with its mouth wide open, and each of its vertices is then carried back to where it lies when
 the mouth is closed. The cut runs along the lips to the corner of the mouth. Behind the corner the skin stretches.
 
-Everything is given in the frame of the head, in mm: x forward, y to the left and z up. The mouth is the same on both
-sides.
+The mouth is described in the frame of the head, in mm: x forward, y to the left and z up. It is the same on both
+sides. Opened and skin() lay it into the animal. Their points are places of the animal in mm.
 """
 
 import numpy as np
@@ -39,9 +39,9 @@ class Mouth:
 
     def __init__(self, c, lip, hinge, start, spacing, count, slit, free=None):
         """lip is the line where the lips meet, x, y and z from the front end to the corner. hinge is the middle between
-        the joints of the jaw. The maps have count points in x and y, spacing mm apart, from start on. slit is half the
-        width of the gap between the closed lips. free(points) tells how free the skin is to move, 0 where something
-        holds it.
+        the joints of the jaw. The maps have count points in x and y, spacing mm apart, from start on. Its y is 0: they
+        hold the left half of the mouth. slit is half the width of the gap between the closed lips. free(points) tells
+        how free the skin is to move, 0 where something holds it.
         """
         self.c, self.lip, self.hinge, self.free = c, np.asarray(lip, float), np.asarray(hinge, float), free
         self.start, self.spacing, self.count = start, spacing, count
