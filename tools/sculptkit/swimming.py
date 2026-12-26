@@ -14,7 +14,11 @@ from . import rig
 
 class Cycle:
     """A curve that closes after one stroke and has no corners: the first few harmonics of a line through some of its
-    moments."""
+    moments, which run from 0 to below 1.
+
+    The finer harmonics are weakened, the last one to a half. So with a few moments and harmonics the curve does not
+    quite reach the values, and what has to be exact, such as how long each stroke takes, needs another way.
+    """
 
     def __init__(self, moments, values, harmonics=7):
         moments, values = np.asarray(moments, float), np.asarray(values, float)
@@ -40,8 +44,9 @@ def wave(way, times, start):
 class Glide:
     """The speed of a body that its strokes push through the water: it gains while they push and loses in between.
 
-    push says how hard they push at evenly spaced moments of one stroke, in any unit. A heavy body follows late and
-    never in jerks, so hand it in as late as the body answers. Only the first four harmonics count.
+    push is taken as the course of the speed itself, at evenly spaced moments of one stroke and in any unit. If the
+    speed is known, hand that in. If only the strokes are, hand in how hard they push, but as much later as the body
+    answers, because a heavy one follows late. It never follows in jerks, so only the first four harmonics count.
     """
 
     def __init__(self, push):
@@ -54,8 +59,8 @@ class Glide:
         return (self.push(phase) - self.push.size[0].real) / self.most
 
     def ahead(self, phase, surge):
-        """How far it is ahead of a body with the same mean speed that never speeds up, in strokes. surge is the share
-        of its speed that it gains and loses."""
+        """How far it is ahead of a body with the same mean speed that never speeds up, in strokes: multiply by the way
+        of one stroke, which is negative toward -x. surge is the share of its speed that it gains and loses."""
         return surge * self.push(phase, -1) / self.most
 
 

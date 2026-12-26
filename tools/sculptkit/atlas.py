@@ -84,9 +84,10 @@ def straighten(f, label, count, rounds=12):
 def unwrap(v, f, label, density=None, margin=0.002, least=0.4, iterations=12):
     """Per-corner UVs, shape (triangles, 3, 2), for a surface in meters cut into charts by a label per triangle.
 
-    density gives some charts more pixels than others: a number per triangle, of which each chart takes the mean of its own.
-    least is the share of the image that must end up used. iterations says how many times the stretch is evened out. One
-    side of a small thin arm needs about 60, or its tip gets several times as many pixels as its root. See pixels().
+    density gives some charts more pixels than others: a number per triangle, of which each chart takes the mean of its
+    own. least is the share of the image that must end up used. iterations says how many times the stretch is evened
+    out. The more triangles lie along a chart, the more it needs: one side of a thin arm with 16,000 of them about 60, or
+    its tip gets several times as many pixels as its root. See pixels().
     """
     obj = make_mesh("unwrap", v, f)
     mesh = obj.data

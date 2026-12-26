@@ -60,8 +60,8 @@ class Probe:
 
 
 class Flesh:
-    """Tells which points lie in the flesh: a line from there in any direction leaves the skin an odd number of
-    times."""
+    """Tells which points lie in the flesh: a line from there in any direction leaves the skin an odd number of times.
+    How far they lie from the skin is what `mesh.Solid` tells."""
 
     WAY = np.array([0.31, 0.44, 0.84])
 

@@ -37,7 +37,8 @@ def extract(field, low, high, voxel):
     low, high = np.asarray(low, float), np.asarray(high, float)
     ratio = 4
     coarse = voxel * ratio
-    blocks = np.ceil((high - low) / coarse).astype(int)
+    # A box of a whole number of blocks can measure a hair more. It must not get one more and reach into its neighbor.
+    blocks = np.ceil((high - low) / coarse - 1e-6).astype(int)
     axes = [low[a] + coarse * np.arange(blocks[a] + 1) for a in range(3)]
     grid = np.stack(np.meshgrid(*axes, indexing="ij"), -1)
     rough = field(grid.reshape(-1, 3)).reshape(grid.shape[:3]).astype(np.float32)
@@ -73,6 +74,22 @@ def largest(vertices, faces):
     """Drop loose crumbs."""
     _, label = pieces(faces, len(vertices))
     return keep(vertices, faces, label == np.bincount(label).argmax())
+
+
+def loops(faces):
+    """The open edges of a mesh as closed lines of vertex numbers, in the order in which its triangles name them. New
+    triangles that are sewn on have to name them the other way round."""
+    edge = np.vstack([faces[:, [0, 1]], faces[:, [1, 2]], faces[:, [2, 0]]])
+    count = faces.max() + 1
+    alone = ~np.isin(edge[:, 0] * count + edge[:, 1], edge[:, 1] * count + edge[:, 0])
+    follow = dict(edge[alone].tolist())
+    out = []
+    while follow:
+        line = [next(iter(follow))]
+        while line[-1] in follow:
+            line.append(follow.pop(line[-1]))
+        out.append(np.array(line[:-1]))
+    return out
 
 
 def normals(vertices, faces):

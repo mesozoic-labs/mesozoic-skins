@@ -2,12 +2,14 @@
 
 Lengths are in mm. Distances along an arm count from the mouth to the tip and are below 0 inside the head. Two
 directions stand square to it: out points away from the suckers, and side is out x travel, where travel runs toward the
-tip.
+tip. On all arms side leads the same way round the mouth. So on the left arms it points to the belly of the animal if
+they run toward +x, and to its back if they run toward -x, and on the right arms it is the other way round.
 """
 
 from dataclasses import dataclass
 
 import numpy as np
+from scipy.spatial import cKDTree
 
 from .surface import step
 
@@ -39,6 +41,19 @@ class Arm:
             return found
         return found / np.linalg.norm(found, axis=-1, keepdims=True)
 
+    def beside(self, points):
+        """The other way round: how far along the arm each of these points lies, at which angle round it, in radians
+        from side toward out, and how far from its middle line. A point beyond an end counts as lying at that end."""
+        distance = self.along[cKDTree(self.point).query(points)[1]]
+        for _ in range(3):
+            # Go on from the nearest stored place until the point lies square to the arm.
+            travel = np.cross(self.at(distance, "side"), self.at(distance, "out"))
+            distance = distance + ((points - self.at(distance)) * travel).sum(1)
+            distance = np.clip(distance, self.along[0], self.along[-1])
+        offset = points - self.at(distance)
+        up, aside = ((offset * self.at(distance, way)).sum(1) for way in ("out", "side"))
+        return distance, np.arctan2(up, aside), np.hypot(up, aside)
+
 
 def _unit(v):
     return v / np.maximum(np.linalg.norm(v, axis=-1, keepdims=True), 1e-12)
@@ -54,10 +69,11 @@ def _turn(axis, angle):
 def laid(name, pair, length, line, middle, mouth, along, wide, tall, curls=()):
     """An arm that follows a line and bends away from it by curls of its own.
 
-    line has points from inside the head to beyond the tip, and number mouth of them lies at the mouth. middle has for
-    each a place on the side that the suckers look to, such as the middle of the bundle of arms. along, wide and tall
-    are the columns of the arm. Each curl is a row of start, end, outward and sideways: between these two shares of its
-    length the arm turns by so many degrees toward out and toward side, and all of it beyond goes along.
+    line has points from inside the head to beyond the tip, at both ends farther out than along, and number mouth of
+    them lies at the mouth. middle has for each a place on the side that the suckers look to, such as the middle of the
+    bundle of arms. along, wide and tall are the columns of the arm. Each curl is a row of start, end, outward and
+    sideways: between these two shares of its length the arm turns by so many degrees toward out and toward side, and
+    all of it beyond goes along.
     """
     # Measure the line off from the mouth.
     run = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(line, axis=0), axis=1))])
@@ -114,10 +130,11 @@ def free_end(arm, ring, stop, rows, end):
     """The free end of an arm as points in rows round it. It goes on from a ring of vertices, for example the open edge
     of the mesh of the head, and its section is an ellipse.
 
-    ring has the vertices in the order in which they go round the arm, and stop says how far along it each of them lies.
-    The rows stand at shares of the way from there, up to 1, which lies end mm before the tip. The first ones keep the
-    size of the ring, and further on the points come to stand evenly round the arm. Returns the points, (row, vertex,
-    3), and how far along the arm each lies. Close the tube with one more vertex at the tip.
+    ring has the vertices in the order in which they go round the arm, see surface.loops(), and stop says how far along
+    it each of them lies, see Arm.beside(). The rows stand at shares of the way from there, up to 1, which lies end mm
+    before the tip. The first ones keep the size of the ring, and further on the points come to stand evenly round the
+    arm. Returns the points, (row, vertex, 3), and how far along the arm each lies. Close the tube with one more vertex
+    at the tip.
     """
     q = np.reshape(rows, (-1, 1))
     offset = ring - arm.at(stop)

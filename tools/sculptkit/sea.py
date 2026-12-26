@@ -18,7 +18,7 @@ def _linear(color):
 
 def water(colors, brightness):
     """The sea as background and as light: bright above, dark below. colors are those of the water when one looks up,
-    level and down, as sRGB from 0 to 255."""
+    level and down, as sRGB from 0 to 255, and their light is multiplied by brightness."""
     world = bpy.data.worlds.new("water")
     bpy.context.scene.world = world
     nodes, links = world.node_tree.nodes, world.node_tree.links
@@ -100,8 +100,8 @@ class Lamps:
 
     eyes is the object of the animal's eyes. Such large lamps would be mirrored in them as white discs and bars, so they
     leave the eyes out, and glint() lights nothing else. away is how far from what they light the lamps stand at most.
-    All their distances and sizes go with it. Half the length of the animal is a good choice. The brightness stays the
-    same.
+    All their distances and sizes go with it, and the brightness stays the same. Half as far as the farthest camera is a
+    good choice.
     """
 
     def __init__(self, eyes, away):
@@ -162,8 +162,8 @@ class Lamps:
         """A small lamp for the eye on the side of the camera. The front of the eye mirrors it into the camera at the
         place that faces this way.
 
-        Seen from the edge an eye gets none, and neither does one so far away that the other lamps do not reach it: it
-        would glow in the dark.
+        Seen from the edge an eye gets none, and neither does one farther from the camera than 2.25 times away, where
+        the other lamps do not reach it: it would glow in the dark.
         """
         way, scale = Vector(camera) - eye, self.away / 4
         seen = way.normalized()

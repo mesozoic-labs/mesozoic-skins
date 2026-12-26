@@ -210,8 +210,11 @@ def _dots(p, density, seed):
 
 
 def dots(p, size, density, seed=0):
-    """Round spots strewn at random, about size mm apart where the density is 1: 1 in the middle of a spot, 0 between
-    them."""
+    """Round spots strewn at random: 1 in the middle of a spot, 0 between them.
+
+    Where the density is 1, a square with sides of size mm holds 0.6 of them on average, and where it is lower, that
+    much less. They are 0.2 to 1.1 times size wide, most of them 0.6. For more of them take several seeds.
+    """
     return _dots(np.asarray(p, np.float32) / size, np.asarray(density, np.float32), seed)
 
 

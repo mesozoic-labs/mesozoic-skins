@@ -7,7 +7,7 @@ in **meters**. +x is forward, +y the animal's left, +z up, and the ground is at 
 | Module | What it does |
 | --- | --- |
 | `field.py` | Sculpt with distances. Shapes (`ellipsoid`, `tube`, `sweep`, `loft`, `sheet`, `plate`, `volume`) blend into one surface. `bump`, `crease` and `floor` add detail. Every shape is mirrored to the right side unless you give `side`. Only a `volume` stays as it is unless you give `side=0` |
-| `surface.py` | Turn a field into an even triangle mesh (`carve`), find hollows (`cavities`, `shelter`, `openness`) and carry values smoothly over a surface (`Spread`) |
+| `surface.py` | Turn a field into an even triangle mesh (`carve`), find its hollows (`cavities`, `shelter`, `openness`) and its open edges (`loops`), and carry values smoothly over a surface (`Spread`) |
 | `pattern.py` | What skin is painted with: `noise`, `wrinkles`, scales of any size mix (`scatter`, `Mosaic`, `dome`), colors |
 | `atlas.py` | Lay a mesh out flat (`unwrap`), paint it pixel by pixel (`bake`) and save the images |
 | `parts.py` | Eyes, anything turned on a lathe, and the weights of loose stiff pieces such as hooves |
@@ -94,14 +94,15 @@ loop goes. The website finds the end of a walk by that.
 
 ## Soft animals of the sea
 
-An octopus swims with its mantle ahead, so the mantle points toward +x and the arms trail behind. There are no bones to
-start from. The arms are lines with two directions that go along with them, and a distance from the mouth says where a
-sucker stands, where a joint lies and how thick the arm is there. The last four of these modules are of use for any
-animal.
+An octopus swims with its mantle ahead and its arms behind. The mantle may point toward +x or toward -x. If it is -x,
+the way of a loop is a negative number everywhere: in `swimming`, in `sea.snow` and in `rig.write_rig`. There are no
+bones to start from. The arms are lines with two directions that go along with them, and a distance from the mouth says
+where a sucker stands, where a joint lies and how thick the arm is there. The last four of these modules are of use for
+any animal.
 
 | Module | What it does |
 | --- | --- |
-| `arm.py` | The arms: bend them (`laid`), ask for any place on them (`Arm.at`), and draw their section (`outline`) and the thin end that is a plain tube (`free_end`) |
+| `arm.py` | The arms: bend them (`laid`), ask for any place on them (`Arm.at`) or where on them a point lies (`Arm.beside`), and draw their section (`outline`) and the thin end that is a plain tube (`free_end`) |
 | `cups.py` | Suckers: where they stand on the skin (`Skin`, `places`), how each of them leans (`Cup`), room between neighbors (`make_room`), one mesh of all of them (`meshed`) and their image (`picture`) |
 | `strips.py` | Lay the sides of eight arms side by side in an image. They get half as much again of it as when Blender packs them |
 | `creases.py` | Patterns of soft skin: wrinkles that flow round whatever is in their way (`Lines`), fine `grain`, spots such as color cells (`dots`) |
@@ -113,11 +114,14 @@ animal.
 | `measure.py` | Measure a finished mesh (`Probe`, `volume`), look for faults in it (`closed`), see whether its colors change at a cut (`Paint.seams`), and print all that beside what was wanted (`Table`) |
 | `tones.py` | Colors in which equal steps look equally large (`L*a*b*`), and the way to them and back |
 
-Sculpt mantle, head and the bases of the arms in one field, mesh it and close the open arms with `free_end`. Suckers
-come after that, because they stand on the finished skin. `make_room` knows only the arm that it is given, so look with
+Sculpt mantle, head and the bases of the arms in one field, mesh it, and let the arms go on from its open edges
+(`surface.loops`) to their tips. `free_end` does that for a plain round arm. A web or the lip of a funnel that is as
+thin as the voxels of its grid can come out passing through itself. Give such parts a box of their own, with voxels
+about half as wide as their thinnest place, and look for mistakes with `crossing.itself`. Suckers come after that,
+because they stand on the finished skin. `make_room` knows only the arm that it is given, so look with
 `crossing.pierced` for suckers of two arms that touch. Everything here gets its lengths from the caller and fits an
-animal of any size. Other modules have usual values that suit large ones, such as the `blend` of a shape in `field.py`
-and the `iterations` of `atlas.unwrap`. Thin arms need more of these.
+animal of any size. Other modules have usual values that suit large ones. A small animal needs a `blend` of a few mm for
+each shape of `field.py` instead of 20, and thin arms need more `iterations` in `atlas.unwrap`.
 
 Some of these tools have a relative among the others:
 
@@ -126,6 +130,7 @@ Some of these tools have a relative among the others:
 | `shelter` asks the field how open a place is, which is quick | `openness` looks around in a finished mesh, also between thin folds |
 | `pattern.wrinkles` squeezes all skin in one direction | `creases.Lines` lets the wrinkles run round an eye and along an arm |
 | `parts.rigid_weights` gives each hoof to one bone | `soft.standing` moves each sucker like the skin under it |
+| `masses.loaded` weighs the finished meshes round each bone | `soft.block` and `soft.segment` weigh flesh along a line, without a mesh |
 | `rig.Reach` puts a foot exactly on its place | `soft.bent` and `soft.aimed` bend a chain of joints, section by section |
 | `rig.camera` is level and aims at a point | `swimming.camera` may look and lean any way |
 | `studio.hazy` puts the haze into the materials of a stage | `sea.haze` works on the finished picture, because the animal sinks into the blue as well and its materials get exported |

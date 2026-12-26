@@ -16,7 +16,7 @@ import mouth
 import skeleton
 import umbrella
 import web
-from even import even, loops, turned
+from even import even, turned
 from sculptkit import surface
 from sculptkit.crossing import itself
 from sculptkit.dense import Field
@@ -187,7 +187,7 @@ def head():
     for cut in (-CUT, CUT):
         space.fit(1, cut, 4 * VOXEL)
     low, high = space.inward(np.array([[skeleton.MOUTH[0] - SEAM + 25, -CUT, -720], [skeleton.TIP + 30, CUT, 560]]))
-    v, t = surface.extract(space, low, high - (0, 0.01, 0), VOXEL)
+    v, t = surface.extract(space, low, high, VOXEL)
     v = space.outward(v)
     # The skin outside and the skin round the mouth only meet far away, at the rim of the web. Keep both, but no crumbs.
     _, label = surface.pieces(t, len(v))
@@ -201,7 +201,7 @@ def head():
 def hide():
     """The whole skin."""
     v, t, field = head()
-    ends, count = loops(t), len(v)
+    ends, count = surface.loops(t), len(v)
     at_fin = [np.abs(v[line, 1]).min() > CUT - 60 for line in ends]
     rings = [line for line, fin in zip(ends, at_fin) if not fin]
     rings.sort(key=lambda line: -np.linalg.norm(np.ptp(v[line], axis=0)))

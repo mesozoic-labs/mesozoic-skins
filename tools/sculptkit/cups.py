@@ -113,8 +113,13 @@ def _turned(profile, around):
 
 @dataclass
 class Cup:
-    """One living sucker: its section in mm, where it stands, the ways it faces and lies, how far it leans along the way
-    it lies and across it, how oval it is and which way."""
+    """One living sucker: its section in mm, where it stands, and the ways it faces and lies.
+
+    lean says how far to the side its top stands for each mm of height: along the way it lies, and square to that. For
+    the places that places() gives, that is toward the mouth and toward the side of the arm. 0.21 are 12 degrees. oval
+    is the share by which it is longer than round, and turn the angle in radians between that direction and the way it
+    lies.
+    """
 
     profile: np.ndarray
     spot: np.ndarray
@@ -179,8 +184,11 @@ def make_room(cups, place, apart, ahead=1):
 
 def meshed(cups, around):
     """All suckers as one mesh, each divided so many times round as around says: vertices, triangles, and for each
-    vertex the number of its cup and its row in the section. The last row is the collar, which still has to be set into
-    the skin."""
+    vertex the number of its cup and its row in the section.
+
+    The last row is the collar, which still has to be set into the skin. Skin.gap() tells how high above it each of its
+    vertices is and which way is up. A small sucker needs fewer rows: leave some out of its profile after make_room().
+    """
     v, f, number, row, count = [], [], [], [], 0
     for i, (cup, times) in enumerate(zip(cups, around)):
         p, t, own = _turned(cup.profile, times)
@@ -196,15 +204,16 @@ def picture(number, row, dish, rim, pit, skin, seed=3):
 
     number and row are those of meshed(). dish, rim, pit and skin are L*a*b* colors: most of the sucker, the edge of its
     lip, the floor of its pit and the skin it stands on. They are made for a section of ten rows with the top of the lip
-    at row 3, its widest place at row 4 and the collar at row 9.
+    at row 3, its widest place at row 4 and the collar at row 9. If some rows of a sucker were left out, row has to hold
+    the numbers that the others have in the whole section.
     """
     count = int(row.max()) + 1
     start = np.concatenate([[0], np.flatnonzero(np.diff(number)) + 1, [len(number)]])
     rng, uv = np.random.default_rng(seed), np.empty((len(number), 2))
     order = np.concatenate([rng.permutation(TILES**2) for _ in range(len(start) // TILES**2 + 1)])
     for i, (a, b) in enumerate(zip(start[:-1], start[1:])):
-        # Rings of vertices from the pit to the foot, and one in the middle of the floor.
-        around = (b - a - 1) // count
+        # Rings of vertices from the pit to the foot, all as long as the first one, and one in the middle of the floor.
+        around = (row[a:b] != row[a]).argmax()
         turn = 2 * np.pi * (np.arange(b - a) % around) / around + rng.uniform(0, 6.3)
         away = 0.47 * (row[a:b] + 1) / count
         away[-1] = 0

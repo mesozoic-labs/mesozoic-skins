@@ -15,7 +15,8 @@ from .surface import pieces, step
 
 def block(points, areas, at, density):
     """Mass, its middle from the joint and the box it fills, the last three entries of a Bone, for flesh along a line
-    with these cross sections in square mm. at is the place of the joint, and density is in kg to a cubic meter."""
+    with these cross sections in square mm. at is the place of the joint, and density is in kg to a cubic meter. For
+    flesh that no line describes `masses` weighs the finished meshes."""
     points = np.asarray(points, float)
     long = np.linalg.norm(np.diff(points, axis=0), axis=1)
     volume = long * 0.5 * (areas[1:] + areas[:-1])
@@ -47,8 +48,14 @@ def segment(arm, start, end, parent, joints, density, filled, more=lambda s: 0):
 
 def shares(at, joints, reach=0.95):
     """How much each body of a chain moves the places at these distances along it: a column for the body before the
-    first joint and one behind every joint. A joint shares its bend with the skin almost as far as the next joints
-    before and behind it, so that the chain bends in a curve and not in corners."""
+    first joint and one behind every joint. For a neck or a tail take `joints.chain`, which asks for the places
+    themselves.
+
+    A joint shares its bend with the skin almost as far as the next joints before and behind it, so that the chain bends
+    in a curve and not in corners. reach is that share of the way to them. An arm that rolls up gets thinner by that. In
+    a trial with 55 to 90 degrees in each joint it kept 89 percent of its volume. With a reach of 0.35 it kept 95, but
+    every joint showed as a knuckle.
+    """
     gaps = np.diff(joints)
     before, after = np.append(gaps[:1], gaps), np.append(gaps, gaps[-1:])
     past = np.stack([step(at, j - reach * a, j + reach * b) for j, a, b in zip(joints, before, after)], -1)
@@ -88,6 +95,7 @@ def standing(v, f, skin_v, skin_f, table):
 
 def breathing(v, table, column, trunk, walls, begin, end, low, wide):
     """Let the soft walls of a mantle that lies along the x axis go out and in. They take their weights from the trunk.
+    The mantle gets wider and narrower and stays as high as it is.
 
     walls are the bodies on the left and on the right. begin and end say from where to where along x they start and
     cease to give way, low how many degrees below the middle of the flank they do so most, and wide how many degrees
@@ -106,7 +114,9 @@ def funnel(v, table, column, body, path, wide, tall, near):
     """Let the free end of a funnel move with its body, while the skin beside its root gives way.
 
     path is the middle line from the root to the opening, which runs along the x axis one way or the other, and wide and
-    tall are half its size there. Only skin less than near mm from the middle of the path is looked at.
+    tall are half its size there. Only skin less than near mm from the middle of the path is looked at. If the funnel
+    has several joints, call this for each of their bodies, from the root on, with the path from its joint to the
+    opening.
     """
     some = np.flatnonzero(np.linalg.norm(v - path.mean(0), axis=1) < near)
     share, way = np.linspace(0, 1, len(path)), np.sign(path[-1, 0] - path[0, 0])
