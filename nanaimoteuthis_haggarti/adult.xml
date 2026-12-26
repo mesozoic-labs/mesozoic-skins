@@ -1,6 +1,7 @@
 <!-- A display model of an adult Nanaimoteuthis haggarti, 8 m long with outstretched arms, written by sculpt/make.py.
      It shows the realistic skin and moves its joints. It is not a physics model: it has no gravity, contacts or motors. -->
 <mujoco model="nanaimoteuthis_haggarti_adult">
+  <custom><text name="version" data="0.1.0"/></custom>
   <compiler angle="degree" autolimits="true"/>
   <option gravity="0 0 0"/>
   <statistic center="-2 0 0" extent="4.5"/>

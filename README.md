@@ -3,14 +3,15 @@
 The sources of four life-size animals, built in Blender from published measurements, and the tools that make and
 export their skins.
 
-| Animal | Size | What the size rests on |
-| --- | --- | --- |
-| [*Tyrannosaurus rex*](tyrannosaurus_rex/sculpt/) | 12.3 m long, about 9.2 tonnes | One adult, "Sue" |
-| [*Triceratops horridus*](triceratops_horridus/sculpt/) | 6.8 m long, about 5.8 tonnes | A skeleton put together from about ten animals, "Hatcher" |
-| [*Velociraptor mongoliensis*](velociraptor_mongoliensis/sculpt/) | 1.7 m long with its tail feathers, about 14.6 kg | Mostly one grown animal, IGM 100/986 |
-| [*Nanaimoteuthis haggarti*](nanaimoteuthis_haggarti/sculpt/), a finned octopus | 8 m long with its arms stretched out, about 3.6 tonnes | A choice: only lower jaws are known, and estimates run from 6.6 to 18.6 m |
+| Animal | Size | What the size rests on | Version |
+| --- | --- | --- | --- |
+| [*Tyrannosaurus rex*](tyrannosaurus_rex/sculpt/) | 12.3 m long, about 9.2 tonnes | One adult, "Sue" | 0.1.0 |
+| [*Triceratops horridus*](triceratops_horridus/sculpt/) | 6.8 m long, about 5.8 tonnes | A skeleton put together from about ten animals, "Hatcher" | 0.1.0 |
+| [*Velociraptor mongoliensis*](velociraptor_mongoliensis/sculpt/) | 1.7 m long with its tail feathers, about 14.6 kg | Mostly one grown animal, IGM 100/986 | 0.1.0 |
+| [*Nanaimoteuthis haggarti*](nanaimoteuthis_haggarti/sculpt/), a finned octopus | 8 m long with its arms stretched out, about 3.6 tonnes | A choice: only lower jaws are known, and estimates run from 6.6 to 18.6 m | 0.1.0 |
 
-Each guide says what was measured, what was estimated and what was chosen.
+Each guide says what was measured, what was estimated and what was chosen. An animal's
+[version](#versions) is the number of the release that last changed it.
 
 The training models are in [mesozoic-labs](https://github.com/mesozoic-labs/mesozoic-labs). Some commands below
 need that repository next to this one, in a folder named `mesozoic-labs`.
@@ -34,6 +35,7 @@ Every animal has a folder of its own, laid out the same way. `ANIMAL` below stan
 | `tools/export_web.py` | Turns a finished animal into one small `.glb` for the website |
 | `tools/export_training_skin.py` | Turns the adult T. rex's skin into the light one that its training model wears |
 | `tools/build_starter.py` | Builds a starter `.blend` from a skeleton exported by `mesozoic-labs` |
+| `CHANGELOG.md`, `tools/release.py` | What each release changed, and the tool that gives [version numbers](#versions) |
 
 **Large files are in [Git LFS](https://git-lfs.com)**: every `.blend`, `.skn` and texture, about 545 MB. Install Git
 LFS and run `git lfs install` once before you clone. If a `.blend` is only 133 bytes long, run `git lfs pull`. To get
@@ -45,6 +47,42 @@ Git ignores `training_model/` (up to 11 MB), which you [build](#make-a-skin-for-
 **These animals are not the training models.** A skin fits only the skeleton it was made on, so each animal has its own
 MuJoCo model. That model is for looking at: it has no gravity, contacts or motors, and no trained policy can drive it.
 The T. rex's training model is its adult at 21% scale, with fewer joints and each foot 12 mm further out.
+
+## Versions
+
+Every release has a number, and the [changelog](CHANGELOG.md) says what it changed. An animal's version is the number of
+the release that last changed it, so as long as its version stays the same, the finished animal does too. The version
+stands in the table at the top and in the animal's `adult.xml`, so a copy of its folder carries it along. Files made for
+the website do not: make them from a release, and write its number beside them.
+
+To get the files of a release, switch to its number. `git switch main` takes you back:
+
+```bash
+git fetch --tags
+git switch --detach 0.1.0
+```
+
+The ZIP files on the [releases page](https://github.com/mesozoic-labs/mesozoic-skins/releases) hold only placeholders
+for the large files.
+
+### Make a release
+
+1. Write in the changelog, under *Unreleased*, what has changed. Keep each entry on one line: it becomes the text of the
+   release on GitHub. A new animal also needs a row in the table at the top, with an empty last cell.
+2. Choose the next number. Raise the middle part if an animal is new, looks different or moves differently, and the last
+   part for smaller corrections. The first stays 0 for now, as in `mesozoic-labs`. Then run the tool, here for 0.2.0:
+
+   ```bash
+   python tools/release.py 0.2.0
+   ```
+
+   It gives this number to every animal whose files have changed, and to the new entries of the changelog. If you change
+   more before the release is out, add that to the entries of the same number and run the same command again.
+3. Commit all of it in one pull request. When you merge that, GitHub publishes the release by itself.
+
+A check on every pull request turns red if a changed animal still has its old version. Merge only when it is green. You
+can run it yourself with `python tools/release.py`. Changes to guides, scripts and tools can wait under *Unreleased* for
+the next release.
 
 ## Set up
 
@@ -147,8 +185,8 @@ the Animation workspace, change Dope Sheet to Action Editor and pick one from th
    in, and in the eyes a spot of light. Paint a change into both.
 4. Return to Object Mode, save and export.
 
-Commit the `.blend` when you have painted or sculpted it by hand. Git ignores `training_model/`, so first save a skin
-that you started there in a folder of its own.
+Commit the `.blend` when you have painted or sculpted it by hand, and give the animal a [new version](#make-a-release).
+Git ignores `training_model/`, so first save a skin that you started there in a folder of its own.
 
 Leave the bones where they are and keep their names. They must match MuJoCo.
 
@@ -219,8 +257,8 @@ It takes less than a minute and does not change the `.blend`. The Python environ
 Draco and MeshOptimizer. They are harmless, because gltfpack does that work.
 
 The tool prints the file's name, size, SHA-256 and dimensions. The viewer will need them once it shows these files. Do
-not commit the `.glb`: attach it to a [release](https://docs.github.com/en/repositories/releasing-projects-on-github) of
-this repository.
+not commit the `.glb`: [attach it](https://docs.github.com/en/repositories/releasing-projects-on-github/managing-releases-in-a-repository#editing-a-release)
+to the release whose number is the animal's [version](#versions).
 
 What the tool takes from the `.blend`:
 
