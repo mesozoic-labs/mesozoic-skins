@@ -18,6 +18,14 @@ Work through the rows of the map's sections 3.1 and 3.2 "Main repository" one by
 4. **Example's own texts:** `README.md` (every table: "Humerus / radius" and "Femur / tibia" become joint distances with the bones beside them), comments in `axial.py` and `limbs.py`. `docs/README.md` gets a row.
 5. **Changelog in three places** (breaking changes, migration, changed; correct "all five" at the sentence about earlier pictures on the site), **decision D-D89** in `docs/BEHAVIOR_RECIPES_PLAN.md`.
 6. Every test that reads documents (`test_species_names.py`, `test_species_catalog.py`, `test_documentation_links.py`, `test_landing_records.py`, `test_media_tools.py`), every test of the model and `test_locomotion_courses.py`. The complete list of the map's section 5 at the end, in parts.
+7. What the builder of the body left for the texts (HANDOFF.md has the details and the full table of old and new; fix rounds came later: the committed model and `git log` win, measure again before you write):
+   - Trunk, neck and tail are drawn from `cross_sections.csv`, 39 cuts round the scanned bones. The outlines are estimates; the bones inside are the surface scan (Maidment, Brassey and Barrett 2015, CC BY 4.0). The file names its source and license: check that the review and the README do so as well.
+   - `masses.py` computes every weight from volume times density with one common factor. Say the factor, the volume and the parts beside the published ones, and why some differ (they are cut elsewhere).
+   - The walk keeps rhythm, order, stride and speed. Changed: settle, sway, a move of the trunk back before the first step, and the gains of the leg motors (1.75 times), motor limits unchanged. Give the reason for each.
+   - Honest limits: hands and feet point straight ahead although real ones turned about 20 degrees outward, so a few percent of the points of the scanned leg bones lie outside the skin of the leg; a walk that begins with a hind foot fails one of 21 checks (the old body fails there too; no code offers it); the hidden bodies stay up to about 0.19 m inside the hide;
+     longer and faster steps of the living animal (1.15 m [1.05-1.30] in 2.0 s, 0.575 m/s) are not modeled; nobody has trained on the new body.
+   - `__main__.py` and `render.py` still aim their cameras at the middle of the old body (x -1.16 and -1.03 behind the root). -0.98 and -0.85 center the new one: change them, they are part of the pictures.
+   - The numbers of some geoms changed, because plates 4 to 8, 14 to 19 and the front spikes ride on another body than before. Names are the same. Nothing in the repository reads geoms by number: say it in the changelog for people who do.
 
 Every number in a text comes from a run that you did on the committed model, or from evidence.json. Keep a list `S/labs/stego/numbers.md` (number, file and line, command that prints it): the reviewer uses it.
 
