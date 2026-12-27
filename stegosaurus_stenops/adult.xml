@@ -1,6 +1,7 @@
 <!-- A display model of a young adult Stegosaurus stenops, 5.7 m long, written by sculpt/make.py.
      It shows the realistic skin and moves its joints. It is not a physics model: it has no gravity, contacts or motors. -->
 <mujoco model="stegosaurus_stenops_adult">
+  <custom><text name="version" data="0.2.0"/></custom>
   <compiler angle="degree" autolimits="true"/>
   <option gravity="0 0 0"/>
   <statistic center="0.05 0 1.1" extent="5.175"/>
