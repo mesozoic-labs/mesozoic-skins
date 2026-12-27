@@ -29,7 +29,8 @@ STEP = 0.02
 #: How much of the relief's own shading goes into the image for MuJoCo. The hide needs less: with more, the seams between
 #: its scales join into a dark net that is stronger than the folds.
 SHADED, SHADED_HIDE = 0.80, 0.42
-#: Only folds deeper than the first number and narrower than the second, in mm, have scales in rows beside them.
+#: Folds have scales in rows beside them if they are deeper than the first number and half their width is no more than
+#: the second, both in mm.
 FOLDS = 0.8, 20.0
 
 

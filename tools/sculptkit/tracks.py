@@ -2,7 +2,8 @@
 
 The stage has the prints of the animal at rest and of the steps that brought it there. When it walks on, the ground
 takes a new one wherever a foot comes down. The rig says in its own property "way" how far the walk has come, and a
-modifier on the ground shows the prints up to there. In the other animation the way is NOWHERE, and there is none.
+modifier on the ground shows the prints up to there. In any other animation the way has to be NOWHERE, and there is
+none.
 """
 
 from typing import NamedTuple
@@ -109,7 +110,8 @@ def tread(ground, armature, meta, table, feet, press, before=None, yields=None):
 
 
 def key_way(meta, table):
-    """Write the way into both animations. Blender does not reset a property that an animation says nothing about."""
+    """Write the way into the two animations of build_starter.animate(). Blender does not reset a property that an
+    animation says nothing about. So any further one, made with build_starter.key_poses(), needs a key of its own."""
     for name, way in (("recorded_motion", _way(meta, table)[0]), ("range_of_motion", [NOWHERE])):
         action = bpy.data.actions[name]
         curve = action.layers[0].strips[0].channelbag(action.slots[0]).fcurves.new('["way"]')

@@ -113,8 +113,9 @@ def outline(angle, wide, tall, inner, deep, back, broad, center, soft):
     Seen from its end an arm is a rounded triangle, made of an ellipse and of a broad part below it that carries the
     suckers. wide and tall are the whole size of the arm and inner is the width of the broad part, all in mm. back is
     the width of the ellipse as a share of wide. The others are shares of half of tall: deep is how far down the ellipse
-    reaches, broad how high the middle of the broad part lies above that of the arm (below it with a minus) and how high
-    that part is, center where the angles are measured, and soft how gently both parts blend.
+    reaches, broad how high the middle of the broad part lies above that of the arm (below it with a minus) and half the
+    height of that part, center where the angles are measured, which has to lie in both parts, and soft how gently both
+    parts blend.
     """
     wide, tall = 0.5 * wide, 0.5 * tall
     upper = _ellipse(angle, back * wide, tall, -center * tall)

@@ -100,7 +100,8 @@ def places(skin, arm, s, own, aside=0.0):
 
 def _turned(profile, around):
     """A sucker turned from half its section: vertices, triangles and for each vertex its row in the section. The
-    vertices go round row by row, and the last one is the middle of the floor."""
+    vertices go round row by row, and the last one is the middle of the floor. parts.lathe() makes the same mesh, but
+    it needs Blender."""
     turn, rows = np.linspace(0, 2 * np.pi, around, endpoint=False), len(profile)
     ring = np.column_stack([np.cos(turn), np.sin(turn)])
     v = np.concatenate([(profile[:, :1, None] * ring), np.repeat(profile[:, 1:, None], around, 1)], 2).reshape(-1, 3)

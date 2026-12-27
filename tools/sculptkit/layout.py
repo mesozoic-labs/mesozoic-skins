@@ -35,8 +35,8 @@ def folds(field, least, widest):
     """The lines on which all folds were pressed into the sculpt, on both sides: points a few mm apart, one list each.
     They lie on the skin as it was before the fold. Its bottom lies deeper, by up to the depth of the fold.
 
-    A fold counts where it is deeper than least. Broad soft furrows between muscles, wider than widest, are no folds of
-    the skin and are left out.
+    A fold counts where it is deeper than least. Broad soft furrows between muscles are no folds of the skin and are
+    left out: those with more than widest as half their width, which is how Field.crease() takes it.
     """
     pool, found = np.vstack(field.pools), []
     for row in field.rows:
@@ -83,8 +83,9 @@ def _beside_folds(ground, skin, lines, rng):
 
 
 def in_row(line, widths, gaps):
-    """Places for scales of these widths one behind the other along a line, with these gaps between them, one less than
-    there are scales. On a line that is too short they all move together, until the last one still lies on it."""
+    """Places for scales of these widths one behind the other along a line. There is one gap less than there are scales.
+    Each lies before its scale: the first one in front of the whole row, and the last two scales touch. On a line that
+    is too short they all move together, until the last one still lies on it."""
     way = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(line, axis=0), axis=1))])
     ends = np.cumsum(np.r_[0, widths] + np.r_[0, gaps, 0][: len(widths) + 1])
     middle = ends[1:] - widths / 2

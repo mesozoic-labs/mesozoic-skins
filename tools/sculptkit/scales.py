@@ -182,9 +182,10 @@ def large(ground, skin, seed, broad, closed, rounds=3):
 
     broad is how wide they usually are, and closed(places, widths) says where none may lie. None are sown where the skin
     asks for less than 0.4 on a square meter. Some are lost beside folds and other large ones. So more are sown where
-    folds leave less room, and later rounds sow as many more where they are missing. None is ever taken away, so up to
-    40 percent more can come out than dense asks for. Returns their places, the skin's direction, the nearest vertex,
-    their widths and their random numbers.
+    folds leave less room, and later rounds sow as many more where they are missing. None is ever taken away, so more
+    come out than dense asks for: with a broad of 115 mm about 20 percent more for 12 on a square meter, up to 40 for 5
+    and up to 90 for 2. Returns their places, the skin's direction, the nearest vertex, their widths and their random
+    numbers.
     """
     share = broad / BROAD
     dense = np.where(skin.dense > 0.4, skin.dense, 0) * 1e-6

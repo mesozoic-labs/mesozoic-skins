@@ -24,7 +24,7 @@ from sculptkit.pattern import noise, wrinkles
 from sculptkit.strips import side_by_side
 from sculptkit.surface import step
 
-MOUTH, EYE = skeleton.MOUTH, skeleton.EYE
+MOUTH = skeleton.MOUTH
 #: Pixels to a side of the large color images. The inside of the web is so dark and soft that nobody sees more, even from 1 m
 #: away. The relief never gets more than RELIEF: the finest creases are not in it but in the material (see stage.py).
 SIZES, RELIEF = {"body": 4096, "outside": 4096, "inside": 2048}, 2048

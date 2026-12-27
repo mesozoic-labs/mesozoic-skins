@@ -220,7 +220,7 @@ def dots(p, size, density, seed=0):
 
 def wavy(turn, rng, orders, falling=1.0):
     """Smooth random values round a circle, or along anything else that turn counts from 0 to 2 pi: waves that go round
-    so many times as orders say, the finer ones weaker."""
+    so many times as orders say, the finer ones weaker. With falling=0.5 it draws what horns.uneven() does."""
     out = np.zeros_like(turn)
     for n in orders:
         out += rng.normal(0, 1) * np.cos(n * turn + rng.uniform(0, 6.3)) / n**falling

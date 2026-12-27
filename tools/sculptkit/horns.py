@@ -97,7 +97,8 @@ def bent(base, rise, outward, diameter, oval, count=49):
 
 
 def uneven(rng, turn, waves, size):
-    """A smooth irregular swing round a full turn. waves lists how often its parts go up and down in it."""
+    """A smooth irregular swing round a full turn. waves lists how often its parts go up and down in it. creases.wavy()
+    draws the same, with a choice of how much weaker the finer parts are."""
     return size * sum(rng.normal(0, k**-0.5) * np.cos(k * turn + rng.uniform(0, 2 * np.pi)) for k in waves)
 
 

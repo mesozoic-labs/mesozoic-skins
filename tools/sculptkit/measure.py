@@ -19,7 +19,7 @@ class Table:
 
     def row(self, name, got, want, unit="m", low=None, high=None):
         """Keep one line. low and high are the range that is let pass, 3 percent either way if none is given."""
-        low, high = 0.97 * want if low is None else low, 1.03 * want if high is None else high
+        low, high = want - 0.03 * abs(want) if low is None else low, want + 0.03 * abs(want) if high is None else high
         self.rows.append((name, got, want, unit, "" if low <= got <= high else "outside"))
 
     def show(self):

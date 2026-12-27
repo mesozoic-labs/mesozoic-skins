@@ -159,7 +159,7 @@ def make_model(options, say):
     around = surroundings(rig.load(out / "bones.xml"), bones)
 
     def write(path, pack, skins):
-        note = "A display model of an adult Stegosaurus stenops, 5.7 m long, written by sculpt/make.py."
+        note = "A display model of a young adult Stegosaurus stenops, 5.7 m long, written by sculpt/make.py."
         rig.write_model(path, f"{SPECIES}_adult", note, bones, pack=pack, skins=skins, **around)
 
     build.display_model(options.pack, out / "walk.npz", write)

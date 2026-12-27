@@ -22,8 +22,8 @@ def joined(*meshes):
 def lathe(profile, center=(0, 0, 0), axis=(0, 0, 1), around=32, close=(True, True)):
     """Turn a profile, rows of (distance from the axis, height along it), into a solid.
 
-    The profile runs from one end to the other with the outside on its right, for example from the top of a cup's wall down
-    its outer side. Returns vertices, triangles and, for each vertex, its row in the profile and its angle.
+    The profile runs from one end to the other with the outside on its left, for example from the top of a cup's wall
+    down its outer side. Returns vertices, triangles and, for each vertex, its row in the profile and its angle.
     """
     profile, axis = np.asarray(profile, float), np.asarray(axis, float) / np.linalg.norm(axis)
     side = np.cross(axis, (0, 0, 1) if abs(axis[2]) < 0.9 else (1, 0, 0))

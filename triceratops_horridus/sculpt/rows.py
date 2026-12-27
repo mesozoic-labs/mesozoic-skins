@@ -7,8 +7,8 @@ from sculptkit import layout, scales
 from sculptkit.limbs import behind
 from spec import SPEC, foot_frame, head_frame
 
-#: Kinds of scales beside the ordinary and the large ones of layout.py, which carry a cone. Those in the rows of the
-#: head and over the toes, and the single one on the snout, are flat.
+#: Kinds of scales beside the ordinary and the large ones of layout.py in the kit, which carry a cone. Those in the rows
+#: of the head and over the toes, and the single one on the snout, are flat.
 ROW, TOE, SNOUT = 2, 3, 4
 #: How wide the scales at the border of one of the larger scales on the head are, against that one's own width.
 BESIDE = 0.2

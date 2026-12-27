@@ -1,8 +1,9 @@
 """Sculpt with distances: simple shapes blend into one field, and the skin is where that field is zero.
 
 Lengths are millimeters at life size: +x forward, +y the animal's left, +z up, the ground at z = 0. Shapes apply in the
-order they are added. Each is mirrored to the other side unless side=1 (left only) or side=-1 (right only) is given. Only
-a volume stays as it is unless side=0 is given. Negative is inside.
+order they are added. Give them as they lie on the left. Each is mirrored to the right as well, unless side=1 (only as
+it is given) or side=-1 (only its mirror image) is given. Only a volume stays as it is unless side=0 is given. Negative
+is inside.
 """
 
 import numpy as np

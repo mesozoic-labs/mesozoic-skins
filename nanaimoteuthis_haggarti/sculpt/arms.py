@@ -14,7 +14,8 @@ from sculptkit.surface import step
 
 #: The back of an arm is an ellipse this much narrower than the whole arm.
 BACK = 0.94
-#: The broad part with the suckers: how far its middle lies above that of the arm and how high it is, as shares of half the height.
+#: The broad part with the suckers: how far its middle lies above that of the arm, and half its height. Both are shares
+#: of half the arm's height.
 BROAD = -0.34, 0.64
 #: A section is measured from this place, as a share of half the arm's height above its middle.
 CENTER = -0.15

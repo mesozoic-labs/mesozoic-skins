@@ -27,7 +27,9 @@ def turned(points, hinge, angle):
 class Mouth:
     """The mouth as maps of x and y. c is the section of the animal's numbers that describes it:
 
-    roof and floor: cross sections of the hollow, each an x and pairs of y and height, from the midline outward.
+    roof and floor: cross sections of the hollow, each an x and pairs of y and height, from the midline outward. In
+        front of the first one and behind the last the hollow goes on as it is there. For lips that close in front, both
+        need a section at the front end of the lips, at the same height.
     lower_lip_from: the x from which backward the sections of the floor run on to the edge of the lower lip. Those of
         the roof do from the front end of the lips.
     rim: x and y of the line on which the hollow ends behind the corner of the mouth, from there to the midline.

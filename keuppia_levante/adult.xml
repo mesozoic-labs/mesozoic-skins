@@ -1,4 +1,4 @@
-<!-- A display model of an adult Keuppia levante, 32 cm long, written by sculpt/make.py.
+<!-- A display model of Keuppia levante, 32 cm long, written by sculpt/make.py.
      It shows the realistic skin and moves its joints. It is not a physics model: it has no gravity, contacts or motors. -->
 <mujoco model="keuppia_levante_adult">
   <compiler angle="degree" autolimits="true"/>

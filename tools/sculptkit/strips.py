@@ -1,7 +1,7 @@
 """Lay long strips of skin, such as the sides of eight arms, side by side in an image.
 
-Blender packs pieces by the boxes round them. A strip that runs to a point leaves half of its box empty, so eight arms
-laid out like this get half as much again of the image.
+Blender leaves much of the image empty between strips that run to a point. In trials eight arms filled 41 to 49 percent
+of it when Blender packed them, and 50 to 55 when they were laid out like this.
 """
 
 import numpy as np

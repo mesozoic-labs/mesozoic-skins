@@ -1,6 +1,6 @@
 {
  "about": {
-  "animal": "adult Keuppia levante, a small octopus of the Late Cretaceous of Lebanon, 316 mm from the mantle tip to the tips of its arms",
+  "animal": "Keuppia levante, a small octopus of the Late Cretaceous of Lebanon, 316 mm from the mantle tip to the tips of its arms",
   "units": "millimeters, degrees and shares. Volumes are cubic centimeters. The way that it swims and the water round it are in meters, as their notes say",
   "frame": "origin at the mouth, the middle of the crown of arms. x toward the arms, y to the animal's own left, z to its back. The mantle tip is at x -128, and the animal swims that way",
   "basis": "measured: a source was opened and gives the number, or it was read off a published picture whose scale is known. estimated: worked out from measured numbers of the fossil or of living octopuses. chosen: nothing settles it, and the value is a decision",

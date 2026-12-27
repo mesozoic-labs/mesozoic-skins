@@ -1,15 +1,16 @@
 """Give the animals and the releases their numbers.
 
     python tools/release.py            # show the version of every animal and check it
-    python tools/release.py 0.2.0      # prepare release 0.2.0
+    python tools/release.py 0.3.0      # prepare release 0.3.0
     python tools/release.py --publish  # publish it on GitHub, which .github/workflows/release.yml does on main
 
 An animal's version is the number of the release that last changed it. It stands in its adult.xml and in the table of
 README.md. Its scripts and its guide do not count, only what Blender, MuJoCo and the website load.
 
 To prepare a release, the tool gives its number to every animal that differs from the last release, and puts it above
-the unreleased entries of the changelog. If something changes after that, run it again with the same number. A script
-that builds an animal writes an adult.xml without a version, and this tool puts it back.
+the unreleased entries of the changelog. If something changes after that, or the release comes out on a later day, run
+it again with the same number. A script that builds an animal writes an adult.xml without a version, and this tool puts
+it back.
 
 It needs git, and to publish also gh, signed in to GitHub. It first fetches the tags of all releases.
 """
@@ -130,6 +131,9 @@ def prepare(number, last):
             sys.exit("First write in CHANGELOG.md what has changed, below the line ## [Unreleased].")
         heading = rf"## [Unreleased]\n\n## [{number}] - {datetime.date.today()}\1\n"
         save(CHANGELOG, re.sub(r"^## \[Unreleased\](.*)\n", heading, text, count=1, flags=re.MULTILINE))
+    elif number not in releases():  # Prepared before, and out today at the earliest.
+        heading = rf"^(## \[{re.escape(number)}\] - )\d{{4}}-\d\d-\d\d"
+        save(CHANGELOG, re.sub(heading, rf"\g<1>{datetime.date.today()}", read(CHANGELOG), count=1, flags=re.MULTILINE))
     for animal, version in versions.items():
         mark(animal, version or number)
 

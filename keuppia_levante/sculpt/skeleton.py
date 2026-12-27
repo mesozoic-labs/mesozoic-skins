@@ -71,8 +71,8 @@ def starts(name):
 
 
 def belly(name):
-    """1 if the side of an arm, as arm.py has it, is the one toward the belly of the animal, which is so on the left,
-    and -1 if it is the one toward the back."""
+    """1 if the side of an arm, as arm.py of the kit has it, is the one toward the belly of the animal, which is so on
+    the left, and -1 if it is the one toward the back."""
     return side_of(name)
 
 

@@ -140,7 +140,7 @@ def make_model(options, say):
 
     model = rig.load(options.out / "bones.xml")
     (images, flakes), (paints, ground) = swim.flakes(), swim.floor()
-    note = "A display model of an adult Keuppia levante, 32 cm long, written by sculpt/make.py."
+    note = "A display model of Keuppia levante, 32 cm long, written by sculpt/make.py."
 
     def write(path, pack, skins):
         rig.write_model(

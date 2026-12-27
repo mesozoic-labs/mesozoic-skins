@@ -44,6 +44,10 @@ the large files of one animal only, clone with `GIT_LFS_SKIP_SMUDGE=1` set and t
 
 Git ignores `training_model/` (up to 11 MB), which you [build](#make-a-skin-for-a-training-model) from a training model.
 
+The [license](LICENSE) is MIT. It does not cover data from others, which the guides list with their terms under *Data
+from others*. The scan in `stegosaurus_stenops/sculpt/bones.npz`, for example, is under CC BY 4.0: if you pass it on,
+name [its source](stegosaurus_stenops/sculpt/README.md#data-from-others).
+
 **These animals are not the training models.** A skin fits only the skeleton it was made on, so each animal has its own
 MuJoCo model. That model is for looking at: it has no gravity, contacts or motors, and no trained policy can drive it.
 The T. rex's training model is its adult at 21% scale, with fewer joints and each foot 12 mm further out.
@@ -70,14 +74,15 @@ for the large files.
 1. Write in the changelog, under *Unreleased*, what has changed. Keep each entry on one line: it becomes the text of the
    release on GitHub. A new animal also needs a row in the table at the top, with an empty last cell.
 2. Choose the next number. Raise the middle part if an animal is new, looks different or moves differently, and the last
-   part for smaller corrections. The first stays 0 for now, as in `mesozoic-labs`. Then run the tool, here for 0.2.0:
+   part for smaller corrections. The first stays 0 for now, as in `mesozoic-labs`. Then run the tool, here for 0.3.0:
 
    ```bash
-   python tools/release.py 0.2.0
+   python tools/release.py 0.3.0
    ```
 
    It gives this number to every animal whose files have changed, and to the new entries of the changelog. If you change
-   more before the release is out, add that to the entries of the same number and run the same command again.
+   more before the release is out, add that to the entries of the same number and run the same command again. That also
+   sets the date to today, so run it again if you merge on a later day.
 3. Commit all of it in one pull request. When you merge that, GitHub publishes the release by itself.
 
 A check on every pull request turns red if a changed animal still has its old version. Merge only when it is green. You
@@ -195,8 +200,10 @@ You can also replace, split, join or delete the meshes. Each needs:
 - one material, with a Principled BSDF whose Base Color is a plain color or an image. To give MuJoCo a different
   image, put it in an Image Texture node named `MuJoCo`. It needs no connection
 - a UV map, if it has an image. *UV > Smart UV Project* makes one. Untick *Correct Aspect*
-- an Armature modifier that points to `rig`, and vertex groups named after the bones. If a tool dropped
-  all the groups, the export tells you and can copy them from the nearest point on the reference copy
+- an Armature modifier that points to `rig`, and vertex groups named after the bones. If a tool dropped all the groups,
+  the export tells you and can copy them from the nearest point on the reference copy. Where two parts touch, as teeth
+  and beak do in a closed mouth, some points then follow the wrong one. Give each such part a single group instead,
+  named after its bone, with weight 1
 
 To turn a node-based material into an image, add an Image Texture node with a new image of up to about
 4096 x 4096, leave that node selected, and press Bake in the Render properties. The starter is set to bake
