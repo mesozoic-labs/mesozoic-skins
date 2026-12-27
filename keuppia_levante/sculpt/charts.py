@@ -14,7 +14,6 @@ import animal
 import body
 import funnel
 import skeleton
-from sculptkit import atlas
 
 #: The two images meet at this x, in mm. No point farther behind belongs to an arm.
 RING = -3.0
@@ -46,7 +45,7 @@ def _body(p):
     x, _, z = p.T
     ahead, angle = body.beside_edge(p)
     closed, lifted = body.outline(p)
-    _, wall, _ = body.opened(p, closed, lifted)
+    _, wall, _ = body.opened(p, closed + body.fold(p) + body.rolled(p), lifted)
     mantle = (ahead < 0) & (closed > -0.7) | (np.abs(wall) < 0.3)
     out = np.zeros(len(p), int)
     end = -adult.value("size", "rear_to_mouth")
@@ -82,30 +81,18 @@ def _arms(p, part, far, turn):
 
 
 def cut(hide):
-    """The two parts of the skin: {name: (its triangles, the piece that each of them lies in, its share of the pixels)}.
-    hide holds the arrays of animal.Skin."""
+    """The two parts of the skin: {name: (its triangles, the piece that each of them lies in, how many pixels to a
+    millimeter each of the pieces gets against the others)}. hide holds the arrays of animal.Skin."""
     v, f = hide["v"], hide["f"]
     p = v[f].mean(1)
     behind = p[:, 0] < RING
-    label = _body(p[behind])
-    out = {"body": (f[behind], label, np.array(list(BODY.values()))[label])}
     front = f[~behind]
     part = np.sort(hide["part"][front], axis=1)
     part = np.where(part[:, 1] < 0, part[:, 2], part[:, 1])
     # The mean of three angles, wherever the counting begins.
     way = np.exp(1j * hide["turn"][front]).mean(1)
     label = _arms(p[~behind], part, hide["far"][front].mean(1), np.angle(way))
-    dense = np.append(np.tile(list(ARM.values()), len(skeleton.ARMS)), MOUTH)
-    out["arms"] = front, label, dense[label]
-    return out
-
-
-def flat(v, f, label, share, margin=0.002, least=0.4, iterations=12):
-    """UVs for the corners of the triangles f, and the piece each of them lies in at last."""
-    used, corner = np.unique(f, return_inverse=True)
-    corner = corner.reshape(-1, 3)
-    for rounds in (6, 0):
-        label = atlas.tidy(corner, label, len(used), smallest=60, share=0.03)
-        if rounds:
-            label = atlas.straighten(corner, label, len(used), rounds=rounds)
-    return atlas.unwrap(v[used] / 1000, corner, label, share, margin, least, iterations), label
+    return {
+        "body": (f[behind], _body(p[behind]), list(BODY.values())),
+        "arms": (front, label, [*ARM.values()] * len(skeleton.ARMS) + [MOUTH]),
+    }

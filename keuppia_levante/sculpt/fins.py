@@ -14,7 +14,7 @@ from sculptkit import cups
 from sculptkit.surface import step
 
 #: Vertices along each face of a ring and round its two edges, and rows between the foot and the round tip, and on that.
-FACE, BEND, ROWS, ROUND = 17, 7, 15, 9
+FACE, BEND, ROWS, ROUND = 17, 13, 15, 9
 #: The foot: how high it reaches on the fin, and how far it spreads on the skin beside the faces and at both ends, in
 #: mm.
 HIGH, BESIDE, ENDS = 3.0, 3.8, 5.0
@@ -30,13 +30,15 @@ SOFT = np.array([(0.0, 0.0, 0.0), (0.3, -0.6, -0.55), (0.55, 0.0, 0.1), (0.78, 0
 STOUT, THIN = 0.95, 0.6
 #: How each fin is held: how far its tip is raised and swept back, in mm, and the wave along its rear edge.
 HELD = {1: (0.6, -0.3, 0.55, 0.6), -1: (-0.4, 0.5, 0.65, 2.4)}
+#: The fins stand on the body, so they move out with it when the mantle is made wider: y and z in mm.
+SHIFT = (adult.wider(-112.0) - 1) * np.array([18.0, 7.5])
 
 
 @cache
 def _outline():
     """The outline from above: a function that gives x of the front and of the rear edge at any y, and where along y the
     circle of the round tip has its middle and its end."""
-    outline, wide = adult.value("fin", "outline"), adult.value("fin", "tip")
+    outline, wide = adult.value("fin", "outline") + (0, SHIFT[0]), adult.value("fin", "tip")
     tip, lines = outline[:, 1].argmax(), []
     first, last = outline[0, 1], outline[tip, 1]
     for way, part, soft in ((1, outline[tip + 1 :][::-1], SOFT[:, 1]), (-1, outline[:tip], SOFT[:, 2])):
@@ -74,6 +76,7 @@ def _outline():
 def _spine():
     """Share of the length, y and z of the middle, and the thickness. The length ends where the outline does."""
     share, _, _, y, z, thick = adult.value("fin", "stations").T
+    y, z = y + SHIFT[0], z + SHIFT[1]
     return share, y + (_outline()[2] - y[-1]) * share, z, thick
 
 
@@ -81,7 +84,7 @@ def _rings(t, side):
     """The rings of a fin at shares t of its length, which may begin inside the body: places (shares, ring, 3), and the
     outward direction of each. Left is +y, and side mirrors at the end."""
     share, y, z, thick = _spine()
-    (rear, front), edge = adult.value("fin", "root"), adult.value("fin", "edge")
+    (rear, front), edge = adult.value("fin", "root") + (0, *SHIFT), adult.value("fin", "edge")
     mid = np.interp(t, share, y) + np.minimum(t, 0) * (y[-1] - y[0])
     high = np.interp(t, share, z) + np.minimum(t, 0) * (z[-1] - z[0])
     # The foot lies aslant on the round flank. Both ends get level farther out.

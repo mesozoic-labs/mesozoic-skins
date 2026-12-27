@@ -16,6 +16,9 @@ from sculptkit import cups
 LOOSE = 0.03, 0.035, 0.025
 #: How far each of them leans by itself, toward the mouth and across the arm, and how oval it is.
 ALIVE = 0.07, 0.05, 0.035
+#: Neighbors lean alike, because the skin of an arm pulls at them together: so far they swing in a slow drift along the
+#: arm, on top of that, and over how many suckers it changes.
+DRIFT, SLOW = np.array([0.17, 0.10, 0.0]), 3.0
 #: Neighbors keep this much room between their rims, in diameters. The first two of each arm, up to so many mm from the
 #: mouth, stand one behind the other and need more, because the arm bends inward there when the animal closes its crown.
 #: Up to where suckers stand close to those of the next arm too.
@@ -240,6 +243,13 @@ def _kind(base, counts, cups_, sizes, borders):
     return v, light / np.linalg.norm(light, axis=-1, keepdims=True), f, row, around
 
 
+def _drift(rng, count):
+    """Three slow drifts from sucker to sucker, about as strong as numbers between -1 and 1."""
+    near = np.exp(-0.5 * (np.arange(-9, 10) / SLOW) ** 2)
+    raw = rng.uniform(-1, 1, (count + 18, 3))
+    return np.column_stack([np.convolve(one, near / np.linalg.norm(near), "valid") for one in raw.T])
+
+
 def standing(skin):
     """All suckers on the finished skin: vertices v and triangles f, and for each vertex the way n the light should see
     it, the number of its arm (part) and of its sucker on it, counted from the mouth (number), its row in ROWS and its
@@ -249,9 +259,9 @@ def standing(skin):
     arms_ = []
     for name, arm in skeleton.arms().items():
         own, row = [], rows(name)
-        spots = cups.places(base, arm, row.s, 0.3, row.stalk)
+        spots, drift = cups.places(base, arm, row.s, 0.3, row.stalk), _drift(rng, len(row.s)) * DRIFT
         for i, (spot, face, along) in enumerate(zip(*spots)):
-            size, loose = row.size[i], rng.uniform(-1, 1, 3) * ALIVE
+            size, loose = row.size[i], rng.uniform(-1, 1, 3) * ALIVE + drift[i]
             fall = _falls(base, spot, face, along, size)
             shape = section(size) * (1, rng.uniform(0.96, 1.05))
             # The floor of the hole stays above the skin in the middle.

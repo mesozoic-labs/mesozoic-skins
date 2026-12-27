@@ -4,7 +4,7 @@
   "units": "millimeters, degrees and shares. Volumes are cubic centimeters",
   "frame": "origin at the mouth, the middle of the crown of arms. x toward the arms, y to the animal's own left, z to its back. The mantle tip is at x -128, and the animal swims that way",
   "basis": "measured: a source was opened and gives the number, or it was read off a published picture whose scale is known. estimated: worked out from measured numbers of the fossil or of living octopuses. chosen: nothing settles it, and the value is a decision",
-  "notes": "Every value shapes the animal unless its note says otherwise. check.py compares the finished animal with the evidence itself, not with this file",
+  "notes": "Every value shapes the animal unless its note says that no script here reads it. Those are here to look things up. What joints says beyond the places is for the rig. check.py holds numbers of its own, straight from the evidence, and compares the finished animal with them",
   "known": "Only one fossil, the holotype MSNM i26320a, shows the outline, pressed flat: mantle, eight arms, eyes, ink sac, gills and two shell blades. The lengths of mantle and arms come from it. A second one shows only arms with their two rows of suckers. Thickness, funnel, web, the mantle opening and all soft surface come from living octopuses. That it had fins is an inference: crusts on the shell blades are read as fin cartilage, and its relative Palaeoctopus had fins",
   "sources": {
    "fuchs2009": "Fuchs, Bracchi & Weis 2009, Palaeontology 52:65-81, doi 10.1111/j.1475-4983.2008.00828.x (describes Keuppia; only its figures were opened)",
@@ -38,7 +38,7 @@
    "basis": "measured",
    "confidence": "medium",
    "source": "the holotype, traced on its photograph (fuchs2009); 110.3 by the ruler beside it",
-   "note": "rear end to the middle between the eyes. Only check.py uses it"
+   "note": "rear end to the middle between the eyes. No script here reads it"
   },
   "rear_to_mouth": {
    "value": 128.0,
@@ -62,15 +62,15 @@
    "basis": "estimated",
    "confidence": "medium",
    "source": "rear_to_mouth and arm_length",
-   "note": "arms laid straight. Only check.py uses it"
+   "note": "arms laid straight. No script here reads it"
   },
   "mantle_width": {
    "value": 50.0,
    "range": [43, 63],
    "basis": "estimated",
    "confidence": "medium",
-   "source": "62.6 mm on the slab, brought back to a round bag of the same girth. Living octopuses would allow 51 to 63",
-   "note": "the shape is in body.stations. Only check.py uses it"
+   "source": "62.6 mm on the slab x 0.79, because a round bag gets wider when it is pressed. 43 if it was pressed quite flat, 63 if it did not get wider at all. Living octopuses would allow 51 to 63",
+   "note": "this one number makes the living mantle wider and higher, and the fins go out with it. Head, opening and funnel stay. The shape is in body.stations. 50 to 58 can be defended equally well"
   },
   "mantle_height": {
    "value": 42.0,
@@ -78,7 +78,7 @@
    "basis": "chosen",
    "confidence": "low",
    "source": "0.84 of the width",
-   "note": "the shape is in body.stations. Only check.py uses it"
+   "note": "it goes with the width. No script here reads it"
   },
   "head_width": {
    "value": 36.4,
@@ -86,7 +86,7 @@
    "basis": "estimated",
    "confidence": "medium",
    "source": "43.3 mm on the slab x 0.84",
-   "note": "beside the eyes. Only check.py uses it"
+   "note": "beside the eyes. No script here reads it"
   },
   "head_width_over_eyes": {
    "value": 42.0,
@@ -94,7 +94,7 @@
    "basis": "estimated",
    "confidence": "medium",
    "source": "two eyeballs of 15 mm whose centers lie 26 mm apart, and skin",
-   "note": "only check.py uses it"
+   "note": "no script here reads it"
   },
   "head_height": {
    "value": 31.4,
@@ -102,7 +102,7 @@
    "basis": "estimated",
    "confidence": "low",
    "source": "0.86 of the width",
-   "note": "at the eyes. Only check.py uses it"
+   "note": "at the eyes. No script here reads it"
   }
  },
  "body": {
@@ -134,7 +134,7 @@
    "basis": "chosen",
    "confidence": "low",
    "source": "living octopuses: open below and at the sides. On the back head and mantle are one skin, as seen in Keuppia and Palaeoctopus (donovan_fuchs2016)",
-   "note": "the front edge of the mantle on the left, from half height behind the eye to the middle of the belly. Both halves together are 54 mm long, 40 to 73 are possible"
+   "note": "the front edge of the mantle on the left, from half height behind the eye to the middle of the belly. Both halves together are 54 mm long. The ends of the slit run out thinly over 5 mm more on each side, see body.py. 40 to 73 are possible"
   },
   "lip": {
    "value": 1.0,
@@ -175,8 +175,8 @@
    ],
    "basis": "estimated",
    "confidence": "medium",
-   "source": "outlines of the two blades on the slab (fuchs2009), laid along the curve of the living back under 1 to 2 mm of skin",
-   "note": "left blade: rear tip, middle, inner edge, center and outer edge of the crust, front outer end. Nothing inside is modeled. clay.py draws it for the look through the skin"
+   "source": "outlines of the two blades on the slab (fuchs2009), laid along the curve of the living back",
+   "note": "left blade: rear tip, middle, inner edge, center and outer edge of the crust, front outer end. These places lie on the skin, and inside.py puts the blade under it. Nothing inside is modeled. clay.py draws it for the look through the skin"
   },
   "blade_size": {
    "value": [16.4, 8.6, 0.4],
@@ -184,6 +184,13 @@
    "confidence": "high",
    "source": "close-up of the holotype with its ruler: 16.2 and 16.6 mm long, 9.0 and 8.2 wide; the thickness is chosen",
    "note": "length, width, thickness"
+  },
+  "crust": {
+   "value": [8.6, 7.8],
+   "basis": "measured",
+   "confidence": "high",
+   "source": "close-up of the holotype with its ruler: 9.6 and 7.7 mm long, 7.7 and 7.9 wide",
+   "note": "length and width of the rayed crust on the front outer part of each blade. The authors read it as cartilage at the base of a fin, and it is all that speaks for fins"
   },
   "ink_sac": {
    "value": [[-78.0, -63.7], [-3.8, 3.8], -8.0],
@@ -212,7 +219,7 @@
    "basis": "chosen",
    "confidence": "low",
    "source": "must fit into the mouth mass; living octopuses would give 13 to 17",
-   "note": "length and height. It stays hidden"
+   "note": "length and height. It stays hidden, and no script here reads it"
   }
  },
  "eye": {
@@ -300,7 +307,7 @@
    "basis": "chosen",
    "confidence": "low",
    "source": "the mantle opening",
-   "note": "x where the tube leaves the mantle. From there to the tip it measures 20.8, 13 to 34 are possible"
+   "note": "x where the tube leaves the mantle. From there to the tip it measures 20.8, 13 to 34 are possible. No script here reads it"
   },
   "wall": {
    "value": 0.9,
@@ -366,8 +373,8 @@
    ],
    "basis": "estimated",
    "confidence": "medium",
-   "source": "flattened widths of the holotype; the height is 0.95 of the width as in living octopuses (west_wardill2025)",
-   "note": "distance from the mouth, width, height without the suckers"
+   "source": "flattened widths of the holotype; the height is 0.95 of the width as in living octopuses (west_wardill2025). The tips of Octopus vulgaris and minor get as thin as 0.04 (kim2026)",
+   "note": "distance from the mouth, width, height without the suckers. The end is as round as the last row is wide"
   },
   "section": {
    "value": [
@@ -378,7 +385,7 @@
     [0.2806, -0.3992], [0.2439, -0.4146], [0.2045, -0.4273], [0.1621, -0.4372], [0.1162, -0.4441], [0.0654, -0.4414],
     [-0.0, -0.41]
    ],
-   "basis": "chosen",
+   "basis": "estimated",
    "confidence": "medium",
    "source": "after sections of Octopus bimaculoides (olson2025, west_wardill2025)",
    "note": "outline of one half from the middle of the back to the middle of the sucker side, in shares of the width: sideways, and away from the suckers. The back is half a circle and the sucker side a little flatter, with a shallow valley between the rows"
@@ -414,13 +421,6 @@
    "confidence": "low",
    "source": "the web of Callistoctopus runs out along the arm (zheng2022)",
    "note": "height of the skin crest on both sides of the arm at the edge of the web. It is gone at half the arm"
-  },
-  "tip": {
-   "value": 0.17,
-   "basis": "estimated",
-   "confidence": "medium",
-   "source": "tips of Octopus vulgaris and minor end at 0.02 (kim2026); a mesh needs a little more",
-   "note": "radius of the round end"
   },
   "joints": {
    "value": [0.0, 20.6, 40.2, 58.8, 76.4, 93.0, 108.5, 122.9, 136.2, 148.3, 159.1, 168.6, 176.7, 183.3],
@@ -542,7 +542,7 @@
    "basis": "estimated",
    "confidence": "medium",
    "source": "living ones lean by 25 to 40 (olson2025); 12 keeps the rims as close together as in the fossil",
-   "note": "degrees outward"
+   "note": "degrees outward. It is in places already, as the difference between stalk and rim, and no script here reads it"
   },
   "dish": {
    "value": 0.84,
@@ -631,7 +631,7 @@
    "basis": "estimated",
    "confidence": "medium",
    "source": "cartilage reaches to 0.47 and 0.49 of the length in two deep-sea octopuses (vecchione_young1997)",
-   "note": "share of the length up to which the fin does not bend"
+   "note": "share of the length up to which the fin does not bend. No script here reads it: it is for the skinning"
   }
  },
  "joints": {
@@ -697,7 +697,28 @@
    "basis": "estimated",
    "confidence": "medium",
    "source": "0.12 of the mantle width in a breathing octopus (pophale2023)",
-   "note": "how far the mantle opening gapes at the sides"
+   "note": "how far the mantle opening gapes at the sides, in the form of a lens: most of all 45 to 55 degrees from the middle of the belly and not at all from 84 degrees on, where the slit ends"
+  },
+  "mantle_length": {
+   "value": [0.97, 1.05],
+   "basis": "estimated",
+   "confidence": "medium",
+   "source": "1.6 to 4.7 % longer in filmed jets of squids",
+   "note": "least and greatest length of the mantle as a factor, x -120 to -40"
+  },
+  "funnel_mouth": {
+   "value": [0.1, 1.0],
+   "basis": "estimated",
+   "confidence": "medium",
+   "source": "0.07 to 0.52 cm in a squid of 7.3 cm",
+   "note": "least and greatest open area of the end of the funnel as a share of the one built"
+  },
+  "arm_stretch": {
+   "value": [-0.25, 0.4],
+   "basis": "chosen",
+   "confidence": "low",
+   "source": "muscle keeps its volume: the thickness goes with the length to the power of -0.5",
+   "note": "least and greatest change of the length of a piece of arm. In the swimming loop at most 0.05"
   },
   "tried": {
    "value": {
@@ -752,7 +773,7 @@
   "basis": "estimated",
   "confidence": "medium",
   "source": "the volumes of all these tables",
-  "note": "cubic centimeters. Only check.py uses them"
+  "note": "cubic centimeters. No script here reads them"
  },
  "colors": {
   "about": "Nothing is known of the color of Keuppia. Every value is chosen after a living octopus with a smooth skin, above all Callistoctopus and Tremoctopus: warm and dark above, pale below with a faint silver sheen. sRGB from 0 to 255 as seen in white light, without the blue of the water. Each is the average over the color cells in the skin.",

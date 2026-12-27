@@ -15,10 +15,11 @@ import skeleton
 import suckers
 from sculptkit.surface import step
 
-#: The web leaves the arm this many degrees from its side toward its back, and so does the crest that goes on from it.
-WEB = 25.0
-#: Half the width of that crest in mm, where it begins at the web and where it ends.
-CREST = 0.75, 0.42
+#: The web hangs on the arm this many degrees from its side toward its back. Its edge comes in at a lower angle, and
+#: from there it goes on as a crest: at which angle, how many mm before the end of the web, how much higher than farther
+#: out it begins and over how many mm that is lost, and half its width in mm.
+WEB, CREST = 25.0, 13.0
+TAKES_OVER, HIGHER, LOST, HALF = 5.0, 0.2, 7.0, 0.9
 #: The ellipse that stands for an arm in the field reaches this far down, in shares of the width of the arm.
 DOWN = 0.444
 
@@ -47,14 +48,15 @@ def web_at(k, way):
 
 
 def _crest(k, arm, s, angle, reach):
-    """The low fold of skin that runs on from the edge of the web on both sides of an arm and fades out half way."""
+    """The low fold of skin that runs on from the edge of the web on both sides of an arm and fades out half way. It
+    begins just where that edge has come down to its height, so that one flows into the other."""
     high, end, out = adult.value("arms", "crest"), 0.5 * arm.length, np.zeros_like(s)
     for way in (1, -1):
-        start, at = web_at(k, way), np.deg2rad(WEB if way > 0 else 180 - WEB)
-        rise = high * step(s, start - 7, start - 1) * (1 - np.clip((s - start) / (end - start), 0, 1)) ** 1.3
+        start, at = web_at(k, way), np.deg2rad(CREST if way > 0 else 180 - CREST)
+        beyond = s - start + TAKES_OVER
+        rise = (1 - np.clip((s - start) / (end - start), 0, 1)) ** 1.3 + HIGHER * np.exp(-np.maximum(beyond, 0) / LOST)
         gap = np.abs((angle - at + np.pi) % (2 * np.pi) - np.pi) * reach
-        wide = CREST[0] + (CREST[1] - CREST[0]) * step(s, start, start + 25)
-        out += rise / (1 + (gap / wide) ** 2) ** 1.6
+        out += high * rise * step(beyond, -4.5, 0) / (1 + (gap / HALF) ** 2) ** 1.6
     return out
 
 
@@ -109,7 +111,7 @@ ROUND, ROWS, LEAST, JOINING, SLIM = 32, (0.125, 0.30), 0.28, 6.0, 140.0
 def _columns():
     """The angles at which the vertices of a tube stand, close together at both crests."""
     fine = np.linspace(0, 2 * np.pi, 721)
-    dense = 1 + sum(3.0 * np.exp(-(((fine - np.deg2rad(at)) / 0.13) ** 2)) for at in (WEB, 180 - WEB))
+    dense = 1 + sum(3.0 * np.exp(-(((fine - np.deg2rad(at)) / 0.13) ** 2)) for at in (CREST, 180 - CREST))
     total = np.concatenate([[0], np.cumsum(0.5 * (dense[1:] + dense[:-1]))])
     return np.interp(np.linspace(0, total[-1], ROUND, endpoint=False), total, fine)
 

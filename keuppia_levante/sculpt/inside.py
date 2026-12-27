@@ -1,7 +1,9 @@
-"""What lies inside the body, as plain shapes for pictures that look through the skin: the two shell blades in the back,
-the eyeballs, ink sac, gills and mouth, the middle lines of arms and funnel, and the joints of the rig.
+"""What lies inside the body, as plain shapes for pictures that look through the skin: the two shell blades in the back
+with their rayed crusts, the eyeballs, ink sac, gills and mouth, the middle lines of arms and funnel, and the joints of
+the rig.
 
-Only the blades, the ink sac, the gills and the mouth are seen in the fossil. Nothing of this is part of the model.
+Only the blades, the crusts, the ink sac, the gills and the mouth are seen in the fossil. Nothing of this is part of the
+model.
 """
 
 import numpy as np
@@ -15,6 +17,9 @@ from sculptkit.parts import joined, lathe, mirrored
 
 #: The shell blades lie under so many mm of skin and muscle.
 DEEP = 2.0
+#: The crusts on them: how thick they are, how deep the furrows between their rays are, in mm, and how many rays there
+#: are.
+CRUST, FURROW, RAYS = 0.5, 0.13, 26
 
 
 def _under(points, deep):
@@ -69,7 +74,28 @@ def blades():
     rim = np.vstack(
         [np.column_stack([edge, next_, edge + n * m]), np.column_stack([next_, next_ + n * m, edge + n * m])]
     )
-    return mirrored(v, np.vstack([f, f[:, ::-1] + n * m, rim]))
+    return mirrored(v, np.vstack([f[:, ::-1], f + n * m, rim]))
+
+
+def crusts():
+    """The crust on the front outer part of each blade, a round plate with rays that fan out from its inner rear corner.
+    Read as cartilage at the base of a fin, the two are all that speaks for fins."""
+    _, _, inner, center, outer, _ = adult.value("inside", "blade")
+    long, wide = 0.5 * adult.value("inside", "crust")
+    across, turn = (outer - inner) / np.linalg.norm(outer - inner), np.linspace(0, 2 * np.pi, 4 * RAYS, endpoint=False)
+    ring = np.cos(turn)[:, None] * (long, 0, 0) + wide * np.sin(turn)[:, None] * across
+    hub = center - 0.45 * long * np.array([1.0, 0, 0]) - 0.45 * wide * across
+    share, high = np.array([[0.06, 0.25, 0.5, 0.75, 0.95, 1.0], [0.4, 0.8, 1.0, 0.9, 0.7, 0.3]])
+    high = CRUST * high[:, None] - FURROW * np.outer(share > 0.2, np.cos(RAYS * turn))
+    plate = np.vstack([hub, (hub + share[:, None, None] * (center + ring - hub)).reshape(-1, 3)])
+    v = np.vstack([_under(plate, deep) for deep in (DEEP - np.append(0.4 * CRUST, high), DEEP)])
+    index = 1 + np.arange(high.size).reshape(high.shape)
+    a, b, c, d = index[:-1], np.roll(index[:-1], -1, 1), np.roll(index[1:], -1, 1), index[1:]
+    f = [np.stack(t, -1).reshape(-1, 3) for t in ((a, c, b), (a, d, c))]
+    f = np.vstack([*f, np.column_stack([0 * turn, index[0], b[0]]).astype(int)])
+    edge, next_, below = d[-1], c[-1], len(plate)
+    rim = [np.column_stack(t) for t in ((edge, edge + below, next_), (next_, edge + below, next_ + below))]
+    return mirrored(v, np.vstack([f, f[:, ::-1] + below, *rim]))
 
 
 def organs():

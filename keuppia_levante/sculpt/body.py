@@ -23,9 +23,12 @@ RETURN = 14.0, 5.0
 #: In degrees from the middle of the belly: where the opening is shut, where the edge of the mantle sinks into the
 #: flank, by how many mm it bends back there, and where a shallow fold begins and ends that goes on beyond it. One
 #: degree is 0.3 mm. Gaps end bluntly, because the grid would lose one that gets thinner and thinner.
-SHUT, ENDS, BACK, FOLD = (75, 78.5), (68, 98), 3.0, (82, 97, 101, 128)
+SHUT, ENDS, BACK, FOLD = (84, 90), (74, 100), 3.0, (90, 104, 108, 134)
 #: On the left all this lies so many degrees lower than on the right.
 UNLIKE = 6.0
+#: The mantle ends in an ellipsoid: its middle and half axes in mm, and between which x it takes over from the loft. The
+#: loft alone would end in a flat cone, because its sections stand 0.9 mm apart.
+ROUND_END, CAP = np.array([(-107.4, 0.0, 0.0), (20.6, 21.0, 17.65)]), (-124.0, -114.0)
 #: The hole between the lids ends so many mm in front of the middle of the eyeball. That is well behind the line where
 #: ball and skin meet, so that this line runs along the straight wall of the hole and not through its bottom.
 HOLE = 3.9
@@ -36,7 +39,7 @@ ROUNDED = 0.8
 @cache
 def bag():
     """Mantle and head as one body. Their skin over the root of the funnel is raised by what the funnel needs."""
-    rows = np.vstack([adult.value("body", "stations"), FRONT])
+    rows = np.vstack([adult.stations(), FRONT])
     rows[0, 1:] = 0.3
     x, wide, tall = rows.T
     f = Field(GRAIN)
@@ -57,12 +60,19 @@ def outline(points):
     """How far points are from the closed bag, before the mantle is cut open, and how much higher than the head and neck
     alone it lies there: its edge bulges over the root of the funnel."""
     plain = bag()(points)
+    near = np.flatnonzero(points[:, 0] < CAP[1])
+    half = ROUND_END[1] * (1, *2 * (adult.wider(-128.0),))
+    q = (points[near] - ROUND_END[0]) / half
+    size = np.linalg.norm(q, axis=1)
+    cap = size * (size - 1) / np.maximum(np.linalg.norm(q / half, axis=1), 1e-6)
+    plain[near] += (1 - step(points[near, 0], *CAP)) * (cap - plain[near])
     d = plain.copy()
     some = np.flatnonzero(
         (points[:, 2] < 0) & (points[:, 0] > -60) & (points[:, 0] < -22) & (np.abs(points[:, 1]) < 18)
     )
     p = points[some]
-    lifted = funnel.outside(p) - GAP - adult.value("body", "lip")
+    # Both flow into each other below, which alone raises the wall by a part of a millimeter.
+    lifted = funnel.outside(p) - GAP - adult.value("body", "lip") + 0.6
     # The bulge begins softly inside the mantle and ends at its edge.
     lifted += 6 * (1 - step(p[:, 0], -58, -44)) + 6 * step(p[:, 0], -33, -23)
     d[some] = smallest(d[some], lifted, 4.0)
@@ -72,7 +82,7 @@ def outline(points):
 @cache
 def _edge():
     x, y, z = adult.value("body", "opening").T
-    wide, tall = adult.curve(adult.value("body", "stations"))(x).T
+    wide, tall = adult.curve(adult.stations())(x).T
     angle = np.rad2deg(np.arctan2(y / wide, -z / tall))
     order = np.argsort(angle)
     return adult.curve(np.column_stack([angle, x])[order])
@@ -82,11 +92,11 @@ def beside_edge(points):
     """How far in front of the edge of the mantle points lie, along x, and how many degrees from the middle of the
     belly."""
     x, y, z = points.T
-    wide, tall = adult.curve(adult.value("body", "stations"))(x).T
+    wide, tall = adult.curve(adult.stations())(x).T
     angle = np.rad2deg(np.arctan2(np.abs(y) / np.maximum(wide, 1), -z / np.maximum(tall, 1)))
     # A soft edge is not quite even, and the left differs from the right.
     turn = np.deg2rad(angle * np.sign(y))
-    loose = 0.5 * np.sin(2.3 * turn + 0.8) + 0.2 * np.sin(5.1 * turn - 0.4)
+    loose = 0.8 * np.sin(2.3 * turn + 0.8) + 0.45 * np.sin(5.1 * turn - 0.4)
     ahead = x - _edge()(angle) - loose
     angle = angle + 0.5 * UNLIKE * np.sign(y) * step(angle, 45, 75)
     return ahead + BACK * step(angle, 78, 115) ** 1.5, angle
@@ -127,6 +137,17 @@ def fold(points):
     ahead, angle = beside_edge(points[some])
     along = step(angle, *FOLD[:2]) * (1 - step(angle, *FOLD[2:]))
     out[some] = along * (0.32 * np.exp(-(((ahead - 0.5) / 1.3) ** 2)) - 0.12 * np.exp(-(((ahead + 2.2) / 1.6) ** 2)))
+    return out
+
+
+def rolled(points):
+    """The edge of the mantle is a soft roll of muscle: its lip stands out a little, and the skin sinks in behind it.
+    Over the funnel, where the wall bulges anyway, it does not."""
+    out, some = np.zeros(len(points)), np.flatnonzero((points[:, 0] > -50) & (points[:, 0] < -27))
+    ahead, angle = beside_edge(points[some])
+    here = (1 - step(angle, 74, 104)) * (0.75 + 0.25 * np.sin(3.1 * np.deg2rad(angle * np.sign(points[some, 1])) + 1))
+    out[some] = here * 0.30 * np.exp(-(((ahead + 5.5) / 2.6) ** 2))
+    out[some] -= here * step(angle, 12, 34) * 0.20 * np.exp(-(((ahead + 0.9) / 1.4) ** 2))
     return out
 
 

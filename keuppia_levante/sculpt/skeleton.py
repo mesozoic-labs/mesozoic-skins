@@ -12,8 +12,6 @@ import numpy as np
 import adult
 from sculptkit.arm import laid
 
-MOUTH = np.zeros(3)
-TIP = np.array([-adult.value("size", "rear_to_mouth"), 0.0, 0.0])
 #: The middle of the left eyeball.
 EYE = adult.value("eye", "center")
 #: Going round the mouth, so that neighbors in the list share a sector of the web. 1 is the dorsal pair, 4 the ventral.

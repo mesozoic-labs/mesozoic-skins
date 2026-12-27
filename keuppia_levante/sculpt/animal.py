@@ -33,11 +33,11 @@ class Hide(Field):
         closed, lifted = body.outline(points)
         d = body.largest(closed, -crown.hollow(points), 2.0) + crown.grooves(points)
         d = body.smallest(d, body.domes(points), 6.0)
-        d = body.smallest(d, crown.bases()(points), crown.FLOW)
-        d = body.smallest(d, self.web(points), crown.JOIN)
-        close = np.flatnonzero(np.abs(d) < 10)
+        arm = crown.bases()(points)
+        d = self.web.joined(points, body.smallest(d, arm, crown.FLOW), arm)
+        close = np.flatnonzero(np.abs(d) < 16)
         p = points[close]
-        soft = body.uneven(p) + body.flat_end(p) + body.rims(p) + body.fold(p)
+        soft = body.uneven(p) + body.flat_end(p) + body.rims(p) + body.fold(p) + body.rolled(p)
         lower, wall, below = body.opened(p, closed[close] + soft, lifted[close])
         shut = d[close] + soft
         d[close] = shut + lower
@@ -51,15 +51,15 @@ class Hide(Field):
         opened = body.smallest(d[close], wall, 0.35 + 1.1 * ends)
         d[close] = opened + ends * (shut - opened)
         close = np.flatnonzero(np.abs(d) < 3)
-        d[close] += self.relief(points[close]) + crown.mouth(points[close])
-        return body.cut_eyes(points, d)
+        d[close] += self.relief(points[close])
+        return body.cut_eyes(points, crown.mouth(points, d))
 
     def _with_funnel(self, points, d, below):
         """Set the tube into the flesh of the head. Where the wall of the mantle lies on it the tube is pressed flat,
         outside and inside, so that its own wall stays as thick as it is."""
         own = body.largest(d, funnel.apart(points) - funnel.outside(points), 1.5)
         # They flow into each other at the root of the tube, but not where it leaves the head.
-        soft = np.interp(points[:, 0], (funnel.BOX[0, 0], -43, -35, -25), (0.05, 3.4, 3.4, 0.25))
+        soft = np.interp(points[:, 0], (funnel.BOX[0, 0], -45, -42, -36.5), (0.05, 3.4, 3.4, 0.25))
         soft = np.maximum(soft * (1 - step(np.abs(points[:, 1]), 9.5, 13)), 0.05)
         own = np.minimum(own, body.largest(body.smallest(own, funnel.tube(points), soft), body.GAP - below, 0.6))
         inside = np.maximum(funnel.hollow(points), body.GAP + adult.value("funnel", "wall") - below)
@@ -84,11 +84,19 @@ class Hide(Field):
         lip = 0.27 + 0.25 * np.maximum(np.abs(along - funnel.line()[-1]) - 0.9, 0)
         out[low] = np.minimum(out[low], np.where(z[low] < -8, lip, np.inf))
         front = x > -4
-        out[front] = np.minimum(out[front], 0.34 + 0.075 * np.hypot(y, z)[front] + 0.04 * np.maximum(x[front], 0))
+        out[front] = np.minimum(out[front], 0.26 + 0.075 * np.hypot(y, z)[front] + 0.04 * np.maximum(x[front], 0))
         off, left, _ = self.web.beside(points)
         # The web ends in a thin edge, which goes on along the arms as a crest.
         crest = (np.abs(off) < 1.6) & (x > 20)
-        return np.minimum(out, np.where(crest, 0.42 + 0.17 * np.maximum(left, 0), np.inf))
+        out = np.minimum(out, np.where(crest, 0.42 + 0.17 * np.maximum(left, 0), np.inf))
+        # Nobody looks into the depth of the pocket, the funnel and the sockets.
+        closed, _ = body.outline(points)
+        pocket = (ahead < -3) & (closed < -1.6) & (angle < 85) & (x > funnel.BOX[0, 0] - 12)
+        within = np.zeros(len(points), bool)
+        within[low] = (funnel.hollow(points[low]) < 0.25) & (along < funnel.line()[-1] - 4)
+        *_, high, lid = body.lids(points)
+        socket = (lid < -0.7) & (high > 1) & (high < 5.6)
+        return np.where(pocket | within | socket, np.maximum(out, 1.3), out)
 
 
 @cache

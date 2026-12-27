@@ -9,19 +9,24 @@ from scipy.spatial import cKDTree
 import adult
 import arms
 import skeleton
-from body import GRAIN
+from body import GRAIN, largest, smallest
 from sculptkit.dense import Field
 from sculptkit.surface import step
 
 #: The arms are shapes of the body up to here, in mm from the mouth. The mesh of the body ends a little before.
 FAR = 52.0
-#: How softly two arms melt into each other, both into the head, and the web into an arm, in mm.
-MELT, FLOW, JOIN = 3.0, 4.0, 1.1
+#: How softly two arms melt into each other, and both into the head, in mm. The web flows into an arm the more gently
+#: the farther its edge is: at the edge itself, and from 5 mm inside it on.
+MELT, FLOW, JOIN = 3.0, 4.0, (0.6, 1.1)
 #: The web begins this far behind the mouth, and hangs in by this share of its width. While the mesh is made it is so
 #: many mm stouter on both sides.
 BEGIN, SAG, STOUT = -5.0, 0.07, 0.32
+#: That is only needed where the web stands free. It begins so many mm from an arm and is complete there.
+FREE = 0.1, 1.8
 #: Grooves between the backs of the arms run out on the head: x, how deep, how wide.
 GROOVES = ((-15.0, 0.0, 1.6), (-9.0, 0.35, 1.9), (-4.0, 1.0, 2.2), (0.0, 1.9, 2.4), (4.0, 2.7, 2.6), (8.0, 3.0, 2.6))
+#: The hole of the mouth: how much it narrows for each mm inward, where it ends, and how softly its rim is rolled.
+THROAT = 0.2, 4.2, 1.1
 
 
 @cache
@@ -44,7 +49,7 @@ def grooves(points):
     turn, away = np.rad2deg(np.arctan2(y[some], z[some])), np.hypot(y[some], z[some])
     k = np.round(turn / 45)
     # No two of them are quite alike.
-    loose = np.sin(2.7 * k + 1)
+    loose = np.sin(2.7 * (k % 8) + 1)
     beside = np.deg2rad(turn - 45 * k - 1.6 * loose) * away
     deep, wide = adult.curve(GROOVES)(x[some] - 1.5 * loose).T
     out[some] = deep * np.exp(-((beside / wide) ** 2)) * step(away, 8, 11)
@@ -56,7 +61,9 @@ def hollow(points):
     x, away = points[:, 0], np.hypot(points[:, 1], points[:, 2])
     lean = np.deg2rad(33)
     cup = (away - 6.0) * np.cos(lean) - x * np.sin(lean)
-    return np.maximum(cup, -x)
+    inner = np.minimum(away, 7.0)
+    floor = (0.075 * inner**2 - x) / np.sqrt(1 + (0.15 * inner) ** 2)
+    return 0.5 * (cup + floor + np.hypot(cup - floor, 1.2))
 
 
 def hung(k, s, way):
@@ -135,25 +142,27 @@ class Web:
         off[some] = (away[some] - high) * flat
         return off, left, thick
 
-    def __call__(self, points):
-        """How far points are from the web, which is stouter here than it will be: no grid finds a skin that is thinner
-        than a voxel. pressed() gives the mesh its true thickness."""
+    def joined(self, points, d, arm):
+        """How far points are from the skin with the web, from the distance d without it and that to the arms. The web
+        is stouter here than it will be: no grid finds a skin that is thinner than a voxel. pressed() gives the mesh
+        its true thickness."""
         off, left, thick = self.beside(points)
-        half = 0.5 * thick + STOUT * step(points[:, 0], 3, 9)
-        return np.hypot(off, np.maximum(half - left, 0)) - half
+        half = 0.5 * thick + STOUT * step(points[:, 0], 3, 9) * step(arm, *FREE)
+        own = np.hypot(off, np.maximum(half - left, 0)) - half
+        return smallest(d, own, JOIN[0] + (JOIN[1] - JOIN[0]) * step(left, 0.5, 5))
 
     def pressed(self, v):
         """The vertices of a mesh with the web as thin as it is. Space itself is pressed together, less and less away
-        from the web and beyond its edge, so nothing can fold."""
+        from the web, so nothing can fold. The skin of the arms stays where it is."""
         v = v.copy()
         some = np.flatnonzero((v[:, 0] > 3) & (v[:, 0] < 40) & (np.hypot(v[:, 1], v[:, 2]) > 6))
         off, left, thick = self.beside(v[some])
-        near = (np.abs(off) < 4) & (left > -4)
+        near = (np.abs(off) < 4) & (left > -1)
         some, off, left, thick = some[near], off[near], left[near], thick[near]
         steps = 0.05 * np.eye(3)
         way = np.stack([self.beside(v[some] + s)[0] - self.beside(v[some] - s)[0] for s in steps], 1)
         way /= np.maximum(np.linalg.norm(way, axis=1, keepdims=True), 1e-9)
-        more = STOUT * step(v[some, 0], 3, 9) * step(left, -4, 0)
+        more = STOUT * step(v[some, 0], 3, 9) * step(left, -1, 0) * step(bases()(v[some]), *FREE)
         half = 0.5 * thick
         size = np.abs(off)
         thin = np.interp(size / (half + more), (0, 1, 4), (0, 1, 0)) * more
@@ -200,19 +209,27 @@ class Relief:
         return out
 
 
-def mouth(points):
-    """How deep the skin lies round the mouth: a dark hole inside two soft pleated lips."""
-    x, y, z = points.T
+def mouth(points, d):
+    """The distance to the skin with the mouth: two soft lips, drawn together in pleats, round a dark hole."""
+    some = np.flatnonzero((np.abs(points[:, 0]) < 6) & (np.hypot(points[:, 1], points[:, 2]) < 12))
+    x, y, z = points[some].T
     away, turn = np.hypot(y, z), np.arctan2(z, y)
     outer, inner = adult.value("mouth", "lips") / 2
     hole = adult.value("mouth", "dimple") / 2
-    # The pleats are uneven: they stand closer on one side than on the other, and some hardly show.
-    pleat = np.sin(19 * turn + 1.9 * np.sin(2 * turn + 0.4)) * (0.65 + 0.35 * np.sin(5 * turn + 1.0))
-    # The outer lip is a low soft swelling, the inner one a narrow roll round the hole.
-    high = 0.5 * np.exp(-(((away - outer + 0.3) / 0.6) ** 2)) * (1 + 0.12 * pleat)
-    high += 0.45 * np.exp(-(((away - inner + 0.25) / 0.32) ** 2)) * (1 + 0.2 * pleat)
-    # A few soft folds run from the lips out between the arms.
-    field = step(away, 2.4, 4.0) * (1 - step(away, 5.0, 9.0))
-    high += 0.09 * field * np.sin(13 * turn + 1.6 * np.sin(3 * turn)) * (0.6 + 0.4 * np.sin(2 * turn + 2))
-    deep = 4.2 * (1 - step(away, 0.45 * hole, 1.05 * hole))
-    return (deep - high) * (x > -7) * (x < 6)
+    # The pleats are uneven: they stand closer on one side than on the other, and some hardly show. They end before the
+    # inner lip rolls into the hole, so that its rim is round.
+    loose = 0.18 * np.sin(2 * turn + 0.4) + 0.12 * np.sin(3 * turn + 2.0)
+    pleat = np.sin(11 * turn + 1.9 * np.sin(2 * turn + 0.4)) * (0.7 + 0.3 * np.sin(5 * turn + 1.0))
+    pleat *= step(away, 0.9 * hole, 1.45 * hole)
+    # The outer lip is a soft swelling, the inner one a narrow roll round the hole.
+    high = 1.05 * np.exp(-(((away - outer - loose) / 0.75) ** 2)) * (1 + 0.24 * pleat)
+    high += 0.75 * np.exp(-(((away - inner + 0.15) / 0.38) ** 2)) * (1 + 0.28 * pleat)
+    # A groove round the lips, and soft folds that run from them out between the arms.
+    high -= 0.3 * np.exp(-(((away - outer - 1.7 - loose) / 0.6) ** 2))
+    field = step(away, 3.0, 4.6) * (1 - step(away, 6.5, 10.0))
+    high += 0.3 * field * np.sin(16 * turn + 1.3 * np.sin(3 * turn)) * (0.65 + 0.35 * np.sin(2 * turn + 2))
+    # The hole gets narrower inward and is as wide as it should be a little below its rolled rim.
+    narrow, deep, soft = THROAT
+    throat = largest((away - hole - narrow * (x - 0.6)) / np.hypot(1, narrow), -deep - x, 0.8)
+    d[some] = largest(d[some] - high, -throat, soft)
+    return d

@@ -15,7 +15,7 @@ from sculptkit.surface import step
 #: The tube is only looked at in this box: low and high in mm.
 BOX = np.array([[-48.0, -13.0, -30.0], [-8.0, 13.0, 0.0]])
 #: Where the hollow of the tube ends, and where the tube lets go of the head, in mm along x.
-HOLLOW, FREE = -46.0, -26.4
+HOLLOW, FREE = -46.0, -36.5
 #: Where the edge of the mantle lies on the tube, in mm along it, and how far its middle hangs down.
 PRESSED, BOW = 17.0, 0.5
 
@@ -72,7 +72,7 @@ def _round(along, left, above, less=0.0):
     s, _, wide, tall, end = line()
     # Soft flesh: its open end draws together a little, it is pressed flat where the edge of the mantle lies on it, and
     # has a few low folds that run out toward the tip.
-    neck = 0.2 * np.exp(-(((along - end + 7.0) / 3.5) ** 2)) + 0.75 * step(along, end - 4.0, end + 0.8) ** 1.5
+    neck = 0.2 * np.exp(-(((along - end + 7.0) / 3.5) ** 2)) + 0.15 * step(along, end - 2.0, end + 0.8) ** 1.5
     pressed = 0.5 * np.exp(-(((along - PRESSED) / 4.5) ** 2)) * (above < 0)
     turn = np.arctan2(above, left)
     folds = 0.13 * np.sin(5 * turn + 0.9 + 0.05 * along) * step(end - along, 2, 9)

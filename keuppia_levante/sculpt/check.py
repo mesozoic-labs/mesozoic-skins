@@ -38,7 +38,7 @@ OPENING = np.array([
     (-36, 0, -15.9),
 ])  # fmt: skip
 #: The free tube of the funnel: x, z, width, height.
-FUNNEL = np.array([(-30, -14.2, 13.9, 9.5), (-24, -16.5, 12, 9.5), (-17, -19.1, 9.8, 9.1)])
+FUNNEL = np.array([(-30, -14.2, 13.9, 9.5), (-24, -16.5, 12, 9.5), (-17, -19.1, 9.8, 9.1), (-15.2, -19.74, 9.25, 9.0)])
 #: Suckers: distance from the mouth and diameter.
 SUCKERS = np.array([(8, 3.75), (18.6, 4.94), (48, 3.6), (74, 2.45), (92, 2.0), (147, 1.15), (184, 0.36)])
 #: The web, sector by sector from the back to the belly: distance from the mouth to the middle of its edge.
@@ -73,7 +73,8 @@ def outermost(probe, x, turn):
 def trunk(probe, eyes):
     v = probe.v
     lips = [60 - probe.near(np.zeros(3), 12).cuts((60, 2.2 * np.cos(a), 2.2 * np.sin(a)), -AHEAD)[0] for a in range(7)]
-    row("mantle tip to the mouth", np.median(lips) - v[:, 0].min(), 128, "mm", 124, 132)
+    # The mouth itself is 128 mm from the tip. The lips stand out in front of it.
+    row("mantle tip to the top of the lips", np.median(lips) - v[:, 0].min(), 129.4, "mm", 125.4, 133.4)
     row("mantle tip to the middle of the eyes", eyes[:, 0].mean() - v[:, 0].min(), 112.3, "mm", 109, 116)
     worst, turn = (0, 0, 0), np.linspace(-np.pi, np.pi, 72, endpoint=False)
     for x, wide, tall in BODY:
@@ -191,7 +192,9 @@ def mantle_edge(probe):
         deep.append(back)
     spots = np.array(spots)
     long = np.linalg.norm(np.diff(spots[:, 1:], axis=0), axis=1).sum()
-    row("open edge of the mantle, along the curve", long, 54.1, "mm", 40, 73)
+    # OPENING is 54.1 mm long on both sides together. Each end of the slit runs out thinly over 5 mm more, because in
+    # living skin no slit ends in a round hole.
+    row("open edge of the mantle, along the curve", long, 63.5, "mm", 40, 73)
     own = spots[(np.abs(spots[:, 0]) > 30) & (np.abs(spots[:, 0]) < 80)]
     want = np.interp(np.abs(own[:, 2]), OPENING[::-1, 1], OPENING[::-1, 0])
     row("its place along the body, off by", np.abs(own[:, 1] - want).mean(), 0, "mm", 0, 1)
@@ -215,7 +218,19 @@ def funnel(probe):
     v = probe.v[(probe.v[:, 2] < -14) & (probe.v[:, 0] < -5) & (probe.v[:, 0] > -30) & (np.abs(probe.v[:, 1]) < 7)]
     v = v[np.hypot(v[:, 1], (v - (-14.5, 0, -20)) @ up) < 5.2]
     tip = ((v - (-34, 0, -12.8)) @ along).max()
-    row("free length of the funnel", tip, 20.8, "mm", 13, 34)
+    row("edge of the mantle to the tip of the funnel", tip, 20.8, "mm", 13, 34)
+    # It is free of the head from behind its first joint on, under the edge of the mantle. Otherwise its root would tear
+    # open when it turns. It is free where air lies between the two: seen from its middle line come its own wall, a gap
+    # and the head.
+    x = -16.0
+    while x > -40:
+        cuts = near.cuts((x, 0.01, np.interp(x, (-43, -34, -24, -14.5), (-9.5, -12.8, -16.5, -20))), up)
+        if len(cuts) < 3 or cuts[1] - cuts[0] > 1.6 or cuts[2] - cuts[1] > 6:
+            break
+        x -= 0.25
+    row("part of it that is free of the head", tip - (x + 0.25 + 34) / np.cos(slope), 25, "mm", 17, 34)
+    hole = sum(near.cuts((-15.2, 0, -19.74), way)[0] for way in (LEFT, -LEFT, up, -up)) / 2
+    row("hole at the end of the funnel", hole, 7.4, "mm", 6.8, 9)
 
 
 def arms(probe, part, far):

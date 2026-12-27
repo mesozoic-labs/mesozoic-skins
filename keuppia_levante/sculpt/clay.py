@@ -139,6 +139,7 @@ def look_through(path, form, size, samples):
 
     view, shots = VIEWS["left"], []
     bones = {name: (*getattr(inside, name)(), (0.8, 0.8, 0.8)) for name in ("blades", "organs", "lines", "eyeballs")}
+    bones["crusts"] = *inside.crusts(), (0.75, 0.42, 0.20)
     for parts in (meshes(form), bones):
         studio.clay(path, parts, [view], size=size, samples=samples, light=_lamp("left"))
         with Image.open(path) as shot:

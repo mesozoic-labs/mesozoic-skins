@@ -2,6 +2,9 @@
 build/keuppia_levante, which git ignores.
 
 python make.py form OUT     sculpt the animal and measure it      OUT/form.npz
+python make.py skin OUT     lay the skin out flat and paint it    OUT/skin.npz, OUT/textures/
+
+To try things out, --size 0.5 or 0.25 paints smaller images, and --only paints some of them again.
 
 The first build after a fresh checkout compiles the kit's functions and may differ from later ones by a vertex or two.
 """
@@ -23,7 +26,7 @@ import suckers
 from sculptkit import steps
 
 #: The large images. The step skin can paint each of them alone.
-SKIN = ("hide",)
+SKIN = ("body", "arms", "fins")
 
 
 def small_parts(hide):
@@ -41,7 +44,13 @@ def make_form(options, say):
     check.main(options.out)
 
 
-STEPS = {"form": make_form}
+def make_skin(options, say):
+    import skin
+
+    steps.paint(skin, options, say)
+
+
+STEPS = {"form": make_form, "skin": make_skin}
 
 if __name__ == "__main__":
     steps.run(__doc__, STEPS, SKIN)
