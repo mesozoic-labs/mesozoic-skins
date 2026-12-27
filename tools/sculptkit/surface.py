@@ -78,17 +78,26 @@ def largest(vertices, faces):
 
 def loops(faces):
     """The open edges of a mesh as closed lines of vertex numbers, in the order in which its triangles name them. New
-    triangles that are sewn on have to name them the other way round."""
+    triangles that are sewn on have to name them the other way round. A line that touches itself is given as several."""
     edge = np.vstack([faces[:, [0, 1]], faces[:, [1, 2]], faces[:, [2, 0]]])
     count = faces.max() + 1
     alone = ~np.isin(edge[:, 0] * count + edge[:, 1], edge[:, 1] * count + edge[:, 0])
-    follow = dict(edge[alone].tolist())
+    follow = {}
+    for a, b in edge[alone].tolist():
+        follow.setdefault(a, []).append(b)
     out = []
     while follow:
         line = [next(iter(follow))]
         while line[-1] in follow:
-            line.append(follow.pop(line[-1]))
-        out.append(np.array(line[:-1]))
+            a = line[-1]
+            b = follow[a].pop()
+            if not follow[a]:
+                del follow[a]
+            if b in line:
+                start = line.index(b)
+                out.append(np.array(line[start:]))
+                del line[start:]
+            line.append(b)
     return out
 
 
