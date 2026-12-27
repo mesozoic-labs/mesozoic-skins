@@ -18,6 +18,7 @@ import body
 import cells
 import charts
 import details
+import fins
 import flow
 import funnel
 import packing
@@ -42,8 +43,8 @@ CELLS = {
 FULL = 235
 #: How many mm away something is that is nowhere near.
 AWAY = 99.0
-#: Up to about this height in mm over the skin the foot of a fin is shaded like the skin itself.
-FOOT = 0.25
+#: Down from this height in mm over the skin the foot of a fin is shaded more and more like the skin itself.
+FOOT = 0.6
 
 
 def _encoded(light):
@@ -80,7 +81,7 @@ def prepare(hide):
     x, y, z = v.T
     normal, fine, _ = surface.cavities(v, f)
     graph = surface.neighbors(f, len(v))
-    out = _round(v) | {"fin": 0 * x, "out": 0 * x, "high": 0 * x}
+    out = _round(v) | {"fin": 0 * x, "out": 0 * x, "foot": 0 * x}
 
     # The arms and the web. On the head behind them they fade out.
     front = np.flatnonzero(x > -14)
@@ -137,14 +138,29 @@ def prepare(hide):
     return normal, out, lines
 
 
+def _level(v, normal, high, skin):
+    """Relief in mm for the feet of the fins, which dive into the skin at an angle. It turns the light on them back to
+    that on the skin beneath, so that no edge shows. high says how far above it each vertex lies and skin which way it
+    faces there."""
+    out = np.zeros(len(v))
+    turned = (normal - skin) * ((1 - step(high, 0, FOOT)) * (high > -0.1))[:, None]
+    for own in np.split(np.arange(len(v)), 2):
+        rings = own[:-2].reshape(-1, fins.AROUND)
+        way, lean = np.diff(v[rings], axis=0), 0.5 * (turned[rings][1:] + turned[rings][:-1])
+        out[rings[1:]] = np.cumsum((way * lean).sum(2), 0)
+        out[own] += (out[rings[-1]].mean() - out[own]) * step(high[own], FOOT, 3)
+    return out
+
+
 def on_fins(form):
     """The same for the fins, which spread on the skin with their feet."""
     v, f = form["fins_v"], form["fins_f"]
     ground = cups.Skin(form["hide_v"], form["hide_f"], form["hide_v"][:, 0] < -90, 6, 0.02)
     normal = surface.normals(v, f)
     out = _round(v) | {name: np.full(len(v), value) for name, value in NOWHERE.items()}
-    high = ground.gap(v, k=12)[0]
-    out |= {"out": form["fins_far"], "open": np.ones(len(v)), "high": high, "fin": step(high, 0.0, 3.5)}
+    high, skin = ground.gap(v, k=12)
+    out |= {"out": form["fins_far"], "open": np.ones(len(v)), "fin": step(high, 0.0, 3.5)}
+    out["foot"] = _level(v, normal, high, skin)
     # Fine rays fan out from the root to the edge.
     side = np.where(form["fins_side"] == 0, 1.0, -1.0)
     root = np.column_stack([0 * side - 112.0, 12.0 * side, 0 * side + 3.0])
@@ -186,6 +202,10 @@ class Painter:
         c = _mix(c, t["head_top"], 0.9 * head * step(up, 0.10, 0.75))
         end = 1 - step(x + 9 * loose, -126, -112)
         c = _mix(c, t["mantle_end"], end * (0.35 + 0.65 * step(up, -0.85, 0.1)))
+        # The cells stand closer along the edge of the mantle. All pale it would look cut out of paper.
+        behind = -s.slit + 14 * loose
+        hem = step(-s.slit, -0.3, 0.4) * (1 - step(s.angle, 70, 100)) * (1 - s.arm)
+        c = _mix(c, t["side"], hem * (0.35 * (1 - step(behind, 0.5, 5.0)) + 0.4 * (1 - step(behind, 0.2, 1.2))))
         if (s.fin > 0).any():
             c = _mix(c, self.blade(s, loose, c), s.fin)
         c = _mix(c, self.front(s, up, loose), s.arm)
@@ -325,8 +345,7 @@ class Painter:
         self._run(out, s, s.web * s.inner, "web_inside", 85, 0.7, steps=30, wide=1.4)
         # Rays run out over the fins, and a few folds along their roots.
         self._run(out, s, s.fin * step(s.out, 0.12, 0.4), "fin_upper", 86, 0.4, steps=24, close=creases.CLOSER)
-        # Their feet dive into the skin at an angle. The relief leans back there, so that no edge catches the light.
-        out.relief -= FOOT * np.tanh(s.high / FOOT)
+        out.relief += s.foot
         return out
 
     def __call__(self, s):
@@ -340,10 +359,15 @@ class Painter:
         return {"color": _encoded(light), "relief": fold.relief}
 
 
+def _gleam(v, tight):
+    """How the skin shines: 1 where it is stretched tight, 0 elsewhere, and less in soft patches, or the gleam would run
+    over the round of the mantle as one white bar, as on plastic."""
+    return tight - (1 - tight) * 1.2 * step(cells.freckled(v, 7, 51), -0.5, 1.2)
+
+
 def flesh(hide, carry):
     """How much light soaks into the skin at each vertex, where it is so thin that it comes out on the other side, and
-    how it shines: 1 where it is stretched tight, 0 elsewhere, and less in soft patches, or the gleam would run over the
-    round of the mantle as one white bar, as on plastic."""
+    how it shines."""
     x = hide["v"][:, 0]
     much = {name: adult.value("glow", name)[0] for name in ("body", "arms", "tips", "web")}
     out = much["body"] + (much["arms"] - much["body"]) * carry["arm"]
@@ -353,8 +377,7 @@ def flesh(hide, carry):
     # Two meshes meet at this ring. Light that goes in on one side does not come out on the other one.
     out = out * step(np.abs(x - charts.RING), 0.0, 4.0)
     tight = np.maximum(1 - step(carry["eye"], 1.0, 5.0), 0.6 * carry["tube"] * (1 - step(carry["tube_end"], 0.5, 4)))
-    dull = 1.2 * step(cells.freckled(hide["v"], 7, 51), -0.5, 1.2)
-    return out, np.maximum(thin, 1 - step(carry["end"], 15, 50)), tight - (1 - tight) * dull
+    return out, np.maximum(thin, 1 - step(carry["end"], 15, 50)), _gleam(hide["v"], tight)
 
 
 def _smaller(image, most):
@@ -396,6 +419,7 @@ def paint(form, out, share=1.0, only=None, say=print):
         uv = details.fin_places(form, normal)
         images = atlas.bake(v, f, uv, size, Painter(lines), normal, carry)
         made |= {"fins_uv": uv, "fins_depth": _save(folder, "fins", images)}
+        made["fins_wet"] = _gleam(v, np.interp(form["fins_far"], (0.1, 0.6), (0, 0.5)))
         say("fins")
     places, images = details.paint(form)
     for name, image in images.items():

@@ -15,6 +15,8 @@ from sculptkit.surface import step
 
 #: Vertices along each face of a ring and round its two edges, and rows between the foot and the round tip, and on that.
 FACE, BEND, ROWS, ROUND = 21, 13, 15, 9
+#: Vertices in a whole ring.
+AROUND = 2 * (FACE + BEND)
 #: The foot: how high it reaches on the fin, and how far it spreads on the skin beside the faces and at both ends, in
 #: mm.
 HIGH, BESIDE, ENDS = 3.0, 3.8, 5.0

@@ -400,14 +400,8 @@ def fins(form):
     row("area of both fins, one side", 0.25 * size[high.min(1) > 0.8].sum(), 416, "mm2", 354, 478)
     # Where two skins lie on each other they flicker through each other in every renderer.
     angle = np.degrees(np.arccos((face * over).sum(1) / size / np.linalg.norm(over, axis=1)))
-    row(
-        "least angle between the foot of a fin and the skin",
-        angle[high.min(1) * high.max(1) < 0].min(),
-        15,
-        "deg",
-        10,
-        30,
-    )
+    crossing = angle[high.min(1) * high.max(1) < 0]
+    row("least angle between the foot of a fin and the skin", crossing.min(), 15, "deg", 10, 30)
     near = np.abs(skin.gap((a + b + c) / 3, k=12)[0]) < 0.05
     row("area of the feet less than 0.05 mm from the skin", 0.5 * size[near].sum(), 50, "mm2", 0, 100)
 

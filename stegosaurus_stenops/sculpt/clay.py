@@ -3,7 +3,8 @@
 python clay.py MESH.npz OUT.png side hero face ...       views of a finished or a preview mesh
 python clay.py MESH.npz OUT.png side --bones             the skeleton inside the body, both with an outline
 python clay.py MESH.npz OUT.png sheet                    a contact sheet of the whole animal
-python clay.py MESH.npz OUT.png details                  a second sheet with the parts that decide
+python clay.py MESH.npz OUT.png details                  a second sheet: hips, elbows, knees, shoulder, throat
+python clay.py MESH.npz OUT.png close                    a third one: collars, spikes, face, feet
 python clay.py head OUT.png face face_34 --voxel 3       sculpt one region of animal.REGIONS quickly and look at it
 """
 
@@ -58,14 +59,26 @@ VIEWS = {
     "hip": ((0, 200, 1250), 5600, 90, 4, 90),
     "hip_34": ((0, 200, 1250), 5600, 140, 14, 90),
     "hip_front": ((100, 200, 1250), 5600, 40, 14, 90),
+    "hip_top": ((230, 0, 1500), 5000, 90, 78, 90),
+    "hip_corner": ((400, 480, 1440), 2700, 132, 26, 90),
+    "elbow": ((1130, 320, 590), 2100, 88, 5, 90),
+    "elbow_front": ((1150, 300, 590), 2100, 25, 5, 90),
+    "elbow_back": ((1130, 300, 590), 2100, 158, 8, 90),
+    "knee": ((60, 300, 720), 2100, 70, 4, 90),
+    "knee_front": ((60, 300, 720), 2100, 12, 4, 90),
+    "knee_back": ((60, 300, 720), 2100, 152, 6, 90),
     "thigh": ((0, 300, 1000), 3600, 80, 3, 90),
     "thigh_front": ((50, 300, 1000), 3600, 25, 5, 90),
     "foot": ((0, 285, 110), 1500, 55, 18, 90),
     "foot_side": ((0, 285, 110), 1500, 95, 5, 90),
     "foot_front": ((20, 285, 110), 1500, 20, 10, 90),
+    "soles": ((640, 0, 0), 4600, 90, -84, 90),
     "tail": ((-1300, 0, 1500), 6400, 95, 4, 90),
     "tail_34": ((-900, 0, 1500), 6000, 145, 14, 90),
     "tail_end": ((-2400, 0, 1650), 3400, 120, 14, 90),
+    "spikes": ((-2660, 0, 1650), 2300, 142, 16, 90),
+    "spikes_top": ((-2640, 0, 1650), 2700, 180, 58, 90),
+    "spike_tip": ((-2690, 300, 1745), 1000, 118, 12, 90),
     "vent": ((-420, 0, 1300), 2600, 150, -22, 90),
     "plates": ((-300, 0, 2050), 5200, 100, 6, 90),
     "plates_back": ((-450, 0, 1300), 9000, 162, 16, 92),
@@ -94,10 +107,16 @@ SHEETS = {
         ((800, 600), ("hand", "foot", "plates_back")),
     ],
     "details": [
-        ((800, 600), ("eye", "beak", "face_low")),
-        ((800, 600), ("shoulder_34", "hip_34", "thigh_front")),
+        ((800, 600), ("hip_top", "hip_34", "hip_corner")),
+        ((800, 600), ("elbow", "elbow_front", "elbow_back")),
+        ((800, 600), ("knee", "knee_front", "knee_back")),
+        ((800, 600), ("shoulder_34", "throat", "vent")),
+    ],
+    "close": [
         ((800, 600), ("collar", "collar_front", "collar_neck")),
-        ((800, 600), ("arm_front", "tail_end", "throat")),
+        ((800, 600), ("spikes", "spikes_top", "spike_tip")),
+        ((800, 600), ("eye", "beak", "face_low")),
+        ((800, 600), ("foot_front", "hand_front", "soles")),
     ],
 }
 

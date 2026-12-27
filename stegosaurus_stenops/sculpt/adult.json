@@ -1436,10 +1436,10 @@
         [[1478, 280, 1150], [1412, 353, 1150], [1320, 401, 1150], [1220, 427, 1150], [1120, 443, 1150]],
         [[1492, 270, 985], [1446, 370, 985], [1352, 424, 985], [1245, 437, 985], [1140, 434, 985]],
         [[1476, 280, 855], [1444, 393, 855], [1354, 440, 855], [1244, 438, 855], [1154, 406, 855]],
-        [[1444, 291, 750], [1433, 411, 750], [1346, 449, 750], [1230, 440, 750], [1126, 391, 750]],
-        [[1416, 295, 690], [1418, 420, 690], [1334, 446, 690], [1214, 430, 690], [1100, 380, 690]],
-        [[1385, 298, 632], [1389, 413, 632], [1300, 434, 632], [1188, 416, 632], [1076, 364, 632]],
-        [[1352, 296, 592], [1343, 388, 592], [1264, 418, 592], [1164, 401, 592], [1060, 350, 592]],
+        [[1446, 291, 750], [1434, 418, 750], [1346, 449, 750], [1230, 440, 750], [1126, 391, 750]],
+        [[1420, 295, 690], [1424, 432, 690], [1334, 446, 690], [1214, 430, 690], [1100, 380, 690]],
+        [[1387, 298, 632], [1391, 421, 632], [1300, 434, 632], [1188, 416, 632], [1076, 364, 632]],
+        [[1352, 296, 592], [1345, 392, 592], [1264, 418, 592], [1164, 401, 592], [1060, 350, 592]],
         [[1310, 288, 553], [1285, 363, 553], [1220, 399, 553], [1132, 389, 553], [1048, 340, 553]],
         [[1262, 277, 513], [1238, 339, 513], [1188, 377, 513], [1110, 371, 513], [1040, 324, 513]],
         [[1232, 278, 473], [1210, 322, 473], [1160, 357, 473], [1092, 351, 473], [1044, 316, 473]]
@@ -2338,7 +2338,7 @@
     ]
   },
   "evidence": {
-    "origin": "Copied from the evidence before the sculpt was made. Only check.py reads it, and compares the finished mesh with it.",
+    "origin": "Values copied from the evidence before the sculpt was made. Only check.py reads them, and compares the finished mesh with them. The evidence gives no words for confidence: those are ours. So are the ranges of the waist, the head and the beak in this pose, and of the tables head_stations, limb_cuts and bony_points, for which it gives none.",
     "sizes": {
       "length": {
         "what": "length from beak to tail tip, straight",
@@ -2398,7 +2398,7 @@
         "basis": "estimated",
         "confidence": "middle",
         "sources": ["scan"],
-        "note": "at x 0.20, between the hip joints and the front corners of the hip blades"
+        "note": "at x 0.20, between the hip joints and the front corners of the hip blades; the range is ours, 3 per cent to each side"
       },
       "beak": {
         "what": "height of the beak tip with horn, neutral pose",
@@ -2408,7 +2408,7 @@
         "basis": "chosen",
         "confidence": "high in this pose, which is chosen: a living animal moved its beak between 0.6 and 1.3 m",
         "sources": ["scan"],
-        "note": "in the neutral pose of all tables; 0.6 to 1.3 m in life"
+        "note": "in the neutral pose of all tables; 0.6 to 1.3 m in life; the range is ours, 15 mm to each side of this pose"
       },
       "head": {
         "what": "greatest width of the head with skin",
@@ -2418,7 +2418,7 @@
         "basis": "estimated",
         "confidence": "high for the bone, middle for the skin",
         "sources": ["scan"],
-        "note": "with skin; the bone is 0.153 m wide"
+        "note": "with skin; the bone is 0.153 m wide; the range is ours, 6 mm to each side"
       },
       "plate_13": {
         "what": "top of plate 13 with horn",
@@ -2494,7 +2494,7 @@
         "what": "center of mass ahead of the hip joints",
         "unit": "m",
         "value": 0.38,
-        "range": [0.36, 0.44],
+        "range": [0.38, 0.43],
         "basis": "estimated",
         "confidence": "middle",
         "sources": ["dempsey2025"],

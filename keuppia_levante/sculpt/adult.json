@@ -1151,6 +1151,13 @@
    "note": "their outer third lets 0.80, 0.74 and 0.66 through"
   }
  },
+ "ground": {
+  "value": "pale lime sand",
+  "basis": "chosen",
+  "confidence": "low",
+  "source": "the bottom where the fossils lie had no oxygen, so nothing rested there. This is the ground of a shallower shelf round it",
+  "note": "what the animal sits on in its resting pose. sand.py makes it, and nothing about it is measured"
+ },
  "movement": {
   "note": "Nobody has seen this animal move. The rhythm, the squeeze and the trailing arms were timed on living octopuses in films and scaled to its size. All the rest is chosen to look right in water. A phase is a share of one jet that begins with the mantle at its widest: it narrows until 0.65 and fills until 1. A loop is four jets long, and no two of them are alike",
   "sources": {

@@ -58,26 +58,30 @@ def _sucker(rng, wide):
     at = away + 0.012 * np.minimum(away / 0.3, 1) * wavy(turn, rng, range(1, 8), 0.8)
     red = np.clip(rng.normal(0.8, 0.2), 0.4, 1.1)
     edge = dish + red * (rim - dish)
+    # The flesh of the dish is thick and white round the hole, and thin and clear toward the lip.
+    clear = dish - (7, -0.8, 1.6)
     color = tones.ramp(at, [
-        (0.0, 0.8 * hole), (0.09, 0.95 * hole), (0.15, 0.45 * hole + 0.55 * dish), (0.23, dish - (6, -1.8, -2.4)),
-        (0.36, dish), (0.45, dish + (2, 0, 0)), (0.50, dish + 0.35 * (edge - dish)), (0.56, edge),
+        (0.0, 0.9 * hole), (0.09, hole), (0.15, 0.4 * hole + 0.6 * dish), (0.21, dish + (2, 0, 0)), (0.29, dish),
+        (0.40, clear), (0.46, clear + (3, 0, 0)), (0.51, clear + 0.5 * (edge - clear)), (0.56, edge),
         (0.63, edge + 0.4 * (stalk - edge)), (0.76, stalk), (0.90, 0.5 * (stalk + skin)), (0.985, skin), (1.2, skin),
     ])  # fmt: skip
-    # Fine ribs run from the hole over the dish to the lip, and shallow rings cross them.
-    ribs = int(rng.integers(30, 42))
-    rib = np.cos(ribs * turn + 1.6 * wavy(turn, rng, range(1, 6))) * step(at, 0.15, 0.24) * (1 - step(at, 0.47, 0.56))
-    ring = np.sin(2 * np.pi * at / 0.055 + 0.8 * wavy(turn, rng, range(2, 9))) * step(at, 0.2, 0.3)
+    # Faint streaks run from the hole over the dish to the lip, no two alike, and shallow rings cross them.
+    round_ = rng.uniform(3.2, 4.6) * np.array([np.cos(turn), np.sin(turn)])
+    streak = np.stack([*round_, 2.6 * at + rng.uniform(0, 90)], -1).reshape(-1, 3)
+    streak = creases.grain(streak, 1.0, 11) + 0.6 * creases.grain(streak, 0.45, 12)
+    streak = streak.reshape(at.shape) * step(at, 0.15, 0.24) * (1 - step(at, 0.42, 0.52))
+    ring = np.sin(2 * np.pi * at / 0.055 + 1.5 * wavy(turn, rng, range(2, 9))) * step(at, 0.2, 0.3)
     ring *= 1 - step(at, 0.40, 0.46)
-    color = color + np.multiply.outer(2.3 * rib + 0.8 * ring, (1, -0.15, -0.1))
-    # Single color cells stand on the outer side of the lip and thinly down the stalk.
+    color = color + np.multiply.outer(1.5 * streak + 0.4 * ring, (1, -0.15, -0.1))
+    # Single color cells stand on the lip and thinly down the stalk, closer on one side than on the other.
     many, each = DOTS[0], DOTS[1] / 0.6
     mm = np.column_stack([(x / 0.47).ravel(), (y / 0.47).ravel(), np.full(x.size, 3.1 + rng.uniform(0, 40))])
     mm[:, :2] *= 1.25 * wide
     # One layer of them holds 0.6 where each has its square.
     share = np.full(x.size, min(0.5 * many * each**2 / 0.6, 1))
     dots = np.maximum(*(creases.dots(mm, each, share, int(rng.integers(1000))) for _ in range(2))).reshape(at.shape)
-    dots = dots * step(at, 0.47, 0.54) * (0.2 + 0.8 * (1 - step(at, 0.60, 0.72))) * (1 - step(at, 0.80, 0.95))
-    color += 0.75 * dots[..., None] * (tone("sucker_dots") - color)
+    dots = dots * step(at + 0.012 * wavy(turn, rng, range(1, 5)), 0.445, 0.50) * (1 - 0.8 * step(at, 0.62, 0.74))
+    color += 0.8 * (dots * (1 - step(at, 0.80, 0.95)))[..., None] * (tone("sucker_dots") - color)
     # Each has a tone of its own, but all end in that of the skin on which they stand.
     blotch = creases.grain(mm, 0.6, 8).reshape(at.shape) * (1 - step(at, 0.80, 0.97))
     own = np.multiply.outer(1 - step(at, 0.80, 0.97), rng.normal(0, 1, 3) * (1.4, 0.7, 0.8))

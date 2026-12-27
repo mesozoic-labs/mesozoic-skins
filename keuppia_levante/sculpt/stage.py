@@ -24,7 +24,7 @@ SKIN = ("body", "arms")
 WATER, BRIGHT = ((108, 184, 208), (26, 104, 146), (66, 126, 150)), 0.55
 #: The daylight that comes down through the surface: its height and direction in degrees, how strong it is, its color as
 #: red, green and blue light, and how many degrees of the sky it fills.
-DAY = {"height": 55, "direction": 165, "power": 2.0, "color": (0.62, 0.93, 1.0), "width": 45}
+DAY = {"height": 55, "direction": 165, "power": 1.7, "color": (0.62, 0.93, 1.0), "width": 45}
 #: The share of red, green and blue light that is lost on every meter from the animal to the camera, and how many meters
 #: of that count. Beyond them stands nothing but water. With a long way a blurred edge, which is half animal and half
 #: water, would get a green fringe.
@@ -43,6 +43,9 @@ SLIME = (0.38, 0.19), (0.56, 0.12)
 CELLS = 0.02, 0.010
 #: The folds of the film are so many times as high as those of the skin.
 LEVEL = 0.7
+#: On the suckers, which have no folds, it is uneven by itself: how wide its bumps are and how high, in mm. On an even
+#: film every lamp would draw one straight bright line into every cup.
+UNEVEN = 0.5, 0.15
 #: The color of the flecks in the water, as red, green and blue light, and how bright they are by themselves.
 FLECKS = (0.80, 0.84, 0.84), 0.6
 #: What a camera has unless CAMERAS says otherwise: the lens in mm, how bright the lamps are, their color as red, green
@@ -54,7 +57,7 @@ USUAL = {
 #: The cameras of the .blend, which travel with the animal: the point looked at in m, the distance in m, and azimuth and
 #: elevation in degrees. "gliding" is meant for the pose of that name.
 CAMERAS = {
-    "gliding": ((0.050, -0.006, -0.004), 0.47, 44, 8, {"blur": 28, "aside": 42, "above": 40}),
+    "gliding": ((0.050, -0.006, -0.004), 0.47, 44, 8, {"blur": 28, "aside": 42, "above": 40, "power": 0.85}),
     "suckers": ((0.044, -0.026, 0.009), 0.072, 52, -10, {"blur": 22, "aside": 45, "above": 30}),
     "crown": ((0.022, 0.0, 0.002), 0.30, -20, 14, {"blur": 40, "aside": 30, "above": 20}),
     "face": ((-0.018, 0.012, 0.004), 0.20, 58, 5, {"blur": 16, "aside": 34, "above": 36}),
@@ -62,7 +65,7 @@ CAMERAS = {
     "whole": ((0.055, -0.019, -0.028), 0.60, 38, 16, {"blur": 22, "aside": 48, "above": 42}),
 }
 #: The one that stands on the ground beside the pose "resting", counted from the ground below the mouth.
-RESTING = (0.012, -0.008, 0.036), 0.44, 54, 6, {"blur": 18, "aside": 44, "above": 40}
+RESTING = (0.012, -0.008, 0.036), 0.44, 54, 6, {"blur": 18, "aside": 44, "above": 40, "power": 0.75}
 
 
 def _slimy(material):
@@ -80,13 +83,14 @@ def _slimy(material):
     return material
 
 
-def _soft(name, folder, depth, size=NET):
-    """A material with the soft, wet look of living flesh, from the images of one mesh."""
+def _soft(name, folder, depth, level=LEVEL):
+    """A material with the soft, wet look of living flesh, from the images of one mesh. The folds of the film on it are
+    level times as high as its own."""
     color = studio.picture(folder / f"{name}_color.jpg")
     relief = studio.picture(folder / f"{name}_relief.png", "Non-Color")
     much, *reach = adult.value("glow", "body")
     thin = adult.value("glow", "web")[1:] / 1000
-    made = sea.soft_skin(name, color, relief, depth, (much, *np.divide(reach, 1000)), tuple(thin), size, **SHINE)
+    made = sea.soft_skin(name, color, relief, depth, (much, *np.divide(reach, 1000)), tuple(thin), NET, **SHINE)
     studio.texture_node(made, studio.picture(folder / f"{name}_mujoco.jpg"), (-700, 650), "MuJoCo")
     # The finest creases lie on the painted folds, and the cells on both. The film of slime fills the finest creases and
     # levels the others.
@@ -95,7 +99,7 @@ def _soft(name, folder, depth, size=NET):
     skin, painted = shader.inputs["Normal"].links[0].from_socket, shader.inputs["Base Color"].links[0].from_socket
     folds, film = skin.node.inputs["Normal"].links[0].from_node, nodes.new("ShaderNodeBump")
     links.new(folds.inputs["Height"].links[0].from_socket, film.inputs["Height"])
-    film.inputs["Distance"].default_value = LEVEL * folds.inputs["Distance"].default_value
+    film.inputs["Distance"].default_value = level * folds.inputs["Distance"].default_value
     for socket, under, high in (("Normal", skin, CELLS[0]), ("Coat Normal", film.outputs[0], CELLS[1])):
         cells = nodes.new("ShaderNodeBump")
         cells.invert, cells.inputs["Distance"].default_value = True, high / 1000
@@ -122,9 +126,11 @@ def animal(form, skin, folder, collection=None):
     far = form["fins_far"]
     much = np.interp(far, (0.0, 0.5), (adult.value("glow", "body")[0], adult.value("glow", "fins")[0]))
     thin = np.interp(far, (0.1, 0.6), (0, 1))
-    for given, values in {"flesh": much, "thin": thin, "wet": 0.5 * thin, "rest": form["fins_v"] / 1000}.items():
-        sea.give(out["fins"], given, values)
-    out["fins"].data.materials.append(_soft("fins", folder, float(skin["fins_depth"])))
+    given = {"flesh": much, "thin": thin, "wet": skin["fins_wet"], "rest": form["fins_v"] / 1000}
+    for name, values in given.items():
+        sea.give(out["fins"], name, values)
+    # The relief of their feet hides the edge that dives into the skin, and the film has to follow all of it.
+    out["fins"].data.materials.append(_soft("fins", folder, float(skin["fins_depth"]), 1.0))
 
     normal = {"suckers": form["suckers_n"]}
     for name in ("suckers", "eyes"):
@@ -132,6 +138,7 @@ def animal(form, skin, folder, collection=None):
             name, form[f"{name}_v"] / 1000, form[f"{name}_f"], collection, skin[f"{name}_uv"], normal.get(name)
         )
         out[name].data.materials.append(_small(name, folder))
+    sea.give(out["suckers"], "rest", form["suckers_v"] / 1000)
     # Their rims shine, and no light comes back from the bottom of the hole.
     wet = {"floor": -1.7, "pit": -1.7, "hole": -1.0, "bead": 1.0, "lip": 1.0, "rim": 1.0}
     sea.give(out["suckers"], "wet", np.array([wet.get(row, 0.0) for row in suckers.ROWS])[form["suckers_row"]])
@@ -147,7 +154,15 @@ def _small(name, folder):
             mujoco=studio.picture(folder / "eyes_mujoco.png"), shine=(0.6, 0.9),
         )  # fmt: skip
     flesh, *reach = adult.value("glow", name)
-    return _slimy(studio.skin_material(name, image, flesh=flesh, bleed=tuple(np.divide(reach, 1000)), **SHINE))
+    made = studio.skin_material(name, image, flesh=flesh, bleed=tuple(np.divide(reach, 1000)), **SHINE)
+    nodes, links = made.node_tree.nodes, made.node_tree.links
+    rest, noise, bump = (nodes.new(f"ShaderNode{kind}") for kind in ("Attribute", "TexNoise", "Bump"))
+    rest.attribute_name = "rest"
+    noise.inputs["Scale"].default_value, bump.inputs["Distance"].default_value = 1000 / UNEVEN[0], UNEVEN[1] / 1000
+    links.new(rest.outputs["Vector"], noise.inputs["Vector"])
+    links.new(noise.outputs[0], bump.inputs["Height"])
+    links.new(bump.outputs[0], nodes["Principled BSDF"].inputs["Coat Normal"])
+    return _slimy(made)
 
 
 def _alone(eyes, state):

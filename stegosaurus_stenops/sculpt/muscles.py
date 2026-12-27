@@ -91,6 +91,10 @@ def _dived(grid, base, deep):
         out[new] = np.column_stack([q[:, 0], np.minimum(p[:, 1], y - deep), q[:, 2]])[new]
         found |= flesh
     near[edge] = out
+    # A corner follows from its two neighbors. One that falls onto a neighbor would stand out like a button.
+    for row, inner in ((0, 1), (-1, -2)):
+        for column, beside in ((0, 1), (-1, -2)):
+            near[row, column] = near[row, beside] + near[inner, column] - near[inner, beside]
     return near
 
 
