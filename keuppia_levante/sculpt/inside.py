@@ -2,8 +2,8 @@
 with their rayed crusts, the eyeballs, ink sac, gills and mouth, the middle lines of arms and funnel, and the joints of
 the rig.
 
-Only the blades, the crusts, the ink sac, the gills and the mouth are seen in the fossil. Nothing of this is part of the
-model.
+Only the blades, the crusts, the capsules of the eyes, the ink sac, the gills and the mouth are seen in the fossil.
+Nothing of this is part of the model.
 """
 
 import numpy as np
@@ -79,7 +79,7 @@ def blades():
 
 def crusts():
     """The crust on the front outer part of each blade, a round plate with rays that fan out from its inner rear corner.
-    Read as cartilage at the base of a fin, the two are all that speaks for fins."""
+    Read as cartilage at the base of a fin, the two are the only trace of fins in the fossil itself."""
     _, _, inner, center, outer, _ = adult.value("inside", "blade")
     long, wide = 0.5 * adult.value("inside", "crust")
     across, turn = (outer - inner) / np.linalg.norm(outer - inner), np.linspace(0, 2 * np.pi, 4 * RAYS, endpoint=False)

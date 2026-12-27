@@ -1,10 +1,11 @@
 """The joints: what of the animal moves, how much every part weighs, and how the skin follows.
 
-Nothing in an octopus is stiff but its beak, its eyeballs and, in this one, two thin blades of shell. skeleton.py has
-the joints that turn, close enough together to bend in a curve. But this body also changes its shape, and a skin can
-only follow bodies. So small helpers that slide are added here. Four walls round every piece of the mantle squeeze it
-for a jet and let it fill again. Two more lift the free edge of the mantle, under which the water comes in. Four lips
-open and close the funnel. The head draws back a little, and the fins ride on the walls that carry them.
+Hardly anything in an octopus is stiff. In this one it is the beak, the eyeballs, two thin blades of shell and the
+roots of the fins. skeleton.py has the joints that turn, close enough together to bend in a curve. But this body also
+changes its shape, and a skin can only follow bodies. So small helpers that slide are added here. Four walls round every
+piece of the mantle squeeze it for a jet and let it fill again. Two more lift the free edge of the mantle, under which
+the water comes in. Four lips open and close the funnel. The head draws back a little, and the fins ride on the walls
+that carry them.
 
 All weights follow from the place on the body, not from the mesh, so a new build of the skin takes them over. Only
 _calm() looks at the triangles, and it finds its few anew in every build.

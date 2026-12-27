@@ -1,0 +1,72 @@
+{
+  "schema": "mesozoic.demo-skin/v1",
+  "species": "keuppia_levante",
+  "embodiment": "anatomical",
+  "skins": [
+    {
+      "name": "arms",
+      "file": "arms.skn",
+      "rgba": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "specular": 0.12,
+      "shininess": 0.25,
+      "texture": "arms.png"
+    },
+    {
+      "name": "body",
+      "file": "body.skn",
+      "rgba": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "specular": 0.12,
+      "shininess": 0.25,
+      "texture": "body.png"
+    },
+    {
+      "name": "eyes",
+      "file": "eyes.skn",
+      "rgba": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "specular": 0.6,
+      "shininess": 0.9,
+      "texture": "eyes.png"
+    },
+    {
+      "name": "fins",
+      "file": "fins.skn",
+      "rgba": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "specular": 0.12,
+      "shininess": 0.25,
+      "texture": "fins.png"
+    },
+    {
+      "name": "suckers",
+      "file": "suckers.skn",
+      "rgba": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "specular": 0.12,
+      "shininess": 0.25,
+      "texture": "suckers.png"
+    }
+  ]
+}

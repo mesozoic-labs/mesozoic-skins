@@ -8,8 +8,9 @@
     python view.py --film swim.mp4 --camera arms    # the same from behind, into the bundle of arms
     python view.py --film swim.mp4 --camera fan     # and from above and behind, as the arms open and close
 
-Two cameras are made for pictures of the poses. One looks down at the ground, and one stands so far away that arms
-spread wide fit into its picture:
+Two cameras are made for pictures of the poses. One looks down at the ground, because the usual one stays in open water
+far above and shows neither resting nor crawling. One stands so far away that the spread arms of umbrella and defending
+fit into its picture:
 
     python view.py --film resting.png --still resting --camera ground
     python view.py --film umbrella.png --still umbrella --camera far

@@ -39,7 +39,8 @@ CELLS = {
     "sucker_side": "between_sucker_rows", "fin_upper": "fin_upper", "fin_outer": "fin_upper", "clouds": "mantle_end",
     "pale_spots": "web_outside",
 }  # fmt: skip
-#: So many of them stand on a mm2 where every field of cells.py has one.
+#: So many cells of all four kinds stand on a mm2 where every field of cells.py has one. Only the two dark kinds are
+#: drawn: 82 fields on a mm2, of which about 45 on the back show a dot.
 FULL = 235
 #: How many mm away something is that is nowhere near.
 AWAY = 99.0
@@ -343,7 +344,7 @@ class Painter:
         self._run(out, s, free * s.inner * step(s.far, 6, 11) * (0.15 + 0.85 * slim), "sucker_side", 83, 0.6, steps=16)
         self._run(out, s, s.web * outer, "web_outside", 84, 0.7, steps=30, wide=1.4)
         self._run(out, s, s.web * s.inner, "web_inside", 85, 0.7, steps=30, wide=1.4)
-        # Rays run out over the fins, and a few folds along their roots.
+        # Rays run out over the fins.
         self._run(out, s, s.fin * step(s.out, 0.12, 0.4), "fin_upper", 86, 0.4, steps=24, close=creases.CLOSER)
         out.relief += s.foot
         return out

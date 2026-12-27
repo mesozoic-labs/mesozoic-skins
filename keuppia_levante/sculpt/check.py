@@ -443,7 +443,8 @@ def main(out):
     # Their feet, which spread on the skin, count here and not in the evidence.
     row("volume of all suckers", small, 5.1, "cm3", 4.1, 6.1)
     # The evidence has 195.7 with the water in the funnel and behind the edge of the mantle, about 2.
-    row("volume of the flesh", volume(v, f) * 1e6 + small + 0.6, 193.7, "cm3", 186, 201)
+    whole = volume(v, f) * 1e6 + small + 0.6
+    row("volume inside the skin, with the water in the mantle", whole, 193.7, "cm3", 186, 201)
     closed(v, f, row)
     row("triangles that are only lines", mending.lines(v, f).sum(), 0, "", 0, 0)
     # Most of these lie at the thin rims of the lids, the web and the pocket.

@@ -1,4 +1,5 @@
-"""The color cells of the skin. An octopus carries a few million of them and paints itself by opening and closing them.
+"""The color cells of the skin. This animal would carry some millions of them, by a rough calculation, and paint itself
+by opening and closing them.
 
 They stand evenly, each with a small field of skin of its own. So here every point of the skin belongs to the nearest
 of many scattered points, and the cell fills the middle of that field, more of it the wider it is open. Neighbors open
@@ -87,8 +88,7 @@ class Cells:
 
 
 def freckled(p, size, seed):
-    """Slow random values with a spread of 1 that are nearly alike on the left and the right: an octopus steers both
-    halves of its pattern together."""
+    """Slow random values with a spread of 1 that are nearly alike on the left and the right, which is a choice."""
     x, y, z = p.T
     same = np.column_stack([x, np.sqrt(y * y + 4.0), z])
     return 0.85 * creases.grain(same, size, seed) + 0.5 * creases.grain(p, 0.8 * size, seed + 1)

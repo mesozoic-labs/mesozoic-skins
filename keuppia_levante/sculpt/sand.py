@@ -1,8 +1,9 @@
 """The pale sand that the animal sits on in its resting pose: low ripples, grains, crumbs of shell, and the dents that
 its arms press into it.
 
-Nothing rested on the ground where the fossils lie, because there was no oxygen down there. This is the lime sand of the
-shallower shelf round these basins. Its colors, grains and ripples are chosen, not measured.
+Nothing rested on the ground where the fossils lie, because there was no oxygen down there. This stands for lime sand on
+the shallower shelf around these basins, which no opened source describes. Its colors, grains, ripples and crumbs of
+shell are made up.
 """
 
 import bpy

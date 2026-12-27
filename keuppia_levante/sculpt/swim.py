@@ -1,5 +1,5 @@
 """How it swims and how it sits: with gentle jets, the mantle ahead and the arms trailing in a loose fan, and in some
-poses that living octopuses take on the ground.
+poses of living octopuses, two on the ground and three in open water.
 
 Nobody has seen this animal move. The jets are timed on living octopuses and scaled to its size, all of it under
 "movement" in adult.json. A loop is four jets long, because no two of them are alike.

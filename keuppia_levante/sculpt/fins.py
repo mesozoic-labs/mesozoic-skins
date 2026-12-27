@@ -1,7 +1,8 @@
 """The pair of small fins on the sides of the mantle's end: thin flaps with a stiff, muscular root.
 
-No fossil shows them. So they are a part of their own that can be left away, and the skin is whole beneath them. Each is
-laid out in rings from its foot to its tip. The foot spreads on the finished skin like a skirt, so that no edge is seen.
+No fossil of Keuppia shows them. Their outline follows its relative Palaeoctopus. So they are a part of their own
+that can be left out, and the skin is whole beneath them. Each is laid out in rings from its foot to its tip. The foot
+spreads on the finished skin like a skirt, so that no edge is seen.
 """
 
 from functools import cache
