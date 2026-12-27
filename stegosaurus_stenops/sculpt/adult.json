@@ -1039,14 +1039,14 @@
         "rise": [2, 7, 9, 4]
       },
       "breast": {
-        "line": [[1200, 80, 700], [1300, 130, 690], [1410, 200, 700], [1500, 150, 740]],
-        "wide": [90, 110, 100, 70],
-        "rise": [3, 12, 12, 4]
+        "line": [[1200, 70, 700], [1300, 90, 695], [1410, 110, 702], [1500, 100, 738]],
+        "wide": [65, 75, 75, 60],
+        "rise": [2, 5, 6, 3]
       },
       "breastbone": {
         "line": [[1180, 0, 695], [1330, 0, 700], [1500, 0, 740]],
-        "wide": [26, 30, 28],
-        "rise": [-3, -7, -4]
+        "wide": [40, 45, 40],
+        "rise": [1, 3, 3]
       },
       "tail_to_thigh": {
         "line": [
@@ -1110,6 +1110,16 @@
         "line": [[560, 430, 1655], [470, 455, 1650], [370, 440, 1658], [270, 400, 1668]],
         "wide": [70, 80, 80, 70],
         "rise": [3, 16, 14, 4]
+      },
+      "beside_the_breast": {
+        "line": [[1130, 205, 745], [1220, 205, 722], [1310, 205, 712], [1400, 215, 710], [1470, 205, 728]],
+        "wide": [45, 50, 55, 50, 40],
+        "rise": [-5, -17, -20, -17, -5]
+      },
+      "top_of_the_shoulder_blade": {
+        "line": [[1080, 300, 1545], [1152, 306, 1534], [1230, 300, 1500]],
+        "wide": [40, 48, 40],
+        "rise": [3, 7, 4]
       }
     },
     "into_the_head": [[2470, 1098, 1322, 82], [2520, 1110, 1290, 72], [2570, 1130, 1250, 52]],
@@ -1317,12 +1327,10 @@
       "blend": 12,
       "flare": [[-75, 24], [-50, 20], [-25, 10], [0, 1]],
       "flare_blend": 34,
-      "wrinkles": [[10, 4.5, 2.4], [21, 5.5, 3.2], [34, 7, 2.2]],
+      "wrinkles": [[12, 4.8, 3.6], [28, 6.2, 4.2]],
       "sheet": 22,
-      "from": 30,
-      "reach": 80,
       "rises": [28, 20],
-      "ridge": [100, 46, [5, 14], 46]
+      "ridge": [130, 46, [5, 32], 46]
     },
     "tail": {
       "plates": [15, 16, 17],
@@ -1332,12 +1340,10 @@
       "blend": 9,
       "flare": [[-50, 12], [-32, 10], [-15, 5], [0, 0.8]],
       "flare_blend": 20,
-      "wrinkles": [[9, 4.5, 2.2], [19, 5.5, 2.8], [31, 6.5, 1.8]],
+      "wrinkles": [[11, 4.4, 3.2], [25, 5.6, 3.6]],
       "sheet": 22,
-      "from": 30,
-      "reach": 80,
       "rises": [25, 17],
-      "ridge": [80, 36, [4, 11], 38]
+      "ridge": [100, 36, [4, 26], 38]
     },
     "small": {
       "plates": [1, 2, 3, 4, 6, 19],
@@ -1347,12 +1353,10 @@
       "blend": 7,
       "flare": [[-42, 12], [-28, 10], [-14, 5], [0, 0.6]],
       "flare_blend": 18,
-      "wrinkles": [[6, 3, 1.0], [13, 4, 1.4]],
+      "wrinkles": [[9, 3.4, 1.4], [20, 4.8, 2.3]],
       "sheet": 13,
-      "from": 16,
-      "reach": 40,
       "rises": [15, 10],
-      "ridge": [42, 20, [2, 7], 24]
+      "ridge": [54, 20, [2, 21], 24]
     },
     "small_long": {
       "plates": [5, 18],
@@ -1362,12 +1366,10 @@
       "blend": 7,
       "flare": [[-42, 12], [-28, 10], [-14, 5], [0, 0.6]],
       "flare_blend": 18,
-      "wrinkles": [[6, 3, 1.0], [13, 4, 1.4]],
+      "wrinkles": [[9, 3.4, 1.4], [20, 4.8, 2.3]],
       "sheet": 18,
-      "from": 16,
-      "reach": 40,
       "rises": [15, 10],
-      "ridge": [48, 22, [2, 7], 26]
+      "ridge": [60, 22, [2, 21], 26]
     },
     "spikes": {
       "over": 18,
@@ -1377,7 +1379,7 @@
       "blend": 16,
       "flare": [[-72, 33], [-52, 29], [-34, 17], [-16, 7], [0, 1]],
       "flare_blend": 55,
-      "wrinkles": [[10, 4.5, 1.6], [22, 6, 1.8]],
+      "wrinkles": [[10, 4.5, 2.0], [21, 6, 2.1]],
       "sheet": 35,
       "from": 8,
       "reach": 70,
@@ -1399,8 +1401,9 @@
     ],
     "notes": [
       "rises: how many mm the skin climbs above the line of the back, on the sides and at the front and rear end of the plate. It ends there on the horn with a thin lip",
-      "ridge: the low ridge of thick skin in which the plate stands: how far it runs on before and behind the plate, half its width, how high it lies over the back in the middle and at both ends, and how softly it goes over into the back. Without it the collar stood up like a peg at the ends of a plate",
-      "flare: outline of the skin at the foot, mm below the edge and mm away from the horn. wrinkles: folds along the foot: mm below the edge, half width, depth. uneven: how much the edge wavers"
+      "ridge: the low ridge of thick skin in which the plate stands: how far it runs on before and behind the plate, half its width, the height of its line in the middle and at both ends, and how softly it goes over into the back. The finished ridge of a large plate is about 8 mm high in the middle and 24 mm at the ends, where the collar would stand up like a peg without it",
+      "flare: outline of the skin at the foot, mm below the edge and mm away from the horn. uneven: how much the edge wavers. wrinkles: folds along the foot, as mm from the edge, half width and depth. On a plate the mm are measured over the skin, which soon leaves the horn, on a spike along the horn",
+      "The mesh carries the two largest folds beside each plate, 14 to 16 mm apart. Finer ones between them, 6 to 12 mm apart, belong to the relief of the skin"
     ]
   },
   "muscles": {
@@ -1431,15 +1434,15 @@
         [[1478, 280, 1150], [1408, 352, 1150], [1320, 401, 1150], [1220, 427, 1150], [1120, 443, 1150]],
         [[1496, 268, 985], [1438, 368, 985], [1352, 424, 985], [1245, 437, 985], [1140, 434, 985]],
         [[1482, 280, 855], [1436, 390, 855], [1356, 440, 855], [1246, 437, 855], [1158, 406, 855]],
-        [[1470, 296, 750], [1438, 408, 750], [1352, 453, 750], [1234, 441, 750], [1128, 391, 750]],
-        [[1452, 304, 690], [1426, 414, 690], [1338, 446, 690], [1216, 430, 690], [1100, 380, 690]],
-        [[1420, 304, 632], [1397, 412, 632], [1306, 434, 632], [1188, 416, 632], [1076, 364, 632]],
-        [[1370, 296, 592], [1342, 388, 592], [1262, 415, 592], [1160, 400, 592], [1060, 350, 592]],
-        [[1306, 284, 553], [1277, 359, 553], [1213, 395, 553], [1128, 388, 553], [1048, 340, 553]],
-        [[1267, 269, 513], [1238, 335, 513], [1183, 373, 513], [1107, 370, 513], [1040, 324, 513]],
-        [[1240, 258, 473], [1210, 316, 473], [1158, 354, 473], [1090, 351, 473], [1044, 316, 473]]
+        [[1470, 296, 750], [1441, 415, 750], [1352, 455, 750], [1234, 441, 750], [1128, 391, 750]],
+        [[1452, 304, 690], [1430, 423, 690], [1338, 450, 690], [1216, 430, 690], [1100, 380, 690]],
+        [[1408, 304, 632], [1390, 416, 632], [1300, 434, 632], [1186, 416, 632], [1076, 364, 632]],
+        [[1356, 298, 592], [1334, 386, 592], [1262, 417, 592], [1162, 400, 592], [1060, 350, 592]],
+        [[1298, 288, 553], [1276, 362, 553], [1216, 398, 553], [1132, 389, 553], [1048, 340, 553]],
+        [[1256, 277, 513], [1234, 339, 513], [1186, 377, 513], [1110, 371, 513], [1040, 324, 513]],
+        [[1232, 278, 473], [1210, 322, 473], [1160, 357, 473], [1092, 351, 473], [1044, 316, 473]]
       ],
-      "thick": 84,
+      "thick": [84, 84, 78, 68, 58, 53, 49, 46, 42, 37, 32],
       "blend": 54,
       "dive": 24
     },
@@ -1500,8 +1503,11 @@
       "blend": 40
     },
     "elbow": {
-      "path": [[1052, 318, 585], [1022, 323, 535], [1016, 322, 508], [1040, 316, 470]],
-      "radii": [24, 25, 22, 20],
+      "path": [
+        [1092, 314, 700], [1066, 318, 640], [1040, 321, 585], [1022, 323, 535], [1017, 321, 500], [1036, 315, 440],
+        [1062, 308, 380]
+      ],
+      "radii": [14, 22, 25, 25, 23, 22, 16],
       "blend": 34
     },
     "basis": "estimated: they run from where they start to where they end on the bones",
@@ -1509,10 +1515,20 @@
     "range": "a rise may be half or twice as large as long as the body keeps the size of the stations",
     "sources": ["scan (where muscles attach)", "maidment2015", "living rhinoceroses and elephants"],
     "notes": [
-      "grid: places on the outside of a sheet of muscle in rows from the top downward; thick: its thickness; dive: how far its edge sinks into the body; blend: how softly it joins",
+      "grid: places on the outside of a sheet of muscle in rows from the top downward; thick: its thickness, one for all or one for each row; dive: how far its edge sinks into the body; blend: how softly it joins",
       "line, half and rise: a band that runs down a limb; path and radii: a cord. out: the side on which it lies",
       "The edge of the hip blade is no corner: hip_blade is the soft shoulder of muscle and skin over it"
-    ]
+    ],
+    "forearm_inside": {
+      "path": [[1130, 250, 580], [1122, 236, 505], [1130, 238, 430], [1150, 246, 350]],
+      "radii": [26, 37, 35, 22],
+      "blend": 44
+    },
+    "arm_front": {
+      "path": [[1352, 296, 740], [1314, 292, 650], [1264, 288, 575], [1226, 288, 515], [1202, 292, 455]],
+      "radii": [50, 60, 54, 44, 32],
+      "blend": 46
+    }
   },
   "head": {
     "tip": [2802, 0, 1089],
@@ -1560,10 +1576,10 @@
       {
         "grid": [
           [[-272, 78.5, 50], [-300, 81.5, 56], [-330, 78.5, 55], [-356, 67, 48]],
-          [[-272, 79.5, 30], [-300, 83.5, 32], [-330, 82.5, 30], [-358, 71, 26]],
-          [[-268, 78.5, 8], [-298, 83.5, 6], [-330, 83.5, 4], [-356, 73, 2]],
-          [[-262, 74.5, -12], [-296, 80.5, -16], [-328, 80.5, -20], [-352, 71, -22]],
-          [[-256, 60, -32], [-292, 67, -38], [-324, 68, -44], [-346, 62, -46]],
+          [[-272, 79.5, 30], [-300, 84.5, 32], [-330, 84.5, 30], [-358, 73, 26]],
+          [[-268, 78.5, 8], [-298, 86.5, 6], [-330, 88.5, 4], [-356, 77, 2]],
+          [[-262, 74.5, -12], [-296, 85, -16], [-328, 88.5, -20], [-352, 78, -22]],
+          [[-256, 60, -32], [-292, 71, -38], [-324, 79, -44], [-346, 73, -46]],
           [[-250, 56, -52], [-288, 63, -60], [-320, 65, -66], [-340, 59, -68]]
         ],
         "thick": 18,
@@ -1683,9 +1699,9 @@
       [-30, [[0, -3], [12, -3], [20, -6]]],
       [-50, [[0, -1], [12, -1], [19, -3], [24, -9]]],
       [-66, [[0, 3], [12, 3], [20, 2], [26, -2], [30, -10]]],
-      [-100, [[0, 12], [12, 12], [22, 11], [28, 6], [32, -5], [36, -13.8]]],
-      [-145, [[0, 14], [14, 14], [28, 12], [33, 5], [37, -7], [41, -16.2]]],
-      [-181, [[0, 12], [15, 12], [30, 8], [36, -2], [41, -13], [45, -19]]],
+      [-100, [[0, 13], [12, 13], [22, 13], [28, 12.5], [31, 9], [32.8, 0], [34, -8], [36, -13.8]]],
+      [-145, [[0, 15], [14, 15], [26, 14], [32.5, 13], [35.5, 9], [37.4, 0], [38.7, -9], [41, -16.2]]],
+      [-181, [[0, 14], [15, 14], [30, 13.5], [36, 12], [39.5, 7], [42, -7], [45, -19]]],
       [-215, [[0, 6], [15, 5], [32, -6]]],
       [-250, [[0, -2], [16, -6]]],
       [-280, [[0, -11]]]
@@ -1695,9 +1711,15 @@
       [-30, [[0, -21], [12, -20], [19, -16]]],
       [-50, [[0, -15], [9, -16.5], [16, -15.5], [22, -14.2]]],
       [-66, [[0, -11.5], [9, -13.5], [14, -14], [19, -7], [24, -8], [29, -15.5]]],
-      [-100, [[0, -6], [9, -8], [14, -14], [18, -8], [23, 5], [27, 2], [31, -10], [35.5, -16.6]]],
-      [-145, [[0, -6], [11, -9], [17, -17], [23, -8], [28, 6], [32, 3], [36, -12], [40.5, -19]]],
-      [-181, [[0, -10], [12, -13], [19, -20], [25, -8], [31, 3], [36, -6], [44, -21]]],
+      [
+        -100,
+        [[0, -6], [9, -8], [14, -14], [18, -8], [22, 2], [25, 4.5], [28.5, 8], [30.5, 3], [32, -10], [35.5, -16.6]]
+      ],
+      [
+        -145,
+        [[0, -6], [11, -9], [17, -17], [23, -8], [26.5, 2], [29.5, 5], [33, 8.5], [35, 3], [37, -12], [40.5, -19]]
+      ],
+      [-181, [[0, -10], [12, -13], [19, -20], [25, -8], [30, 2], [33, 5], [36, 7], [38.5, 0], [44, -21]]],
       [-215, [[0, -18], [14, -20], [30, -22]]],
       [-250, [[0, -33], [16, -33]]],
       [-280, [[0, -37]]]
@@ -1710,8 +1732,8 @@
     ],
     "throat": [-420, -310],
     "teeth": {
-      "upper": [[-74, 29, -8.5], [-100, 33.2, -9.5], [-130, 36, -10.5], [-172, 40.5, -10.5]],
-      "lower": [[-73, 21, -5], [-100, 24, 3.5], [-130, 26.8, 5], [-170, 30.5, 3]],
+      "upper": [[-74, 29, -7], [-100, 33.4, -6.5], [-130, 36.4, -7.5], [-172, 41, -7.5]],
+      "lower": [[-73, 21, -6], [-100, 24, 2], [-130, 26.8, 3.2], [-170, 30.5, 2.5]],
       "apart": 4.7,
       "wide": 4.8,
       "high": 5.0,
@@ -1725,7 +1747,7 @@
     "notes": [
       "lip is the line where the lips meet, from the beak to the corner of the mouth. The mesh is laid on the animal with its mouth wide open and is then closed",
       "edges and groove: the soft edges of both lips and the furrow between them; creases: small folds at the corner of the mouth, different on each side",
-      "roof and floor: cuts through the hollow of the mouth. Teeth begin 73 mm behind the tip of the beak and show only when the mouth stands wide open"
+      "roof and floor: cuts through the hollow of the mouth. The outer wall of the lower jaw stands as high as its teeth and hides them, as in the scan: they show only when the mouth opens wider than about 15 degrees. Teeth begin 73 mm behind the tip of the beak"
     ]
   },
   "beak": {
@@ -1760,7 +1782,9 @@
       ],
       "side": 3.0,
       "front": 6.0,
-      "top": [[-90, -24], [-74, -19], [-66, -15], [-54, -13], [-35, -12.6], [-10, -13.5], [0, -14.5]],
+      "top": [
+        [-90, -24], [-74, -19], [-66, -15], [-54, -13], [-35, -12.6], [-14, -12.4], [-7, -9.6], [-2, -10.4], [2, -12]
+      ],
       "filled": [
         [[-14, 0, -25], [-30, 0, -26], [-50, 0, -27], [-72, 0, -28]],
         [[12, 6, 4, 2.2], [18, 6.5, 6, 2.2], [19, 7, 7, 2.2], [17, 6, 7, 2.2]]
@@ -1865,7 +1889,7 @@
         "inside": 230
       }
     },
-    "forearm": {"center": [1147, 294, 462], "turn": [90, 150], "width": 8, "depth": 10},
+    "forearm": {"center": [1147, 294, 462], "turn": [90, 150], "width": 8, "depth": 10, "sag": 15, "slope": [18, -9]},
     "knee": {
       "tilt": 8,
       "fan": 0.3,
@@ -2019,7 +2043,8 @@
     "notes": [
       "webs: skin that spans from the flank to the thigh and from the chest to the arm. furrows: the seven large folds: line on the side of the body in x and z, half width, depth, the lower side that swells (crest), how it wavers",
       "neck and tail: patches of fine folds that end before the midline and never form a ring: path, distances, middle and span in degrees round the body (0 is below, 180 above), width, depth, how often they break",
-      "The fold between thigh and tail ends at 1.09 m: below that the flesh has no surface there"
+      "The fold between thigh and tail ends at 1.17 m: below that the flesh has no surface there",
+      "forearm: the one large fold above the forearm: middle, turn and span in degrees round the arm, how far it sags and how much it rises from front to rear, left and right"
     ]
   },
   "skeleton": {

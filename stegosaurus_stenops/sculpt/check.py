@@ -25,7 +25,7 @@ import feet
 import plates
 import skeleton
 from adult import SPEC, head_frame, hinge, joint
-from sculptkit import horns, jaws, masses, measure, mesh, surface
+from sculptkit import crossing, horns, jaws, masses, measure, mesh, surface
 from sculptkit.mesh import section
 
 EVIDENCE = SPEC["evidence"]
@@ -136,9 +136,10 @@ def outline(made):
         away = np.abs(p[:, 1] - widest)
         near = p[away < max(0.03 * (top - bottom), np.sort(away)[min(5, len(p) - 1)] + 0.1)]
         got = np.array((middle[:, 1].min(), middle[:, 1].max(), np.abs(near[:, 0]).max(), _area(p)))
-        if feet_of_horn.query((x, 0, top))[0] < 60:
+        reach = 110 if -2750 < x < -2300 else 60  # The feet of the spikes spread further over the thin tail.
+        if feet_of_horn.query((x, 0, top))[0] < reach:
             got[1] = np.nan
-        if feet_of_horn.query((x, half, widest))[0] < 60:
+        if feet_of_horn.query((x, half, widest))[0] < reach:
             got[2:] = np.nan
         if -330 < x < 420 or 900 < x < 1560:
             got[3] = np.nan
@@ -235,6 +236,18 @@ def _whole_skin(made):
     new = ~np.isfinite(away)
     goes = np.where(new, len(v) + np.cumsum(new) - 1, same)
     return np.vstack([v, w[new]]), np.vstack([f, goes[g]])
+
+
+def crossed(made):
+    """How many edges of each plate, spike, beak, hoof and tooth run through another place of the same piece."""
+    count = 0
+    for name in ("plates", "horn", "hooves", "teeth"):
+        v, f = made[name]
+        own = surface.pieces(f, len(v))[1][f[:, 0]]
+        for i in range(own.max() + 1):
+            used, new = np.unique(f[own == i], return_inverse=True)
+            count += len(crossing.itself(v[used], new.reshape(-1, 3)))
+    return count
 
 
 def bent(made, limits=(45, 60, 90)):
@@ -342,6 +355,7 @@ def report(made, numbers, stations=False):
     print(", ".join(f"{len(f):,} triangles of {name}" for name, (_, f) in made.items()), end="")
     print(f": {sum(len(f) for _, f in made.values()):,} in all")
     measure.closed(*_whole_skin(made), table.row)
+    table.row("places where a plate, spike, beak, hoof or tooth passes through itself", crossed(made), 0, "", 0, 0)
     table.show()
     (some, more, most), places = bent(made)
     print(f"edges of the hide in sight that are bent by more than 45 degrees: {some}, 60: {more}, 90: {most}")

@@ -140,11 +140,12 @@ def _collars():
 def _beside_plates(points):
     """Which of these places lie in the skin at the foot of plates and spikes, and the edge length in mm there.
 
-    The folds of the collar need small triangles. What horn covers does not.
+    The folds of the collar need small triangles, above all those of the large plates. What horn covers does not.
     """
     away = _collars().query(points, distance_upper_bound=46)[0]
     near = np.flatnonzero(np.isfinite(away))
-    size = np.where(away[near] < 36, 5.2, 8.5)
+    x = points[near, 0]
+    size = np.where(away[near] < 38, np.where((x > -2250) & (x < 1950), 4.2, 5.2), 8.5)
     pieces = covers()[: len(plates.plates()) + len(plates.spikes())]
     return near, np.where(horns.depth(points[near], pieces) > 2.5, 9.0, size)
 
@@ -175,8 +176,10 @@ def spacing(points):
 
 def tolerance(points):
     """How far in mm the triangles of the hide may lie off the sculpted surface."""
-    local = head_frame().back(points)[:, 0]
-    return np.where(local > -300, 0.15, np.where((points[:, 0] > 1600) | (points[:, 2] < 330), 0.4, 0.6))
+    folds = np.isfinite(_collars().query(points, distance_upper_bound=42)[0])
+    thin = (points[:, 0] > 1600) | (points[:, 0] < -420) | (points[:, 2] < 640)
+    size = np.where(folds | (points[:, 2] < 330), 0.4, np.where(thin, 0.55, 0.85))
+    return np.where(head_frame().back(points)[:, 0] > -300, 0.15, size)
 
 
 @cache
@@ -211,7 +214,7 @@ def horn():
     return made, numbers
 
 
-def hooves(size=8.5):
+def hooves(size=10.0):
     """The hooves of all four feet in one mesh."""
     made = []
     for part in feet.PARTS:

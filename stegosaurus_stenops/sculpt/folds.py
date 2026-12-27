@@ -53,7 +53,8 @@ def add(f):
             )
         fore = c["forearm"]
         center = np.array(fore["center"], float) + (0, 0, rng.normal(0, 4))
-        folding.fold(f, rng, center, *fore["turn"], fore["width"], fore["depth"], sag=6, reach=300, side=side)
+        line = {"sag": fore["sag"], "slope": fore["slope"][0 if side > 0 else 1]}
+        folding.fold(f, rng, center, *fore["turn"], fore["width"], fore["depth"], reach=300, side=side, **line)
         for part in ("neck", "tail"):  # The angles count from below.
             for own in c[part]:
                 more = {k: v for k, v in own.items() if k != "path"}

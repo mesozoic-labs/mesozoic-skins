@@ -97,7 +97,7 @@ def _dived(grid, base, deep):
 def _middle(grid, thick):
     """The middle layer of a sheet whose outside runs through the places of a grid."""
     normal = _unit(np.cross(np.gradient(grid, axis=0), np.gradient(grid, axis=1)))
-    return grid - thick / 2 * normal * np.sign(normal[..., 1:2] + 1e-9)
+    return grid - thick[..., None] / 2 * normal * np.sign(normal[..., 1:2] + 1e-9)
 
 
 def add_free(f, base):
@@ -107,7 +107,9 @@ def add_free(f, base):
             f.tube(c["path"], c["radii"], blend=c["blend"])
         elif "grid" in c:
             grid = _dived(np.array(c["grid"], float), base, c["dive"])
-            f.sheet(_middle(grid, c["thick"]), c["thick"], blend=c["blend"], spacing=40)
+            thick = np.pad(np.broadcast_to(c["thick"], len(c["grid"])).astype(float), 1, mode="edge")[:, None]
+            thick = np.broadcast_to(thick, grid.shape[:2])
+            f.sheet(_middle(grid, thick), thick, blend=c["blend"], spacing=24)
 
 
 def add_bands(f, base):

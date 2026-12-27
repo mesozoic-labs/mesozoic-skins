@@ -20,8 +20,10 @@ from sculptkit.surface import step
 
 #: What horns.line() and horns.collar() of the kit do not take from the entry of a collar in adult.json.
 OWN = ("plates", "over", "rises", "ridge", "sheet", "from", "reach")
-#: The mesh of a plate and of a spike: vertices round it, and the least and the largest distance in mm of two rows.
-ROUND, ROWS = {"plate": 44, "spike": 28}, {"plate": (8.5, 16), "spike": (5, 16)}
+#: The mesh of a plate: vertices round it and mm between two rows, for one of the smallest and for the largest, by height.
+SIZES, ROUND, ROWS = (120, 600), (36, 48), (5.0, 11.0)
+#: Folds beside a plate are laid by walking over its skin in steps of so many mm.
+STEP = 3.0
 
 
 @cache
@@ -85,10 +87,17 @@ class Faces:
 
 
 class Blade(horns.Cone):
-    """A plate as its mesh is laid: vertices at even angles would lie far apart on its faces and crowd at its edges."""
+    """A plate as its mesh is laid.
+
+    Vertices at even angles would lie far apart on its faces and crowd at its edges. Rows at even heights would cut off
+    the corners of a broad top. So distances along it follow its outline where that runs more level than steep.
+    """
 
     def __init__(self, cone):
-        super().__init__(cone.at, cone.center, cone.long, cone.high, cone.ahead, cone.up)
+        self.heights = cone.at
+        level = (np.abs(np.diff(cone.center[:, 0] + way * cone.long)) for way in (1, -1))
+        along = cone.at[0] + np.cumsum(np.maximum(np.diff(cone.at), 0.8 * np.maximum(*level)))
+        super().__init__(np.append(cone.at[0], along), cone.center, cone.long, cone.high, cone.ahead, cone.up)
 
     def __call__(self, at, turn, out=0.0):
         return super().__call__(at, turn + 0.22 * np.sin(2 * turn), out)
@@ -206,23 +215,19 @@ class Plate:
             off, which = off.reshape(len(v), count), np.minimum(which.reshape(len(v), count), len(q) - 1)
             # Only the face on which the knob stands moves, or the other one would come to lie bare.
             same = np.clip((way[which] * surface.normals(v, f)[:, None]).sum(2), 0, 1)
-            push = far[which] * np.exp(-((off / near) ** 2)) * same
+            # The tip lies far beyond the bone, and the root deep in the skin. Both stay as they are.
+            free = np.clip(np.minimum(cone.at[-1] - v[:, 2] - 3, v[:, 2] - v[:, 2].min()) / 20, 0, 1)
+            push = far[which] * np.exp(-((off / near) ** 2)) * same * free[:, None]
             toward = (push[..., None] * way[which]).sum(1)
             v = v + push.max(1)[:, None] * toward / np.maximum(np.linalg.norm(toward, axis=1, keepdims=True), 1e-6)
         return v
 
     def mesh(self, fit=True):
         """The horn as a closed mesh. fit makes sure that no knob of the bone comes out of it, which takes a second."""
-        c = SPEC["blade"]
-        v, f = horns.sheath(
-            Blade(self.cone),
-            self.place,
-            horns.lowest(self.c),
-            c["hidden"],
-            ROUND["plate"],
-            apart=ROWS["plate"],
-            below=16,
-        )
+        blade, top, edge = Blade(self.cone), self.cone.at[-1], horns.lowest(self.c)
+        seen, root = np.interp((edge, edge - SPEC["blade"]["hidden"]), blade.heights, blade.at)
+        around, apart = (np.interp(top, SIZES, size) for size in (ROUND, ROWS))
+        v, f = horns.sheath(blade, self.place, seen, seen - root, 4 * round(around / 4), apart=(apart, 16), below=16)
         v = self._lived(self.place.back(v))
         return self.place(self._over_knobs(v, f) if fit else v), f
 
@@ -256,9 +261,7 @@ class Spike:
         self.c |= {"edge": leaves + c["over"], "seed": 40 + number}
 
     def mesh(self):
-        return horns.sheath(
-            self.cone, self.place, horns.lowest(self.c), 30, ROUND["spike"], apart=ROWS["spike"], below=16
-        )
+        return horns.sheath(self.cone, self.place, horns.lowest(self.c), 30, 28, apart=(5, 16), below=16)
 
 
 @cache
@@ -287,12 +290,44 @@ def _ridge(f, one, c):
     inside = _back()(one.place(places)).reshape(len(x), -1) < 0
     top = z[len(z) - 1 - inside[:, ::-1].argmax(1)]
     # Highest at both ends, where the collar would stand up like the end of a bar.
-    ends = np.array((-14, 0, high[1], 0.6 * high[1], high[0]))
+    ends = np.array((-14, 0.35 * high[1], high[1], 0.6 * high[1], high[0]))
     rise = np.full(len(x), high[0], float)
     rise[:5], rise[-5:] = ends, ends[::-1]
     rise -= blend / 4  # So much higher does the blend make two surfaces that meet.
     line = np.column_stack([x, 0 * x, gaussian_filter1d(top, 0.8, mode="nearest") + rise - wide])
     one.place.on(f).tube(line, wide, blend=blend, side=1)
+
+
+def _folds(f, one):
+    """Skin bunches up round the foot of a plate, in a few folds that fade and break up.
+
+    horns.wrinkles() of the kit looks for the skin beside the horn. Here it soon leaves the horn and runs out into the
+    back, so each fold lies at its distance from the edge of the skin as measured over the skin.
+    """
+    h, c, cone, rng = one.place.on(f), one.c, one.cone, np.random.default_rng(600 + one.number)
+    long, high = (cone.there(name, c["edge"]) for name in ("long", "high"))
+    fan = np.arctan(np.tan(np.deg2rad(np.arange(-75, 76, 15))) * high / long)  # Even steps round the two narrow ends.
+    turn = np.concatenate([fan % (2 * np.pi), fan + np.pi, np.linspace(0, 2 * np.pi, 41)])
+    turn = np.unique(turn.round(4))
+    edge = horns.line(c, turn) - 3
+    foot, inner = cone(edge, turn), cone(edge, turn, -0.7 * high)
+    away = (foot - inner) / np.linalg.norm(foot - inner, axis=1, keepdims=True)
+    walked = [h.trace(inner, away, reach=60)]
+    for _ in range(int(1.3 * max(back for back, *_ in c["wrinkles"]) / STEP) + 1):
+        normal = h.normal(walked[-1])
+        way = away - (0, 0, 0.6)
+        way = way - (way * normal).sum(1, keepdims=True) * normal
+        way = way / np.maximum(np.linalg.norm(way, axis=1, keepdims=True), 1e-6)
+        walked.append(h.trace(walked[-1] + STEP * way, normal, reach=12))
+    walked = np.array(walked)
+    for back, width, depth in c["wrinkles"]:
+        at = np.clip((back - 3 + horns.uneven(rng, turn, (2, 3, 5), 0.12 * back)) / STEP, 0, len(walked) - 1.001)
+        low, share = at.astype(int), (at % 1)[:, None]
+        which = np.arange(len(turn))
+        points = (1 - share) * walked[low, which] + share * walked[low + 1, which]
+        fade = np.clip(0.7 + horns.uneven(rng, turn, (1, 2, 3), 0.4), 0, 1.2)
+        fade = fade * (0.35 + 0.65 * np.abs(away[:, 1]))  # Shallower round the two narrow ends.
+        h.crease(points, width, depth * fade, 1, sharp=0.25)
 
 
 def add_collars(f):
@@ -305,10 +340,10 @@ def add_collars(f):
     if f.grain > 3:
         return
     for one, c, sides in every():
-        inside = c["from"]
-        if one.side:  # From inside the blade, where it is thinnest.
-            inside = 0.7 * min(one.cone.there("high", one.c["edge"] - np.array([0, inside])))
-        horns.wrinkles(one.place.on(f), one.cone, one.c, sides, inside=inside, reach=c["reach"])
+        if one.side:
+            _folds(f, one)
+        else:
+            horns.wrinkles(one.place.on(f), one.cone, one.c, sides, inside=c["from"], reach=c["reach"])
 
 
 def edges():
