@@ -14,13 +14,19 @@ from mathutils import Vector
 import adult
 import body
 import skeleton
+import suckers
 from sculptkit import atlas, sea, studio, swimming
 
 SKIN = ("body", "arms")
 #: Color of the water when one looks up, level and down, as sRGB from 0 to 255, and how bright it is.
-WATER, BRIGHT = ((108, 184, 208), (26, 104, 146), (96, 146, 154)), 1.0
-#: The share of red, green and blue light that is lost on every meter from the animal to the camera.
-LOST = (0.32, 0.068, 0.033)
+WATER, BRIGHT = ((108, 184, 208), (26, 104, 146), (96, 146, 154)), 0.65
+#: The daylight that comes down through the surface: its height and direction in degrees, how strong it is, its color as
+#: red, green and blue light, and how many degrees of the sky it fills.
+DAY = {"height": 72, "direction": 150, "power": 1.4, "color": (0.62, 0.93, 1.0), "width": 75}
+#: The share of red, green and blue light that is lost on every meter from the animal to the camera, and how many meters
+#: of that count. Beyond them stands nothing but water. With a long way a blurred edge, which is half animal and half
+#: water, would get a green fringe.
+LOST, REACH = (0.32, 0.068, 0.033), 1.2
 #: How far the lamps stand from what they light at most, in m.
 AWAY = 0.25
 #: The finest grain of the skin: how far apart its creases are and how deep, in m.
@@ -28,8 +34,11 @@ NET = (0.0004, 0.00003)
 #: How the skin shines: its roughness in the hollows and on top of the folds, and how much it mirrors. The last pair is
 #: for MuJoCo.
 SHINE = {"rough": (0.60, 0.45), "specular": 0.25, "shine": (0.12, 0.25)}
-#: The film of slime on it, in which lamps make small sharp lights: how strong it is and how rough.
-SLIME = 0.30, 0.20
+#: The film of slime on it, which mirrors the lamps: how strong it is and how rough, first on most of the skin, where it
+#: makes a broad soft gleam, then on the lids and other rims, where it lies tight.
+SLIME = (0.32, 0.21), (0.50, 0.13)
+#: So many mm a black color cell would stand out from white skin. That breaks up the gleam.
+CELLS = 0.02
 #: Fine flakes in the water, see swimming.snow(): how many stand in a cubic meter in front of the cameras, how far that
 #: reaches and how many there are elsewhere, their sizes, how far they stay from the animal and from the lenses, the
 #: height of the way they keep free, and how far their cloud reaches. In m.
@@ -38,14 +47,31 @@ SNOW = (30000, 0.45, 8000), (0.0002, 0.0008, 0.0025), (0.11, 0.05), 0.0, (0.06, 
 #: and blue light, and where the main lamp and the weaker second one stand, to the side of the camera and above it in
 #: degrees.
 USUAL = {
-    "lens": 50, "power": 0.5, "color": (1.0, 0.97, 0.92), "aside": 34, "above": 26, "fill": (-30, 6), "blur": None,
+    "lens": 60, "power": 0.62, "color": (1.0, 0.97, 0.92), "aside": 34, "above": 26, "fill": (-30, 6), "blur": None,
 }  # fmt: skip
 #: The cameras of the .blend, which travel with the animal: the point looked at in m, the distance in m, and azimuth and
 #: elevation in degrees.
 CAMERAS = {
-    "whole": ((0.030, 0.0, -0.004), 0.62, 62, 12, {"lens": 60}),
-    "face": ((-0.018, 0.012, 0.004), 0.20, 58, 14, {"lens": 60}),
+    "suckers": ((0.044, -0.026, 0.009), 0.072, 52, -10, {"blur": 22}),
+    "crown": ((0.012, 0.0, 0.0), 0.27, 9, 5, {"blur": 11, "aside": 14, "above": 10}),
+    "face": ((-0.018, 0.012, 0.004), 0.20, 58, 5, {"blur": 16}),
+    "whole": ((0.030, 0.0, -0.004), 0.62, 62, 4, {"blur": 8}),
 }
+
+
+def _slimy(material):
+    """Lay the film of slime over a material. Its mesh needs "wet" for every vertex, from 0 where the gleam is broad and
+    soft to 1 where it is tight. Below 0 it gets dull."""
+    nodes, links = material.node_tree.nodes, material.node_tree.links
+    shader, wet = nodes["Principled BSDF"], nodes.new("ShaderNodeAttribute")
+    wet.attribute_name = "wet"
+    for socket, ends in zip(("Coat Weight", "Coat Roughness"), zip(*SLIME)):
+        span = nodes.new("ShaderNodeMapRange")
+        span.clamp = False
+        span.inputs["To Min"].default_value, span.inputs["To Max"].default_value = ends
+        links.new(wet.outputs["Fac"], span.inputs["Value"])
+        links.new(span.outputs[0], shader.inputs[socket])
+    return material
 
 
 def _soft(name, folder, depth, size=NET):
@@ -55,10 +81,15 @@ def _soft(name, folder, depth, size=NET):
     much, *reach = adult.value("glow", "body")
     thin = adult.value("glow", "web")[1:] / 1000
     made = sea.soft_skin(name, color, relief, depth, (much, *np.divide(reach, 1000)), tuple(thin), size, **SHINE)
-    shader = made.node_tree.nodes["Principled BSDF"]
-    shader.inputs["Coat Weight"].default_value, shader.inputs["Coat Roughness"].default_value = SLIME
-    made.node_tree.links.new(shader.inputs["Normal"].links[0].from_socket, shader.inputs["Coat Normal"])
-    return made
+    studio.texture_node(made, studio.picture(folder / f"{name}_mujoco.jpg"), (-700, 650), "MuJoCo")
+    nodes, links = made.node_tree.nodes, made.node_tree.links
+    shader, cells = nodes["Principled BSDF"], nodes.new("ShaderNodeBump")
+    cells.invert, cells.inputs["Distance"].default_value = True, CELLS / 1000
+    links.new(shader.inputs["Base Color"].links[0].from_socket, cells.inputs["Height"])
+    links.new(shader.inputs["Normal"].links[0].from_socket, cells.inputs["Normal"])
+    for socket in ("Normal", "Coat Normal"):
+        links.new(cells.outputs[0], shader.inputs[socket])
+    return _slimy(made)
 
 
 def animal(form, skin, folder, collection=None):
@@ -70,17 +101,15 @@ def animal(form, skin, folder, collection=None):
         # The skin is cut into two meshes. With the normals of the whole one, no cut shows in the light.
         uv, normal = skin[f"{name}_uv"], skin["normal"][used]
         out[name] = atlas.make_mesh(name, v[used], corner.reshape(-1, 3), collection, uv, normal)
-        for given, values in (("flesh", skin["flesh"]), ("thin", skin["thin"]), ("rest", v)):
-            sea.give(out[name], given, values[used])
+        for given in ("flesh", "thin", "wet"):
+            sea.give(out[name], given, skin[given][used])
+        sea.give(out[name], "rest", v[used])
         out[name].data.materials.append(_soft(name, folder, float(skin[f"{name}_depth"])))
     out["fins"] = atlas.make_mesh("fins", form["fins_v"] / 1000, form["fins_f"], collection, skin["fins_uv"])
     far = form["fins_far"]
     much = np.interp(far, (0.0, 0.5), (adult.value("glow", "body")[0], adult.value("glow", "fins")[0]))
-    for given, values in (
-        ("flesh", much),
-        ("thin", np.interp(far, (0.1, 0.6), (0, 1))),
-        ("rest", form["fins_v"] / 1000),
-    ):
+    thin = np.interp(far, (0.1, 0.6), (0, 1))
+    for given, values in {"flesh": much, "thin": thin, "wet": 0.5 * thin, "rest": form["fins_v"] / 1000}.items():
         sea.give(out["fins"], given, values)
     out["fins"].data.materials.append(_soft("fins", folder, float(skin["fins_depth"])))
 
@@ -90,6 +119,9 @@ def animal(form, skin, folder, collection=None):
             name, form[f"{name}_v"] / 1000, form[f"{name}_f"], collection, skin[f"{name}_uv"], normal.get(name)
         )
         out[name].data.materials.append(_small(name, folder))
+    # Their rims shine, and no light comes back from the bottom of the hole.
+    wet = {"floor": -1.7, "pit": -1.7, "hole": -1.0, "bead": 1.0, "lip": 1.0, "rim": 1.0}
+    sea.give(out["suckers"], "wet", np.array([wet.get(row, 0.0) for row in suckers.ROWS])[form["suckers_row"]])
     return out
 
 
@@ -102,8 +134,7 @@ def _small(name, folder):
             mujoco=studio.picture(folder / "eyes_mujoco.png"), shine=(0.6, 0.9),
         )  # fmt: skip
     flesh, *reach = adult.value("glow", name)
-    coat = dict(zip(("coat", "coat_rough"), SLIME))
-    return studio.skin_material(name, image, flesh=flesh, bleed=tuple(np.divide(reach, 1000)), **coat, **SHINE)
+    return _slimy(studio.skin_material(name, image, flesh=flesh, bleed=tuple(np.divide(reach, 1000)), **SHINE))
 
 
 def light_eyes(lamps, camera):
@@ -128,6 +159,14 @@ def light_eyes(lamps, camera):
         lamps.made.append(twin)
 
 
+def sea_by_day():
+    """The water on all sides, the light in it, and the haze."""
+    sea.water(WATER, BRIGHT)
+    # The eyes do not mirror it. Under water they mirror next to nothing.
+    studio.sun(**DAY, name="day").visible_glossy = False
+    sea.haze(LOST, REACH)
+
+
 def scenery(eyes, anchor=None, way=-0.67):
     """The water, the marine snow in it, and the cameras. Each of these has lamps of its own, as if a diver held it, and
     they shine while it is the active one. All travel with the anchor. The last camera renders. way is that of one loop
@@ -141,7 +180,6 @@ def scenery(eyes, anchor=None, way=-0.67):
         lamps.beside(target, *view, shot["power"], shot["aside"], shot["above"], shot["fill"], shot["color"])
         light_eyes(lamps, camera.location)
         lamps.belong(camera, i, len(CAMERAS) - 1)
-    sea.water(WATER, BRIGHT)
-    sea.haze(LOST, 25.0)
+    sea_by_day()
     flakes = swimming.snow(views, way, *SNOW)
     sea.snow(*flakes, way, range(-2, 3), (0.80, 0.84, 0.84), 0.6)

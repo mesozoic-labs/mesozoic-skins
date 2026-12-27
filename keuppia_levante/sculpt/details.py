@@ -59,7 +59,7 @@ def _sucker(rng, wide):
     red = np.clip(rng.normal(0.8, 0.2), 0.4, 1.1)
     edge = dish + red * (rim - dish)
     color = tones.ramp(at, [
-        (0.0, 0.55 * hole), (0.08, 0.7 * hole), (0.145, 0.45 * hole + 0.55 * dish), (0.21, dish - (5, -1.5, -2)),
+        (0.0, 0.8 * hole), (0.09, 0.95 * hole), (0.15, 0.45 * hole + 0.55 * dish), (0.23, dish - (6, -1.8, -2.4)),
         (0.36, dish), (0.45, dish + (2, 0, 0)), (0.50, dish + 0.35 * (edge - dish)), (0.56, edge),
         (0.63, edge + 0.4 * (stalk - edge)), (0.76, stalk), (0.90, 0.5 * (stalk + skin)), (0.985, skin), (1.2, skin),
     ])  # fmt: skip
@@ -68,7 +68,7 @@ def _sucker(rng, wide):
     rib = np.cos(ribs * turn + 1.6 * wavy(turn, rng, range(1, 6))) * step(at, 0.15, 0.24) * (1 - step(at, 0.47, 0.56))
     ring = np.sin(2 * np.pi * at / 0.055 + 0.8 * wavy(turn, rng, range(2, 9))) * step(at, 0.2, 0.3)
     ring *= 1 - step(at, 0.40, 0.46)
-    color = color + np.multiply.outer(1.6 * rib + 0.6 * ring, (1, -0.15, -0.1))
+    color = color + np.multiply.outer(2.3 * rib + 0.8 * ring, (1, -0.15, -0.1))
     # Single color cells stand on the outer side of the lip and thinly down the stalk.
     many, each = DOTS[0], DOTS[1] / 0.6
     mm = np.column_stack([(x / 0.47).ravel(), (y / 0.47).ravel(), np.full(x.size, 3.1 + rng.uniform(0, 40))])
@@ -103,10 +103,11 @@ def fin_places(form, normal):
 
 
 def eye_places(form):
-    """The front of the eyeballs fills their image, and what lies farther round is drawn together on its edge."""
+    """The front of the eyeballs fills their image, and what lies farther round is drawn together on its edge. In the
+    kit's places the whole ball fills it, with 180 degrees from the line of sight at its edge."""
     way = form["eyes_uv"] - 0.5
     far = np.maximum(np.linalg.norm(way, axis=1, keepdims=True), 1e-9)
-    return 0.5 + way / far * np.minimum(far * 180 / SEEN, 0.98) * 0.5
+    return 0.5 + 0.5 * way / far * np.minimum(360 * far / SEEN, 0.98)
 
 
 def eye_image(highlight, seed=6):
@@ -142,8 +143,8 @@ def eye_image(highlight, seed=6):
     color = color * (1 - 0.72 * dim[..., None])
     # The bar is higher at its ends. A bright line runs round it.
     across = np.clip(np.abs(u) / wide, 0, 1)
-    high = middle + (ends - middle) * step(across, 0.30, 0.86)
-    high = high * np.sqrt(np.clip(1 - np.clip((across - 0.70) / 0.30, 0, 1) ** 2, 0, 1)) + 0.03 * grain(1.1, 9)
+    high = middle + (1.03 * ends - middle) * step(across, 0.05, 0.95) ** 1.3
+    high = high * (1 - np.clip((across - 0.84) / 0.16, 0, 1) ** 3.0) ** 0.5 + 0.03 * grain(1.1, 9)
     beyond = np.where(np.abs(u) < wide, np.abs(v) - high, np.hypot(np.abs(u) - wide, v))
     color = color + (0.9 * np.exp(-(((beyond - 0.16) / 0.12) ** 2)))[..., None] * (6, 0, 6)
     inside = 1 - step(beyond, -0.07, 0.07)

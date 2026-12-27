@@ -26,15 +26,17 @@ from sculptkit import atlas, creases, cups, surface, tones
 from sculptkit.surface import step
 
 #: Pixels to a side of the images. The relief gets RELIEF at most: the finest grain is in the material (see stage.py).
-SIZES, RELIEF = {"body": 4096, "arms": 4096, "fins": 1024}, 2048
+#: PLAIN at most are for the image that MuJoCo shows. It knows no relief, so there the light on it is painted in.
+SIZES, RELIEF, PLAIN = {"body": 4096, "arms": 4096, "fins": 1024}, 2048, 2048
 #: Which row of cells.open says how many color cells some colors of the skin have. Those that are not here have none
 #: that one can see.
 CELLS = {
     "back": "mantle_back", "mantle_end": "mantle_end", "side": "mantle_side", "belly": "mantle_belly",
     "head_top": "head_top", "eye_ring": "eye_ring", "eye_bar": "head_top", "funnel": "funnel",
     "arm_back": "arm_back_near", "arm_side": "mantle_side", "arm_far": "arm_back_far", "web_outside": "web_outside",
-    "web_edge": "mantle_back", "web_inside": "web_inside", "sucker_side": "between_sucker_rows",
-    "fin_upper": "fin_upper", "clouds": "mantle_end", "pale_spots": "web_outside",
+    "web_outer_half": "web_outside", "web_edge": "mantle_back", "web_inside": "web_inside",
+    "sucker_side": "between_sucker_rows", "fin_upper": "fin_upper", "fin_outer": "fin_upper", "clouds": "mantle_end",
+    "pale_spots": "web_outside",
 }  # fmt: skip
 #: So many of them stand on a mm2 where every field of cells.py has one.
 FULL = 235
@@ -104,7 +106,10 @@ def prepare(hide):
     # What looks to the mouth: the skin between the suckers and all that the web closes in.
     inner = np.zeros(len(v))
     inner[front] = step(-np.sin(angle), 0.30, 0.72) * step(x[front], -4, 0)
-    closed = step(left, -1.0, 6.0) * step(-off, -0.12, 0.12) * step(x, -4, 0)
+    # The web leans outward, so its inner side looks to the axis of the crown and a little forward.
+    round_ = np.maximum(np.hypot(y, z), 1)
+    toward = 0.5 * normal[:, 0] - 0.87 * (normal[:, 1] * y + normal[:, 2] * z) / round_
+    closed = step(left, -1.0, 6.0) * step(-off, -0.12, 0.12) * step(toward, -0.2, 0.2) * step(x, -4, 0)
     out["inner"] = _even(graph, np.maximum(inner, closed), 1)
 
     # Round the eyes, and what is hidden behind them.
@@ -173,14 +178,13 @@ class Painter:
         loose = 0.08 * creases.grain(p, 12, 3) + 0.05 * creases.grain(p, 3.5, 4)
         up = s.up + loose
         c = _mix(t["side"], t["back"], step(up, -0.05, 0.85))
-        c = _mix(c, _mix(t["belly"], t["sheen"], 0.15 + 0 * x), step(-up, -0.02, 0.92))
+        c = _mix(c, _mix(t["belly"], t["sheen"], 0.15 + 0 * x), step(-up, -0.05, 1.0))
         head = step(x + 4 * loose, -34, -22) * (1 - step(x, -4, 6))
         c = _mix(c, t["head_top"], 0.9 * head * step(up, 0.10, 0.75))
         end = 1 - step(x + 9 * loose, -126, -112)
         c = _mix(c, t["mantle_end"], end * (0.35 + 0.65 * step(up, -0.85, 0.1)))
-        fin = _mix(t["fin_upper"], t["fin_outer"], step(s.out + 0.35 * loose, 0.22, 0.66))
-        fin = _mix(fin, t["fin_lower"], step(-s.n[:, 2] + 0.3 * loose, -0.25, 0.35))
-        c = _mix(c, fin, s.fin)
+        if (s.fin > 0).any():
+            c = _mix(c, self.blade(s, loose), s.fin)
         c = _mix(c, self.front(s, up, loose), s.arm)
         # The bulges of the eyes are as dark as the head between them, and the narrow ring round the lids shines.
         near = 1 - step(s.eye + 9 * loose, 2.5, 8.5)
@@ -188,27 +192,44 @@ class Painter:
         ahead = step(x, -13, -8) * (1 - step(x, 0, 12)) * (np.abs(y) > 8)
         bar = ahead * np.exp(-(((z - 4.6 + 0.16 * (x + 9) + 5 * loose) / 2.6) ** 2)) * (1 - s.inner)
         c = _mix(c, t["eye_bar"], 0.55 * bar)
-        ring = step(s.eye, -0.3, 0.25) * (1 - step(s.eye + 1.6 * creases.grain(p, 1.4, 12) * 0.35, 0.3, 2.6))
+        ring = step(s.eye, -0.3, 0.25) * (1 - step(s.eye + 0.56 * creases.grain(p, 1.4, 12), 0.3, 2.6))
         c = _mix(c, t["eye_ring"], 0.72 * ring)
         c = _mix(c, 0.35 * t["eye_bar"], (1 - step(s.eye, -0.45, -0.05)) * (s.eye > -4.9))
-        # The funnel is a thin pale tube with a darker lip. Toward its root and on its upper side it has more cells.
-        above, root = step(s.n[:, 2] + 5 * loose, -0.1, 0.9), step(s.tube_end + 30 * loose, 4, 22)
-        tube = _mix(t["funnel"], t["side"], np.maximum(0.6 * above, 0.5 * root))
-        tube = _mix(tube, t["sucker_rim"], 0.6 * (1 - step(s.tube_end + 3 * loose, 0.3, 1.6)))
-        c = _mix(c, tube, s.tube)
-        c = _mix(c, t["funnel_inside"], s.bore * step(s.tube_end, 0.3, 2.5))
+        if (s.tube > 0).any():
+            c = _mix(c, self.funnel(s, loose), s.tube)
         c = _mix(c, t["mantle_inside"], s.within)
         return _mix(c, 0.35 * t["eye_bar"], s.socket)
+
+    def blade(self, s, loose):
+        """The fins. Their cells get fewer toward the edge, where light shines through, and rays run out to it."""
+        t = self.tone
+        c = _mix(t["fin_upper"], t["fin_outer"], 0.8 * step(s.out + 0.5 * loose, 0.25, 0.95))
+        c = _mix(c, t["fin_lower"], step(-s.n[:, 2] + 0.3 * loose, -0.25, 0.35))
+        c[:, 0] -= 3.0 * np.clip(self.lines.smear(s.p, 0.7, 44, steps=24), -1.5, 2) * step(s.out, 0.1, 0.4)
+        return c
+
+    def funnel(self, s, loose):
+        """The funnel, a thin pale tube with a darker lip. It has more cells on its upper side and toward its root, and
+        bands of muscle run along it under the skin."""
+        t = self.tone
+        above, root = step(s.n[:, 2] + 5 * loose, -0.1, 0.9), step(s.tube_end + 30 * loose, 4, 22)
+        c = _mix(t["funnel"], t["side"], np.maximum(0.75 * above, 0.25 * root + 0.4 * root * above))
+        c = _mix(c, t["side"], 0.45 * step(cells.freckled(s.p, 4.0, 47), 0.5, 1.7))
+        c = _mix(c, t["back"], 0.5 * (1 - step(s.tube_end + 5 * loose, 0.3, 2.4)))
+        c[:, 0] += 1.1 * np.clip(self.lines.smear(s.p, 0.9, 43, steps=30), -2, 2)
+        return _mix(c, t["funnel_inside"], s.bore * step(s.tube_end, 0.3, 2.5))
 
     def front(self, s, up, loose):
         """The arms, the web between them and the mouth."""
         t, (x, y, z) = self.tone, s.p.T
         back = _mix(t["arm_back"], t["arm_far"], step(s.far + 40 * loose, 70, 135))
         back = _mix(back, t["arm_tip"], 1 - step(s.end + 20 * loose, 14, 40))
-        c = _mix(t["arm_side"], back, step(up, -0.05, 0.75))
-        # The web is dark at the arms, and light shines through its outer half. Its rim is a dark line.
-        web = _mix(t["web_outside"], t["web_outer_half"], 0.8 * (1 - step(s.left + 20 * loose, 1, 15)))
-        c = _mix(c, web, 0.85 * s.web)
+        # The color of the arms runs on over the web. It gets paler toward the edge, where light shines through, but the
+        # cells go on. The edge itself is a dark line.
+        c = _mix(t["arm_side"], back, step(np.maximum(up, 0.45 * step(s.left, -9, 3)), -0.05, 0.75))
+        web = _mix(t["web_outside"], back, 0.4 * step(s.left + 20 * loose, 5, 14))
+        web = _mix(web, t["web_outer_half"], 0.5 * (1 - step(s.left + 25 * loose, 0, 11)))
+        c = _mix(c, web, s.web)
         c = _mix(c, t["side"], 0.75 * s.low * step(up, 0, 0.6))
         inside = _mix(t["sucker_side"], t["web_inside"], s.web)
         # Muscles in the web shine through as white strands.
@@ -220,7 +241,7 @@ class Painter:
         inside = _mix(inside, 0.4 * t["eye_bar"], lips * step(-x, 0.6, 2.8))
         c = _mix(c, inside, s.inner)
         rim = np.exp(-((np.maximum(np.abs(s.left - 0.25), 0) / 0.45) ** 2)) * s.web
-        return _mix(c, t["web_edge"], 0.7 * rim * (1 - 0.5 * s.inner))
+        return _mix(c, t["web_edge"], 0.6 * rim * (1 - 0.8 * s.inner))
 
     def pattern(self, s, c):
         """Soft dark clouds, pale spots, and the small differences that every skin has."""
@@ -298,31 +319,40 @@ class Painter:
     def __call__(self, s):
         fold, c = self.folds(s), self.pattern(s, self.average(s))
         light = tones.linear(tones.srgb(c[:, :3]))
-        # The cells of the arms get smaller than a pixel toward the tips.
-        light = self.cells(s.p, light, np.clip(c[:, 3] * step(s.end, 25, 70), 0, 1), np.clip(c[:, 4], 0.2, 1.3))
-        # Pigment gathers in the grooves, and less light gets there and into the pocket behind the edge of the mantle.
+        # Close to the tips of the arms the cells are smaller than a pixel, all but a few.
+        many = c[:, 3] * (0.12 + 0.88 * step(s.end, 8, 50))
+        light = self.cells(s.p, light, np.clip(many, 0, 1), np.clip(c[:, 4], 0.2, 1.3))
+        # Pigment gathers in the grooves.
         light = light * (1 - 0.16 * np.tanh(1.5 * fold.dark) - 0.05 * np.clip(s.hollow, 0, 1))[:, None]
-        light = light * (1 - 0.45 * np.clip(1 - s.open, 0, 1) ** 1.3)[:, None]
         return {"color": _encoded(light), "relief": fold.relief}
 
 
 def flesh(hide, carry):
-    """How much light soaks into the skin at each vertex, and where it is so thin that it comes out on the other
-    side."""
+    """How much light soaks into the skin at each vertex, where it is so thin that it comes out on the other side, and
+    where it is stretched so tight that it mirrors the lamps clearly."""
     x = hide["v"][:, 0]
     much = {name: adult.value("glow", name)[0] for name in ("body", "arms", "tips", "web")}
     out = much["body"] + (much["arms"] - much["body"]) * carry["arm"]
     out = out + (much["tips"] - out) * (1 - step(carry["end"], 25, 60))
     thin = np.maximum(carry["web"] * (1 - step(carry["left"], 4, 14)), carry["tube"])
-    out = out + (much["web"] - out) * carry["web"]
+    out = out + (much["web"] - out) * np.maximum(carry["web"], carry["tube"])
     # Two meshes meet at this ring. Light that goes in on one side does not come out on the other one.
-    return out * step(np.abs(x - charts.RING), 0.0, 4.0), np.maximum(thin, 1 - step(carry["end"], 15, 50))
+    out = out * step(np.abs(x - charts.RING), 0.0, 4.0)
+    tight = np.maximum(1 - step(carry["eye"], 1.0, 5.0), 0.6 * carry["tube"] * (1 - step(carry["tube_end"], 0.5, 4)))
+    return out, np.maximum(thin, 1 - step(carry["end"], 15, 50)), tight
 
 
-def _save(folder, name, images, size):
-    few = min(size, RELIEF)
-    relief = images["relief"].reshape(few, size // few, few, size // few).mean((1, 3))
-    return atlas.save_small(folder, name, {"color": images["color"], "relief": relief}, 0.0005)
+def _smaller(image, most):
+    """An image with at most so many pixels to a side."""
+    few = min(len(image), most)
+    step = len(image) // few
+    return image.reshape(few, step, few, step, *image.shape[2:]).mean((1, 3))
+
+
+def _save(folder, name, images):
+    lit = _encoded(_smaller(tones.linear(images["lit"]), PLAIN))
+    images = {"color": images["color"], "lit": lit, "relief": _smaller(images["relief"], RELIEF)}
+    return atlas.save_small(folder, name, images, 0.0005)
 
 
 def paint(form, out, share=1.0, only=None, say=print):
@@ -333,8 +363,7 @@ def paint(form, out, share=1.0, only=None, say=print):
     folder.mkdir(parents=True, exist_ok=True)
     hide = {name: form[f"hide_{name}"] for name in ("v", "f", "part", "far", "turn", "inside")}
     normal, carry, lines = prepare(hide)
-    soaked, thin = flesh(hide, carry)
-    made = {"normal": normal, "flesh": soaked, "thin": thin}
+    made = {"normal": normal} | dict(zip(("flesh", "thin", "wet"), flesh(hide, carry)))
     say("measured the skin")
     painter = Painter(lines)
     for name, (f, piece, fine) in charts.cut(hide).items():
@@ -343,16 +372,16 @@ def paint(form, out, share=1.0, only=None, say=print):
         uv, piece = atlas.lay_out(hide["v"], f, piece, fine, 60, 0.03, 6, 0.002, 0.2)
         uv = packing.packed(uv, piece)
         size = int(SIZES[name] * share)
-        images = atlas.bake(hide["v"], f, uv, size, painter, normal, carry, depth=None, chunk=1_500_000)
-        made |= {f"{name}_f": f, f"{name}_uv": uv, f"{name}_depth": _save(folder, name, images, size)}
+        images = atlas.bake(hide["v"], f, uv, size, painter, normal, carry, carry["open"], chunk=1_500_000)
+        made |= {f"{name}_f": f, f"{name}_uv": uv, f"{name}_depth": _save(folder, name, images)}
         wide = np.median(atlas.pixels(hide["v"], f, uv, size))
         say(f"{name}: {len(f):,} triangles, {atlas.covered(uv):.0%} of the image used, {wide:.3f} mm to a pixel")
     if not only or "fins" in only:
         normal, carry, lines = on_fins(form)
         v, f, size = form["fins_v"], form["fins_f"], int(SIZES["fins"] * share)
         uv = details.fin_places(form, normal)
-        images = atlas.bake(v, f, uv, size, Painter(lines), normal, carry, depth=None)
-        made |= {"fins_uv": uv, "fins_depth": _save(folder, "fins", images, size)}
+        images = atlas.bake(v, f, uv, size, Painter(lines), normal, carry)
+        made |= {"fins_uv": uv, "fins_depth": _save(folder, "fins", images)}
         say("fins")
     places, images = details.paint(form)
     for name, image in images.items():

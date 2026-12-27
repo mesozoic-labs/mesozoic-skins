@@ -8,6 +8,7 @@ import sys
 from pathlib import Path
 
 import numpy as np
+from PIL import Image
 from scipy.spatial import cKDTree
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools"))
@@ -139,6 +140,29 @@ def head(probe, eyes, eyes_f):
                 break
     row("edge of the lid above the eyeball, in the middle", np.median(gap), 0.6, "mm", 0, 1.3)
     row("least skin over an eyeball outside the lid", min(cover(probe, eyes, eyes_f)), 0.9, "mm", 0.8, 1.5)
+
+
+def pupil(out, eyes, eyes_f):
+    """The pupil where it lies on the left eyeball once that is painted, seen along the line of sight."""
+    if not (out / "skin.npz").exists():
+        return
+    uv = steps.load(out / "skin.npz")["eyes_uv"]
+    image = np.asarray(Image.open(out / "textures" / "eyes_color.png").convert("L"))
+    front = np.abs(uv - 0.5).sum(1) + (eyes[:, 1] < 0)
+    f, share = eyes_f[eyes[eyes_f[:, 0], 1] > 0], np.random.default_rng(0).dirichlet((1, 1, 1), 400)
+    p, at = ((share @ x[f]).reshape(-1, x.shape[1]) for x in (eyes, uv))
+    look = eyes[front.argmin()] - 0.5 * (eyes[eyes[:, 1] > 0].min(0) + eyes[eyes[:, 1] > 0].max(0))
+    side = np.cross(UP, look / np.linalg.norm(look))
+    side /= np.linalg.norm(side)
+    across, high = (p - eyes[front.argmin()]) @ side, p @ np.cross(look / np.linalg.norm(look), side)
+    column, line = (at * image.shape[::-1]).astype(int).clip(0, len(image) - 1).T
+    black = (image[len(image) - 1 - line, column] < 25) & (
+        (p - eyes[front.argmin()]) @ look > -5 * np.linalg.norm(look)
+    )
+    tall = [np.ptp(high[black & (np.abs(np.abs(across) - at) < 0.15)]) for at in (0, 2.8, 3.0, 3.2)]
+    row("pupil on the eyeball, width", np.ptp(across[black]), 7.2, "mm", 6.7, 7.7)
+    row("its height in the middle", tall[0], 1.2, "mm", 1.0, 1.4)
+    row("its height near the ends", max(tall), 2.3, "mm", 2.0, 2.6)
 
 
 def cover(probe, eyes, eyes_f):
@@ -405,7 +429,8 @@ def main(out):
     form = steps.load(out / "form.npz")
     v, f, part, far = (form[f"hide_{n}"] for n in ("v", "f", "part", "far"))
     probe, eyes = Probe(v, f), form["eyes_v"]
-    trunk(probe, eyes), head(probe, eyes, form["eyes_f"]), mantle_edge(probe), funnel(probe)
+    trunk(probe, eyes), head(probe, eyes, form["eyes_f"]), pupil(out, eyes, form["eyes_f"])
+    mantle_edge(probe), funnel(probe)
     arms(probe, part, far), web(probe), suckers(form), fins(form), joints(probe), sides(probe, part)
     small = pieces_volume(form["suckers_v"], form["suckers_f"]) * 1e6
     # Their feet, which spread on the skin, count here and not in the evidence.

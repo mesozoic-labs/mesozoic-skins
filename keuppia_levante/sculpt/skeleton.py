@@ -3,6 +3,11 @@ Millimeters, as sculpted.
 
 An octopus has no bones, and the two shell blades in the back of this one move nothing. So the skeleton is a set of
 lines that the flesh follows and that the joints of the rig lie on.
+
+The training model of the main project counts the arms from 0 on, in the order of ARMS:
+
+    arm0 left_1    arm1 left_2     arm2 left_3     arm3 left_4
+    arm4 right_4   arm5 right_3    arm6 right_2    arm7 right_1
 """
 
 from functools import cache

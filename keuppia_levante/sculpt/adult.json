@@ -1150,5 +1150,876 @@
    "source": "about twice as far as in the muscle of mammals (jacques2013); no value for octopus flesh was found",
    "note": "their outer third lets 0.80, 0.74 and 0.66 through"
   }
+ },
+ "movement": {
+  "note": "Nobody has seen this animal move. The rhythm, the squeeze and the trailing arms were timed on living octopuses in films and scaled to its size. All the rest is chosen to look right in water. A phase is a share of one jet that begins with the mantle at its widest: it narrows until 0.65 and fills until 1. A loop is four jets long, and no two of them are alike",
+  "sources": {
+   "bluecrab2025": "Fernandez et al. 2025, Ecology and Evolution 15:e70989, doi 10.1002/ece3.70989 (a jetting octopus in its videos)",
+   "huffard2006": "Huffard 2006, Journal of Experimental Biology 209:3697-3707, doi 10.1242/jeb.02435 (postures in every way of moving)",
+   "choi2026": "Choi et al. 2026, arXiv 2605.03239 (preprint: the funnel of a squid opens and closes with the jet)",
+   "bartol2018": "Bartol et al. 2018, Journal of Experimental Biology 221:jeb176750, doi 10.1242/jeb.176750 (waves in the fins of squids)",
+   "ganley2023": "Ganley et al. 2023, Journal of Experimental Marine Biology and Ecology 565:151913, doi 10.1016/j.jembe.2023.151913 (how often squids beat their fins)",
+   "katija2025": "Katija et al. 2025, Nature 646:865, doi 10.1038/s41586-025-09379-z (a deep-sea octopus that crawls)",
+   "levy_hochner2017": "Levy & Hochner 2017, Frontiers in Physiology 8:164, doi 10.3389/fphys.2017.00164 (how octopuses crawl)",
+   "kazakidi2015": "Kazakidi, Zabulis & Tsakiris 2015, IEEE International Conference on Robotics and Automation, 1178-1183 (the arm stroke of an octopus of 180 g)"
+  },
+  "jets": {
+   "value": [
+    [1.3, 14],
+    [1.42, 11],
+    [1.28, 15],
+    [1.4, 12]
+   ],
+   "basis": "chosen",
+   "confidence": "medium",
+   "source": "refilling takes 0.28 s in a wild octopus with a mantle of 65 mm (amodio2021) and 0.75 s with one of 150 mm (bluecrab2025). Three jets in a row differ there by 18 % in time and by 9 to 19 % in loss of width. These differ less, because the animal is calm",
+   "note": "seconds that each jet of the loop lasts, and percent of its width that the mantle loses in it"
+  },
+  "way": {
+   "value": 0.67,
+   "range": [0.5, 0.9],
+   "basis": "estimated",
+   "confidence": "medium",
+   "source": "1.5 lengths of the mantle for each jet, as in a living octopus (amodio2021). Its push and its drag balance between 1.35 and 1.7",
+   "note": "meters that it swims in one loop, 0.124 m/s"
+  },
+  "wide": {
+   "value": [
+    [0, 1.03],
+    [0.05, 1.023],
+    [0.1, 1.01],
+    [0.15, 0.997],
+    [0.2, 0.985],
+    [0.25, 0.973],
+    [0.3, 0.962],
+    [0.35, 0.951],
+    [0.4, 0.94],
+    [0.45, 0.928],
+    [0.5, 0.918],
+    [0.55, 0.909],
+    [0.6, 0.902],
+    [0.65, 0.896],
+    [0.7, 0.898],
+    [0.75, 0.913],
+    [0.8, 0.941],
+    [0.85, 0.975],
+    [0.9, 1.005],
+    [0.95, 1.025]
+   ],
+   "basis": "estimated",
+   "confidence": "medium",
+   "source": "three jets of a wild octopus, read from a film (amodio2021): a slow squeeze and a quick refill. That it starts a little wider than at rest is chosen; squids do so before hard jets",
+   "note": "phase, width and height of the mantle as a share of those at rest, for a mean jet that takes 13 %"
+  },
+  "mouth": {
+   "value": [
+    [0, 0.25],
+    [0.05, 0.55],
+    [0.1, 0.85],
+    [0.15, 0.97],
+    [0.2, 1],
+    [0.25, 1],
+    [0.3, 0.95],
+    [0.35, 0.9],
+    [0.4, 0.82],
+    [0.45, 0.75],
+    [0.5, 0.66],
+    [0.55, 0.56],
+    [0.6, 0.42],
+    [0.65, 0.2],
+    [0.7, 0.12],
+    [0.75, 0.12],
+    [0.8, 0.12],
+    [0.85, 0.12],
+    [0.9, 0.12],
+    [0.95, 0.15]
+   ],
+   "basis": "estimated",
+   "confidence": "medium",
+   "source": "a squid opens its funnel most at 0.25 to 0.4 of the squeeze and closes it before the end (choi2026)",
+   "note": "phase, open area of the funnel as a share of its widest. It never quite shuts"
+  },
+  "mouth_widest": {
+   "value": 9,
+   "basis": "chosen",
+   "confidence": "low",
+   "source": "the funnel of living octopuses of this size; a rough balance of push and drag gives the same",
+   "note": "mm across, when the opening of the funnel is widest"
+  },
+  "gape": {
+   "value": [
+    [0, 0],
+    [0.05, 0],
+    [0.1, 0],
+    [0.15, 0],
+    [0.2, 0],
+    [0.25, 0],
+    [0.3, 0],
+    [0.35, 0],
+    [0.4, 0],
+    [0.45, 0],
+    [0.5, 0],
+    [0.55, 0],
+    [0.6, 0],
+    [0.65, 0.6],
+    [0.7, 3.6],
+    [0.75, 6],
+    [0.8, 6],
+    [0.85, 4.8],
+    [0.9, 2.4],
+    [0.95, 0.6]
+   ],
+   "basis": "estimated",
+   "confidence": "medium",
+   "source": "3 mm in a small living octopus, 0.12 widths of its mantle, and only while it fills (pophale2023)",
+   "note": "phase, mm by which the edge of the mantle lifts off the head on both sides"
+  },
+  "speed": {
+   "value": [
+    [0, 0.79],
+    [0.05, 0.8],
+    [0.1, 0.82],
+    [0.15, 0.87],
+    [0.2, 0.92],
+    [0.25, 0.99],
+    [0.3, 1.07],
+    [0.35, 1.14],
+    [0.4, 1.19],
+    [0.45, 1.22],
+    [0.5, 1.23],
+    [0.55, 1.22],
+    [0.6, 1.21],
+    [0.65, 1.16],
+    [0.7, 1.08],
+    [0.75, 0.99],
+    [0.8, 0.9],
+    [0.85, 0.84],
+    [0.9, 0.8],
+    [0.95, 0.79]
+   ],
+   "basis": "estimated",
+   "confidence": "medium",
+   "source": "0.7 times the swing of a living octopus, 0.70 to 1.33 (amodio2021), because a balance of push and drag for this one gives only 0.81 to 1.13",
+   "note": "phase, speed as a share of the mean. It is fastest late in the squeeze"
+  },
+  "pitch": {
+   "value": [
+    [0, 9.5],
+    [0.05, 9.6],
+    [0.1, 9.7],
+    [0.15, 9.9],
+    [0.2, 10.1],
+    [0.25, 10.4],
+    [0.3, 10.6],
+    [0.35, 10.8],
+    [0.4, 10.9],
+    [0.45, 11],
+    [0.5, 10.9],
+    [0.55, 10.7],
+    [0.6, 10.3],
+    [0.65, 9.9],
+    [0.7, 9.5],
+    [0.75, 9.2],
+    [0.8, 9],
+    [0.85, 9],
+    [0.9, 9.1],
+    [0.95, 9.3]
+   ],
+   "range": [5, 15],
+   "basis": "estimated",
+   "confidence": "medium",
+   "source": "a cruising squid is pitched by 6 to 10 degrees and swings by 0.9 with each jet; the heavier animal needs a little more",
+   "note": "phase, degrees by which the mantle tip points up"
+  },
+  "heave": {
+   "value": [
+    [0.33, -0.7],
+    [0.84, 0.9]
+   ],
+   "range": [-3, 3],
+   "basis": "estimated",
+   "confidence": "low",
+   "source": "a balance of weight, push and lift for this animal",
+   "note": "phase, mm by which it sinks and rises with every jet"
+  },
+  "head_drawn": {
+   "value": [
+    [0.05, 0],
+    [0.1, 2],
+    [0.5, 2],
+    [0.75, 0]
+   ],
+   "range": [0, 4],
+   "basis": "chosen",
+   "confidence": "low",
+   "source": "squids draw the head in at the start of a jet; gently here",
+   "note": "phase, mm by which the head slides toward the mantle"
+  },
+  "swings": {
+   "value": {
+    "yaw": [1.5, 1, 0.25],
+    "roll": [2, 1, 0.85],
+    "pitch": [0.6, 1, 0.95],
+    "mantle": [1.5, 1, 0.1]
+   },
+   "basis": "chosen",
+   "confidence": "low",
+   "source": "nothing that floats holds quite still",
+   "note": "slow swings in degrees: how far, how often in a loop, and at which share of the loop they are highest"
+  },
+  "fan": {
+   "value": [
+    [0, 14],
+    [0.05, 13.5],
+    [0.1, 12.5],
+    [0.15, 11.5],
+    [0.2, 10.5],
+    [0.25, 9.5],
+    [0.3, 8.5],
+    [0.35, 7.5],
+    [0.4, 6.7],
+    [0.45, 6.1],
+    [0.5, 5.6],
+    [0.55, 5.3],
+    [0.6, 5.2],
+    [0.65, 5.5],
+    [0.7, 6.5],
+    [0.75, 8],
+    [0.8, 9.8],
+    [0.85, 11.5],
+    [0.9, 12.8],
+    [0.95, 13.7]
+   ],
+   "basis": "estimated",
+   "confidence": "medium",
+   "source": "full angles of 8 to 15 degrees between the outermost arms behind a jetting octopus (bluecrab2025)",
+   "note": "phase, degrees between the axis of the body and the outermost arms"
+  },
+  "bundle": {
+   "value": [
+    [0, 11.5, 11.5],
+    [0.11, 20.5, 20.5],
+    [0.21, 21.5, 22.5],
+    [0.31, 18, 20.8],
+    [0.41, 12.8, 16],
+    [0.5, 10.4, 13.4],
+    [0.6, 8.8, 11.7],
+    [0.72, 7.1, 10.2],
+    [0.85, 5.5, 9],
+    [1, 4.2, 8.2]
+   ],
+   "basis": "chosen",
+   "confidence": "medium",
+   "source": "the arms of a jetting octopus trail closed (amodio2021), or as a fan of 8 to 15 degrees with free tips (bluecrab2025). They close as far as they can without touching. Near the mouth they stay as far apart as they are sculpted. If they are drawn together there, their suckers go through each other",
+   "note": "share of the length of an arm, and how many mm it runs from the middle of the bundle there, closed in the jet and loose while the mantle fills"
+  },
+  "bundle_turned": {
+   "value": [11, 2, 0.55, 0.13, 0.45],
+   "basis": "chosen",
+   "confidence": "low",
+   "source": "looks: with both sides alike one sees through long slots between the arms",
+   "note": "degrees by which the whole ring of arms is turned toward the left, by how much more once in a loop and when, and the shares of the length of the arms between which this sets in"
+  },
+  "bundle_sways": {
+   "value": {
+    "aside": [
+     [8, 1, 0.3],
+     [2.5, 3, 0.1]
+    ],
+    "up": [
+     [4, 1, 0.8],
+     [3, 4, 0.4]
+    ]
+   },
+   "basis": "chosen",
+   "confidence": "low",
+   "source": "nothing that hangs in the water holds still",
+   "note": "swings of the whole bundle to the left and up: how many mm at its tips, how often in a loop, and at which share of the loop they are highest"
+  },
+  "into_path": {
+   "value": [0.05, 0.6],
+   "basis": "chosen",
+   "confidence": "low",
+   "source": "trailing arms stream along the path, and the body is tipped against it",
+   "note": "the shares of the length of the arms between which the bundle bends from the axis of the body into the path"
+  },
+  "crown_up": {
+   "value": [1, 1, 2],
+   "basis": "chosen",
+   "confidence": "low",
+   "source": "the head stays closer to level than the mantle",
+   "note": "degrees by which the three joints of the head turn the mouth up"
+  },
+  "head_steady": {
+   "value": 0.5,
+   "basis": "chosen",
+   "confidence": "low",
+   "source": "animals keep their eyes steady",
+   "note": "the share of every swing of the mantle, up or sideways, that the head does not follow"
+  },
+  "funnel_yields": {
+   "value": [24, 4],
+   "basis": "chosen",
+   "confidence": "low",
+   "source": "tried until the funnel goes through nothing",
+   "note": "degrees by which the funnel turns down: for a mantle narrower by its whole width, and with the opening at its widest"
+  },
+  "arms_differ": {
+   "value": {
+    "left_1": [22.5, 1, 0],
+    "left_2": [67.5, 1.1, 0.21],
+    "left_3": [112.5, 0.9, 0.47],
+    "left_4": [157.5, 0.95, 0.68],
+    "right_4": [157.5, 0.9, 0.12],
+    "right_3": [112.5, 1.1, 0.81],
+    "right_2": [67.5, 0.95, 0.56],
+    "right_1": [22.5, 1.05, 0.33]
+   },
+   "basis": "chosen",
+   "confidence": "low",
+   "source": "no two arms are alike in any film; spread evenly round the body, so that none lies in the way of another one",
+   "note": "for each arm its direction round the axis, in degrees from the middle of the back, how much wider than the others it stands, and by which share of a loop its slow drift is ahead"
+  },
+  "hooks": {
+   "value": {
+    "left_1": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 8, 18, 32],
+    "right_3": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 8, 22, 40, 60]
+   },
+   "basis": "estimated",
+   "confidence": "medium",
+   "source": "two of the tips are lightly hooked in the film (bluecrab2025)",
+   "note": "degrees by which the last sections point farther out"
+  },
+  "arm_late": {
+   "value": 0.15,
+   "range": [0.05, 0.3],
+   "basis": "chosen",
+   "confidence": "low",
+   "source": "soft arms answer late, the tip last",
+   "note": "share of a jet by which the tip follows the base"
+  },
+  "arm_wave": {
+   "value": [2.8, 1.1],
+   "basis": "chosen",
+   "confidence": "low",
+   "source": "a trailing arm passes on a push about as fast as the water runs by: 1.5 s from the base to the tip",
+   "note": "mm by which the tip swings out of the bundle and back with every jet, and how many jets later than the base"
+  },
+  "arm_drift": {
+   "value": [3, 3.5],
+   "basis": "chosen",
+   "confidence": "low",
+   "source": "the arms of living octopuses never hold still",
+   "note": "mm by which the tip drifts out of the bundle and back once in a loop, and by how many degrees round it"
+  },
+  "fin_root": {
+   "value": [
+    [0, 18],
+    [0.05, 15],
+    [0.1, 9],
+    [0.15, 2],
+    [0.2, -5],
+    [0.25, -11],
+    [0.3, -15],
+    [0.35, -16],
+    [0.4, -15],
+    [0.45, -12],
+    [0.5, -8],
+    [0.55, -4],
+    [0.6, 0],
+    [0.65, 4],
+    [0.7, 8],
+    [0.75, 12],
+    [0.8, 15],
+    [0.85, 17],
+    [0.9, 18.5],
+    [0.95, 19]
+   ],
+   "basis": "chosen",
+   "confidence": "low",
+   "source": "squids with small fins beat them about every other jet, those with large ones twice (ganley2023)",
+   "note": "phase, degrees by which the root of a fin points above the side of the body"
+  },
+  "fin_tip": {
+   "value": [
+    [0, 24],
+    [0.05, 27],
+    [0.1, 26],
+    [0.15, 20],
+    [0.2, 10],
+    [0.25, -2],
+    [0.3, -13],
+    [0.35, -21],
+    [0.4, -25],
+    [0.45, -25],
+    [0.5, -22],
+    [0.55, -17],
+    [0.6, -11],
+    [0.65, -5],
+    [0.7, 1],
+    [0.75, 7],
+    [0.8, 12],
+    [0.85, 16],
+    [0.9, 19],
+    [0.95, 22]
+   ],
+   "basis": "chosen",
+   "confidence": "low",
+   "source": "a soft tip trails by a tenth of a beat, as in finned octopuses (vecchione_young1997)",
+   "note": "phase, degrees by which the outer half of a fin points up"
+  },
+  "fins_differ": {
+   "value": [0.18, 0.03, 0.05],
+   "basis": "estimated",
+   "confidence": "low",
+   "source": "a wave runs from the front to the rear edge of the fins of squids (bartol2018); the rest is chosen",
+   "note": "shares of a jet by which the rear edge follows the front edge and the left fin the right one, and by how much larger the beat of the left one is"
+  },
+  "limits": {
+   "value": {
+    "head_front_nod": [-10, 55],
+    "arm_root_inward": 31,
+    "squeeze": [0.85, 1.1],
+    "fin_lift": [-35, 45],
+    "fin_tip_lift": [-25, 45],
+    "fin_fold": [0, 75]
+   },
+   "basis": "chosen",
+   "confidence": "low",
+   "source": "tried on the finished form",
+   "note": "where the joints stop before joints.limits and joints.squeeze: the front of the head, in degrees up and down, the first joint of an arm toward its suckers, the least and the greatest width of the mantle, the two joints of a fin, in degrees down and up, and how far it folds back. With the head farther down the skin behind the mouth folds through itself, with an arm farther in the web beside it does, and with a harder squeeze the edge of the mantle goes into the funnel. Farther down the fins curl against the body. Folded back by 80 degrees they go through their own foot as soon as they lift or sink as well. The arms keep the limits that living octopuses have. When one of them bends inward all the way, neighboring suckers of that arm press against each other, as soft ones do: from about 27 degrees on at its first joints, 40 to 60 in the middle and 70 near the tip, at most 0.35 mm deep"
+  },
+  "gliding": {
+   "value": 0.64,
+   "basis": "chosen",
+   "confidence": "low",
+   "source": "looks",
+   "note": "the share of the loop at which the pose gliding is taken"
+  },
+  "poses": {
+   "value": {
+    "resting": {
+     "pitch": -40,
+     "mouth_high": 44,
+     "breath": [0.988, 5.8, 5.2, 0.12],
+     "trunk": {
+      "head_rear_nod": 30,
+      "head_nod": 35,
+      "head_front_nod": 45,
+      "mantle_1_nod": -5.5,
+      "mantle_2_nod": -9,
+      "mantle_3_nod": -5,
+      "funnel_1_nod": 41,
+      "funnel_2_nod": 55,
+      "funnel_2_swing": 18
+     },
+     "tipped": {
+      "left_1": 45,
+      "left_2": 45,
+      "left_3": -45,
+      "left_4": -45,
+      "right_4": 45,
+      "right_3": 45,
+      "right_2": -45,
+      "right_1": -45
+     },
+     "ends": {
+      "left_1": [
+       [21.6, 8, 30.2],
+       [33.3, 11.6, 14.1],
+       [49.2, 19, 6.3],
+       [63, 30.6, 4.7],
+       [67, 47.3, 3.8],
+       [58.9, 61, 3.3],
+       [44.4, 64.4, 3],
+       [32.9, 57, 2.8],
+       [30.5, 44.8, 2.4],
+       [37.2, 35.9, 2],
+       [47, 35.7, 1.6],
+       [51.7, 42.6, 1.2],
+       [48.7, 48.7, 0.7],
+       [43.9, 49.1, 0.4]
+      ],
+      "left_2": [
+       [8.6, 15.5, 26.1],
+       [14.6, 27.5, 12],
+       [16.6, 45.6, 8.9],
+       [6.8, 59.8, 12.3],
+       [-9.4, 61.4, 14.6],
+       [-21.1, 52.4, 10],
+       [-20.7, 39, 5.1],
+       [-11.1, 30.1, 2.9],
+       [0.9, 30, 2.4],
+       [8.3, 37.8, 2.1],
+       [6.7, 47.1, 1.6],
+       [-0.9, 49.8, 1.2],
+       [-5.7, 45.4, 0.8],
+       [-4.6, 40.8, 0.5]
+      ],
+      "left_3": [
+       [-6.6, 21.9, 26.2],
+       [-8.3, 34.9, 12.5],
+       [-8.4, 51.7, 6],
+       [-6.2, 68.5, 4.7],
+       [4.7, 80.3, 3.8],
+       [19.7, 81.1, 3.3],
+       [29.6, 71.3, 3],
+       [28.7, 58.4, 2.8],
+       [19.1, 51.7, 2.3],
+       [9.1, 54.5, 1.9],
+       [5.9, 63.1, 1.6],
+       [10.7, 69.3, 1.1],
+       [17, 68.5, 0.8],
+       [18.8, 64.3, 0.6]
+      ],
+      "left_4": [
+       [-11.8, 8.2, 20.2],
+       [-21.4, 19.2, 7.2],
+       [-34.6, 32.2, 6.2],
+       [-45.2, 46.2, 4.6],
+       [-46.2, 62.7, 3.8],
+       [-35.8, 74.2, 3.3],
+       [-21.4, 73.2, 3.1],
+       [-13.7, 62.4, 2.8],
+       [-16.1, 50.5, 2.4],
+       [-25.7, 45.5, 2],
+       [-34.2, 49.7, 1.6],
+       [-35, 57.8, 1.1],
+       [-29.7, 61.6, 0.7],
+       [-25.4, 59.7, 0.4]
+      ],
+      "right_4": [
+       [-11.7, -8.2, 20.2],
+       [-21.4, -19.1, 7.1],
+       [-36.1, -30.5, 6.1],
+       [-49.7, -41.6, 4.7],
+       [-56.1, -56.9, 3.9],
+       [-49.1, -70.7, 3.3],
+       [-35, -73.3, 3],
+       [-24.9, -64.6, 2.8],
+       [-24.6, -52.5, 2.4],
+       [-32.6, -45.3, 2],
+       [-41.9, -47.1, 1.6],
+       [-45, -54.6, 1.1],
+       [-41.2, -59.9, 0.7],
+       [-36.5, -59.4, 0.4]
+      ],
+      "right_3": [
+       [-5.3, -21.2, 25.6],
+       [-3.1, -34.6, 12.4],
+       [-5.7, -51.2, 5.9],
+       [-15.7, -65, 4.6],
+       [-27.5, -75.8, 3.8],
+       [-36, -88.1, 3.3],
+       [-34.6, -102, 3.1],
+       [-23.9, -109.2, 2.8],
+       [-12.7, -105.9, 2.3],
+       [-8.5, -96.3, 2],
+       [-12.8, -88.2, 1.5],
+       [-20.6, -87.3, 1.1],
+       [-24.4, -92.4, 0.7],
+       [-22.6, -96.6, 0.3]
+      ],
+      "right_2": [
+       [9.7, -18.7, 27.5],
+       [17.9, -27.6, 12.3],
+       [23.8, -44, 6],
+       [17, -60.2, 5.3],
+       [1.9, -65.8, 8.8],
+       [-11.7, -59.2, 11.9],
+       [-16.5, -46.3, 8],
+       [-11.3, -34.8, 4.1],
+       [-0.1, -30.8, 2.5],
+       [9.4, -35.9, 2.2],
+       [10.6, -45.2, 1.6],
+       [4, -49.9, 1.2],
+       [-1.7, -46.7, 0.8],
+       [-1.7, -42, 0.5]
+      ],
+      "right_1": [
+       [19.9, -7.4, 29.1],
+       [32, -11.6, 13.4],
+       [49.6, -8.8, 6.3],
+       [66, -1.2, 4.9],
+       [82.6, 3, 3.8],
+       [97.3, -3.3, 3.3],
+       [102.7, -17.2, 3],
+       [96.5, -29.4, 2.8],
+       [84.4, -32.7, 2.4],
+       [75.3, -26.3, 2],
+       [75.1, -16.5, 1.6],
+       [82.1, -11.9, 1.2],
+       [88.1, -15.1, 0.7],
+       [88, -20, 0.4]
+      ]
+     }
+    },
+    "crawling": {
+     "pitch": -22,
+     "mouth_high": 46,
+     "breath": [1.0, 5, 5, 0.4],
+     "trunk": {
+      "head_rear_nod": 20,
+      "head_nod": 27,
+      "head_front_nod": 45,
+      "mantle_1_nod": -4,
+      "mantle_2_nod": -5,
+      "mantle_3_nod": -3,
+      "funnel_1_nod": 36,
+      "funnel_2_nod": 58,
+      "funnel_2_swing": 15
+     },
+     "tipped": {
+      "left_1": 0,
+      "left_2": 45,
+      "left_3": 45,
+      "left_4": -45,
+      "right_4": 45,
+      "right_3": 45,
+      "right_2": -45,
+      "right_1": 45
+     },
+     "ends": {
+      "left_1": [
+       [27.8, 11.8, 40.6],
+       [46.3, 19.6, 42.9],
+       [61.8, 24.6, 53],
+       [77.9, 28.3, 60.6],
+       [94.5, 32.2, 59.2],
+       [107.3, 36, 50.3],
+       [115.3, 39.6, 38.4],
+       [120.5, 43.7, 26.3],
+       [125, 48.4, 15.7],
+       [131.4, 52.9, 7.8],
+       [139.7, 55.2, 3.2],
+       [147.8, 53.8, 1.4],
+       [152.7, 49.2, 0.8],
+       [153.6, 44.4, 0.5]
+      ],
+      "left_2": [
+       [10.3, 13.6, 28.2],
+       [15.9, 23.9, 12.6],
+       [29.2, 34.9, 5.9],
+       [44.4, 43.5, 4.7],
+       [59.1, 51, 3.9],
+       [72.2, 59.1, 3.3],
+       [82.3, 69.2, 3.1],
+       [83.7, 82.3, 2.8],
+       [75.5, 91.1, 2.4],
+       [64.8, 91.4, 2],
+       [57.5, 85.4, 1.6],
+       [56.1, 77.5, 1.2],
+       [59.6, 72, 0.8],
+       [64.2, 71.1, 0.5]
+      ],
+      "left_3": [
+       [-4.8, 20.7, 27.3],
+       [-4.9, 33.5, 13.3],
+       [-2.2, 49.8, 6.3],
+       [0.4, 66.6, 4.6],
+       [1.2, 82.6, 3.8],
+       [-0.9, 97.5, 3.2],
+       [-6.3, 110.3, 3],
+       [-15.8, 118.9, 2.7],
+       [-27.5, 119.8, 2.4],
+       [-35.6, 113.3, 2],
+       [-36.3, 104.1, 1.6],
+       [-31, 98.4, 1.2],
+       [-24.6, 98.9, 0.7],
+       [-22, 102.6, 0.3]
+      ],
+      "left_4": [
+       [-11.3, 7.6, 22.1],
+       [-18.9, 18.6, 7.8],
+       [-29.2, 34, 5.8],
+       [-38.6, 48.8, 4.5],
+       [-47.9, 62.5, 3.7],
+       [-57.1, 75, 3.3],
+       [-64.6, 87.3, 3.1],
+       [-65.3, 100.6, 2.8],
+       [-57.5, 109.9, 2.4],
+       [-46.7, 110.3, 2],
+       [-39.8, 103.9, 1.6],
+       [-39.6, 95.8, 1.2],
+       [-44.3, 91.2, 0.8],
+       [-49, 91.7, 0.6]
+      ],
+      "right_4": [
+       [-11.3, -7.6, 22.1],
+       [-18.7, -18.7, 7.7],
+       [-28.9, -34.1, 5.6],
+       [-38.8, -48.6, 4.8],
+       [-49.3, -61.4, 3.8],
+       [-60.1, -72.5, 3.3],
+       [-69.6, -83.3, 3],
+       [-76, -95, 2.8],
+       [-77.4, -107, 2.4],
+       [-73.4, -117, 2],
+       [-65.4, -122.2, 1.6],
+       [-57.4, -120.9, 1.2],
+       [-53.9, -115.4, 0.7],
+       [-55.3, -110.9, 0.4]
+      ],
+      "right_3": [
+       [-5.2, -21, 27.5],
+       [-5.6, -33.9, 13.6],
+       [-12.4, -48.9, 6.3],
+       [-23, -62.1, 4.6],
+       [-34.5, -73.3, 3.8],
+       [-45.3, -83.7, 3.3],
+       [-54.4, -94.3, 3.1],
+       [-54.9, -107.2, 2.8],
+       [-46.6, -115.4, 2.4],
+       [-36.2, -115.3, 2],
+       [-29.3, -109.2, 1.6],
+       [-28.5, -101.4, 1.2],
+       [-32.4, -96.4, 0.7],
+       [-37, -96.3, 0.2]
+      ],
+      "right_2": [
+       [9.9, -17.8, 29.2],
+       [15.8, -28.4, 14],
+       [26.7, -41.3, 6.4],
+       [39.2, -53.4, 4.7],
+       [50.9, -65, 3.8],
+       [60.1, -77.4, 3.2],
+       [65.5, -90.6, 3],
+       [65.9, -103.9, 2.8],
+       [60.5, -114.6, 2.4],
+       [50.9, -119.4, 2],
+       [41.9, -116.9, 1.6],
+       [38.4, -109.6, 1.2],
+       [41.2, -103.7, 0.7],
+       [45.7, -102.5, 0.5]
+      ],
+      "right_1": [
+       [16.4, -2.9, 29.4],
+       [28.6, -5.9, 13.6],
+       [46.3, -7.8, 6.4],
+       [64.3, -9.4, 4.7],
+       [81.1, -12.3, 3.8],
+       [96.5, -16.8, 3.3],
+       [110.7, -21.1, 3],
+       [123.4, -15.8, 2.8],
+       [127.4, -4, 2.5],
+       [123, 6.3, 2.1],
+       [114.6, 11.4, 1.7],
+       [106.3, 10.7, 1.2],
+       [101.5, 6, 0.7],
+       [101.4, 1.1, 0.4]
+      ]
+     }
+    },
+    "umbrella": {
+     "pitch": 35,
+     "breath": [1.0, 2, 2, 0.4],
+     "trunk": {
+
+     },
+     "courses": {
+      "open": [50, 72, 84, 88, 90, 91, 93, 96, 102, 113, 131, 156, 177, 214]
+     },
+     "arms": {
+      "left_1": ["open", 0.94, 0.9, 0.9, 2, 25],
+      "left_2": ["open", 1.0, -0.5, 1.0, 0, -30],
+      "left_3": ["open", 0.97, 0.4, 1.1, -2, 35],
+      "left_4": ["open", 0.9, 1.3, 0.8, -4, -20],
+      "right_4": ["open", 0.93, 0, 1.0, -5, 30],
+      "right_3": ["open", 1.02, 1.0, 0.9, 1, -25],
+      "right_2": ["open", 0.95, 0.6, 1.2, 3, 20],
+      "right_1": ["open", 0.99, -0.8, 1.0, -2, -35]
+     }
+    },
+    "defending": {
+     "pitch": 20,
+     "breath": [0.95, 0, 0, 0.8],
+     "trunk": {
+      "funnel_1_nod": 4,
+      "funnel_2_nod": 4
+     },
+     "courses": {
+      "raised": [24, 52, 78, 95, 104, 108, 111, 118, 135, 172, 222, 282, 345, 405],
+      "tucked": [19, 26, 30, 31, 31, 30, 34, 48, 78, 120, 168, 222, 281, 345]
+     },
+     "arms": {
+      "left_1": ["raised", 1.0, 0.0, 1.0, -4, 30],
+      "left_2": ["tucked", 1.35, 0.2, 0.95, 0, -45],
+      "left_3": ["tucked", 1.15, 0.9, 0.85, 1, 40],
+      "left_4": ["tucked", 1.02, -0.6, 1.0, -1, -45],
+      "right_4": ["tucked", 1.0, 0.5, 0.8, -3, 45],
+      "right_3": ["tucked", 1.3, -0.4, 1.0, -4, -40],
+      "right_2": ["tucked", 1.05, 1.2, 0.9, 2, 45],
+      "right_1": ["raised", 0.86, 0.9, 0.86, -2, -35]
+     }
+    }
+   },
+   "basis": "chosen",
+   "confidence": "medium",
+   "source": "resting: living octopuses awake on the ground (pophale2023, bluecrab2025). crawling: living ones on their way, where three or four arms push at a time (katija2025, levy_hochner2017, huffard2006). Here the first left arm reaches ahead, four arms push, and three are dragged along. umbrella: the arm stroke of a living octopus of the same weight (kazakidi2015). defending: a frightened octopus that jets away (amodio2021)",
+   "note": "pitch: degrees by which the mantle points up. breath: width of the mantle as a share, mm by which its edge gapes on the left and on the right, open share of the funnel. trunk: degrees. On the ground mouth_high says how many mm the mouth is above it, ends where every section of an arm ends (mm ahead, to the left and up from the point below the mouth), and tipped by how many degrees the outer half lies on its side. In open water courses are degrees between each section and the axis of the crown, and arms say which course each arm takes, by how much wider, how many sections later its tip coils, how much tighter, and by how many degrees it and its tip are turned round the axis"
+  },
+  "snow": {
+   "value": [30000, 0.45, 8000],
+   "basis": "chosen",
+   "confidence": "low",
+   "source": "tried until the water looks alive and the animal stays clear. The sea itself has far fewer flecks that one can see",
+   "note": "flecks in a cubic meter of water in front of a camera, how many meters that reaches, and flecks elsewhere"
+  },
+  "snow_size": {
+   "value": [0.0002, 0.0008, 0.0025],
+   "basis": "chosen",
+   "confidence": "low",
+   "source": "marine snow",
+   "note": "meters across the smallest and the largest, and the largest share of its distance from the camera"
+  },
+  "snow_clear": {
+   "value": [0.11, 0.05],
+   "basis": "chosen",
+   "confidence": "low",
+   "source": "looks",
+   "note": "meters that they stay away from the path of the animal and from the cameras"
+  },
+  "snow_space": {
+   "value": [0.06, 0.25, 0.22],
+   "basis": "chosen",
+   "confidence": "low",
+   "source": "looks",
+   "note": "meters that they reach beyond the cameras, to every side at least, and round the path where no camera looks"
+  },
+  "snow_shade": {
+   "value": 0.05,
+   "basis": "chosen",
+   "confidence": "low",
+   "source": "tried until no fleck throws a dark dot on the animal that passes below it",
+   "note": "meters to both sides of the path where MuJoCo shows no flecks in the light above it"
+  },
+  "snow_drawn": {
+   "value": [0.3, 0.0018, 0.0022],
+   "basis": "chosen",
+   "confidence": "low",
+   "source": "looks",
+   "note": "share of them that MuJoCo shows, and their least and largest share of the distance there"
+  },
+  "floor": {
+   "value": 2.5,
+   "basis": "chosen",
+   "confidence": "low",
+   "source": "it was buried in fine lime mud under clear water, far below the waves. Swimming 2 to 5 m above that floor is chosen",
+   "note": "meters from the path down to the floor"
+  },
+  "flesh": {
+   "value": 1050,
+   "basis": "estimated",
+   "confidence": "medium",
+   "source": "living octopuses",
+   "note": "kilograms in a cubic meter"
+  },
+  "water_inside": {
+   "value": 33,
+   "basis": "estimated",
+   "confidence": "medium",
+   "source": "the volume of the mantle less that of its wall and of what lies in it",
+   "note": "cubic centimeters of water in the mantle at rest. They are left out of the masses"
+  }
  }
 }
