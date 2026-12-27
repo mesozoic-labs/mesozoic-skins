@@ -186,6 +186,8 @@ class Walk:
     def __init__(self, model, bones, names, c, skin, sole):
         self.model, self.data, self.names, self.c = model, mujoco.MjData(model), names, c
         self.legs, self.order, self.down = names.legs, c["order"], c["down"]
+        if any(c[name] < 1 or c[name] % 1 for name in ("strides", "frames")):
+            raise ValueError("strides and frames have to be whole numbers above 0, or the walk does not close")
         #: How far the whole walk goes.
         self.along = c["stride"] * c["strides"]
         # Some strides take a little longer than others.

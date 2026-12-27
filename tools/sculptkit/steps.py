@@ -59,5 +59,8 @@ def run(text, steps, meshes):
     if options.step == "model" and options.pack is None:
         parser.error("Which skin pack? python make.py model OUT PACK")
     options.out.mkdir(parents=True, exist_ok=True)
+    form, skin = options.out / "form.npz", options.out / "skin.npz"
+    if options.step == "blend" and form.exists() and skin.exists() and skin.stat().st_mtime < form.stat().st_mtime:
+        sys.exit("The paint in skin.npz is older than the shape in form.npz. Run the step skin first.")
     steps[options.step](options, say)
     say(f"{options.step} is done")

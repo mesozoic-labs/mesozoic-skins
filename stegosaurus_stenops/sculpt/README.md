@@ -36,12 +36,12 @@ overwrites `animal.blend`, so keep a file that you painted by hand under another
 `venv/bin/python $SCULPT/make.py model $OUT stegosaurus_stenops/demo_skin`, which rewrites `adult.xml` and `walk.npz`.
 
 Sizes, colors and movement stand in `adult.json`, each group with its basis and sources. Change them there and run all
-steps again. The part `about` names units and axes. For example, `colors.plates.middle` is the main color of the plates,
-`length` in `spikes.rows` the length of a spike and `movement.feeding.turns` the angles of a pose. After a change in
-`skin` or `colors`, the steps `skin` and `blend` are enough. After one in `movement`, run `rig` and `blend`, and for
-MuJoCo go on as above. `joints`, `stations` and `limb_slices` (cuts through body and legs), the place of the head and
-the tables of the mouth describe one pose of one skeleton: change all of them or none, with the muscles and folds that
-lie on them. Change other sizes one at a time, within the `range` of their group.
+steps again. The part `about` names units and axes. For example, `low` and `middle` in `colors.plates` are the main
+colors of the plates, `length` in `spikes.rows` is the length of a spike and `movement.feeding.turns` the angles of a
+pose. After a change in `skin` or `colors`, the steps `skin` and `blend` are enough. After one in `movement`, run `rig`
+and `blend`, and for MuJoCo go on as above. `joints`, `stations` and `limb_slices` (cuts through body and legs), the
+place of the head and the tables of the mouth describe one pose of one skeleton: change all of them or none, with the
+muscles and folds that lie on them. Change other sizes one at a time, within the `range` of their group.
 
 `check.py` compares the finished shape with the part `evidence`, sizes set down before the sculpting, so it also reports
 what you changed on purpose. Leave `evidence` as it is: `rig` weighs the body with it. To judge a step or try something

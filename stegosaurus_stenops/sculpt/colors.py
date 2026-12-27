@@ -9,7 +9,7 @@ from PIL import Image
 from scipy.special import ndtri
 
 import regions
-from adult import SPEC
+from adult import SPEC, entries
 from bosses import DOME
 from ossicles import GRAIN
 from sculptkit import atlas, parts
@@ -18,7 +18,7 @@ from sculptkit.pattern import mix, noise, shade
 from sculptkit.surface import step
 
 C = SPEC["colors"]
-TONE = {name: from_text(value) for name, value in C.items() if isinstance(value, str) and value.startswith("#")}
+TONE = {name: from_text(value) for name, value in entries("colors").items() if isinstance(value, str)}
 
 
 def _trunk(q, points):

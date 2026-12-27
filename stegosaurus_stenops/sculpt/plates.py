@@ -66,7 +66,7 @@ class Faces:
 
     CELL, UNDER, LEAST = 8.0, 8, (76, 96)
 
-    def __init__(self, points, warp):
+    def __init__(self, points, warp, number):
         x, y, z = points.T
         rear, front, high = np.ceil(
             (-x.min() / self.CELL, x.max() / self.CELL + 0.5, z.max() / self.CELL + 0.5)
@@ -75,7 +75,7 @@ class Faces:
         self.size = tuple(least if least >= cells else cells + 8 for least, cells in zip(self.LEAST, need))
         i, k = np.round(self._cells(x, z)).astype(int)
         if k.min() < 0:
-            raise SystemExit(f"The bone of a plate reaches {-z.min():.0f} mm below its base")
+            raise SystemExit(f"The bone of plate {number} reaches {-z.min():.0f} mm below its base in adult.json")
         low, high = np.full(self.size, np.inf), np.full(self.size, -np.inf)
         np.minimum.at(low, (i, k), y)
         np.maximum.at(high, (i, k), y)
@@ -163,6 +163,11 @@ class Plate:
         ahead, up = np.array(row["ahead"], float), np.array(row["up"], float)
         if np.abs(np.array((ahead @ ahead, up @ up, ahead @ up)) - (1, 1, 0)).max() > 1e-3:
             raise SystemExit(f"ahead and up of plate {self.number} in adult.json need the length 1 and a right angle")
+        rises = np.array(row["outline"], float)[:, 1]
+        if not (rises.min() <= 0.01 * rises.max() and rises.max() > 0 and min(row["thickness"]) > 0):
+            raise SystemExit(
+                f"Plate {self.number} in adult.json needs an outline that rises from 0, and thicknesses above 0"
+            )
         out = np.cross(up, ahead)
         self.side = 1 if row["base"][1] > 0 else -1
         self.place = Frame(np.array(row["base"], float), [ahead, out, up])
@@ -173,7 +178,7 @@ class Plate:
         c = SPEC["collars"][self.kind]
         self.c = {k: v for k, v in c.items() if k not in OWN} | {"seed": self.number}
         self.bone = self.place.back(bones.points(*bones.standing()[name], 5.0))
-        self.faces = Faces(self.bone, SPEC["blade"]["warp"].get(str(self.number), [0, 0, 0]))
+        self.faces = Faces(self.bone, SPEC["blade"]["warp"].get(str(self.number), [0, 0, 0]), self.number)
         self.cone = self._cone()
         self.c |= _skin_ends(self, c["rises"])
 
@@ -306,6 +311,10 @@ class Spike:
         d, whole, leaves = np.array(row["direction"], float), row["length"], row["in_the_skin"]
         if abs(np.linalg.norm(d) - 1) > 1e-3:
             raise SystemExit(f"The direction of the {row['name']} spike in adult.json needs the length 1")
+        if not (whole > leaves and min(*row["front_to_back"], *row["side_to_side"]) > 0):
+            raise SystemExit(
+                f"The {row['name']} spike in adult.json has to be longer than in_the_skin and wider than 0"
+            )
         at = [leaves + share * (whole - leaves) for share in row["at"]]
         wide, high = np.array(row["front_to_back"], float), np.array(row["side_to_side"], float)
         mean = np.sqrt(wide * high)  # horns.bent() takes the middle of both widths, not the larger one.
@@ -407,7 +416,7 @@ def _folds(f, one):
     foot, inner = cone(edge, turn), cone(edge, turn, -0.7 * high)
     away = (foot - inner) / np.linalg.norm(foot - inner, axis=1, keepdims=True)
     walked = [h.trace(inner, away, reach=60)]
-    for _ in range(int(1.3 * max(back for back, *_ in c["wrinkles"]) / STEP) + 1):
+    for _ in range(int(1.3 * max((back for back, *_ in c["wrinkles"]), default=0) / STEP) + 1):
         normal = h.normal(walked[-1])
         way = away - (0, 0, 0.6)
         way = way - (way * normal).sum(1, keepdims=True) * normal

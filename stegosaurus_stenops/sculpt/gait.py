@@ -149,5 +149,11 @@ def still(model, bones, name):
     """A pose at rest by its name in the section "movement". moves tells how far the body stands ahead of its place in
     the sculpture and to the left of it, in meters."""
     c = SPEC["movement"][name]
+    aside, down = (sum(c["turns"].get(f"{piece}_{way}", 0) for piece in NAMES.neck) for way in ("yaw", "pitch"))
+    most_aside, most_up = SPEC["movement"]["neck_rule"]
+    if abs(aside) / most_aside - down / most_up > 1.001:
+        raise SystemExit(
+            f"In the pose {name} the neck goes too far up and to one side at once: see neck_rule in adult.json"
+        )
     trunk = replace(bones["trunk"], at=tuple(np.add(bones["trunk"].at, (*c.get("moves", (0, 0)), 0))))
     return walk.still(model, bones | {"trunk": trunk}, NAMES, c)

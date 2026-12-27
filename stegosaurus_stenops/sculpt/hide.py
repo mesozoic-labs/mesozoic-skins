@@ -43,6 +43,7 @@ def muddy(p, n, color, relief, rough, shut=0.0, clings=1.0):
     each place lies, and clings how well mud holds on. Returns the three images with the mud on them.
     """
     low, top = C["mud_reaches"]
+    top = max(top, 1)  # With 0 and 0 only the wet mud is left.
     rear = 0.5 + 0.5 * np.clip(-n[:, 0], -1, 1)
     reach = p[:, 2] / top + 0.34 * noise(p, 120, 3, 83) + 0.16 * noise(p, 30, 2, 84) - 0.22 * (rear - 0.5)
     middle = max(0.6, 0.3 + 0.7 * low / top)  # However close the two heights are, it lies between them.

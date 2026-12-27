@@ -475,11 +475,10 @@ def report(made, numbers, stations=False):
             *_widest(np.array(apart))
         )
     )
-    tips = [made["horn"][0][numbers["horn"] == i] for i in range(2, 6)]
+    horn = [made["horn"][0][numbers["horn"] == i] for i in range(2, 6)]
+    tips = np.array([p[np.abs(p[:, 1]).argmax()] for p in horn])  # All spikes point outward.
     for name, _, *tip in EVIDENCE["spikes"]["rows"]:
-        print(
-            f"tip of the {name} spike: {min(np.linalg.norm(p - tip, axis=1).min() for p in tips):.0f} mm from its place"
-        )
+        print(f"tip of the {name} spike: {np.linalg.norm(tips - tip, axis=1).min():.0f} mm from its place")
 
     print()
     print(", ".join(f"{len(f):,} triangles of {name}" for name, (_, f) in made.items()), end="")

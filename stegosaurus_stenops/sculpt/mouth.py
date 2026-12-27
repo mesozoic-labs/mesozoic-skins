@@ -18,6 +18,9 @@ BOX = (-432, -130, -170), (22, 130, 112)
 SLIT, ROUND = 0.15, 2.0
 #: The lips can be seen behind this x of the head. In front of it horn covers them.
 LIPS = -52.0
+#: The mesh is laid with the mouth open by so many degrees, however far the joint opens. With most other angles from 5 to
+#: 25 the lining passed through itself.
+LAID = 20
 #: The rings of vertices round a tooth from its root upward: height, half width, half thickness, and share of the bend of
 #: its root. Its tip is one vertex more.
 RINGS, ROUND_A_TOOTH = ((-0.9, 0.5, 0.7, 1.0), (0.0, 0.62, 1.0, 0.45), (0.4, 1.0, 0.8, 0.0), (0.7, 0.72, 0.5, 0.0)), 8
@@ -32,8 +35,8 @@ def mouth():
 
 
 def opened(field):
-    """The field of the animal with its mouth as wide open as it goes. The mesh is laid on it."""
-    return Opened(field, mouth(), head_frame(), SPEC["mouth"]["opens"], BOX, ROUND)
+    """The field of the animal with its mouth wide open. The mesh is laid on it."""
+    return Opened(field, mouth(), head_frame(), LAID, BOX, ROUND)
 
 
 def rim(points, moved):

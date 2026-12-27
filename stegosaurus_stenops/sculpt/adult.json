@@ -899,7 +899,7 @@
     "range": {
       "lean": "0 to 25 degrees outward",
       "count": "18 or 19",
-      "horn beyond the bone": "at the top 0 to 33 percent of the height; about 8.5 is used on the outlines from the photographs (8 to 52 mm), which makes 2 to 11 over the scanned bones; at the edges about 3 percent is used (4 to 15 mm)"
+      "horn beyond the bone": "at the top 0 to 33 percent of the height can be defended; about 8.5 is used on the outlines from the photographs (8 to 52 mm), which makes 2 to 11 over the scanned bones. With less, more and more of these come out of their horn: with 0 all but one, by up to 20 mm. At the edges about 3 percent is used (4 to 15 mm)"
     },
     "sources": [
       "scan (thickness and warp)",
@@ -1748,7 +1748,7 @@
     "sources": ["scan (rows of teeth, joint of the jaw)", "nabavizadeh2020", "sharpe2025", "reichel2010 (teeth)"],
     "notes": [
       "lip is the line where the lips meet, from the beak to the corner of the mouth. The mesh is laid on the animal with its mouth wide open and is then closed",
-      "opens: by how many degrees the jaw drops at most, also as a joint. Behind the corner of the mouth the skin of the cheek stretches: cheek gives x, the height of its middle and how far it reaches up and down; corner: over how many mm in front of rim the lips come apart; throat: the x behind which nothing goes with the jaw, and the one in front of which all does",
+      "opens: by how many degrees the jaw drops at most. The mesh is laid with the mouth open by LAID in mouth.py, whatever stands here. Behind the corner of the mouth the skin of the cheek stretches: cheek gives x, the height of its middle and how far it reaches up and down; corner: over how many mm in front of rim the lips come apart; throat: the x behind which nothing goes with the jaw, and the one in front of which all does",
       "lower_lip_from: from this x backward the sections of the floor run on to the edge of the lower lip. rim: the line on which the hollow ends behind the corner of the mouth, x and y. teeth: the lines on which they stand, how far apart, and their width, height and thickness",
       "edges and groove: the soft edges of both lips and the furrow between them; creases: small folds at the corner of the mouth, different on each side",
       "roof and floor: cuts through the hollow of the mouth. The outer wall of the lower jaw stands as high as its teeth and hides them, as in the scan: from the front they show only when the mouth opens wider than 12 degrees, from the side from about 6 degrees on. The mound between them is the tongue. The upper teeth begin 76 mm behind the tip of the beak, the lower ones 86 mm; into: how many mm their roots bend outward into the jaw"
@@ -1798,7 +1798,7 @@
     "tongue": [2.5, 9.0],
     "basis": "chosen",
     "confidence": "low: no horn of a beak is preserved",
-    "range": {"side": [2, 6], "front": [4, 12], "below the edge of the bone": [4, 12]},
+    "range": {"side": [3, 6], "front": [4, 12], "below the edge of the bone": [4, 12]},
     "sources": ["scan (the head, a replica)", "gilmore1914 (toothless bone in front, pitted in the lower jaw and rather smooth in the upper, probably with horn on both)", "lautenschlager2016 (the only published model of how far the horn reached)", "czerkas1999 (not opened; argues for horn along the whole jaw, which is not followed here)"],
     "notes": [
       "thickness of horn over the bone on the sides and in front. skin_ends: the line where the skin begins; tongue: how far the skin runs on forward on the ridge of the nose, and half its width there",
@@ -2380,7 +2380,7 @@
       "everything_else_kg_m3": 1000,
       "on_blade": 0.2
     },
-    "neck_rule": "angle sideways / 78 + angle up / 28 at most 1 for the whole neck: fully up and fully to one side lets plates 6 and 8 cut into each other",
+    "neck_rule": [78, 28],
     "basis": "The walk follows the computed walk of the evidence: stride and order of the feet after tracks that are ascribed to stegosaurs, the time on the ground and the movement of the body after living elephants and other large mammals. Limits, poses and everything that swings are chosen or estimated inside what bones, plates and living animals allow. Densities are estimated",
     "confidence": "low",
     "range": "stride 1.05 to 1.30 m in 1.8 to 2.6 s; neck 78 degrees to each side, 28 up, 70 down; tail 139.5 to each side, where 85 to 187 can be defended, 90 up, 81 down; back 26 to each side",
@@ -2400,6 +2400,7 @@
     "notes": [
       "The words of the walk are explained at the top of tools/sculptkit/walk.py: meters, degrees and shares of a stride, and for a foot shares of its time on the ground. frames: how many of 24 a second a stride takes",
       "walk, what is not explained there: back: how far the shoulders turn and roll, and when in the stride, as yaw and roll in body tell it for the hips. look: by how many degrees the head turns to the left and up, and at which shares of the loop it begins, has arrived, turns back and is home again. follows: by up to which share of the loop the root of the neck is later in this than the head. late: how many strides after the shoulders the neck takes back what they do. carried: by how many degrees each of the six pieces of the neck, and then the head, is bent down while it walks, less than 0 up. holds: which share of the pitch of the body the first pieces of the tail take back, how many pieces do this, and how many strides later",
+      "neck_rule: for a pose, the degrees of the whole neck to one side / 78 + those up / 28 may be 1 at most, and gait.py refuses more. Fully up and fully to one side at once, plates 6 and 8 would cut into each other",
       "poses: lower: how far in meters the body sinks, pitch: how many degrees its front goes down, feet: how far in meters each foot stands ahead of its place in the sculpture and outward of it, turns: joints in degrees, moves: how far in meters the body stands ahead of its place and to the left of it",
       "masses: kg in a cubic meter. on_blade: flesh that lies outside the joint of the shoulder and, seen from the side, closer than this in meters to the line of the shoulder blade goes with the blade",
       "degrees from the standing pose for the left side, the right side mirrors them; down, back, outward and a roll to the right are positive; a positive yaw turns what lies ahead to the left and the tail to the right; a positive pitch lowers the neck and lifts the tail. In the standing pose the thigh leans 3.1 and the upper arm 4.2 degrees outward. The evidence counts their spread from the vertical, so its numbers differ by that much",
@@ -3329,7 +3330,7 @@
       "All of them are chosen: sRGB as in images, painted without light",
       "heights: which color the trunk has at a height between the belly line, 0, and the ridge of the back, 1. The borders wander up and down by wander",
       "saddles: darker patches across the back: x in mm and half their width, saddles_sway how far their edges sway in mm, saddles_end at which share of the height they fray out, and saddle, how much darker they are at most. The corner of the hip and the upper end of the shoulder blade lie in gaps between them, so that no edge follows a bone",
-      "uneven: how much single scales differ. dust_cover: how much dust lies on what faces the sky. mud_reaches: dried mud covers the feet up to the first height in mm and ends at the second",
+      "uneven: how much single scales differ. dust_cover: how much dust lies on what faces the sky. mud_reaches: dried mud covers the feet up to the first height in mm and ends at the second. hoof_rim: horn worn pale along the ground. Mud covers nearly all of it, so another color there hardly shows",
       "plate_tones: how much the plates differ in tone from each other. No two are alike",
       "plates: the horn of the plates, chosen to be warmer and stronger than the hide but part of the same animal: foot, low, middle and upper from the dusty foot to the top, amber a faint glow in some of the large clouds, umber the dark border along the upper edges, 3 to 7 cm wide and fading inward, tip where horn is worn pale. One print on a plate of Hesperosaurus, which its authors take for horn, is smooth and has fine lines. No fossil of a stegosaur shows a color, so stronger colors would be as defensible as these",
       "Hide: the back is more olive gray, the flank a warmer brown, and flank, belly and the inner sides of the legs are kept pale, so that the pattern shows from afar. Bony grains of the neck differ only a little from the skin round them",
