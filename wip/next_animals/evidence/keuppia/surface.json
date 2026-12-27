@@ -7711,7 +7711,7 @@
   {
    "id": "fuchs2020",
    "citation": "Fuchs D. 2020. Part M, Chapter 23G: Systematic Descriptions: Octobrachia. Treatise Online 138: 1-52.",
-   "doi": "10.17161/to.vi.14646",
+   "doi": "10.17161/to.vi.14661",
    "url_opened": "file already in the folder (journals.ku.edu copy)",
    "opened": "full text",
    "local_path": "/tmp/claude-0/s/175075497205/scratchpad/evidence/keuppia/papers/fuchs2020_treatise138/paper.pdf",
@@ -7918,7 +7918,7 @@
   {
    "id": "woodward1896",
    "citation": "Woodward H. 1896. On a fossil octopus (Calais newboldi, J. de C. Sby. MS.) from the Cretaceous of the Lebanon. Quart J Geol Soc London 52: 229-234, Plate VI (now Palaeoctopus newboldi)",
-   "doi": "10.1144/GSL.JGS.1896.052.01-04.15 (not checked)",
+   "doi": "10.1144/GSL.JGS.1896.052.01-04.12",
    "url_opened": "archive.org scan of the volume",
    "opened": "full text",
    "local_path": "/tmp/claude-0/s/175075497205/scratchpad/evidence/keuppia/papers/woodward1896_qjgs/full_djvu.txt",
@@ -7935,7 +7935,7 @@
   },
   {
    "id": "hanke2019",
-   "citation": "Hanke F. D., Kelber A. 2019 (issue 2020). The eye of the common octopus (Octopus vulgaris). Front Physiol 10: 1637",
+   "citation": "Hanke F. D., Kelber A. 2020. The eye of the common octopus (Octopus vulgaris). Front Physiol 10: 1637",
    "doi": "10.3389/fphys.2019.01637",
    "url_opened": "PMC6971404 (official open-data copy)",
    "opened": "full text",
