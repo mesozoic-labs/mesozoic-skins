@@ -1123,6 +1123,7 @@
       }
     },
     "into_the_head": [[2470, 1098, 1322, 82], [2520, 1110, 1290, 72], [2570, 1130, 1250, 52]],
+    "tail_tip": {"path": [[-2836, 0, 1528], [-2874, 0, 1529]], "radii": [15, 10], "blend": 10},
     "basis": "computed: so that the body with its muscles has the size of the stations; the swells are estimated from the places where muscles attach",
     "confidence": "middle",
     "range": "see stations; a swell may be half or twice as high",
@@ -1130,7 +1131,8 @@
     "notes": [
       "The core is the trunk with neck and tail, laid under by the depths of the table under: x of the station, and mm at ten places round it from the back to the belly given as shares of the height",
       "swells: long muscles that show as soft raised lines (rise above 0) and the hollows between them (below 0): line of places on the side of the body, half width, rise",
-      "into_the_head: the neck runs on into the head so that no ring shows behind the skull"
+      "into_the_head: the neck runs on into the head so that no ring shows behind the skull",
+      "tail_tip: the core ends in a flat cut. It is cut off about 13 mm earlier, and a round cap closes it"
     ]
   },
   "hind_foot": {
@@ -1301,7 +1303,7 @@
     "hidden": 40,
     "cover": 3.0,
     "swells": 6.0,
-    "warp": {"14": [9, -6, 5]},
+    "warp": {"14": [7, -3.5, 2.5]},
     "waves": [[0.31, 0.9], [0.127, 0.8], [0.053, 0.45]],
     "nicks": {"count": [2, 6], "wide": [12, 28], "deep": [1.5, 4]},
     "basis": "chosen",
@@ -1431,15 +1433,15 @@
     "shoulder": {
       "grid": [
         [[1420, 300, 1300], [1350, 349, 1300], [1280, 385, 1300], [1190, 413, 1300], [1110, 435, 1300]],
-        [[1478, 280, 1150], [1408, 352, 1150], [1320, 401, 1150], [1220, 427, 1150], [1120, 443, 1150]],
-        [[1496, 268, 985], [1438, 368, 985], [1352, 424, 985], [1245, 437, 985], [1140, 434, 985]],
-        [[1482, 280, 855], [1436, 390, 855], [1356, 440, 855], [1246, 437, 855], [1158, 406, 855]],
-        [[1470, 296, 750], [1441, 415, 750], [1352, 455, 750], [1234, 441, 750], [1128, 391, 750]],
-        [[1452, 304, 690], [1430, 423, 690], [1338, 450, 690], [1216, 430, 690], [1100, 380, 690]],
-        [[1408, 304, 632], [1390, 416, 632], [1300, 434, 632], [1186, 416, 632], [1076, 364, 632]],
-        [[1356, 298, 592], [1334, 386, 592], [1262, 417, 592], [1162, 400, 592], [1060, 350, 592]],
-        [[1298, 288, 553], [1276, 362, 553], [1216, 398, 553], [1132, 389, 553], [1048, 340, 553]],
-        [[1256, 277, 513], [1234, 339, 513], [1186, 377, 513], [1110, 371, 513], [1040, 324, 513]],
+        [[1478, 280, 1150], [1412, 353, 1150], [1320, 401, 1150], [1220, 427, 1150], [1120, 443, 1150]],
+        [[1492, 270, 985], [1446, 370, 985], [1352, 424, 985], [1245, 437, 985], [1140, 434, 985]],
+        [[1476, 280, 855], [1444, 393, 855], [1354, 440, 855], [1244, 438, 855], [1154, 406, 855]],
+        [[1444, 291, 750], [1433, 411, 750], [1346, 449, 750], [1230, 440, 750], [1126, 391, 750]],
+        [[1416, 295, 690], [1418, 420, 690], [1334, 446, 690], [1214, 430, 690], [1100, 380, 690]],
+        [[1385, 298, 632], [1389, 413, 632], [1300, 434, 632], [1188, 416, 632], [1076, 364, 632]],
+        [[1352, 296, 592], [1343, 388, 592], [1264, 418, 592], [1164, 401, 592], [1060, 350, 592]],
+        [[1310, 288, 553], [1285, 363, 553], [1220, 399, 553], [1132, 389, 553], [1048, 340, 553]],
+        [[1262, 277, 513], [1238, 339, 513], [1188, 377, 513], [1110, 371, 513], [1040, 324, 513]],
         [[1232, 278, 473], [1210, 322, 473], [1160, 357, 473], [1092, 351, 473], [1044, 316, 473]]
       ],
       "thick": [84, 84, 78, 68, 58, 53, 49, 46, 42, 37, 32],
@@ -2344,6 +2346,7 @@
         "value": 5.7,
         "range": [5.5, 6.0],
         "basis": "estimated",
+        "confidence": "high: nearly the whole backbone is there",
         "sources": ["maidment2015", "scan"],
         "note": "posed scan with horn on the beak; M15 give 5.5 to 6 m"
       },
@@ -2353,6 +2356,7 @@
         "value": 1.895,
         "range": [1.86, 1.92],
         "basis": "estimated",
+        "confidence": "high for the bones, middle for the height at which the animal stood",
         "sources": ["scan"],
         "note": "at x -0.20; highest spine top 1.877 m"
       },
@@ -2362,6 +2366,7 @@
         "value": 0.696,
         "range": [0.62, 0.8],
         "basis": "chosen",
+        "confidence": "low: nothing of the belly is preserved",
         "sources": ["scan", "dempsey2025"],
         "note": "at x 1.25, between the elbows; 0.70 to 0.73 from there to x 0.95"
       },
@@ -2371,6 +2376,7 @@
         "value": 1.322,
         "range": [1.28, 1.36],
         "basis": "estimated",
+        "confidence": "high",
         "sources": ["maidment2015", "scan"],
         "note": "at x 0.50; bone alone about 1.26 m"
       },
@@ -2380,6 +2386,7 @@
         "value": 0.976,
         "range": [0.94, 1.02],
         "basis": "estimated",
+        "confidence": "middle: the ribs were bent back into place",
         "sources": ["scan"],
         "note": "at x 0.95"
       },
@@ -2389,6 +2396,7 @@
         "value": 0.956,
         "range": [0.927, 0.985],
         "basis": "estimated",
+        "confidence": "middle",
         "sources": ["scan"],
         "note": "at x 0.20, between the hip joints and the front corners of the hip blades"
       },
@@ -2398,6 +2406,7 @@
         "value": 1.085,
         "range": [1.07, 1.1],
         "basis": "chosen",
+        "confidence": "high in this pose, which is chosen: a living animal moved its beak between 0.6 and 1.3 m",
         "sources": ["scan"],
         "note": "in the neutral pose of all tables; 0.6 to 1.3 m in life"
       },
@@ -2407,6 +2416,7 @@
         "value": 0.184,
         "range": [0.178, 0.19],
         "basis": "estimated",
+        "confidence": "high for the bone, middle for the skin",
         "sources": ["scan"],
         "note": "with skin; the bone is 0.153 m wide"
       },
@@ -2416,6 +2426,7 @@
         "value": 2.42,
         "range": [2.3, 2.6],
         "basis": "estimated",
+        "confidence": "high for the bone, low for the horn",
         "sources": ["maidment2015", "scan"],
         "note": "with horn; the bone reaches 2.38 m"
       },
@@ -2425,6 +2436,7 @@
         "value": 0.33,
         "range": [0.3, 0.38],
         "basis": "estimated",
+        "confidence": "middle: the toe bones are known, the pad is not",
         "sources": ["maidment2015", "gilmore1914", "guillaume2022", "castanera2024", "mateus2011", "benz2005"],
         "note": "with the hooves"
       },
@@ -2434,6 +2446,7 @@
         "value": 0.297,
         "range": [0.25, 0.3],
         "basis": "estimated",
+        "confidence": "middle: the toe bones are known, the pad is not",
         "sources": ["maidment2015", "gilmore1914", "guillaume2022", "castanera2024", "mateus2011", "benz2005"],
         "note": "with the hooves"
       },
@@ -2443,6 +2456,7 @@
         "value": 0.195,
         "range": [0.177, 0.205],
         "basis": "estimated",
+        "confidence": "low: the hands of the mount are replicas",
         "sources": ["maidment2015", "gilmore1914", "guillaume2022", "castanera2024", "mateus2011", "benz2005"],
         "note": "with the hooves"
       },
@@ -2452,6 +2466,7 @@
         "value": 0.29,
         "range": [0.24, 0.3],
         "basis": "estimated",
+        "confidence": "low: the hands of the mount are replicas",
         "sources": ["maidment2015", "gilmore1914", "guillaume2022", "castanera2024", "mateus2011", "benz2005"],
         "note": "with the hooves"
       },
@@ -2461,6 +2476,7 @@
         "value": 1.81,
         "range": [1.6, 2.05],
         "basis": "estimated",
+        "confidence": "middle",
         "sources": ["scan", "dempsey2025", "brassey2015"],
         "note": "sections of the evidence on a grid of 10 mm"
       },
@@ -2470,6 +2486,7 @@
         "value": 1680,
         "range": [1560, 2120],
         "basis": "estimated",
+        "confidence": "middle: models of the volume give 1,560 to 2,063 kg, the girth of the limb bones 2,355 to 3,751 kg, by a rule for adults",
         "sources": ["scan", "dempsey2025", "brassey2015"],
         "note": "sum of the parts of this very skeleton in Dempsey et al. 2025; 1,560 kg in Brassey et al. 2015"
       },
@@ -2479,6 +2496,7 @@
         "value": 0.38,
         "range": [0.36, 0.44],
         "basis": "estimated",
+        "confidence": "middle",
         "sources": ["dempsey2025"],
         "note": "isometric model 0.381 ahead and 0.134 below, allometric 0.428 and 0.178; six models 0.090 to 0.178 below"
       },
@@ -2488,6 +2506,7 @@
         "value": 0.23,
         "range": [0.13, 0.25],
         "basis": "estimated",
+        "confidence": "low: published values lie far apart",
         "sources": ["dempsey2025"],
         "note": "0.134 to 0.178 m in the published models, 0.23 m from the sections"
       }
@@ -2496,6 +2515,8 @@
       "columns": ["x", "bottom", "top", "half width", "height of the widest place", "area in m2"],
       "let_pass": {"mm": 10, "area": 0.05},
       "basis": "estimated",
+      "confidence": "middle",
+      "range": "10 mm for bottom, top and half width, 5 per cent for the area",
       "sources": ["scan", "mallison2011", "dempsey2025"],
       "note": "these sections are the skeleton with muscle and skin in the right amount. They are straight between stations: a sculptor models the muscles into them and keeps top, bottom, width and area within 10 mm and 5 per cent",
       "rows": [
@@ -2522,6 +2543,8 @@
     "head_stations": {
       "columns": ["x", "bottom", "top", "half width"],
       "basis": "estimated",
+      "confidence": "high for the bone, middle for the skin",
+      "range": "3 mm for the half width, 10 mm for bottom and top",
       "sources": ["lautenschlager2016", "scan"],
       "note": "box-like sections, straight between the stations",
       "rows": [
@@ -2533,6 +2556,8 @@
       "columns": ["z", "rear", "front", "inner", "outer", "turned outward in degrees"],
       "turned_about": [-45.0, 285.0],
       "basis": "estimated",
+      "confidence": "middle",
+      "range": "the cuts lie close round the bones: where a muscle stands before or behind them, the skin may lie farther out",
       "sources": ["scan", "dempsey2025"],
       "hind": [
         [1380, -255, 255, 145, 490, 0.0], [1300, -240, 256, 150, 487, 0.0], [1200, -222, 258, 157, 470, 0.0],
@@ -2564,6 +2589,8 @@
         "z"
       ],
       "basis": "estimated",
+      "confidence": "high for the outlines, middle for the places, low for the sides",
+      "range": "lean 5 to 15 degrees; a collar of 20 to 40 mm covers the foot of the free height",
       "sources": ["maidment2015", "scan"],
       "rows": [
         [1, 74, 52, 5, 2379.0, -21.0, 1401.0],
@@ -2590,6 +2617,8 @@
     "spikes": {
       "columns": ["name", "free length", "tip with horn x", "y", "z"],
       "basis": "estimated",
+      "confidence": "middle for the directions, low for the horn beyond the bone",
+      "range": "free length 345 to 470 mm, rise 23 to 28 degrees",
       "sources": ["maidment2015", "scan"],
       "rows": [
         ["left front", 380, -2630.0, 362.0, 1783.0],
@@ -2601,6 +2630,8 @@
     "soles": {
       "columns": ["x", "y"],
       "basis": "estimated",
+      "confidence": "middle for the hind foot, low for the hand",
+      "range": "as the four sizes of the feet above",
       "sources": ["maidment2015", "gilmore1914", "guillaume2022", "castanera2024", "mateus2011", "benz2005"],
       "note": "outline of the left feet with their hooves on the ground",
       "hind_foot": [
@@ -2621,6 +2652,8 @@
     "bony_points": {
       "columns": ["name", "x", "y", "z"],
       "basis": "measured",
+      "confidence": "high",
+      "range": "a few millimeters: the scan is exact, the pose is chosen",
       "sources": ["scan"],
       "note": "places where bone lies close under the skin",
       "rows": [

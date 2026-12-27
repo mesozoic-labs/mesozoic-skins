@@ -59,6 +59,13 @@ def place(x, share):
     return np.concatenate([x[..., None], look(np.stack([x, share], -1))], -1)
 
 
+def _row(at, lines, x):
+    """The places of a cut between two others."""
+    i = np.clip(np.searchsorted(at, x), 1, len(at) - 1)
+    part = (x - at[i - 1]) / (at[i] - at[i - 1])
+    return (1 - part) * lines[i - 1] + part * lines[i]
+
+
 def _under(at, share):
     """How many mm the core lies under the stations."""
     c = SPEC["core"]
@@ -92,6 +99,10 @@ def _swells(p):
 def core_mesh():
     """The skin of the core as a closed mesh, both sides."""
     at, lines = cuts()
+    # The round tip of the tail reaches as far behind its last place as it is thick there.
+    tip = SPEC["core"]["tail_tip"]
+    first = tip["path"][-1][0] + 0.2 * tip["radii"][-1]
+    at, lines = np.append(first, at[at > first]), np.vstack([_row(at, lines, first)[None], lines[at > first]])
     share = np.linspace(0, 1, AROUND)
     p = np.concatenate([np.broadcast_to(at[:, None, None], (len(at), AROUND, 1)), lines], -1)
     along, round_ = np.gradient(p, axis=0), np.gradient(p, axis=1)
@@ -147,3 +158,5 @@ def core(step=12.0, reach=90.0):
 def add(f):
     grid, origin, step = core()
     f.volume(grid, origin, step, blend=0, side=1)
+    tip = SPEC["core"]["tail_tip"]
+    f.tube(tip["path"], tip["radii"], blend=tip["blend"])

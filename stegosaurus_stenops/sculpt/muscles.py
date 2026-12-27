@@ -97,7 +97,8 @@ def _dived(grid, base, deep):
 def _middle(grid, thick):
     """The middle layer of a sheet whose outside runs through the places of a grid."""
     normal = _unit(np.cross(np.gradient(grid, axis=0), np.gradient(grid, axis=1)))
-    return grid - thick[..., None] / 2 * normal * np.sign(normal[..., 1:2] + 1e-9)
+    # One direction for the whole sheet. Where it turns round a leg, its outside may well look inward.
+    return grid - np.sign(normal[..., 1].mean()) * thick[..., None] / 2 * normal
 
 
 def add_free(f, base):

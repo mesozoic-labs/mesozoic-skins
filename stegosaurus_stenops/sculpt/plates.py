@@ -21,7 +21,7 @@ from sculptkit.surface import step
 #: What horns.line() and horns.collar() of the kit do not take from the entry of a collar in adult.json.
 OWN = ("plates", "over", "rises", "ridge", "sheet", "from", "reach")
 #: The mesh of a plate: vertices round it and mm between two rows, for one of the smallest and for the largest, by height.
-SIZES, ROUND, ROWS = (120, 600), (36, 48), (5.0, 11.0)
+SIZES, ROUND, ROWS = (120, 600), (32, 44), (5.5, 12.0)
 #: Folds beside a plate are laid by walking over its skin in steps of so many mm.
 STEP = 3.0
 
