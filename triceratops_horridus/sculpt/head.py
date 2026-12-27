@@ -1,7 +1,7 @@
 """The head: the scanned skull and lower jaw under skin, with the soft parts that bone does not keep.
 
 Everything here is in the skull frame, in millimeters of the real skull: see about.skull_frame in adult.json. y runs to
-the animal's left. frames.Frame turns, scales and places it.
+the animal's left. A Frame of the kit turns, scales and places it.
 """
 
 from functools import cache
@@ -12,8 +12,8 @@ from scipy.ndimage import gaussian_filter, gaussian_filter1d
 import bones
 import face
 import horn
-from frames import Frame, angles
 from sculptkit.field import Field
+from sculptkit.frames import Frame, angles
 from sculptkit.surface import step
 from spec import SPEC
 

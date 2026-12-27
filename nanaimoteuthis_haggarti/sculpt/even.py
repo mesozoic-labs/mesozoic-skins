@@ -141,21 +141,6 @@ def _edges(f, count):
     return np.column_stack([low[first], high[first]]), pairs, rim
 
 
-def loops(f):
-    """The open edges of a mesh as closed lines of vertex numbers."""
-    edge = np.vstack([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]])
-    count = f.max() + 1
-    alone = ~np.isin(edge[:, 0] * count + edge[:, 1], edge[:, 1] * count + edge[:, 0])
-    follow = dict(edge[alone].tolist())
-    out = []
-    while follow:
-        line = [next(iter(follow))]
-        while line[-1] in follow:
-            line.append(follow.pop(line[-1]))
-        out.append(np.array(line[:-1]))
-    return out
-
-
 class Cloud:
     """A surface given by points on it with their normals. It answers like a field, only roughly but at once."""
 
@@ -215,7 +200,7 @@ def _heal(field, v, f, sharp=50.0, rounds=4):
 
 def even(field, v, f, normal, size, rounds=4):
     """The same surface with edges about as long as size says for each vertex."""
-    rough, lines = Cloud(v, normal), loops(f)
+    rough, lines = Cloud(v, normal), surface.loops(f)
     begin, end = v[np.concatenate(lines)], v[np.concatenate([np.roll(line, -1) for line in lines])]
 
     def target(p):
@@ -223,7 +208,7 @@ def even(field, v, f, normal, size, rounds=4):
 
     def held(v, f):
         """What is evened out shrinks away from its open edges. Put these back where they were."""
-        rim = np.concatenate(loops(f))
+        rim = np.concatenate(surface.loops(f))
         gap, along = surface.from_segments(v[rim], begin, end)
         near = gap.argmin(1)
         share = along[np.arange(len(rim)), near, None]

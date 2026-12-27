@@ -1,5 +1,7 @@
 """Patterns that skin is painted with: noise, wrinkles and scales. Lengths are millimeters."""
 
+import re
+
 import numpy as np
 from numba import njit, prange
 from scipy.spatial import cKDTree
@@ -110,6 +112,8 @@ def mix(a, b, t):
 
 def color(text):
     """'#7a5c3e' as numbers from 0 to 1."""
+    if not re.fullmatch("#[0-9a-fA-F]{6}", text):
+        raise ValueError(f"{text!r} is not a color like '#7a5c3e'")
     return np.array([int(text[i : i + 2], 16) / 255 for i in (1, 3, 5)], np.float32)
 
 

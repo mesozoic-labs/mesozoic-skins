@@ -8,12 +8,10 @@ python clay.py head OUT.png head_side head_34 --voxel 7   sculpt one region of a
 """
 
 import argparse
-import os
 import sys
 from pathlib import Path
 
 import numpy as np
-from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools"))
 import animal
@@ -111,33 +109,15 @@ SHEETS = {
 }
 
 
-def _shot(path, colored, view, size, samples):
-    """One picture. The light falls over the left shoulder of the camera, low or from below when the camera looks up."""
-    height = max(46 + 2 * min(view[3], 0), -50)
-    light = (np.deg2rad((90 - height, 0, view[2] - 50 + 90)), 2.5)
-    studio.clay(path, colored, [view], size, samples, 1, light)
-    return Image.open(path).convert("RGB")
-
-
-def _see_through(path, made, view, size, samples):
-    """The skeleton inside the body."""
-    body = {name: (*mesh, FLESH if name == "hide" else COLORS[name]) for name, mesh in made.items()}
-    inside = {name: (*mesh, BONE) for name, mesh in skeleton.standing().items()}
-    flesh, bone = (np.asarray(_shot(path, meshes, view, size, samples), float) for meshes in (body, inside))
-    return studio.see_through(flesh, bone, view, 1000)
-
-
 def shoot(path, made, rows, samples=16, bones=False):
     """Pictures on one page, of the animal or of the skeleton inside it. rows holds the size of the pictures in each row
     and their views."""
-    colored, single = {name: (*mesh, COLORS[name]) for name, mesh in made.items()}, f"{path}.one.png"
-    page = []
-    for size, views in rows:
-        views = [VIEWS[view] if isinstance(view, str) else view for view in views]
-        draw, meshes = (_see_through, made) if bones else (_shot, colored)
-        page.append([draw(single, meshes, view, size, samples) for view in views])
-    os.remove(single)
-    studio.page(page).save(path)
+    colors, inside = COLORS, None
+    if bones:
+        colors = COLORS | {"hide": FLESH}
+        inside = {name: (*mesh, BONE) for name, mesh in skeleton.standing().items()}
+    rows = [(size, [VIEWS[view] if isinstance(view, str) else view for view in views]) for size, views in rows]
+    studio.clay_page(path, {name: (*mesh, colors[name]) for name, mesh in made.items()}, rows, samples, inside)
 
 
 if __name__ == "__main__":

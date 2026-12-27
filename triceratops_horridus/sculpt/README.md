@@ -40,18 +40,18 @@ are enough. To try them, add `--size 0.5` to `skin` for smaller images, or `--on
 
 | File | What it holds |
 | --- | --- |
-| `adult.json`, `spec.py`, `frames.py` | The numbers of the animal, and the code that reads them and sets each part level to work on it |
+| `adult.json`, `spec.py` | The numbers of the animal, and the code that reads them and sets head and feet level to work on them |
 | `head_bones.npz`, `body_bones.npz`, `bones.py`, `skeleton.py` | The scanned bones, corrections to the skull, the living pose, and the joints |
 | `body.py`, `legs.py`, `feet.py`, `folds.py` | Neck, trunk and tail; limbs; hands, feet and hooves; folds of the skin |
-| `head.py`, `face.py`, `mouth.py`, `nape.py`, `horn.py` | Skin over the skull; eyes, nostrils and ears; the mouth and how it opens; where neck and frill meet; horns and beak |
-| `animal.py`, `mesh.py` | The whole animal in one piece, and the triangles laid over it |
-| `regions.py`, `layout.py`, `scales.py`, `cones.py` | Which skin covers each place, where each scale lies, its outline, and the cones of the large ones |
+| `head.py`, `face.py`, `mouth.py`, `nape.py`, `horn.py` | Skin over the skull; eyes, nostrils and ears; the lips and the hollow of the mouth; where neck and frill meet; horns and beak |
+| `animal.py` | The whole animal in one piece, and how large its triangles are |
+| `regions.py`, `rows.py`, `cones.py` | Which skin covers each place, the rows of larger scales on head and toes, and the cones of the large ones |
 | `hide.py`, `colors.py`, `accents.py`, `keratin.py`, `lining.py` | The paint: relief, dust and mud; colors; lids, lips and the edge of the frill; horns and hooves; the inside of the mouth |
 | `charts.py`, `skin.py`, `figure.py` | The flat pieces of the skin, the painting from start to end, and the painted animal in Blender |
-| `rigging.py`, `gait.py` | How the skin goes with the bones and how heavy each part is; the walk, and the poses in which the animal stands and grazes |
+| `rigging.py`, `gait.py` | How the skin goes with the bones and how heavy each part is; the numbers of the walk, and of the poses in which the animal stands and grazes |
 | `stage.py` | The place it stands in: damp ground with puddles, plants, fallen leaves and footprints, and the light and the cameras |
 | `make.py`, `check.py`, `clay.py` | The commands above |
-| [`tools/sculptkit/`](../../tools/sculptkit/README.md) | The tools that all animals here except the T. rex share |
+| [`tools/sculptkit/`](../../tools/sculptkit/README.md) | The tools that all animals here except the T. rex share, with a part for [large animals on four legs](../../tools/sculptkit/README.md#large-animals-on-four-legs) |
 
 ## Evidence
 

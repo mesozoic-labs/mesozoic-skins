@@ -3,52 +3,27 @@
 All weights follow from places on the body, never from the numbers of vertices, so they also fit another mesh of the
 same animal. Places are in meters, and both sides count as the left one.
 
-The skin is shared out in two steps. First a place belongs to a part of the body: the trunk, the front with neck and
-head, the tail or a leg. Where two of these meet, a wide field of skin gives way, over about a third of the flank. How
-wide it is, is chosen. Then each part is divided among its own bones.
+Where two parts of the body meet, a wide field of skin gives way, over about a third of the flank. How wide it is, is
+chosen. joints.py of the kit divides the skin among the parts and their bones.
 """
-
-from dataclasses import replace
 
 import numpy as np
 
 import bones as scans
 import check
 import head
-import mouth
-from sculptkit import rig
+from mouth import mouth
+from sculptkit import joints, masses, rig
+from sculptkit.joints import FORE, FRONT, HIND, TAIL, TRUNK, oval
 from sculptkit.parts import joined, rigid_weights
 from sculptkit.surface import step
-from skeleton import AXES
 from spec import SPEC, head_frame, joint
 
-#: The parts of the body, and the bones of a leg from the top down.
-TRUNK, FRONT, TAIL, HIND, FORE = range(5)
+#: The bones of a leg from the top down.
 HIND_LEG = ("hind_upper", "hind_lower", "pes", "toes")
 FORE_LEG = ("fore_upper", "fore_lower", "manus", "fingers")
 #: Skin closer than this to the bone of the skull, in mm, is the skin of the face and the frill. It moves as one piece.
 ON_SKULL = 42.0
-#: The width in mm of the cells that are weighed.
-CELL = 20.0
-
-
-def _unit(a):
-    return np.asarray(a, float) / np.linalg.norm(a)
-
-
-def _left(v):
-    return v * np.where(v[:, 1:2] < 0, (1, -1, 1), 1)
-
-
-def _oval(v, at, ahead, behind, above, below=9.0):
-    """How far out a place lies from the side, 1 on the rim: an egg with its own half axis in each direction."""
-    x, z = v[:, 0] - at[0], v[:, 2] - at[1]
-    return np.hypot(np.where(x > 0, x / ahead, x / behind), np.where(z > 0, z / above, z / below))
-
-
-def _past(v, a, b, c, before, after):
-    """0 before the joint b of a leg and 1 after it, across a plane that halves the angle between its bones."""
-    return step((v - b) @ _unit(_unit(b - a) + _unit(c - b)), -before, after)
 
 
 def _from_skull(v):
@@ -61,19 +36,19 @@ def _from_skull(v):
 def _parts(v, f, at, stiff):
     """How much each place belongs to TRUNK, FRONT, TAIL, the hind leg and the foreleg on the left, and those on the
     right, a column each. stiff marks the skin of the head."""
-    p = _left(v)
+    p = joints.left(v)
     x, y, z = p.T
-    behind = (p - at["caudals_1"]) @ _unit(at["caudals_2"] - at["caudals_1"])
-    # Here the skin gives way: in wide ovals over hip and shoulder, on the neck, and round the root of the tail.
+    behind = (p - at["caudals_1"]) @ joints.unit(at["caudals_2"] - at["caudals_1"])
+    # Here the skin gives way: in wide ovals over hip and shoulder, on the neck, and round the root of the tail. The
+    # ovals have no lower end: 9 m is far below the ground.
     free = np.maximum.reduce(
         [
-            1 - step(_oval(p, (0.10, 1.30), 1.00, 0.88, 1.05), 0.85, 1),
-            1 - step(_oval(p, (1.52, 1.10), 0.75, 0.68, 0.85), 0.85, 1),
+            1 - step(oval(p, (0.10, 1.30), 1.00, 0.88, 1.05, 9.0), 0.85, 1),
+            1 - step(oval(p, (1.52, 1.10), 0.75, 0.68, 0.85, 9.0), 0.85, 1),
             step(x, 1.70, 1.85) * (1 - step(x, 2.38, 2.50)),
             (1 - step(np.abs(behind), 0.22, 0.30)) * (x < -0.3),
         ]
     )
-    # The owner has to change where the skin is free. Where it is held, it would tear.
     owner = np.where(stiff | (x > 2.1), FRONT, np.where((behind > 0) & (x < -0.5), TAIL, TRUNK))
     # The legs begin below the belly. Knee and elbow lie higher, under the skin of the flank, and hold it from inside.
     legs = (
@@ -87,15 +62,8 @@ def _parts(v, f, at, stiff):
     breast = (y < 0.10) & (z < 1.05) & (x > 0.95) & (x < 1.92)
     owner[breast] = TRUNK
     free[breast | stiff] = 0
-    # A leg pulls on the skin of its own side only.
-    right = v[:, 1] < 0
-    table = rig.weigh(f, owner + 2 * (right & (owner >= HIND)), free, 7, soft=0)
-    # An even field in a round zone gives way most close to the leg. This spreads the folding out to the rim.
-    rest = table[:, 1:].sum(1)
-    even = 2 * (1 - 0.5**rest)
-    table[:, 1:] *= (even / np.maximum(rest, 1e-9))[:, None]
-    table[:, 0] = 1 - even
-    table = rig.blur(f, table, np.where(stiff, 0.3, np.interp(z, (0.7, 1.0), (1.5, 5))))
+    soft = np.where(stiff, 0.3, np.interp(z, (0.7, 1.0), (1.5, 5)))
+    table = joints.divided(f, owner, free, v[:, 1] < 0, soft)
     table[stiff] = np.eye(7)[FRONT]
     return table
 
@@ -109,18 +77,6 @@ def _head(v, f, stiff):
     free = np.where(stiff, 0, step(v[:, 0], 1.70, 1.82))
     table = rig.weigh(f, stiff.astype(int), free, 2, soft=0.3)
     return np.where(stiff, 1, rig.blur(f, table, np.where(stiff, 0.3, 12))[:, 1])
-
-
-def _leg(v, at, names, spans):
-    """How much each place of a leg goes with its bones. spans are the ways over which the first two joints bend, before
-    and after each."""
-    a, b, c, d = (at[f"left_{name}"] for name in names)
-    first, second = _past(v, a, b, c, *spans[0]), _past(v, b, c, d, *spans[1])
-    # On the sole all the bending lies behind the joint of the toes, so that the hooves stay flat on the ground. On the
-    # instep the fold runs forward as it rises.
-    top, ahead = step(v[:, 2], 0.04, 0.18), v[:, 0] - d[0] - np.maximum(v[:, 2] - 0.18, 0)
-    toes = step(ahead, -0.13 + 0.05 * top, 0.09 * top)
-    return np.stack([1 - first, first * (1 - second), first * second * (1 - toes), first * second * toes], 1)
 
 
 def _from_blade(p):
@@ -142,7 +98,7 @@ def hide(v, f, jaw, bones):
     jaw."""
     at = {name: np.asarray(bone.at, float) for name, bone in bones.items()}
     column = {name: i for i, name in enumerate(bones)}
-    p, right = _left(v), v[:, 1] < 0
+    p, right = joints.left(v), v[:, 1] < 0
     stiff = (_from_skull(v) < ON_SKULL) | (v[:, 0] > 3.05) | ((jaw > 0.02) & (v[:, 0] > 2.75))
     part, on_head, blade = _parts(v, f, at, stiff), _head(v, f, stiff), _blade(p)
     out = np.zeros((len(v), len(bones)))
@@ -150,13 +106,16 @@ def hide(v, f, jaw, bones):
     out[:, column["cervicals"]] = part[:, FRONT] * (1 - on_head)
     out[:, column["skull"]] = part[:, FRONT] * on_head * (1 - jaw)
     out[:, column["dentary"]] = part[:, FRONT] * on_head * jaw
-    back = _unit((-0.8, 0, -0.6))
-    second, third = (step((p - at[f"caudals_{i}"]) @ back, -0.2, 0.2) for i in (2, 3))
-    for i, share in enumerate((1 - second, second * (1 - third), second * third), 1):
-        out[:, column[f"caudals_{i}"]] = part[:, TAIL] * share
+    tail = ("caudals_1", "caudals_2", "caudals_3")
+    share = joints.chain(p, [at[name] for name in tail[1:]], [(-0.8, 0, -0.6)] * 2, (0.2, 0.2))
+    out[:, [column[name] for name in tail]] = part[:, TAIL, None] * share
+
+    def leg(names, *spans):
+        return joints.leg(p, [at[f"left_{name}"] for name in names], spans)
+
     legs = (
-        (HIND, HIND_LEG, _leg(p, at, HIND_LEG, ((0.24, 0.24), (0.15, 0.13)))),
-        (FORE, FORE_LEG, _leg(p, at, FORE_LEG, ((0.17, 0.17), (0.12, 0.12)))),
+        (HIND, HIND_LEG, leg(HIND_LEG, (0.24, 0.24), (0.15, 0.13))),
+        (FORE, FORE_LEG, leg(FORE_LEG, (0.17, 0.17), (0.12, 0.12))),
     )
     for side, own, more in (("left", ~right, 0), ("right", right, 2)):
         out[:, column[f"{side}_scapula"]] = part[:, TRUNK] * blade * own
@@ -196,7 +155,7 @@ def loaded(made, bones):
         "tail": [name for name in bones if name.startswith("caudals")],
     }
     cells = []
-    for part, p in check.parts(*check.fill(meshes, CELL)).items():
+    for part, p in check.parts(masses.fill(meshes, check.CELL)).items():
         density, local, p = check.density(part, p), head_frame().back(p), p / 1000
         if part in near:
             owner = rig.owners(p, {name: bones[name] for name in near[part]})
@@ -204,39 +163,11 @@ def loaded(made, bones):
         elif part == "neck":
             owner = np.full(len(p), names.index("cervicals"))
         else:
-            owner = np.where(mouth.share(local) > 0.5, names.index("dentary"), names.index("skull"))
+            owner = np.where(mouth().share(local) > 0.5, names.index("dentary"), names.index("skull"))
         if part in ("neck", "trunk"):
             # The muscles on the outside of a shoulder blade go with it.
             on = (_from_blade(p) < c["on_blade"]) & (np.abs(p[:, 1]) > bones["left_fore_upper"].at[1])
             sides = [names.index(f"{side}_scapula") for side in ("left", "right")]
             owner = np.where(on, np.where(p[:, 1] > 0, *sides), owner)
-        cells.append(np.column_stack([owner, p, density * (CELL / 1000) ** 3]))
-    owner, *places, mass = np.vstack(cells).T
-    out, places = {}, np.array(places)
-    for i, (name, bone) in enumerate(bones.items()):
-        own = owner == i
-        middle = np.average(places[:, own], axis=1, weights=mass[own])
-        # A box in which the mass is spread as widely as here.
-        size = np.sqrt(12 * np.average((places[:, own] - middle[:, None]) ** 2, axis=1, weights=mass[own]))
-        out[name] = replace(bone, mass=mass[own].sum(), middle=tuple(middle - bone.at), size=tuple(size))
-    return out
-
-
-def together(bones):
-    """The joints that move at the same time when the model shows what it can do: {label: joints}.
-
-    Both sides move as mirror images. Only the spread of the legs comes one leg at a time, because both may not go as
-    far inward at once as one alone.
-    """
-    out, alone = {}, {}
-    for bone in bones.values():
-        for name, *_ in bone.joints:
-            (side, _, rest), kind = name.partition("_"), name.rpartition("_")[2]
-            if side not in ("left", "right"):
-                out[name] = [name]
-            elif kind == "spread":
-                alone[name] = [name]
-            else:
-                turned = side == "right" and AXES[kind] != "y"
-                out.setdefault(rest, []).append(f"-{name}" if turned else name)
-    return out | alone
+        cells.append((owner, p, density * (check.CELL / 1000) ** 3))
+    return masses.loaded(bones, *(np.concatenate(rows) for rows in zip(*cells)))

@@ -6,6 +6,8 @@ from pathlib import Path
 import numpy as np
 from scipy.interpolate import PchipInterpolator
 
+from sculptkit import tones
+
 SPEC = json.loads((Path(__file__).resolve().parent / "adult.json").read_text(encoding="utf-8"))
 
 
@@ -19,6 +21,11 @@ def value(section, name=None):
 def mm(section, name=None):
     """A length, or a table of lengths, in millimeters."""
     return value(section, name) * 1000.0
+
+
+def tone(name):
+    """One of the animal's colors, as L*a*b*."""
+    return tones.lab(value("colors", name) / 255)
 
 
 def curve(table):

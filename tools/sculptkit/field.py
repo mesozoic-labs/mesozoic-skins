@@ -1,8 +1,9 @@
 """Sculpt with distances: simple shapes blend into one field, and the skin is where that field is zero.
 
 Lengths are millimeters at life size: +x forward, +y the animal's left, +z up, the ground at z = 0. Shapes apply in the
-order they are added. Each is mirrored to the other side unless side=1 (left only) or side=-1 (right only) is given. Only
-a volume stays as it is unless side=0 is given. Negative is inside.
+order they are added. Give them as they lie on the left. Each is mirrored to the right as well, unless side=1 (only as
+it is given) or side=-1 (only its mirror image) is given. Only a volume stays as it is unless side=0 is given. Negative
+is inside.
 """
 
 import numpy as np
@@ -508,7 +509,10 @@ class Field:
         return self
 
     def crease(self, points, width, depth, side=0, sharp=0.0):
-        """A groove along a path, with a width and depth at each point. A negative depth raises a ridge.
+        """A groove along a path, with half its width and its depth at each point. A negative depth raises a ridge.
+
+        The half width counts from the path to where 0.37 of the depth is left, so the whole groove looks about twice as
+        wide as this number or more.
 
         sharp from 0 to 1 turns the round bottom of the groove into a pointed one. Only a groove that is much shallower
         than wide gets its full depth.
@@ -566,11 +570,15 @@ class Field:
         return points
 
     def edge(self, point, direction, reach=400.0):
-        """The outermost surface point met when looking back along direction, for placing details."""
+        """The outermost surface point met when looking back along direction, for placing details. See trace()."""
         return self.trace([point], direction, reach=reach)[0]
 
     def trace(self, points, direction, sink=0.0, reach=400.0):
-        """Drop a path onto the surface along a direction (one, or one per point), optionally sinking it below."""
+        """Drop a path onto the surface along a direction (one, or one per point), optionally sinking it below.
+
+        The direction leads out of the body. The surface is looked for on the way back, from reach mm outside each
+        point to reach mm inside it, and the first one met counts.
+        """
         points = np.asarray(points, float)
         direction = np.broadcast_to(np.asarray(direction, float), points.shape)
         direction = direction / np.linalg.norm(direction, axis=1, keepdims=True)

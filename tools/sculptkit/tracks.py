@@ -2,7 +2,8 @@
 
 The stage has the prints of the animal at rest and of the steps that brought it there. When it walks on, the ground
 takes a new one wherever a foot comes down. The rig says in its own property "way" how far the walk has come, and a
-modifier on the ground shows the prints up to there. In the other animation the way is NOWHERE, and there is none.
+modifier on the ground shows the prints up to there. In any other animation the way has to be NOWHERE, and there is
+none.
 """
 
 from typing import NamedTuple
@@ -24,6 +25,7 @@ class Step(NamedTuple):
     foot: str
     shift: np.ndarray  #: How far the print lies from the one at rest, x and y in meters.
     turn: float  #: How far it is turned to the left around the foot's bone, in radians.
+    bone: np.ndarray  #: Where this bone lies at rest, x and y in meters.
 
 
 def _way(meta, table):
@@ -50,7 +52,8 @@ def landings(meta, table, feet):
         later = np.vstack([place, place + (loop, 0)])[wait : wait + len(x)]
         stays = np.linalg.norm(later - place, axis=1) < SLIP * high
         turn = 2 * np.arctan(np.roll(z / w, -wait))
-        made = [Step(x[k], foot, later[k], turn[k]) for k in np.flatnonzero(stays & ~np.roll(stays, 1))]
+        bone, lands = table["body_pos"][i, :2], np.flatnonzero(stays & ~np.roll(stays, 1))
+        made = [Step(x[k], foot, later[k], turn[k], bone) for k in lands]
         if not made:
             raise ValueError(f"{foot} never comes to stand on the ground")
         steps += [made[-1]._replace(way=made[-1].way - loop, shift=made[-1].shift - (loop, 0)), *made]
@@ -107,7 +110,8 @@ def tread(ground, armature, meta, table, feet, press, before=None, yields=None):
 
 
 def key_way(meta, table):
-    """Write the way into both animations. Blender does not reset a property that an animation says nothing about."""
+    """Write the way into the two animations of build_starter.animate(). Blender does not reset a property that an
+    animation says nothing about. So any further one, made with build_starter.key_poses(), needs a key of its own."""
     for name, way in (("recorded_motion", _way(meta, table)[0]), ("range_of_motion", [NOWHERE])):
         action = bpy.data.actions[name]
         curve = action.layers[0].strips[0].channelbag(action.slots[0]).fcurves.new('["way"]')

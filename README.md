@@ -1,14 +1,16 @@
 # Mesozoic art
 
-The sources of four life-size animals, built in Blender from published measurements, and the tools that make and
+The sources of six life-size animals, built in Blender from published measurements, and the tools that make and
 export their skins.
 
 | Animal | Size | What the size rests on | Version |
 | --- | --- | --- | --- |
 | [*Tyrannosaurus rex*](tyrannosaurus_rex/sculpt/) | 12.3 m long, about 9.2 tonnes | One adult, "Sue" | 0.1.0 |
 | [*Triceratops horridus*](triceratops_horridus/sculpt/) | 6.8 m long, about 5.8 tonnes | A skeleton put together from about ten animals, "Hatcher" | 0.1.0 |
+| [*Stegosaurus stenops*](stegosaurus_stenops/sculpt/) | 5.7 m long, about 1.7 tonnes | One young adult, "Sophie", from the scan of its mounted skeleton | 0.2.0 |
 | [*Velociraptor mongoliensis*](velociraptor_mongoliensis/sculpt/) | 1.7 m long with its tail feathers, about 14.6 kg | Mostly one grown animal, IGM 100/986 | 0.1.0 |
 | [*Nanaimoteuthis haggarti*](nanaimoteuthis_haggarti/sculpt/), a finned octopus | 8 m long with its arms stretched out, about 3.6 tonnes | A choice: only lower jaws are known, and estimates run from 6.6 to 18.6 m | 0.1.0 |
+| [*Keuppia levante*](keuppia_levante/sculpt/), a small octopus | 32 cm long with its arms stretched out, about 170 g | One flattened fossil that shows body and arms, MSNM i26320a | 0.2.0 |
 
 Each guide says what was measured, what was estimated and what was chosen. An animal's
 [version](#versions) is the number of the release that last changed it.
@@ -37,12 +39,16 @@ Every animal has a folder of its own, laid out the same way. `ANIMAL` below stan
 | `tools/build_starter.py` | Builds a starter `.blend` from a skeleton exported by `mesozoic-labs` |
 | `CHANGELOG.md`, `tools/release.py` | What each release changed, and the tool that gives [version numbers](#versions) |
 
-**Large files are in [Git LFS](https://git-lfs.com)**: every `.blend`, `.skn` and texture, about 545 MB. Install Git
+**Large files are in [Git LFS](https://git-lfs.com)**: every `.blend`, `.skn` and texture, about 828 MB. Install Git
 LFS and run `git lfs install` once before you clone. If a `.blend` is only 133 bytes long, run `git lfs pull`. To get
 the large files of one animal only, clone with `GIT_LFS_SKIP_SMUDGE=1` set and then run, for example,
 `git lfs pull --include "velociraptor_mongoliensis/**"`.
 
 Git ignores `training_model/` (up to 11 MB), which you [build](#make-a-skin-for-a-training-model) from a training model.
+
+The [license](LICENSE) is MIT. It does not cover data from others, which the guides list with their terms under *Data
+from others*. The scan in `stegosaurus_stenops/sculpt/bones.npz`, for example, is under CC BY 4.0: if you pass it on,
+name [its source](stegosaurus_stenops/sculpt/README.md#data-from-others).
 
 **These animals are not the training models.** A skin fits only the skeleton it was made on, so each animal has its own
 MuJoCo model. That model is for looking at: it has no gravity, contacts or motors, and no trained policy can drive it.
@@ -70,14 +76,15 @@ for the large files.
 1. Write in the changelog, under *Unreleased*, what has changed. Keep each entry on one line: it becomes the text of the
    release on GitHub. A new animal also needs a row in the table at the top, with an empty last cell.
 2. Choose the next number. Raise the middle part if an animal is new, looks different or moves differently, and the last
-   part for smaller corrections. The first stays 0 for now, as in `mesozoic-labs`. Then run the tool, here for 0.2.0:
+   part for smaller corrections. The first stays 0 for now, as in `mesozoic-labs`. Then run the tool, here for 0.3.0:
 
    ```bash
-   python tools/release.py 0.2.0
+   python tools/release.py 0.3.0
    ```
 
    It gives this number to every animal whose files have changed, and to the new entries of the changelog. If you change
-   more before the release is out, add that to the entries of the same number and run the same command again.
+   more before the release is out, add that to the entries of the same number and run the same command again. That also
+   sets the date to today, so run it again if you merge on a later day.
 3. Commit all of it in one pull request. When you merge that, GitHub publishes the release by itself.
 
 A check on every pull request turns red if a changed animal still has its old version. Merge only when it is green. You
@@ -111,8 +118,10 @@ Each animal's guide explains its steps. On four cores they take:
 | --- | --- | --- |
 | *Tyrannosaurus rex* | about 6 minutes | up to 2.5 GB |
 | *Triceratops horridus* | about 15 minutes | up to 4.3 GB |
+| *Stegosaurus stenops* | about 23 minutes | up to 3.5 GB |
 | *Velociraptor mongoliensis* | about 8 minutes | up to 3.3 GB |
 | *Nanaimoteuthis haggarti* | about 9 minutes | up to 2.5 GB |
+| *Keuppia levante* | about 14 minutes | up to 2.5 GB |
 
 A rebuilt animal can differ from the file here by a few triangles, too little to see. Then [export](#export) the skin,
 so that MuJoCo can show it.
@@ -138,9 +147,9 @@ drawn by eye.
 
 ## Render an animal in Blender
 
-Open its `.blend` and press F12. The scene is lit, and the Stage collection renders even while its eye icon is off.
-Two cameras follow the moving animal, and one of them renders. To switch, show the Stage collection, select the other
-one and choose View > Cameras > Set Active Object as Camera.
+Open its `.blend` and press F12. The scene is lit, and the Stage collection renders even while its eye icon is off. It
+has two or more cameras, and the one that renders at first follows the moving animal. To switch, show the Stage
+collection, select another one and choose View > Cameras > Set Active Object as Camera.
 
 It uses Cycles on the CPU, where one picture takes several minutes. If you have a supported graphics card, turn it on
 under Preferences > System and choose GPU Compute in the Render properties. For a quick look, lower the samples or the
@@ -150,21 +159,24 @@ Every `.blend` is organized the same way, the starter included:
 
 | Collection | Contents |
 | --- | --- |
-| Rig | The MuJoCo skeleton, one bone per body. The octopus has 16 more: eight [handles](nanaimoteuthis_haggarti/sculpt/README.md#open-the-web-in-blender) that open its web, and a hidden helper for each arm |
+| Rig | The MuJoCo skeleton, one bone per body. *Nanaimoteuthis* has 16 more: eight [handles](nanaimoteuthis_haggarti/sculpt/README.md#open-the-web-in-blender) that open its web, and a hidden helper for each arm |
 | Skin | The skin, weighted to the bones, unwrapped and textured. Everything here is exported |
 | Reference | A locked copy that the exporter can take missing bone weights from |
 | Stage | Finished animals only: surroundings, light and cameras |
 
 Reference and Stage are hidden while you work. Click the eye icon in the Outliner to show them.
 
-The rig of a finished animal has two animations, that of a starter only the first. To switch, click the skeleton, open
-the Animation workspace, change Dope Sheet to Action Editor and pick one from the list:
+The rig of a finished animal has two animations, those of *Stegosaurus* and *Keuppia* three, and that of a starter only
+the first. To switch, click the skeleton, open the Animation workspace, change Dope Sheet to Action Editor and pick one
+from the list:
 
 - `range_of_motion` moves each joint through its range, with markers that name the joint. Use it to check how a
   sculpt deforms. It is active when you open the file.
 - `recorded_motion` is the walk or the swim. Set the end frame to its last one to play it: 204 for the T. rex and the
-  Triceratops, 336 for the Velociraptor, 576 for the octopus. Render > Render Animation saves the frames in a `render`
-  folder beside the file. Without a graphics card, all of them can take a day or more.
+  Triceratops, 144 for *Stegosaurus*, 336 for the Velociraptor, 576 for *Nanaimoteuthis*, 324 for *Keuppia*. Render >
+  Render Animation saves the frames in a `render` folder beside the file. Without a graphics card, all of them can take
+  a day or more.
+- `poses`, only in *Stegosaurus* and *Keuppia*, shows their named poses, one on each of the frames 1 to 5.
 
 ## Change a skin
 
@@ -179,10 +191,11 @@ the Animation workspace, change Dope Sheet to Action Editor and pick one from th
    MuJoCo's renderer ignores normal and roughness maps, so paint wrinkles and scales into the color.
    Save the image, or pack it with Image > Pack, before you close Blender.
 
-   Some meshes have two color images: the hide of the T. rex, every mesh of the Triceratops, and the eyes of the
-   Velociraptor and the octopus. Blender renders the one connected to Base Color, with the fine relief added as bumps.
-   MuJoCo and the website get the one in the node named `MuJoCo`, which has the shading of scales and folds painted
-   in, and in the eyes a spot of light. Paint a change into both.
+   Some meshes have two color images: the hide of the T. rex, every mesh of the Triceratops, every mesh of *Stegosaurus*
+   but its teeth, every mesh of *Keuppia* but its suckers, and the eyes of the Velociraptor and *Nanaimoteuthis*.
+   Blender renders the one connected to Base Color, with the fine relief added as bumps. MuJoCo and the website get the
+   one in the node named `MuJoCo`, which has the shading of scales and folds painted in, and in the eyes a spot of
+   light. Paint a change into both.
 4. Return to Object Mode, save and export.
 
 Commit the `.blend` when you have painted or sculpted it by hand, and give the animal a [new version](#make-a-release).
@@ -195,8 +208,10 @@ You can also replace, split, join or delete the meshes. Each needs:
 - one material, with a Principled BSDF whose Base Color is a plain color or an image. To give MuJoCo a different
   image, put it in an Image Texture node named `MuJoCo`. It needs no connection
 - a UV map, if it has an image. *UV > Smart UV Project* makes one. Untick *Correct Aspect*
-- an Armature modifier that points to `rig`, and vertex groups named after the bones. If a tool dropped
-  all the groups, the export tells you and can copy them from the nearest point on the reference copy
+- an Armature modifier that points to `rig`, and vertex groups named after the bones. If a tool dropped all the groups,
+  the export tells you and can copy them from the nearest point on the reference copy. Where two parts touch, as teeth
+  and beak do in a closed mouth, some points then follow the wrong one. Give each such part a single group instead,
+  named after its bone, with weight 1
 
 To turn a node-based material into an image, add an Image Texture node with a new image of up to about
 4096 x 4096, leave that node selected, and press Bake in the Render properties. The starter is set to bake
@@ -230,8 +245,10 @@ The website has two places for these animals:
 - Its page [Play](https://mesozoiclabs.com/play) takes an animal straight from its folder here: `adult.xml`, `walk.npz`
   and `demo_skin/`. The website's
   [README](https://github.com/mesozoic-labs/website#add-an-animal-or-a-robot-to-play) says how. The T. rex is there
-  already. The Triceratops and the Velociraptor work too, if you add `--texture 1024` for the Velociraptor to keep its
-  file under the page's limit. Play is made for animals that walk, so the octopus does not fit in.
+  already. The Triceratops, the Stegosaurus and the Velociraptor work too, if you add `--texture 1536` for the
+  Stegosaurus and `--texture 1024` for the Velociraptor to keep their files under the page's limit. Fine dotted lines
+  then show where two meshes of the Triceratops or the Stegosaurus meet. Play is made for animals that walk, so the two
+  octopuses do not fit in.
 - The 3D viewer on every animal's own page still loads the lighter training models. The files for it are described next.
 
 ### Export for the 3D viewer
@@ -243,8 +260,8 @@ Install these once, besides Blender:
 1. [Node.js](https://nodejs.org) 18 or newer
 2. gltfpack, which makes the file small: `npm install --global gltfpack@1.3.0`
 
-Then run this, with the options for your animal from the table below. Without them, the Velociraptor's file gets too
-large and the tool stops:
+Then run this, with the options for your animal from the table below. Without them, the files of the Velociraptor and
+the Stegosaurus get too large and the tool stops:
 
 ```bash
 blender --background --python-exit-code 1 --python tools/export_web.py -- \
@@ -275,8 +292,10 @@ their layers cut through each other. These options give a good file for each ani
 | --- | --- | --- | --- |
 | *Tyrannosaurus rex* | none | 2.7 MB | 149,996 |
 | *Triceratops horridus* | `--texture 3072` | 2.5 MB | 149,994 |
+| *Stegosaurus stenops* | `--texture 3072` | 3.0 MB | 149,991 |
 | *Velociraptor mongoliensis* | `--texture 2560 --keep quills --triangles 260000` | 4.4 MB | 259,982 |
 | *Nanaimoteuthis haggarti* | `--texture 2048` | 1.5 MB | 179,338 |
+| *Keuppia levante* | none | 3.0 MB | 183,033 |
 
 For the T. rex, more or less looks like this:
 
@@ -295,7 +314,7 @@ normal file per animal is enough. The tool stops if a file is larger than 5 MB.
 ## Update the skin of the T. rex's training model
 
 The T. rex's training model wears a light copy of the adult's skin: 37,400 triangles and a 1024 x 1024 hide texture,
-2.4 MB in all. The training models of the other three animals wear simpler skins that scripts in `mesozoic-labs` draw on
+2.4 MB in all. The training models of the other animals wear simpler skins that scripts in `mesozoic-labs` draw on
 their own skeletons, so a change here does not reach them. After you change the adult T. rex, export its skin as above,
 then:
 

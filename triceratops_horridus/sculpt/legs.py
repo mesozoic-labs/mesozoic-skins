@@ -7,20 +7,12 @@ a joint is moved in adult.json. The broad sheets and the single muscles have pla
 import numpy as np
 
 import feet
-from spec import SPEC, Bone, entries, foot_frame
-
-
-def _sweep(f, points, sections, blend, out=(0, 1, 0)):
-    """A limb from top to bottom: half width across, thickness behind and in front of the line, squareness."""
-    points, sections = np.asarray(points, float), np.asarray(sections, float)
-    f.sweep(points[::-1], sections[::-1], blend=blend, sideways=out)
+from sculptkit import limbs
+from spec import SPEC, entries, foot_frame, joint
 
 
 def _limb(f, name, start, end, blend):
-    """The flesh round one long bone: share along it, middle in front and outside, half width, behind, in front."""
-    rows = np.array(SPEC["limb_sections"][name], float)
-    path = Bone(start, end).path(rows[:, :3])
-    _sweep(f, path, np.column_stack([rows[:, 3:], np.full(len(rows), 2.2)]), blend)
+    limbs.limb(f, joint(start), joint(end), SPEC["limb_sections"][name], blend)
 
 
 def _muscles(f, name, blend):
@@ -32,22 +24,6 @@ def _muscles(f, name, blend):
     f.sheet(c["grid"], np.array(c["thickness"], float), blend=blend, spacing=40)
 
 
-def _relief(f):
-    """Muscles, tendons and bony edges below elbow and knee that show through the skin, and the furrows between them.
-
-    Each stands out by so many mm along its line and begins and ends inside the limb.
-    """
-    c = SPEC["limb_relief"]
-    for part in c["raised"].values():
-        out = np.array(part["out"], float) / np.linalg.norm(part["out"])
-        radii, rise = (np.array(part[k], float) for k in ("radii", "rise"))
-        line = np.array([Bone(*part["bone"])(share) for share in part["along"]])
-        f.tube(f.trace(line, out, reach=420) - out * (radii - rise)[:, None], radii, blend=part["blend"])
-    for part in c["furrows"].values():
-        line = [Bone(*part["bone"])(share) for share in part["along"]]
-        f.crease(f.trace(line, part["out"], reach=420), part["width"], np.array(part["depth"], float))
-
-
 def add(f):
     for muscle in entries("muscles").values():
         f.tube(muscle["path"], muscle["radii"], blend=muscle["blend"])
@@ -57,6 +33,7 @@ def add(f):
     _muscles(f, "shoulder_muscles", 120)
     _limb(f, "upper_arm", "shoulder", "elbow", 90)
     _limb(f, "forearm", "elbow", "wrist", 60)
-    _relief(f)
+    c = SPEC["limb_relief"]
+    limbs.relief(f, c["raised"].values(), c["furrows"].values(), joint, reach=420)
     feet.hind(foot_frame("hind_foot").on(f))
     feet.hand(foot_frame("hand").on(f))

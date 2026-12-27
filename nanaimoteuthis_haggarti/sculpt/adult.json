@@ -411,7 +411,7 @@
    "basis": "estimated",
    "confidence": "low",
    "source": "0.061 to 0.078 by three ways of enlarging Cirrothauma magna",
-   "note": "outer diameter; evidence only, no script reads it, suckers.py reads the row below"
+   "note": "outer diameter; evidence only, no script reads it, suckers.py reads the entry row above it"
   },
   "kinds": {
    "value": {"short cylinder": [1, 5], "stalked dish": [6, 29], "barrel": [30, 73]},

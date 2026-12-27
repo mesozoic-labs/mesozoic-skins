@@ -4,6 +4,21 @@ What has changed in the animals and their tools. The format is based on [Keep a 
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-27
+
+### Added
+
+- *Stegosaurus stenops*, the size of the skeleton called Sophie: 5.7 m long, about 1.7 tonnes, with its walk and five poses.
+- *Keuppia levante*, a small octopus: 32 cm long with its arms stretched out, about 170 g, with its swim and five poses. It can be shown with or without fins.
+
+### Changed
+
+- `tools/sculptkit/` has more tools for scales, plates, hooves, suckers and the sea. The Triceratops and the Nanaimoteuthis are built with them now, and their finished files stay the same.
+
+### Fixed
+
+- `tools/release.py`: a release that is prepared again on a later day now gets the date of that day.
+
 ## [0.1.0] - 2026-12-26
 
 The first release: four life-size animals, built in Blender from published measurements. Each comes with its painted `.blend`, a MuJoCo model that moves, its skin for MuJoCo, and the scripts and the evidence behind it.

@@ -30,7 +30,8 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # Blender does not look for modules beside a script.
 from export_skin import ExportError, find_meshes, find_rig, read_material, used_material
 
-#: The tool stops if a file gets larger than this. With the defaults below, only the Velociraptor's does.
+#: The tool stops if a file gets larger than this. With the defaults below, those of some animals do. The front page has a
+#: table with options for them.
 MAX_BYTES = 5_000_000
 TRIANGLES, TEXTURE = 150_000, 4096
 WEBP_QUALITY = 80

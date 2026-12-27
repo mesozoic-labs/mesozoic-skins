@@ -37,7 +37,8 @@ def extract(field, low, high, voxel):
     low, high = np.asarray(low, float), np.asarray(high, float)
     ratio = 4
     coarse = voxel * ratio
-    blocks = np.ceil((high - low) / coarse).astype(int)
+    # A box of a whole number of blocks can measure a hair more. It must not get one more and reach into its neighbor.
+    blocks = np.ceil((high - low) / coarse - 1e-6).astype(int)
     axes = [low[a] + coarse * np.arange(blocks[a] + 1) for a in range(3)]
     grid = np.stack(np.meshgrid(*axes, indexing="ij"), -1)
     rough = field(grid.reshape(-1, 3)).reshape(grid.shape[:3]).astype(np.float32)
@@ -73,6 +74,31 @@ def largest(vertices, faces):
     """Drop loose crumbs."""
     _, label = pieces(faces, len(vertices))
     return keep(vertices, faces, label == np.bincount(label).argmax())
+
+
+def loops(faces):
+    """The open edges of a mesh as closed lines of vertex numbers, in the order in which its triangles name them. New
+    triangles that are sewn on have to name them the other way round. A line that touches itself is given as several."""
+    edge = np.vstack([faces[:, [0, 1]], faces[:, [1, 2]], faces[:, [2, 0]]])
+    count = faces.max() + 1
+    alone = ~np.isin(edge[:, 0] * count + edge[:, 1], edge[:, 1] * count + edge[:, 0])
+    follow = {}
+    for a, b in edge[alone].tolist():
+        follow.setdefault(a, []).append(b)
+    out = []
+    while follow:
+        line = [next(iter(follow))]
+        while line[-1] in follow:
+            a = line[-1]
+            b = follow[a].pop()
+            if not follow[a]:
+                del follow[a]
+            if b in line:
+                start = line.index(b)
+                out.append(np.array(line[start:]))
+                del line[start:]
+            line.append(b)
+    return out
 
 
 def normals(vertices, faces):
@@ -134,7 +160,7 @@ def relax(field, vertices, faces, rounds=6, settle=2):
 
 
 @njit(cache=True)
-def _split(faces, marks, count):
+def halved(faces, marks, count):
     """Split every marked edge, closing the mesh with 1, 2 or 3 cuts per triangle."""
     middle = {}
     pairs, out = [], []
@@ -185,7 +211,7 @@ def refine(field, vertices, faces, target, rounds=2):
         key = np.sort(ends, -1).reshape(-1, 2)
         key = key[:, 0] * len(vertices) + key[:, 1]
         marks = np.isin(key, np.unique(key[marks.ravel()])).reshape(-1, 3)
-        pairs, out = _split(faces, marks, len(vertices))
+        pairs, out = halved(faces, marks, len(vertices))
         vertices = np.vstack([vertices, vertices[np.array(pairs)].mean(1)])
         faces = np.array(out)
         vertices = relax(field, vertices, faces, rounds=3, settle=1)
@@ -218,6 +244,35 @@ def shelter(field, vertices, normal, reach=(4, 9, 20, 45, 90)):
     for i, h in enumerate(np.multiply(reach, field.grain)):
         closed += 0.62**i * np.clip(1 - field(vertices + h * normal) / h, 0, 1)
     return np.clip(1 - closed / 1.5, 0, 1)
+
+
+def openness(vertices, faces, normal, reach, start, rays=48):
+    """What shelter() tells, for a mesh that has no field or has thin sheets close together, such as a gathered web: how
+    much of the open each vertex sees when it looks around, from 0 to 1. That takes about 0.2 ms for a vertex.
+
+    What lies farther away than reach does not count. The rays begin at start above the surface. It has to be less than
+    the narrowest gap between two folds.
+    """
+    import bpy  # noqa: F401  Without it there is no mathutils.
+    from mathutils.bvhtree import BVHTree
+
+    tree = BVHTree.FromPolygons(vertices.tolist(), faces.tolist(), all_triangles=True)
+    height, turn = np.sqrt((np.arange(rays) + 0.5) / rays), 2.39996 * np.arange(rays)
+    flat = np.sqrt(1 - height**2)
+    way = np.column_stack([flat * np.cos(turn), flat * np.sin(turn), height])
+    side = np.cross(normal, np.where(np.abs(normal[:, :1]) < 0.7, [[1.0, 0, 0]], [[0, 1.0, 0]]))
+    side /= np.linalg.norm(side, axis=1, keepdims=True)
+    other, spin = np.cross(normal, side), np.random.default_rng(5).random(len(vertices)) * 2 * np.pi
+    out, first = np.empty(len(vertices)), vertices + start * normal
+    for i in range(len(vertices)):
+        c, s = np.cos(spin[i]), np.sin(spin[i])
+        a, b = c * side[i] + s * other[i], c * other[i] - s * side[i]
+        total = 0.0
+        for ray in way @ np.stack([a, b, normal[i]]):
+            hit = tree.ray_cast(first[i], ray, reach)[3]
+            total += 1.0 if hit is None else (hit / reach) ** 0.7
+        out[i] = total / rays
+    return out
 
 
 class Spread:

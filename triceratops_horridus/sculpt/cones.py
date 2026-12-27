@@ -4,8 +4,8 @@ import numpy as np
 from scipy.spatial import cKDTree
 from scipy.special import ndtri
 
-from layout import LARGE
 from sculptkit import surface
+from sculptkit.layout import LARGE
 
 #: For a scale 115 mm wide: the height of its cone and half the width of the cone's foot in mm. Chosen: bell2022 prints
 #: cones of 10 to 30 mm on HMNS PV.1506, and on a cast (bhi_replica) their foot is 35 to 45 mm wide.
@@ -91,7 +91,7 @@ def press(v, f, n, cones, fine=8.0):
         key = np.sort(ends, -1).reshape(-1, 2)
         key = key[:, 0] * len(v) + key[:, 1]
         marks = np.isin(key, np.unique(key[marks.ravel()])).reshape(-1, 3)  # Both sides of an edge have to agree.
-        pairs, f = surface._split(f, marks, len(v))
+        pairs, f = surface.halved(f, marks, len(v))
         pairs, f = np.array(pairs), np.array(f)
         v = np.vstack([v, _middles(v, n, pairs)])
         n = np.vstack([n, n[pairs].sum(1)])

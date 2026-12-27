@@ -59,15 +59,15 @@ venv/bin/python $SCULPT/make.py skin $OUT --size 0.5 --only inside              
 | `skeleton.py`, `rigging.py`, `swim.py` | The middle lines of body and arms. The joints, how far they turn, what each part weighs and how the skin follows. The swimming movement |
 | `body.py`, `mouth.py`, `eyes.py`, `fins.py`, `beak.py` | Mantle, head, eyelids and funnel, the tube that lets water out. Lips. Eyeballs. Fins. The two jaws |
 | `arms.py`, `web.py`, `umbrella.py`, `suckers.py` | The cross-section of an arm, the folds of the web, and the mesh of both. The 584 suckers and the 944 cirri, soft fingers beside them |
-| `animal.py`, `dense.py`, `even.py`, `crossing.py` | Join body, fins, arms and web to one closed skin of even triangles, and find places where it passes through itself |
-| `charts.py`, `skin.py`, `creases.py`, `tones.py`, `details.py`, `stage.py` | Lay the skin out flat and paint it. Small images for suckers, cirri, eyes and jaws. Materials, water, lamps and cameras |
+| `animal.py`, `even.py` | Join body, fins, arms and web to one closed skin of even triangles |
+| `charts.py`, `flow.py`, `skin.py`, `details.py`, `stage.py` | Lay the skin out flat, say which way its wrinkles run, and paint it. Small images for suckers, cirri, eyes and jaws. Materials, water, lamps and cameras |
 | `make.py`, `clay.py`, `check.py`, `painted.py` | The commands above |
-| [`tools/sculptkit/`](../../tools/sculptkit/README.md) | The tools that all animals here except the T. rex share |
+| [`tools/sculptkit/`](../../tools/sculptkit/README.md) | The tools that all animals here except the T. rex share, with some [for soft animals of the sea](../../tools/sculptkit/README.md#soft-animals-of-the-sea) |
 
 ## Open the web in Blender
 
 Eight yellow rings float outside the web of the finished `.blend`, one for each arm. In Pose Mode, select one and press
-R, then X twice, to turn it round its own axis, down to -20 degrees. It leads the root of its arm outward, and the web
+R, then X twice, to turn it around its own axis, down to -20 degrees. It leads the root of its arm outward, and the web
 takes the other arms along.
 
 `camera_front` renders. `camera_crown` looks into the open web from behind. Each has its own lamps, which come on when
@@ -88,7 +88,7 @@ Most ranges in `adult.json` were worked out for this model and are not published
 | Lower jaw, wear | Blunt: about 11 mm of the point are gone. Seen as it swims, mantle first, the right biting edge is ground lower than the left | The lost point is estimated: Ikegami et al. 2026 work it out from the fine lines on the surface of this jaw. The edges are measured on their picture. The places of small chips are chosen |
 | Lower jaw, restored | The tips of the wings, which rise beside the mouth, the side walls at the rear, and the rear edge of the hood. With them the jaw is about 15 cm long from the point to its far corner | Estimated. Wing tips and rear walls are lost in this fossil and follow the drawing of Ikegami et al. 2026, who used other jaws too. The edge of the hood follows a ridge in their photograph |
 | Upper jaw | 16 cm long, bites inside the lower one | Estimated, none is known. Shape of *Grimpoteuthis imperator*: Ziegler and Sagorny 2021 |
-| Arms | 5.5 to 5.8 m long, 24 cm wide a fifth of the way out, 13 cm at four fifths, about 1.2 times as high as wide. Four pairs, none on the midline above or below | Estimated. The longest arm is what remains of the 8.0 m beyond the mouth. The shares of the four pairs and the taper follow *Cirrothauma magna* (Guerra et al. 1998), made a tenth narrower so that eight arms fit round the mouth. Height from sections of *Stauroteuthis syrtensis* and *Cirroctopus glacialis* (Vecchione and Young 1997). Living species have web on the midlines: O'Shea 1999 |
+| Arms | 5.5 to 5.8 m long, 24 cm wide a fifth of the way out, 13 cm at four fifths, about 1.2 times as high as wide. Four pairs, none on the midline above or below | Estimated. The longest arm is what remains of the 8.0 m beyond the mouth. The shares of the four pairs and the taper follow *Cirrothauma magna* (Guerra et al. 1998), made a tenth narrower so that eight arms fit around the mouth. Height from sections of *Stauroteuthis syrtensis* and *Cirroctopus glacialis* (Vecchione and Young 1997). Living species have web on the midlines: O'Shea 1999 |
 | Web, reach | 5.2 m from the mouth between the upper arms, 4.1 m between the lower ones. The last 35 to 40 cm of six arms are free, and about 75 cm of the lowest two | Estimated. *Cirrothauma magna*, drawn in Guerra et al. 1998 and photographed alive (NOAA EX2104) |
 | Web, thickness and folds | About 30 mm thick a third of the way out, 18 mm halfway, 7 mm near the edge. Between 1 and 2 m from the mouth it is shut and stands in 23 to 24 ridges, with valleys 5 to 8.5 cm deep. Near the rim fewer, broader folds are left | Thickness chosen, so that it can fold between the closed arms. Number and depth of the ridges chosen too: their spacing in the photograph of a living *Cirrothauma magna* (NOAA EX2104) would give 20 to 22 |
 | Suckers | One row of 73 on each arm, up to 7 cm across. Short cylinders near the mouth, then dishes on stalks, then barrels | Estimated. *Cirrothauma magna*: Guerra et al. 1998 |

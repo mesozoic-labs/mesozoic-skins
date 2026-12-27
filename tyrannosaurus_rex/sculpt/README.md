@@ -14,9 +14,9 @@ venv/bin/python make.py skin OUT      # adult proportions, bone weights, UV map 
 venv/bin/python make.py blend OUT     # everything in one file: OUT/animal.blend
 ```
 
-The steps take about five minutes on four cores. `OUT/animal.blend` holds no hand edits, and each rebuild overwrites
-it. To use it, keep your painted `.blend` under another name, copy `animal.blend` over `../tyrannosaurus_rex.blend` and
-export the skin. Then `venv/bin/python make.py model OUT ../demo_skin` rewrites `../adult.xml` and `../walk.npz`.
+The steps take about 6 minutes on four cores. `OUT/animal.blend` holds no hand edits, and each rebuild overwrites it. To
+use it, keep your painted `.blend` under another name, copy `animal.blend` over `../tyrannosaurus_rex.blend` and export
+the skin. Then `venv/bin/python make.py model OUT ../demo_skin` rewrites `../adult.xml` and `../walk.npz`.
 
 | File | What it holds |
 | --- | --- |

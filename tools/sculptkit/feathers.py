@@ -24,7 +24,8 @@ def flow(v, f, normal, wish, rounds=30, hold=0.15):
 
 
 def lay_out(width, length, margin=2, size=4096):
-    """A place of its own in a square image for every feather, as large as fits. Returns corners and spans in UV.
+    """A place of its own in a square image for every feather, as large as fits. Returns corners and spans in UV, and
+    how many pixels a millimeter gets.
 
     width and length are the feathers' sizes. All get the same number of pixels per millimeter.
     """

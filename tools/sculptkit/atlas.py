@@ -81,11 +81,13 @@ def straighten(f, label, count, rounds=12):
     return names[score.argmax(1)]
 
 
-def unwrap(v, f, label, density=None, margin=0.002, least=0.4):
+def unwrap(v, f, label, density=None, margin=0.002, least=0.4, iterations=12):
     """Per-corner UVs, shape (triangles, 3, 2), for a surface in meters cut into charts by a label per triangle.
 
-    density gives some charts more pixels than others: a number per triangle, of which each chart takes the mean of its own.
-    least is the share of the image that must end up used.
+    density gives some charts more pixels than others: a number per triangle, of which each chart takes the mean of its
+    own. least is the share of the image that must end up used. iterations says how many times the stretch is evened
+    out. The more triangles lie along a chart, the more it needs: one side of a thin arm with 16,000 of them about 60, or
+    its tip gets several times as many pixels as its root. See pixels().
     """
     obj = make_mesh("unwrap", v, f)
     mesh = obj.data
@@ -101,7 +103,7 @@ def unwrap(v, f, label, density=None, margin=0.002, least=0.4):
     obj.select_set(True)
     bpy.ops.object.mode_set(mode="EDIT")
     bpy.ops.mesh.select_all(action="SELECT")
-    bpy.ops.uv.unwrap(method="MINIMUM_STRETCH", iterations=12, margin=margin)
+    bpy.ops.uv.unwrap(method="MINIMUM_STRETCH", iterations=iterations, margin=margin)
     bpy.ops.uv.select_all(action="SELECT")
     bpy.ops.uv.average_islands_scale()
     uv = np.empty(2 * len(mesh.loops), np.float32)
@@ -125,6 +127,23 @@ def unwrap(v, f, label, density=None, margin=0.002, least=0.4):
     return uv
 
 
+def lay_out(v, f, label, fine, smallest, share, rounds, margin, least, iterations=12):
+    """UVs for the corners of some triangles of a mesh in mm, and the chart that each of them lies in at last.
+
+    label is the number of the chart that a triangle should go to, fine how many pixels to a millimeter each of the
+    charts gets against the others. Scraps with fewer triangles than smallest, or than that share of the largest piece
+    of their chart, go to their neighbors, and the borders are straightened over some rounds before the charts are laid
+    flat. margin, least and iterations are those of unwrap().
+    """
+    used, corner = np.unique(f, return_inverse=True)
+    corner = corner.reshape(-1, 3)
+    label = tidy(corner, label, len(used), smallest=smallest, share=share)
+    label = straighten(corner, label, len(used), rounds=rounds)
+    label = tidy(corner, label, len(used), smallest=smallest, share=share)
+    density = np.array(fine)[label]
+    return unwrap(v[used] / 1000, corner, label, density, margin, least, iterations), label
+
+
 def covered(uv):
     """The share of the image that lies under triangles."""
     e = uv[:, 1:] - uv[:, :1]
@@ -139,8 +158,14 @@ def pixels(v, f, uv, size):
     return np.sqrt(skin / np.maximum(np.abs(d1[:, 0] * d2[:, 1] - d1[:, 1] * d2[:, 0]), 1e-9))
 
 
+def pixels_at(v, f, uv, size):
+    """How many mm of skin one pixel covers round each vertex: the mean of the triangles there, as pixels() gives it."""
+    own = np.repeat(pixels(v, f, uv, size), 3)
+    return np.bincount(f.ravel(), own, len(v)) / np.maximum(np.bincount(f.ravel(), minlength=len(v)), 1)
+
+
 @njit(cache=True, parallel=True)
-def _rasterize(uv, size, face, bary):
+def rasterize(uv, size, face, bary):
     """The triangle under each pixel center and the weights of its last two corners. Row 0 is the image top."""
     for f in prange(len(uv)):
         x0, y0 = uv[f, 0, 0] * size - 0.5, (1 - uv[f, 0, 1]) * size - 0.5
@@ -183,7 +208,7 @@ def bake(v, f, uv, size, painter, normal, carry=None, openness=None, depth=0.55,
     many pixels are painted at once.
     """
     face, bary = np.full((size, size), -1, np.int32), np.zeros((size, size, 2), np.float32)
-    _rasterize(np.asarray(uv, np.float64), size, face, bary)
+    rasterize(np.asarray(uv, np.float64), size, face, bary)
     where = np.flatnonzero(face.ravel() >= 0)
     carry = {"p": v, "n": normal, **(carry or {})}
     carry = {name: np.asarray(values, np.float32) for name, values in carry.items()}
@@ -246,3 +271,30 @@ def save_images(folder, name, images):
         else:
             Image.fromarray(as_bytes(image)).save(folder / f"{name}_{'mujoco' if key == 'lit' else key}.png")
     return (high - low) / 1000
+
+
+def save_small(folder, name, images, step, quality=93):
+    """Write what save_images() writes in smaller files, for the large images of a large animal: NAME_color.jpg,
+    NAME_mujoco.jpg, NAME_rough.jpg at half the size, and NAME_relief.png (16-bit) in steps of so many mm.
+
+    Returns how much height in meters black to white spans in the relief.
+
+    The relief images look nearly black when opened: one step of the relief is one gray, so a few thousand of the 65,535
+    grays are all they use. Spread over all grays the same steps would fill much larger files.
+    """
+    folder = Path(folder)
+    folder.mkdir(parents=True, exist_ok=True)
+    if other := set(images) - {"color", "lit", "rough", "relief"}:
+        raise ValueError(f"save_small() has no file for {', '.join(sorted(other))}")
+    images, relief = dict(images), np.round(images["relief"] / step)
+    for key, stem in (("color", "color"), ("lit", "mujoco")):
+        if key in images:
+            image = Image.fromarray(as_bytes(images.pop(key)))
+            image.save(folder / f"{name}_{stem}.jpg", quality=quality, subsampling=0)
+    rough = images.pop("rough", None)
+    if rough is not None:  # It changes slowly, so half the pixels do.
+        half = Image.fromarray(as_bytes(rough)).resize((rough.shape[1] // 2, rough.shape[0] // 2), Image.BOX)
+        half.save(folder / f"{name}_rough.jpg", quality=90)
+    low, high = np.round(np.percentile(relief, [0.01, 99.99]))
+    Image.fromarray((relief.clip(low, high) - low).astype(np.uint16)).save(folder / f"{name}_relief.png")
+    return 65535 * step / 1000

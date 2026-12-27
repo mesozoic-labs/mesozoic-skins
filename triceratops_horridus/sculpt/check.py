@@ -17,63 +17,20 @@ import animal
 import clay
 import face
 import head
-import mesh
 import skeleton
-from sculptkit import surface
+from sculptkit import masses, mesh, surface
+from sculptkit.mesh import section
 from sculptkit.parts import joined
 from spec import SPEC, foot_frame, head_frame, joint, turned_jaw
 
 #: Density in kg/m3 of each part, as Dempsey et al. 2025 assume them, to allow for lungs and airways.
 DENSITY = {"head": 1000, "neck": 800, "trunk": 850, "tail": 1000, "limbs": 1000, "frill and horns": 2000}
+#: The width in mm of the cells that are weighed.
+CELL = 20.0
 
 
-def cut(v, f, axis, at):
-    """The points where the edges of a mesh cross a plane."""
-    edges = np.vstack([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]])
-    a, b = v[edges[:, 0]], v[edges[:, 1]]
-    crosses = (a[:, axis] > at) != (b[:, axis] > at)
-    a, b = a[crosses], b[crosses]
-    return a + ((at - a[:, axis]) / (b[:, axis] - a[:, axis]))[:, None] * (b - a)
-
-
-def _left_of(a, b, p):
-    return (b[:, 0] - a[:, 0]) * (p[:, 1] - a[:, 1]) > (b[:, 1] - a[:, 1]) * (p[:, 0] - a[:, 0])
-
-
-def fill(meshes, cell=20.0):
-    """Cells of cell mm inside any of the closed meshes: (centers in mm, inside or not) as grids."""
-    low = np.min([v.min(0) for v, _ in meshes], 0) - cell
-    count = np.ceil((np.max([v.max(0) for v, _ in meshes], 0) + cell - low) / cell).astype(int)
-    axes = [low[i] + cell * (np.arange(count[i]) + 0.5) for i in range(3)]
-    inside = np.zeros(count, bool)
-    for v, f in meshes:
-        turns = np.zeros(count + (0, 1, 0), np.int16)
-        a, b, c = v[f[:, 0]], v[f[:, 1]], v[f[:, 2]]
-        normal = np.cross(b - a, c - a)
-        ok = np.abs(normal[:, 1]) > 1e-9
-        a, b, c, normal = a[ok], b[ok], c[ok], normal[ok]
-        first = np.ceil((np.min([a, b, c], 0) - low) / cell - 0.5).astype(int)
-        last = np.floor((np.max([a, b, c], 0) - low) / cell - 0.5).astype(int)
-        for i in range(int((last - first)[:, 0].max()) + 1):
-            for k in range(int((last - first)[:, 2].max()) + 1):
-                n = np.flatnonzero((first[:, 0] + i <= last[:, 0]) & (first[:, 2] + k <= last[:, 2]))
-                ix, iz = first[n, 0] + i, first[n, 2] + k
-                p = np.stack([axes[0][ix], axes[2][iz]], 1) + (1e-4, 2e-4)  # Not on an edge.
-                q = [t[n][:, [0, 2]] for t in (a, b, c)]
-                side = [_left_of(q[m], q[(m + 1) % 3], p) for m in range(3)]
-                hit = (side[0] == side[1]) & (side[1] == side[2])
-                n, ix, iz, p = n[hit], ix[hit], iz[hit], p[hit]
-                y = a[n, 1] - ((p[:, 0] - a[n, 0]) * normal[n, 0] + (p[:, 1] - a[n, 2]) * normal[n, 2]) / normal[n, 1]
-                iy = np.clip(np.ceil((y - low[1]) / cell - 0.5).astype(int), 0, count[1])
-                np.add.at(turns, (ix, iy, iz), -np.sign(normal[n, 1]).astype(np.int16))
-        inside |= np.cumsum(turns, axis=1)[:, :-1] > 0
-    return np.meshgrid(*axes, indexing="ij", sparse=True), inside
-
-
-def parts(grid, inside):
-    """Which part of the body each filled cell belongs to: {name: cells as (x, y, z) in mm}."""
-    index = np.nonzero(inside)
-    p = np.stack([grid[i].ravel()[index[i]] for i in range(3)], 1)
+def parts(p):
+    """Which part of the body each cell with its middle at p belongs to: {name: cells as (x, y, z) in mm}."""
     local = head_frame().back(p)
     ornament = (local[:, 0] < -1130) | ((local[:, 2] > 575) & (local[:, 0] > -850)) | (np.abs(local[:, 1]) > 430)
     head = (local[:, 0] > -1040) & (p[:, 0] > 2650) | (p[:, 0] > 2950)
@@ -122,9 +79,9 @@ def head_width(made):
     beak, g = _evidence_head(made["horn"][0]), made["horn"][1]
     rows = []
     for x in sorted({row[0] for row in SPEC["head_evidence"]["half_width"]}):
-        p = cut(v, f, 0, x)
+        p = section(v, f, 0, x)
         if x > 0.75:
-            p = np.vstack([p, cut(beak, g, 0, x)])
+            p = np.vstack([p, section(beak, g, 0, x)])
         p = p[(p[:, 1] > 0) & (p[:, 1] < 0.5)]
         for _, z, want in (row for row in SPEC["head_evidence"]["half_width"] if row[0] == x):
             near = p[np.abs(p[:, 2] - z) < 0.012]
@@ -192,24 +149,23 @@ def measure(made):
     edge = np.vstack([edge, edge * (1, -1, 1)])
     frill = local[local[:, 0] < -1100]
     frill = frill[cKDTree(edge).query(frill, distance_upper_bound=80)[0] < 80]
-    cuts = [cut(hide, skin, 0, x) for x in np.arange(300, 1050, 50)]
+    cuts = [section(hide, skin, 0, x) for x in np.arange(300, 1050, 50)]
     socket = np.array(SPEC["brow_horn"]["base"], float)
     brow = horn[(horn[:, 1] > 60) & (horn[:, 2] > 560)]
     tip = brow[np.linalg.norm(brow - socket, axis=1).argmax()]
     whole = joined(made["hide"], made["mouth"]) if "mouth" in made else made["hide"]  # They enclose the body together.
-    grid, inside = fill([whole, made["horn"], made["claws"]])
-    cells = parts(grid, inside)
-    share = 20.0**3 / 1e9
+    cells = parts(masses.fill([whole, made["horn"], made["claws"]], CELL))
+    share = CELL**3 / 1e9
     each = {name: share * density(name, p) for name, p in cells.items()}
     weight = {name: w.sum() for name, w in each.items()}
     middle = sum(w @ cells[name] for name, w in each.items()) / sum(weight.values())
     foot, hand = (ground(np.vstack([hide, made["claws"][0]]), part) for part in ("hind_foot", "hand"))
-    thigh = np.vstack([cut(hide, skin, 0, x) for x in np.arange(-300, 350, 50)])
+    thigh = np.vstack([section(hide, skin, 0, x) for x in np.arange(-300, 350, 50)])
     found = {
         "length": (head_frame()(snout)[:, 0].max() - hide[:, 0].min()) / 1000,
         "horn_length": (made["horn"][0][:, 0].max() - hide[:, 0].min()) / 1000,
         "back": max(p[np.abs(p[:, 1]) < 60][:, 2].max() for p in cuts) / 1000,
-        "belly": min(p[np.abs(p[:, 1]) < 60][:, 2].min() for p in cuts + [cut(hide, skin, 0, 1150)]) / 1000,
+        "belly": min(p[np.abs(p[:, 1]) < 60][:, 2].min() for p in cuts + [section(hide, skin, 0, 1150)]) / 1000,
         "barrel": max(np.ptp(p[:, 1]) for p in cuts[4:]) / 1000,
         "hips": np.ptp(thigh[:, 1]) / 1000,
         "skull": np.linalg.norm(frill - beak, axis=1).max() / 1000,
@@ -236,7 +192,7 @@ def outline(made):
     f = np.vstack([skin, made["claws"][1] + len(hide)])
     rows, known = [], SPEC["outline_evidence"]
     for x, back, belly, half, wide in known["body"]:
-        p = cut(v, f, 0, 1000 * x)
+        p = section(v, f, 0, 1000 * x)
         if not len(p):
             continue
         middle = p[np.abs(p[:, 1]) < 45]
@@ -249,7 +205,7 @@ def outline(made):
         for z, *edges in known[leg]:
             if leg == "hind" and z > 0.8:  # The belly would count as leg there.
                 continue
-            p = cut(v, f, 2, max(1000 * z, 12))
+            p = section(v, f, 2, max(1000 * z, 12))
             p = p[(p[:, 1] > 60) & (p[:, 0] > near[0]) & (p[:, 0] < near[1])]
             rows.append((f"{leg} {z:4.2f}", edges, (p[:, 0].min(), p[:, 0].max(), p[:, 1].min(), p[:, 1].max())))
     return [(name, np.array(want), np.array(have) / 1000) for name, want, have in rows]
