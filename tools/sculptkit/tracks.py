@@ -24,6 +24,7 @@ class Step(NamedTuple):
     foot: str
     shift: np.ndarray  #: How far the print lies from the one at rest, x and y in meters.
     turn: float  #: How far it is turned to the left around the foot's bone, in radians.
+    bone: np.ndarray  #: Where this bone lies at rest, x and y in meters.
 
 
 def _way(meta, table):
@@ -50,7 +51,8 @@ def landings(meta, table, feet):
         later = np.vstack([place, place + (loop, 0)])[wait : wait + len(x)]
         stays = np.linalg.norm(later - place, axis=1) < SLIP * high
         turn = 2 * np.arctan(np.roll(z / w, -wait))
-        made = [Step(x[k], foot, later[k], turn[k]) for k in np.flatnonzero(stays & ~np.roll(stays, 1))]
+        bone, lands = table["body_pos"][i, :2], np.flatnonzero(stays & ~np.roll(stays, 1))
+        made = [Step(x[k], foot, later[k], turn[k], bone) for k in lands]
         if not made:
             raise ValueError(f"{foot} never comes to stand on the ground")
         steps += [made[-1]._replace(way=made[-1].way - loop, shift=made[-1].shift - (loop, 0)), *made]

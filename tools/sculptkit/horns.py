@@ -12,9 +12,9 @@ length, height, blend: how far down the horn the roll reaches from its edge, how
 flare, flare_blend: rows of mm from the edge, up the horn positive, and how far outside the horn the flesh lies there
     that swells round the root and carries it. Let the first row lie so deep that the horn is in the body there on every
     side. Otherwise a gap may stay open.
-wrinkles: rows of mm below the edge, width and depth. follows: how far outside the horn the skin may lie where they
-    begin to fade and where they are gone. Without it they follow the skin as far as it is looked for. seed: which of
-    all uneven lines this is.
+wrinkles: rows of mm below the edge, half width and depth. follows: how far outside the horn the skin may lie where
+    they begin to fade and where they are gone. Without it they follow the skin as far as it is looked for. seed: which
+    of all uneven lines this is.
 
 A plate is a horn as well. In its Cone at is the height over its foot, center and long follow its outline, and high is
 half its thickness. Let high go down to almost nothing over the last tenth of the height. Then the rim is as thin at the
@@ -75,9 +75,10 @@ def bent(base, rise, outward, diameter, oval, count=49):
     """The Cone of a horn that leaves its base in one direction and bends to another.
 
     The other four are rows of a distance from the base along the horn, less than 0 inside the flesh, and a value there.
-    rise is an angle in degrees from straight ahead up, 180 straight back, and outward one to the left. oval is the
-    height as a share of the width, which lies level. The horn may not bend through straight up: there its left and its
-    right would change places. Give a Cone of your own for that.
+    rise is an angle in degrees from straight ahead up, 180 straight back, and outward one to the left. diameter is that
+    of a round horn with a section as large, and oval the height as a share of the width, which lies level. So the horn
+    is diameter / sqrt(oval) wide. It may not bend through straight up: there its left and its right would change
+    places. Give a Cone of your own for that.
     """
     diameter, oval = np.array(diameter, float), np.array(oval, float)
     at = np.linspace(diameter[0, 0], diameter[-1, 0], count)
@@ -136,8 +137,13 @@ def collar(h, cone, c, sides, sheet=None):
         h.sheet(layer, sheet, blend=c["flare_blend"], side=where)
     else:
         at = c["edge"] + away
-        sections = np.column_stack([cone.there(name, at) + more for name in ("long", "high", "low")] + [2 + 0 * at])
-        h.sweep(cone.there("center", at), sections, c["flare_blend"], -cone.there("ahead", at), side=where)
+        path, ahead, up = (cone.there(name, at) for name in ("center", "ahead", "up"))
+        # The up of a sweep is square to its path and to its sideways. Which of the two half heights lies there depends
+        # on how ahead and up stand to the way of the horn.
+        over = np.cross(path[-1] - path[0], ahead[0]) @ up[0] > 0
+        names = ("long", "low", "high") if over else ("long", "high", "low")
+        sections = np.column_stack([cone.there(name, at) + more for name in names] + [2 + 0 * at])
+        h.sweep(path, sections, c["flare_blend"], -ahead, side=where)
     for side in sides:
         _, turn, edge, full = _skin_edge(c, side)
         behind = np.array([1.0, 0.70, 0.44, 0.24, 0.10, 0.03, 0.0])[:, None] * c["length"]

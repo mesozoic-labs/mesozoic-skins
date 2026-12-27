@@ -160,7 +160,7 @@ def relax(field, vertices, faces, rounds=6, settle=2):
 
 
 @njit(cache=True)
-def _split(faces, marks, count):
+def halved(faces, marks, count):
     """Split every marked edge, closing the mesh with 1, 2 or 3 cuts per triangle."""
     middle = {}
     pairs, out = [], []
@@ -211,7 +211,7 @@ def refine(field, vertices, faces, target, rounds=2):
         key = np.sort(ends, -1).reshape(-1, 2)
         key = key[:, 0] * len(vertices) + key[:, 1]
         marks = np.isin(key, np.unique(key[marks.ravel()])).reshape(-1, 3)
-        pairs, out = _split(faces, marks, len(vertices))
+        pairs, out = halved(faces, marks, len(vertices))
         vertices = np.vstack([vertices, vertices[np.array(pairs)].mean(1)])
         faces = np.array(out)
         vertices = relax(field, vertices, faces, rounds=3, settle=1)

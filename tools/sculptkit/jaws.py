@@ -31,7 +31,7 @@ class Mouth:
     lower_lip_from: the x from which backward the sections of the floor run on to the edge of the lower lip. Those of
         the roof do from the front end of the lips.
     rim: x and y of the line on which the hollow ends behind the corner of the mouth, from there to the midline.
-    corner: how many mm in front of that line both lips begin to part.
+    corner: over how many mm in front of that line the lips come apart. They begin to part on it.
     cheek: rows of x, height of the middle of the soft cheek, and how far it reaches up and down from there. Over that
         height the skin behind the corner goes less and less with the jaw.
     throat: the x behind which nothing goes with the jaw, and the one in front of which all does.
@@ -40,15 +40,16 @@ class Mouth:
     def __init__(self, c, lip, hinge, start, spacing, count, slit, free=None):
         """lip is the line where the lips meet, x, y and z from the front end to the corner. hinge is the middle between
         the joints of the jaw. The maps have count points in x and y, spacing mm apart, from start on. Its y is 0: they
-        hold the left half of the mouth. slit is half the width of the gap between the closed lips. free(points) tells
-        how free the skin is to move, 0 where something holds it.
+        hold the left half of the mouth. spacing also rounds roof and floor, so another one gives a slightly different
+        mouth. slit is half the width of the gap between the closed lips. free(points) tells how free the skin is to
+        move, 0 where something holds it.
         """
         self.c, self.lip, self.hinge, self.free = c, np.asarray(lip, float), np.asarray(hinge, float), free
         self.start, self.spacing, self.count = start, spacing, count
         roof, floor = self._heights(c["roof"], self.lip[0, 0]), self._heights(c["floor"], c["lower_lip_from"])
         x, y = self._axes()
         places = np.stack(np.meshgrid(x, y, indexing="ij"), -1).reshape(-1, 2)
-        beside = self.lip[-1, 0], 180 * spacing[0]  # Far outside the head.
+        beside = self.lip[-1, 0], 2 * y[-1]  # Far outside the maps.
         rim = np.array([beside, self.lip[-1, :2], *c["rim"]], float)
         inside = surface.from_segments(places, rim[:-1], rim[1:])[0].min(1).reshape(count)
         inside *= np.sign(x[:, None] - np.interp(y, rim[::-1, 1], rim[::-1, 0]) + 1e-6)
@@ -70,7 +71,7 @@ class Mouth:
 
     def _cheek(self, x):
         """Behind the corner of the mouth: the height of the middle of the soft cheek, and its reach up and down."""
-        rows = np.array(self.c["cheek"], float)[::-1]
+        rows = np.array(sorted(self.c["cheek"]), float)
         return [np.interp(x, rows[:, 0], rows[:, k]) for k in (1, 2, 3)]
 
     def _heights(self, rows, lips):

@@ -7,7 +7,8 @@ its hoof. rise and reach say how high and how far back the flesh of the toe goes
 distance behind the tip and how high the hoof stands over the ground there, so that it just covers the bone.
 
 Column and toes run on a little below the ground. When everything is laid, Field.floor() cuts them flat. hoof() does
-that by itself. A digit that hangs over the ground gets a frame of its own that stands so much higher.
+that by itself, at the ground of the animal. A digit that hangs over the ground gets a frame of its own that stands so
+much higher, and the field of its hoof one more floor() at that height.
 
 The small lengths in here fit a hind foot that is 55 cm long. size makes them larger or smaller with the foot: it is 0.5
 for one that is half as long.
@@ -25,7 +26,7 @@ class Shaft:
     """Places round a bone: a share of the way along it, then mm to the front of it and mm outward.
 
     start and end are its joints. out says roughly which way is outward. Front and outward stand square to the bone. One
-    that lies level and points straight ahead has no front.
+    that lies level has no front.
     """
 
     def __init__(self, start, end, out=(0, 1, 0)):
@@ -33,6 +34,8 @@ class Shaft:
         along = (self.end - self.start) / np.linalg.norm(self.end - self.start)
         self.along = along
         self.front = np.cross(np.asarray(out, float), along)
+        if not self.front[0]:
+            raise ValueError(f"The bone from {start} to {end} has no front")
         self.front *= np.sign(self.front[0]) / np.linalg.norm(self.front)
         self.out = np.cross(along, self.front)
         self.out *= np.sign(self.out[1]) / np.linalg.norm(self.out)
@@ -90,8 +93,9 @@ def column(h, rows, blend=50, spacing=8.0):
     inside the leg and leaves no step. An eighth number turns the section outward, in degrees.
 
     A sweep would fold where its wide sections meet in the bend above the pad. So the distances are worked out here on a
-    grid, level by level. spacing is the mm between its points. Its usual value and that of blend suit a foot 55 cm
-    long.
+    grid, level by level. spacing is the mm between its points. It also rounds the way from section to section: a finer
+    grid follows the rows more closely and gives a slightly different foot. Its usual value and that of blend suit a
+    foot 55 cm long.
     """
     rows = np.array([(*row, 0.0)[:8] for row in rows], float)
     reach = rows[:, 3:6].max() + 1.2 * blend

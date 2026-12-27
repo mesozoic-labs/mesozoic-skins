@@ -2,6 +2,7 @@
 
 python animal.py OUT.npz                          everything, at final quality
 python animal.py OUT.npz --region head --voxel 3  one region, for a quick look with a closed mouth
+python animal.py OUT.npz --voxel 30               the whole animal like that, for a coarse look in a few minutes
 """
 
 import argparse
@@ -34,7 +35,7 @@ LOW, HIGH = (-3000, -700, -4), (2880, 700, 2000)
 COARSE = 20.0
 #: These planes lie between the grids: before the thin end of the tail and at the root of the neck in x, over the feet
 #: in z. All are multiples of 80 mm from LOW. The lips are thin: behind the head begins a grid of HEAD_GRID.
-TAIL_CUT, NECK_CUT, FOOT_CUT = -3000 + 80 * 12, -3000 + 80 * 59, -4 + 80 * 4
+TAIL_CUT, NECK_CUT, FOOT_CUT = LOW[0] + 80 * 12, LOW[0] + 80 * 59, LOW[2] + 80 * 4
 HEAD_CUT, HEAD_GRID = NECK_CUT + 730, 4.0
 #: No edge of a triangle is split below this length in mm.
 SHORTEST = 1.2
@@ -334,8 +335,8 @@ if __name__ == "__main__":
     parser.add_argument("--voxel", type=float)
     args = parser.parse_args()
     start = time.time()
-    if args.region:
-        made = preview(args.region, args.voxel)
+    if args.region or args.voxel:
+        made = preview(args.region or "all", args.voxel)
         save(args.out, made)
     else:
         made, *more = meshes(print)

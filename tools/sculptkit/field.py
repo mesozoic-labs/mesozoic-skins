@@ -508,7 +508,10 @@ class Field:
         return self
 
     def crease(self, points, width, depth, side=0, sharp=0.0):
-        """A groove along a path, with a width and depth at each point. A negative depth raises a ridge.
+        """A groove along a path, with half its width and its depth at each point. A negative depth raises a ridge.
+
+        The half width counts from the path to where 0.37 of the depth is left, so the whole groove looks about twice as
+        wide as this number or more.
 
         sharp from 0 to 1 turns the round bottom of the groove into a pointed one. Only a groove that is much shallower
         than wide gets its full depth.

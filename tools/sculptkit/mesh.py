@@ -162,6 +162,8 @@ def _merged(v, n, f, start, around, rows, order, size, error):
                 if c == a or c == b:
                     continue
                 gap = v[c] - here
+                # An edge leaves a round surface by about an eighth of its length times the turn between its ends.
+                # Merged edges may use 0.6 of the error, so that the next round does not split them again.
                 if (gap**2).sum() > (1.25 * size[c]) ** 2 or abs((gap * (n[c] - where)).sum()) > 8 * 0.6 * error[c]:
                     good = False
             if not good:
@@ -311,7 +313,7 @@ def split(field, v, f, size, error, shortest, moved):
     marks[look[rest]] = off > error(middle[rest])
     if not marks.any():
         return v, f, np.zeros(len(v), bool)
-    cut, out = surface._split(f, marks[back.ravel()].reshape(-1, 3), len(v))
+    cut, out = surface.halved(f, marks[back.ravel()].reshape(-1, 3), len(v))
     new = np.zeros(len(v) + len(cut), bool)
     new[len(v) :] = True
     return np.vstack([v, v[np.array(cut)].mean(1)]), np.array(out), new

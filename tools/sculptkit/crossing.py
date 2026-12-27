@@ -34,7 +34,7 @@ def pierced(v, edge, other, faces, together=None, near=60):
     tree = cKDTree(corners.mean(1))
     for some in np.array_split(np.arange(len(edge)), len(edge) // 20000 + 1):
         p, q = v[edge[some, 0]], v[edge[some, 1]]
-        at = tree.query(0.5 * (p + q), k=near)[1]
+        at = tree.query(0.5 * (p + q), k=range(1, min(near, len(faces)) + 1))[1]
         u, r, t = meets(p[:, None], (q - p)[:, None], *(corners[at, i] for i in range(3)))
         hit = (u >= 0) & (r >= 0) & (u + r <= 1) & (t > 0) & (t < 1)
         if together:

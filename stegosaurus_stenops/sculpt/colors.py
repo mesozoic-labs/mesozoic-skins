@@ -65,6 +65,10 @@ def pattern(q, share, chance, kind):
     inside = step(-q.n[:, 1], 0.15, 0.65)
     color = mix(color, leg, np.maximum(limb, arm * (0.90 - 0.15 * inside) + 0.30 * thigh * (1 - inside)))
     color = mix(color, TONE["leg_inner"], 0.75 * np.maximum(limb, 0.3 * arm + thigh) * inside * step(z, 330, 760))
+    # Breast and arm meet in a fold. The arm that swings ahead turns the skin before it up to the sun, where the tone of
+    # the belly would be a pale fleck. So beside the arm the breast is nearly as dark as the flank.
+    chest = part("chest and foot of the neck in front") * step(q.y, 60, 160)
+    color = mix(color, TONE["flank"], 0.65 * chest)
     # The head: a dark mask on snout, brow and top, paler cheeks, a pale throat.
     head = np.clip(part(*regions.HEAD), 0, 1)
     hx, hz = q.head[:, 0], q.head[:, 2]

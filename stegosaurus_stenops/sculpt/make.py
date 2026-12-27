@@ -36,7 +36,8 @@ CAMERAS = {
     "ahead": ((11.2, 3.6, 1.6), (0.9, 0, 1.2), 16),
     "behind": ((-11.6, 3.9, 2.3), (-0.7, 0.05, 1.45), 18),
 }
-#: The poses at rest in the section "movement" of adult.json, as the action "poses" of the .blend shows them.
+#: The poses at rest in the section "movement" of adult.json, as the action "poses" of the .blend shows them. view.py
+#: works without these scripts, so it names the poses and the cameras once more.
 POSES = ("standing", "feeding", "watching", "striking", "looking_back")
 
 
@@ -109,7 +110,16 @@ def make_blend(options, say):
         build.bind(part, weights["hide" if name in figure.HIDE else name][used], names, armature)
         part.users_collection[0].objects.unlink(part)
         bpy.data.collections["Skin"].objects.link(part)
-    build.whole_skin(*made["hide"], weights["hide"], names, armature)
+    # All meshes in one, so that each finds its own weights in the reference copy. A plate does not move like the skin
+    # beside it.
+    first = np.cumsum([0, *(len(made[name][0]) for name in weights)])
+    build.whole_skin(
+        np.concatenate([made[name][0] for name in weights]),
+        np.concatenate([made[name][1] + k for name, k in zip(weights, first)]),
+        np.concatenate([*weights.values()]),
+        names,
+        armature,
+    )
     say("skins")
     scene = studio.cycles()
     scene.cycles.use_adaptive_sampling, scene.cycles.adaptive_threshold = True, 0.03
@@ -135,7 +145,7 @@ def surroundings(model, bones):
 
     world = [rig.camera(name, *how) for name, how in CAMERAS.items()]
     # The pattern of the ground is as long as a third of the extent. So it looks the same again after each loop.
-    around = {"frame": ((0.05, 0, 1.1), 1.5 * gait.WAY), "shadow": 2, "world": world}
+    around = {"frame": ((0.05, 0, 1.1), 1.5 * gait.WAY), "shadow": 2.4, "world": world}
     return around | {"keys": [*stills(model, bones).items()]}
 
 

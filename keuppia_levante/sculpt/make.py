@@ -81,7 +81,7 @@ def make_rig(options, say):
         say(f"{arm}: {miss:.0f} mm beside its places in movement.poses, which fit one length of the arms only")
     rig.write_rig(
         options.out, model, motion, swim.loop_way(), SPECIES, "adult, 32 cm long", "swim",
-        along=rigging.along, together=groups, fps=swim.FPS,
+        along=rigging.along, together=groups, fps=swim.FPS, stills=dict(swim.stills(model)),
     )  # fmt: skip
 
 

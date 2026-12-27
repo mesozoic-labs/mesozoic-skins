@@ -91,5 +91,6 @@ def add(field):
         for side, seed in SEEDS.items():
             rng = np.random.default_rng(seed + 5)
             for pad in c[part]["slack"]:
+                # size only scales by how much a pad moves by chance, on both feet alike.
                 limbs.slack(feet.frame(part).on(f), rng, side, *pad, size=0.7)
     folding.vent(field, np.random.default_rng(31), c["vent"], down=(0, 0, -1))  # So from and to hold on the skin.

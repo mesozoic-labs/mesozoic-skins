@@ -30,6 +30,9 @@ def shares(made, names):
     """
     if set(made) != set(names):
         raise ValueError(f"Regions without a patch or without numbers: {set(made) ^ set(names)}")
+    first = next(iter(made))
+    if not np.min(made[first]) >= 1:
+        raise ValueError(f"The first region has to cover everything, but {first} does not")
     out = np.zeros((len(next(iter(made.values()))), len(names)), np.float32)
     for name, patch in made.items():
         out *= (1 - patch)[:, None]
@@ -46,7 +49,7 @@ def mixed(share, table, lengths, others):
     """
     out = SimpleNamespace()
     for name in lengths:
-        rows = [max(row.get(name, 0) or row["size"], 0.05) for row in table]
+        rows = [max(row.get(name, row["size"]), 0.05) for row in table]
         setattr(out, name, np.exp(share @ np.log(rows)))
     for name, usual in others.items():
         setattr(out, name, share @ np.array([row.get(name, usual) for row in table]))

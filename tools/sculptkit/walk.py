@@ -19,12 +19,13 @@ hind, fore: ahead, aside: where the joint of the toes lands, from the joint of h
     heel, tips: when the heel or the toes begin to rise, when they would have finished, and by how many degrees.
     loads, unloads: how long the foot takes to take up its load and to give it away.
     push, push_inward: rows of a time and how far ahead of the joint of the toes the ground pushes, and how far inward.
-    clear, fold: how high the sole passes over the ground, and joints that bend at least so far in the air.
+    clear, fold: how high the sole passes over the ground, and joints that bend at least so far in the air, less than 0
+        for one that bends to that side, such as the elbow.
     lag, stray: how far the toes may hang behind an even course and leave the line between two prints.
     lead: how far they may run ahead of it. Without this number a foot may be thrown forward and coast to its print.
     blade: how far the shoulder blade swings to each side, for fore only.
 body: hip, shoulder: the mean height of these joints. bob: half the way that each of them rises and falls in a step.
-    yaw, roll: how far the body turns, and when in the stride it does so most.
+    yaw, roll: how far the body turns to the right and rolls to the left, and when in the stride it does so most.
 head: look: how far it turns aside once in the loop. nod: how far, and how long after a hand has landed it is lowest.
     neck_nods: the share of the neck in this. steady: which share of the way of the body aside and up it takes back.
 tail: swing: for each piece how far it goes aside and up and how late. level: which share of the pitch of the body the
@@ -279,7 +280,8 @@ class Walk:
         """How the trunk turns, and the tail, the blades and the toes."""
         t, c, loop = self.t, self.c["body"], TURN * self.t / self.c["strides"]
         hip, shoulder = (self.at[f"left_{self.legs[kind].bones[0]}"] for kind in ("hind", "fore"))
-        lively = 1 + self.c["uneven"]["body"] * np.cos(loop + 2.2)
+        #: How far the body goes in each frame, as a share of the usual: no two strides are quite alike.
+        self.lively = lively = 1 + self.c["uneven"]["body"] * np.cos(loop + 2.2)
         # Hips and shoulders are lowest while both of their legs carry them.
         self.height, high = (
             c[k] - lively * bob * np.cos(2 * TURN * (t - self.order[f"left_{kind}"] - (self.down[kind] - 0.5) / 2))
@@ -376,9 +378,9 @@ class Walk:
             clear = c["clear"] * (
                 1 + uneven["lift"] * np.sin(TURN * (step / self.c["strides"] + uneven["own"][foot] + 0.1))
             )
-            least = np.tile(low, (frames, 1))
-            for name, fold in c["fold"].items():
-                least[:, leg.joints.index(name)] = np.deg2rad(fold) * arch
+            least, most = np.tile(low, (frames, 1)), np.tile(high, (frames, 1))
+            for name, fold in c["fold"].items():  # A knee folds to angles above 0, an elbow to angles below 0.
+                (least if fold > 0 else most)[:, leg.joints.index(name)] = np.deg2rad(fold) * arch
             course = self.feet[foot][0][window, :2] + around[:, None] * loop
             share = surface.ease(np.arange(1, frames + 1) / (frames + 1))[:, None]
             x, y = ((1 - share) * course[2] + share * course[-3] - around[air, None] * loop).T
@@ -390,7 +392,7 @@ class Walk:
             rules += [(toes, np.zeros((1, 3)), way, goal) for way, goal in near]
 
             def judge(y):
-                rows, short = [np.eye(frames * hinges), -np.eye(frames * hinges)], [least - y[air], y[air] - high]
+                rows, short = [np.eye(frames * hinges), -np.eye(frames * hinges)], [least - y[air], y[air] - most]
                 for i in range(frames):
                     d.qpos[:] = q[window[3 + i]]
                     d.qpos[columns] = y[3 + i]

@@ -122,8 +122,8 @@ SHEETS = {
 
 
 def load(path):
-    data = np.load(path)
-    return {name: (data[f"{name}_v"], data[f"{name}_f"]) for name in COLORS if f"{name}_v" in data}
+    with np.load(path) as data:
+        return {name: (data[f"{name}_v"], data[f"{name}_f"]) for name in COLORS if f"{name}_v" in data}
 
 
 def shoot(path, made, rows, samples=16, bones=False):
@@ -152,6 +152,8 @@ if __name__ == "__main__":
     args = parser.parse_args()
     if {*args.views} & {*SHEETS} and (args.bones or len(args.views) > 1):
         parser.error("a sheet stands alone and has no --bones")
+    if args.voxel and args.mesh not in animal.REGIONS:
+        parser.error("--voxel is for a region, not for a finished mesh")
     made = animal.preview(args.mesh, args.voxel) if args.mesh in animal.REGIONS else load(args.mesh)
     size = tuple(int(n) for n in args.size.split("x"))
     rows = [(size, args.views[i : i + args.columns]) for i in range(0, len(args.views), args.columns)]

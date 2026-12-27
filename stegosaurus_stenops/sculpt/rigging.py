@@ -30,6 +30,7 @@ from sculptkit.surface import step
 #   gait.py      BOX, SOLE and HANDS
 #   check.py     the boxes that part the body in parts()
 #   make.py      CAMERAS
+#   stage.py     the circles of the hand in _soles()
 #   adult.json   in "movement": on_blade; of the walk body, push, push_inward, heel, tips, clear, lag, lead, stray and
 #                fold; of the poses lower and feet
 # A wrong one shows first in skin near the ground that slides in the walk, at the roots of the hooves with the toes at -55
@@ -84,7 +85,7 @@ BENDS = {
     "fore": ((0.08, 0.75, 0.15, 1), (0.08, 0.25, 0.15, -1)),
 }
 #: The size of the feet, where 1 stands for one 55 cm long.
-FEET = {"hind": 0.7, "fore": 0.6}
+FEET = {"hind": SPEC["hind_foot"]["size"], "fore": SPEC["hand"]["size"]}
 #: The outer toe of the hind foot begins farther back than the others. So on that side the fold under the toes runs
 #: backward by this angle, in degrees. Straight across, it would bare the hidden root of the outer hoof.
 SLANT = 25
@@ -106,7 +107,8 @@ FLESH, BESIDE_RIBS = 0.5, {"hind": 0.17, "fore": 0.24}
 #: distance from the ball of the eye, in meters, the skin begins to follow the jaw.
 LIDS = 0.008, 0.045
 #: How many bones may hold one place of the skin, because the website shows no more. When one of them has to go, a bone of
-#: a leg counts so many times as much as a piece of the backbone, and a leg as a whole even more: they move so much farther.
+#: a leg or the jaw counts so many times as much as a piece of the backbone, because it moves so much farther. The last
+#: number is what each family in _few() counts as a whole, that of the backbone too.
 MOST, LEG, WHOLE = 4, 8, 10
 #: Where more than one bone of the legs pulls at the skin, as between the thighs, two pieces of the backbone hold it at
 #: most. This is complete where all but the strongest of these bones have this share together. Under the belly the borders
@@ -122,7 +124,7 @@ TOUR["holds"] = {"hind_lower_knee": 80, "fore_lower_elbow": 20}
 SLIDES = 0.2, 0.014
 
 
-def _ramp(t, soft=0.25):
+def _ramp(t, soft):
     """From 0 to 1 with round ends and a straight middle: skin that gives way like this is squeezed least."""
     t = np.clip(t, 0, 1)
     low, high = t < soft, 1 - t < soft
@@ -173,15 +175,7 @@ def _leg(p, at, kind):
     """How much each place of a leg goes with its four bones, a column each. p is on the left."""
     a, b, c, d = at
     first, second = _past(p, a, b, c, *BENDS[kind][0]), _past(p, b, c, d, *BENDS[kind][1])
-    # On the sole all the bending lies behind the joint of the toes, so that the hooves stay flat on the ground. On the
-    # instep the fold runs forward as it rises.
-    size = FEET[kind]
-    top = step(p[:, 2], 0.04 * size, 0.18 * size)
-    ahead = p[:, 0] - d[0] - np.maximum(p[:, 2] - 0.18 * size, 0)
-    if kind == "hind":
-        ahead = ahead + np.tan(np.deg2rad(SLANT)) * np.maximum(p[:, 1] - d[1], 0)
-    toes = step(ahead, size * (-0.13 + 0.05 * top), size * (0.09 * top))
-    return np.stack([1 - first, first * (1 - second), first * second * (1 - toes), first * second * toes], 1)
+    return joints.shared(first, second, joints.toes(p, d, FEET[kind], SLANT if kind == "hind" else 0))
 
 
 class Backbone:
@@ -246,7 +240,7 @@ class Row:
     """The feet of the plates on one side."""
 
     def __init__(self, feet):
-        """feet holds for each its name, its body, and the places where it stands in the skin."""
+        """feet holds for each the body that carries it and the places where it stands in the skin."""
         self.feet, line = [], []
         for body, p in feet:
             low, high = p[:, 0].min(), p[:, 0].max()
@@ -258,7 +252,8 @@ class Row:
         self.line = np.array(sorted(line))
 
     def away(self, p):
-        """How far each place lies from the faces of the feet or from the line between them, and how high that is."""
+        """How far each place lies from the faces of the feet or from the line between them, and the x and the height of
+        the nearest place on it."""
         x = np.clip(p[:, 0], *self.line[[0, -1], 0])
         y, z, thick = (np.interp(x, self.line[:, 0], self.line[:, i]) for i in (1, 2, 3))
         return np.maximum(np.linalg.norm(p - np.stack([x, y, z], 1), axis=1) - thick, 0), x, z
@@ -276,7 +271,7 @@ def plate_rows(made, numbers):
     rows = {1: [], -1: []}
     for row in SPEC["plates"]["rows"]:
         number = row["number"]
-        rows[1 if row["side"] == "left" else -1].append((carriers[f"plate_{number:02d}"], foot("plates", number)))
+        rows[1 if row["base"][1] > 0 else -1].append((carriers[f"plate_{number:02d}"], foot("plates", number)))
     spikes = [(carriers[f"spikes_{name}"], foot("horn", number)) for name, number in (("front", 2), ("rear", 4))]
     return [Row(feet) for feet in rows.values()], [(p[:, 0].min(), p[:, 0].max(), body) for body, p in spikes]
 
@@ -377,6 +372,12 @@ def hide(p, jaw, bones, rows, spikes):
     return out / out.sum(1, keepdims=True)
 
 
+def _horns():
+    """The bodies that carry the pieces of horn, in the order of their numbers."""
+    carriers = skeleton.carriers()
+    return ("skull", "dentary", *(carriers[f"spikes_{name}"] for name in ("front", "front", "rear", "rear")))
+
+
 def weights(made, shares, numbers, bones):
     """{mesh: one row per vertex, one column per bone}. made holds the meshes in meters, shares how much of them goes
     with the jaw, and numbers which plate and which horn each vertex belongs to, as animal.py saves them."""
@@ -385,7 +386,7 @@ def weights(made, shares, numbers, bones):
     out["hooves"] = rigid_weights(*made["hooves"], made["hide"][0], out["hide"])
     carriers = skeleton.carriers()
     out["plates"] = one[[column[carriers[f"plate_{number:02d}"]] for number in numbers["plates"]]]
-    horns = ("skull", "dentary", *(carriers[f"spikes_{name}"] for name in ("front", "front", "rear", "rear")))
+    horns = _horns()
     out["horn"] = one[[column[horns[number]] for number in numbers["horn"]]]
     for name in ("mouth", "teeth", "eyes"):
         jaw = np.asarray(shares.get(name, np.zeros(len(made[name][0]))), float)
@@ -432,8 +433,7 @@ def loaded(made, numbers, bones):
     for part, p in check.parts(masses.fill([_in_mm(made["hide"])], check.CELL)).items():
         weight = np.full(len(p), check.DENSITY[part] * (check.CELL / 1000) ** 3)
         cells.append((_owners(part, p / 1000, bones, spine), p / 1000, weight))
-    carriers, outside = skeleton.carriers(), check.flesh()
-    horns = ("skull", "dentary", *(carriers[f"spikes_{name}"] for name in ("front", "front", "rear", "rear")))
+    carriers, outside, horns = skeleton.carriers(), check.flesh(), _horns()
     for name, of in (("plates", lambda number: carriers[f"plate_{number:02d}"]), ("horn", lambda i: horns[i])):
         v, f = _in_mm(made[name])
         for number in np.unique(numbers[name]):
@@ -492,7 +492,7 @@ def beside(bones):
         elif label in c["holds"]:
             for side in ("left", "right"):
                 name = f"{side}_{label}"
-                out[name] = max(amount, 0) * (c["holds"][label] - limits[name][1])
+                out[name] = max(amount, 0) * min(c["holds"][label] - limits[name][1], 0)
         return {name: np.deg2rad(angle) for name, angle in out.items()}
 
     return turns

@@ -1,7 +1,8 @@
 """The places on the hide that are not covered with ordinary scales: lids, lips, nostrils, ears, the rough scales over
 each eye, and the vent.
 
-places() works out once for each vertex how far it lies from each of them, in mm. paint() turns that into pictures.
+places() works out once for each vertex how far it lies from each of them, in mm, from nostril and ear in half openings.
+paint() turns that into pictures.
 """
 
 import numpy as np

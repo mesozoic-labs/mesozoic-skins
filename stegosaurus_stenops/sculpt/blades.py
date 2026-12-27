@@ -75,7 +75,7 @@ class Blade:
         flat, low = q[:, [0, 2]], np.array((q[:, 0].min() - 12, self.edge - 60))
         self.size = int(np.ceil((max(np.ptp(q[:, 0]) + 24, self.top - low[1] + 12)) / CELL))
         self.low, face = low, np.full((self.size, self.size), -1, np.int32)
-        atlas._rasterize((flat - low)[f] / (CELL * self.size), self.size, face, np.zeros((*face.shape, 2), np.float32))
+        atlas.rasterize((flat - low)[f] / (CELL * self.size), self.size, face, np.zeros((*face.shape, 2), np.float32))
         inside = face[::-1] >= 0
         inside[: int((self.edge - low[1]) / CELL)] = True  # Where it goes on in the skin there is no edge.
         self.away = distance_transform_edt(inside) * CELL

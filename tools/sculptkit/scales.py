@@ -29,8 +29,9 @@ from .surface import step
 
 #: Scales are measured by the width of a round one of the same area.
 ROUND = np.pi / 4
-#: The numbers of the recipe for scales 56 mm wide. Only their shares of that width count.
-TYPICAL, UNEVEN, LARGER = 56.0, 4.2, 31.0
+#: The numbers of the recipe: how wide an ordinary and a large scale are, how uneven the ordinary ones, and how many mm
+#: farther than theirs the border of a large one reaches. Only their shares of each other count.
+TYPICAL, BROAD, UNEVEN, LARGER = 56.0, 115.0, 4.2, 31.0
 #: How soft the corners are: the larger, the sharper.
 CORNERS = 0.55 * TYPICAL
 #: A scale whose middle lies nearer to its border than this share of its size is squeezed out by its neighbors.
@@ -126,7 +127,8 @@ class Ground:
             yield place[keep], normal[keep], near[keep], thrown[keep, 3:]
 
     def sow(self, dense, seed, count=4):
-        """Points strewn at random over the skin. dense tells for each vertex how many lie on a square millimeter.
+        """Points strewn at random over the skin. dense tells for each vertex how many lie on a square millimeter. Where
+        two skins lie closer together than 2 * LAYER, on a thin part or in a narrow fold, fewer stay, down to half.
 
         Returns the first count of these: the points, the skin's direction, the nearest vertex and some random numbers
         for each.
@@ -137,6 +139,7 @@ class Ground:
 def _darts(coverage):
     """How many discs have to be thrown for each that stays, if none may touch another and they are to cover so much."""
     t = np.linspace(0, 1, 60)[:, None] * np.atleast_1d(coverage)
+    # Which share of the ground is still free for the middle of one more disc: the series of Schaaf and Talbot 1989.
     free = 1 - 4 * t + 3.308 * t**2 + 1.407 * t**3
     return np.trapezoid(1 / free, t, axis=0) / np.maximum(np.atleast_1d(coverage), 1e-9)
 
@@ -183,7 +186,7 @@ def large(ground, skin, seed, broad, closed, rounds=3):
     40 percent more can come out than dense asks for. Returns their places, the skin's direction, the nearest vertex,
     their widths and their random numbers.
     """
-    share = broad / 115
+    share = broad / BROAD
     dense = np.where(skin.dense > 0.4, skin.dense, 0) * 1e-6
     thrown = dense / _room(ground, dense > 0, ~closed(ground.v, skin.large), 150.0 * share, 60.0 * share)
     thrown = thrown * _darts(np.minimum(thrown * ROUND * skin.apart**2, 0.3))
@@ -191,7 +194,7 @@ def large(ground, skin, seed, broad, closed, rounds=3):
     for turn in range(rounds):
         rows = ground.sow(thrown * more, seed + 5000 * turn)
         apart, chance = skin.apart[rows[2]], rows[3]
-        width = skin.large[rows[2]] * np.clip(1 + 0.17 * (2 * chance[:, 1] - 1), 0.8, 1.2)
+        width = skin.large[rows[2]] * (1 + 0.17 * (2 * chance[:, 1] - 1))
         free = ~closed(rows[0], width)
         for i in np.argsort(chance[:, 0]):
             place, own = rows[0][i], apart[i]
@@ -254,7 +257,7 @@ class Mosaic:
         self.way = np.zeros((count, 3)) if way is None else np.asarray(way, float)
         self.longer = np.ones(count) if longer is None else np.asarray(longer, float)
         more = self.width - self.size
-        self.weight = np.where(self.kind > 0, LARGER * more / (115 - TYPICAL), 0.5 * more)
+        self.weight = np.where(self.kind > 0, LARGER * more / (BROAD - TYPICAL), 0.5 * more)
         self.small, self.big = np.flatnonzero(self.kind == 0), np.flatnonzero(self.kind > 0)
         self._trees = [cKDTree(self.center[rows]) if len(rows) else None for rows in (self.small, self.big)]
 
@@ -369,7 +372,7 @@ class Relief:
         self.flat = np.where(pick < domes, 0.28 * dome, 0.6 + 0.4 * plate)
         self.high = skin.dome[at] * (1 - self.flat) + skin.plate[at] * self.flat
         self.high *= np.interp(chance[:, 2], (0, 1), (0.7, 1.3))
-        self.groove = 0.42 * skin.groove[at]
+        self.groove = 0.42 * skin.groove[at]  # Two neighbors share a groove, which comes out 0.84 times as wide.
         self.across = np.maximum(mosaic.across, 0.4 * mosaic.size)
         # The points that felt out the depth of a scale miss its very middle by a little.
         self.deep = np.maximum(1.05 * mosaic.deep, 0.22 * self.across)

@@ -110,9 +110,11 @@ def conifer(rng, high, thick, bare, wide):
     """A tree with a straight trunk, wider at its foot, and feathery branches all round it: its wood and its leaves.
 
     high is its height and thick its radius. The lowest branches grow at the height bare, and below the top they get
-    longer by wide for each meter. A tree of any height has a branch every 0.21, leaves 0.35 to 0.75 long, and at the
-    ground a radius that is larger by 0.2.
+    longer by wide for each meter. A tree of any height, from more than 3 on, has a branch every 0.21, leaves 0.35 to
+    0.75 long, and at the ground a radius that is larger by 0.2.
     """
+    if not high > 3:
+        raise ValueError(f"This tree has to be higher than 3 m, not {high}")
     z = np.concatenate([[-0.4, 0, 0.3, 0.8, 1.6], np.linspace(3, high, 12)])
     radius = thick * (1 - z.clip(0) / (high + 0.4)) + 0.34 * np.exp(-(z + 0.4) / 0.7)
     wood = [tube(np.column_stack([0.004 * z.clip(0) ** 1.5, 0 * z, z]), radius, 18)]
@@ -184,7 +186,8 @@ def several(rng, name, make, count, *looks):
         pieces = make(rng)
         pieces = pieces if len(looks) > 1 else (pieces,)
         made.append([
-            studio.shape(name, *piece, look[k % len(look)], smooth) for piece, (look, smooth) in zip(pieces, looks)
+            studio.shape(name, *piece, look[k % len(look)], smooth)
+            for piece, (look, smooth) in zip(pieces, looks, strict=True)
         ])  # fmt: skip
     return made
 

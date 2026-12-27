@@ -1,7 +1,7 @@
 """The nineteen plates and the four spikes: thin blades and cones of horn, and the collar of skin at the foot of each.
 
 A plate is a Cone of the kit with a small height: at every height it has a front and a rear edge and a thickness. Its
-own frame has x ahead along its foot, y toward the outside and z up.
+own frame has x ahead along its foot, y to the left of the animal, on plates of both sides, and z up.
 """
 
 from functools import cache, cached_property
@@ -12,7 +12,7 @@ from scipy.spatial import cKDTree
 
 import body
 import bones
-from adult import SPEC
+from adult import SPEC, entries
 from sculptkit import horns, mesh, surface
 from sculptkit.field import Field
 from sculptkit.frames import Frame
@@ -107,7 +107,7 @@ class Faces:
         return map_coordinates(values, self._cells(x, z), order=1, mode="nearest")
 
 
-class Blade(horns.Cone):
+class Meshed(horns.Cone):
     """A plate as its mesh is laid.
 
     Vertices at even angles would lie far apart on its faces and crowd at its edges. Rows at even heights would cut off
@@ -161,13 +161,17 @@ class Plate:
     def __init__(self, row):
         self.row, self.number = row, row["number"]
         ahead, up = np.array(row["ahead"], float), np.array(row["up"], float)
+        if np.abs(np.array((ahead @ ahead, up @ up, ahead @ up)) - (1, 1, 0)).max() > 1e-3:
+            raise SystemExit(f"ahead and up of plate {self.number} in adult.json need the length 1 and a right angle")
         out = np.cross(up, ahead)
-        self.side = 1 if row["side"] == "left" else -1
+        self.side = 1 if row["base"][1] > 0 else -1
         self.place = Frame(np.array(row["base"], float), [ahead, out, up])
-        self.kind = next(name for name, c in SPEC["collars"].items() if self.number in c.get("plates", ()))
+        self.kind = next((name for name, c in entries("collars").items() if self.number in c.get("plates", ())), None)
+        name = next((name for name in bones.standing() if name.startswith(f"plate_{self.number:02d}")), None)
+        if self.kind is None or name is None:
+            raise SystemExit(f"Plate {self.number} needs a row in collars of adult.json and a bone in bones.npz")
         c = SPEC["collars"][self.kind]
         self.c = {k: v for k, v in c.items() if k not in OWN} | {"seed": self.number}
-        name = next(name for name in bones.standing() if name.startswith(f"plate_{self.number:02d}"))
         self.bone = self.place.back(bones.points(*bones.standing()[name], 5.0))
         self.faces = Faces(self.bone, SPEC["blade"]["warp"].get(str(self.number), [0, 0, 0]))
         self.cone = self._cone()
@@ -227,7 +231,7 @@ class Plate:
         rng, top = np.random.default_rng(300 + self.number), cone.at[-1]
         way = np.where(along > 0, z, 2 * top - z) / 1000
         worn = sum(size * np.sin(2 * np.pi * (way / wave + rng.uniform())) for wave, size in c["waves"])
-        for _ in range(rng.integers(*c["nicks"]["count"])):
+        for _ in range(rng.integers(*c["nicks"]["count"], endpoint=True)):
             at, wide, deep = (
                 rng.uniform(0.25, 1.75) * top / 1000,
                 *(rng.uniform(*c["nicks"][k]) for k in ("wide", "deep")),
@@ -282,7 +286,7 @@ class Plate:
 
     @cached_property
     def _sheath(self):
-        blade, top, edge = Blade(self.cone), self.cone.at[-1], horns.lowest(self.c)
+        blade, top, edge = Meshed(self.cone), self.cone.at[-1], horns.lowest(self.c)
         seen, root = np.interp((edge, edge - SPEC["blade"]["hidden"]), blade.heights, blade.at)
         around, apart = (np.interp(top, SIZES, size) for size in (ROUND, ROWS))
         v, f = horns.sheath(blade, self.place, seen, seen - root, 4 * round(around / 4), apart=(apart, 16), below=16)
@@ -300,6 +304,8 @@ class Spike:
     def __init__(self, row, number):
         self.row, self.number, self.side = row, number, 0
         d, whole, leaves = np.array(row["direction"], float), row["length"], row["in_the_skin"]
+        if abs(np.linalg.norm(d) - 1) > 1e-3:
+            raise SystemExit(f"The direction of the {row['name']} spike in adult.json needs the length 1")
         at = [leaves + share * (whole - leaves) for share in row["at"]]
         wide, high = np.array(row["front_to_back"], float), np.array(row["side_to_side"], float)
         mean = np.sqrt(wide * high)  # horns.bent() takes the middle of both widths, not the larger one.

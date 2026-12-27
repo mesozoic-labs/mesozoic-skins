@@ -55,14 +55,6 @@ def cuts():
     return at, lines + ends * (soft - lines)
 
 
-def place(x, share):
-    """Places on the skin of the stations: at x, and at a share of the way from the back to the belly."""
-    at, lines = cuts()
-    look = RegularGridInterpolator((at, np.linspace(0, 1, AROUND)), lines, bounds_error=False, fill_value=None)
-    x, share = np.broadcast_arrays(np.asarray(x, float), np.asarray(share, float))
-    return np.concatenate([x[..., None], look(np.stack([x, share], -1))], -1)
-
-
 def _row(at, lines, x):
     """The places of a cut between two others."""
     i = np.clip(np.searchsorted(at, x), 1, len(at) - 1)

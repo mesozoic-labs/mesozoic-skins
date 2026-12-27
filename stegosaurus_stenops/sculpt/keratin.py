@@ -13,7 +13,7 @@ from adult import SPEC, head_frame
 from colors import TONE
 from sculptkit import fibers, surface
 from sculptkit.fibers import Piece
-from sculptkit.pattern import noise, shade
+from sculptkit.pattern import mix, noise, shade
 
 BEAK = TONE["beak"], TONE["beak_edge"]
 
@@ -40,10 +40,10 @@ def _cutting(name):
     edge = np.array(SPEC["beak"]["upper"]["rim"]["edge"], float)  # The lower one closes inside the upper one.
     x, z = np.array(c["top"], float).T
     order = np.argsort(x)
-    return np.column_stack([edge[:, 0] - 3, 0.88 * edge[:, 1], np.interp(edge[:, 0] - 3, x[order], z[order])])
+    return np.column_stack([edge[:, 0] - 3, 0.8 * edge[:, 1], np.interp(edge[:, 0] - 3, x[order], z[order])])
 
 
-def horn_places(v, f, number):
+def horn_places(v, number):
     """What fibers.Horn has to know of each vertex: a dict with one value per vertex under each name."""
     side = np.where(v[:, 1] < 0, -1.0, 1.0)
     out = {name: np.zeros(len(v)) for name in ("side", "along", "left", "ahead", "up", "wide")} | {
@@ -79,19 +79,24 @@ def horn_painter():
 
 
 def hoof_places(v, f):
-    digits = [(feet.frame(part), digit) for part in feet.PARTS for digit in SPEC[part]["digits"].values()]
-    return fibers.hoof_places(v, f, digits)
+    return fibers.hoof_places(v, f, [one for part in feet.PARTS for one in feet.digits(part).values()])
 
 
 class Hooves:
-    """The painter of the hooves: horn of the kit, and the same mud on it as on the skin beside it."""
+    """The painter of the hooves: worn horn of the kit, and the same mud on it as on the skin beside it, but dry."""
 
     def __init__(self):
         self.horn = fibers.Hoof(TONE["hoof"], TONE["hoof_rim"], TONE["mud_dry"], TONE["mud_wet"], size=0.75)
 
     def __call__(self, spot):
         out, p = self.horn(spot), np.asarray(spot.p, np.float32)
-        color, relief, rough = hide.muddy(p, spot.n, out["color"], out["relief"], out["rough"] + 0.08, clings=0.4)
+        # The grooves are deeper than those of the kit, and dust lies in them.
+        worn = 1.4 * out["relief"]
+        color, relief, _ = hide.muddy(p, spot.n, out["color"], worn, out["rough"], clings=0.4)
+        # Dry mud does not shine. Only the upper edge does, faintly, where it is rubbed clean.
+        clean = surface.step(spot.high, 0.65, 1.05)
+        dust = (0.45 - 0.27 * clean) * surface.step(noise(p, 26, 3, 95) - worn, -0.5, 0.6)
+        color, rough = mix(color, TONE["mud_dry"], dust), 0.86 - 0.30 * clean
         # Dirt stays in the angle between horn and skin. So each hoof can be told from its toe.
         angle = np.exp(-(((spot.behind + 0.04 * noise(p, 14, 2, 93) - 0.96) / 0.08) ** 2))
         return out | {"color": color * (1 - 0.55 * angle)[:, None], "relief": relief - 0.6 * angle, "rough": rough}

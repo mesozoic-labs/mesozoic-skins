@@ -42,7 +42,7 @@ def skin():
 
 def add(f):
     c, h = SPEC["head"], head_frame().on(f)
-    h.volume(skin(), 2.5, blend=c["blend"])
+    h.volume(skin(), c["skin"]["spacing"], blend=c["blend"])
     rows = np.array(c["inside"], float)  # x, half width, bottom and top of what fills the head between the bones.
     middle = (rows[:, 2] + rows[:, 3]) / 2
     path, half = np.column_stack([rows[:, 0], 0 * middle, middle]), (rows[:, 3] - rows[:, 2]) / 2

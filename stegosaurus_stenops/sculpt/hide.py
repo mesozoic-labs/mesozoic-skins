@@ -45,7 +45,8 @@ def muddy(p, n, color, relief, rough, shut=0.0, clings=1.0):
     low, top = C["mud_reaches"]
     rear = 0.5 + 0.5 * np.clip(-n[:, 0], -1, 1)
     reach = p[:, 2] / top + 0.34 * noise(p, 120, 3, 83) + 0.16 * noise(p, 30, 2, 84) - 0.22 * (rear - 0.5)
-    cover = np.interp(reach, (low / top, 0.6, 1.0), (0.66, 0.36, 0.0)) + 0.16 * shut + 0.36 * noise(p, 15, 3, 85)
+    middle = max(0.6, 0.3 + 0.7 * low / top)  # However close the two heights are, it lies between them.
+    cover = np.interp(reach, (low / top, middle, 1.0), (0.66, 0.36, 0.0)) + 0.16 * shut + 0.36 * noise(p, 15, 3, 85)
     crust = clings * step(cover, 0.46, 0.80) * (1 - step(reach, 0.75, 1.05))
     film = 0.30 * (1 - step(reach, 0.15, 1.15))
     tone = 1.0 + 0.24 * noise(p, 50, 3, 86) + 0.12 * noise(p, 7, 2, 87) - 0.25 * shut
@@ -60,7 +61,7 @@ def muddy(p, n, color, relief, rough, shut=0.0, clings=1.0):
 class Hide:
     """The painter for atlas.bake().
 
-    Its spots bring along size, open, pixel, what accents.places() gives, and the strengths of the fine folds.
+    Its spots bring along size, pixel, what accents.places() gives, and the strengths of the fine folds.
     """
 
     def __init__(self, mosaic, skin, color):
@@ -71,11 +72,10 @@ class Hide:
         if grain.any():
             form.high[grain] = mosaic.grains.high
         form.groove[dome | grain] = 0.5
-        #: The true width of a groove, against which the color of one that is painted wider gets paler.
-        self.groove = form.groove.copy()
 
     def _relief(self, p, number, edge, gap, inward):
-        """The height of the scales in mm over the bottom of the grooves, and how far inside its scale each place lies."""
+        """The height of the scales in mm over the bottom of the grooves, and how far inside its scale each place lies,
+        from 0 at the groove to 1 on top."""
         wide, kind = self.form.across[number], self.mosaic.kind[number]
         z, away = self.form(number, edge, inward, gap)
         big = np.flatnonzero(kind != ORDINARY)
@@ -87,7 +87,7 @@ class Hide:
             # The grains are flat and a little pitted, the domes smooth.
             pits = step(noise(p[big], 3.4, 2, 28), 0.10, 0.45) * step(rim, 0.25, 0.6)
             z[big] -= np.where(own == GRAIN, 0.30, 0.07) * pits
-        return z, away, np.clip(away / (0.4 * wide), 0, 1)
+        return z, np.clip(away / (0.4 * wide), 0, 1)
 
     def _creases(self, p, spot):
         """The fine folds that run on between scales: how deep they are in mm, and from 0 to 1 how much of a fold."""
@@ -127,7 +127,7 @@ class Hide:
         # The scales are hardly larger than the pixels. Their grooves cannot be narrower than one.
         groove = self.form.groove[number]
         gap = np.maximum(groove, 0.42 * spot.pixel)
-        z, away, x = self._relief(p, number, edge, gap, inward)
+        z, x = self._relief(p, number, edge, gap, inward)
         # The skin under the scales is not even: soft lumps, and wrinkles finer than a scale that run on across them.
         lump = 0.9 * noise(p, 46, 3, 31) + 0.35 * noise(p, 15, 2, 32)
         lines = wrinkles(p, 8.5, (0.4, 0.1, 1.0), seed=95, length=2.6, bend=1.6, sharp=1.4)
@@ -144,7 +144,7 @@ class Hide:
         # Where a groove is painted wider than it is, it is so much paler. From afar the skin keeps its tone, and the
         # seams never join into a dark net.
         shut = np.exp(-((np.maximum(edge, 0) / np.maximum(1.0 * gap, 0.5 * spot.pixel)) ** 1.8))
-        dark = shut * np.sqrt(np.clip(self.groove[number] / gap, 0, 1)) * (1 - 0.45 * self.form.flat[number])
+        dark = shut * np.sqrt(groove / gap) * (1 - 0.45 * self.form.flat[number])
         dark *= np.clip(0.80 + 0.9 * noise(p, 38, 2, 33), 0.35, 1)
         color *= (1 - 0.38 * dark)[:, None]
         rough = 0.62 + 0.17 * shut + 0.10 * fold - 0.04 * step(x, 0.6, 1)

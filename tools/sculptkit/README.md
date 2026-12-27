@@ -71,11 +71,12 @@ Some of these tools have a relative among the others:
 
 ## How the skin gets its weights
 
-The `rigging.py` of each animal says how much each place of the skin moves with each bone. The Velociraptor and the
-octopus work that out from where a place lies. The Triceratops first gives every place to a part of the body and marks
-the skin between two parts as free. There `weigh` lets the skin share the movement of both, evenly over the surface and
-never through the air. So a leg cannot pull at the belly that it only comes close to. `blur` makes the result softer.
-`joints.divided` does both for any animal on four legs.
+The `rigging.py` of each animal says how much each place of the skin moves with each bone. The Velociraptor, the
+Stegosaurus and the two octopuses work that out from where a place lies. The Triceratops first gives every place to a
+part of the body and marks the skin between two parts as free. There `weigh` lets the skin share the movement of both,
+evenly over the surface and never through the air. So a leg cannot pull at the belly that it only comes close to. `blur`
+makes the result softer. `joints.divided` does both for any animal on four legs. Take the way of the Stegosaurus where
+two sides of the skin lie close together, as in a thin web or in the pocket behind it.
 
 A bone can list its flesh as cylinders. `owners` tells for any point which of these bones has the nearest flesh. The
 Velociraptor and the Triceratops find out with it how heavy each bone is.

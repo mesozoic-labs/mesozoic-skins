@@ -17,7 +17,8 @@ def _look():
 
 
 def dome():
-    """Places over the left eyeball: a forward and b up from the line of sight in mm, and a height over the ball."""
+    """A function that gives places over the left eyeball: a forward and b up from the line of sight in mm, and a height
+    over the ball. Then these three directions: forward, up and out."""
     c, out = SPEC["eye"], _look()
     ahead = np.cross(out, (0, 0, 1))
     ahead /= np.linalg.norm(ahead)

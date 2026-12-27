@@ -4,7 +4,8 @@ python check.py OUT/form.npz               sizes, outline, plates, feet, weight,
 python check.py OUT/form.npz --stations    every station of the outline as well
 
 The numbers of the evidence stand in the section "evidence" of adult.json. Nothing else reads that section, so a fault of
-the sculpt cannot hide in it.
+the sculpt cannot hide in it. What is in sight, the axes of the plates, the feet and the bones come from the scripts and
+adult.json as they are now: check a mesh before you change them.
 """
 
 import argparse
@@ -31,8 +32,13 @@ from sculptkit import crossing, horns, jaws, masses, measure, mesh, surface
 from sculptkit.mesh import section
 
 EVIDENCE = SPEC["evidence"]
+_MASSES = SPEC["movement"]["masses"]
 #: Density in kg/m3 of each part, as Dempsey et al. 2025 assume them, to allow for lungs and airways.
-DENSITY = {"head": 1000, "neck": 800, "trunk": 850, "tail": 1000, "limbs": 1000, "plates and spikes": 2000}
+DENSITY = dict.fromkeys(("head", "neck", "trunk", "tail", "limbs"), _MASSES["everything_else_kg_m3"]) | {
+    "neck": _MASSES["neck_kg_m3"],
+    "trunk": _MASSES["trunk_kg_m3"],
+    "plates and spikes": _MASSES["plates_and_spikes_kg_m3"],
+}
 #: The width in mm of the cells that are weighed. Plates are thinner than that and need finer ones.
 CELL, FINE = 15.0, 6.0
 #: In front of this x in mm there is nothing but head and throat.
@@ -101,8 +107,8 @@ def sizes(made, numbers):
     volume = sum(cubic for name, (cubic, _) in weight.items() if name != "plates and spikes")
     out = {
         "length": beak[:, 0].max() - v[:, 0].min(),
-        "back": max(middle(x, 1) for x in range(-400, 1, 40)),
-        "belly": min(middle(x, -1) for x in range(900, 1360, 30)),
+        "back": np.max([middle(x, 1) for x in range(-400, 1, 40)]),
+        "belly": np.min([middle(x, -1) for x in range(900, 1360, 30)]),
         "hips": width(500, 1100),
         "ribs": width(950, 900),
         "waist": width(200, 1100),
@@ -196,14 +202,16 @@ def soles(made):
 
 def bony(made):
     """How many mm of skin and flesh lie over each place where the evidence has bone close under the skin: {name: mm}."""
-    out = {}
+    out, inside = {}, measure.Flesh(measure.Probe(*made["hide"]))
     for name, *place in EVIDENCE["bony_points"]["rows"]:
-        out[name] = np.linalg.norm(made["hide"][0] - place, axis=1).min()
+        far = np.linalg.norm(made["hide"][0] - place, axis=1).min()
+        out[name] = far if np.array(place, float) in inside else -far  # Below zero it lies outside.
     return out
 
 
 def limb_cuts(made):
-    """The left limbs at the level cuts of the evidence. Rows of (limb, z, wanted, got): rear, front, inner, outer."""
+    """The left limbs at those level cuts of the evidence that lie between sole and trunk: behind from 30 to 790 mm, in
+    front from 50 to 660 mm. Rows of (limb, z, wanted, got): rear, front, inner, outer."""
     v = np.vstack([made["hide"][0], made["hooves"][0]])
     f = np.vstack([made["hide"][1], made["hooves"][1] + len(made["hide"][0])])
     rows = []
@@ -232,7 +240,8 @@ def blades(made, numbers):
         q = plate.place.back(p)
         rim = v[f[(own[f[:, 0]] == number) & (free[f].any(1) & ~free[f].all(1))]].reshape(-1, 3)
         away = np.linalg.svd(p - p.mean(0), full_matrices=False)[2][2]
-        lean = np.rad2deg(np.arcsin(abs(away[2]) / np.linalg.norm(away)))
+        away = away * np.sign(away[1]) * plate.side  # Toward the outside: it points down where the plate leans outward.
+        lean = np.rad2deg(np.arcsin(-away[2] / np.linalg.norm(away)))
         height = q[:, 2].max() - np.median(plate.place.back(rim)[:, 2])
         out[number] = height, np.ptp(q[:, 0]), lean, p[p[:, 2].argmax()]
     return out
@@ -276,7 +285,10 @@ def under_skin():
     lower jaw are taken as they were set straight.
     """
     out, skull = {}, head_frame()
+    there = tuple(f"plate_{row['number']:02d}" for row in SPEC["plates"]["rows"])
     for name, (v, _) in skeleton.standing().items():
+        if name.startswith("plate") and not name.startswith(there):
+            continue  # Its plate was taken out of adult.json.
         if not (name.endswith("_R") and name[:-2] in skeleton.bones.LIMBS):
             v = skull(skeleton.bones.straight(name, skull)[0]) if name in ("skull", "jaw") else v
             depth = np.maximum(-flesh()(v), horns.depth(v, animal.covers()))
@@ -312,15 +324,17 @@ def whole(made):
     return out
 
 
-def crossed(made):
+def crossed(made, numbers):
     """How many edges of plates, spikes, beaks, hooves and teeth run through another place of their own kind.
 
-    The two halves of the beak lie in each other a little while the mouth is closed, so each piece of horn is alone.
+    The two halves of the beak lie in each other a little while the mouth is closed, and the roots of the two rear
+    spikes inside the tail. So each piece of horn is alone, and then come all spikes as far as they can be seen.
     """
     count = {name: len(crossing.itself(*made[name])) for name in ("plates", "hooves", "teeth")}
     v, f = made["horn"]
-    own = surface.pieces(f, len(v))[1][f[:, 0]]
-    pieces = (np.unique(f[own == i], return_inverse=True) for i in range(own.max() + 1))
+    own, free = numbers["horn"][f[:, 0]], (flesh()(v) > 0)[f].any(1)
+    parts = [*(own == i for i in range(own.max() + 1)), (own > 1) & free]
+    pieces = (np.unique(f[some], return_inverse=True) for some in parts)
     return count | {"beaks and spikes": sum(len(crossing.itself(v[used], new.reshape(-1, 3))) for used, new in pieces)}
 
 
@@ -369,11 +383,13 @@ def bent(made, limits=(45, 60, 90)):
     return [int((bend[sharp][visible] > limit).sum()) for limit in limits], middle[visible]
 
 
-def beak(made, numbers, angles=(0, 3, 6, 9, 12, 16, 20)):
+def beak(made, numbers, angles=(0, 3, 6, 9, 12, 16)):
     """How near in mm the lower beak comes to the upper one while the mouth opens. Rows of (degrees, distance)."""
     v, f = made["horn"]
     own, local = numbers["horn"], head_frame().back(v)
     away = mesh.Solid(local, f[own[f[:, 0]] == 0], 1.0)
+    opens = SPEC["mouth"]["opens"]
+    angles = *(angle for angle in angles if angle < opens), opens
     return [(angle, away(jaws.turned(local[own == 1], hinge(), angle)).min()) for angle in angles]
 
 
@@ -410,12 +426,13 @@ def report(made, numbers, stations=False):
         for name, a in zip(("bottom", "top", "half width"), off.T)
     )
     print(f"\nbody against its {len(rows)} stations in the evidence, in mm on average: {text}")
-    least, known = EVIDENCE["stations"]["let_pass"]["mm"], off[:, :3][np.isfinite(off[:, :3])]
-    print(f"  {(np.abs(known) <= least).sum()} of {len(known)} heights and widths lie within {least} mm")
+    most, known = EVIDENCE["stations"]["let_pass"], off[:, :3][np.isfinite(off[:, :3])]
+    print(f"  {(np.abs(known) <= most['mm']).sum()} of {len(known)} heights and widths lie within {most['mm']} mm")
     share = np.array([got[3] / want[3] - 1 for _, want, got in rows if want[3] > 0.002])
     print(
         f"area of the stations without limbs: {100 * np.nanmean(share):+.1f}% on average, {100 * np.nanmin(share):+.0f} to {100 * np.nanmax(share):+.0f}%"
     )
+    print(f"  {(np.abs(share) <= most['area']).sum()} of {np.isfinite(share).sum()} lie within {most['area']:.0%}")
     for limb in ("hind", "fore"):
         off = np.array([got - want for name, _, want, got in cuts if name == limb])
         text = ", ".join(
@@ -470,7 +487,7 @@ def report(made, numbers, stations=False):
     table.row("stations of the evidence without any skin", sum(np.isnan(got).all() for *_, got in rows), 0, "", 0, 0)
     for name, (pieces, wanted) in whole(made).items():
         table.row(f"closed pieces of the {name}", pieces, wanted, "", wanted, wanted)
-    for name, count in crossed(made).items():
+    for name, count in crossed(made, numbers).items():
         table.row(f"places where {name} pass through each other or themselves", count, 0, "", 0, 0)
     bare = uncovered(made, numbers)
     table.row("vertices of the plates that lie bare under the edge of their collar", sum(bare.values()), 0, "", 0, 0)

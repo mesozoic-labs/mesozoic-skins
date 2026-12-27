@@ -114,7 +114,8 @@ class Horn:
 
 
 def hoof_places(v, f, digits):
-    """For each vertex of the hooves: which hoof, how far behind its tip, how far across, and its height, all as shares.
+    """For each vertex of the hooves: which hoof, how far behind its tip, how far across, and its height, all three as
+    shares, and how long this hoof is in mm.
 
     digits lists the hooves of the left side as pairs: the frame of the foot, and the digit as limbs.py describes it.
     Hoof wants the result in carry.

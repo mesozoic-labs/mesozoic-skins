@@ -146,9 +146,9 @@ def laid(ground, share, valley):
         longer = np.interp(chance[:, 2], (0, 1), row["longer"])
         high = row["stands"] * np.interp(chance[:, 3], (0, 1), (0.8, 1.2))  # None as high as the next.
         found.append((place, width, gap, np.full(len(place), float(row["corners"])), longer, high))
-    place, *rows = (np.concatenate(rows) for rows in zip(*found))
-    if not len(place):
+    if not sum(len(place) for place, *_ in found):
         return None
+    place, *rows = (np.concatenate(rows) for rows in zip(*found))
     kept, place, normal, _ = apart(ground, place, rows[0], rows[0] + rows[1], valley)
     width, gap, sharp, longer, high = (values[kept] for values in rows)
     # None lies in a fold, on the ear or on a lid.

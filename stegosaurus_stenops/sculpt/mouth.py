@@ -25,9 +25,8 @@ RINGS, ROUND_A_TOOTH = ((-0.9, 0.5, 0.7, 1.0), (0.0, 0.62, 1.0, 0.45), (0.4, 1.0
 
 @cache
 def mouth():
-    (rear, *_), (front, wide, _) = (
-        BOX  # The maps reach a little beyond the box, at 2 mm along the head and 1 mm across.
-    )
+    (rear, *_), (front, wide, _) = BOX
+    # The maps reach a little beyond the box, at 2 mm along the head and 1 mm across.
     maps = {"start": (rear - 4.0, 0.0), "spacing": (2.0, 1.0), "count": ((front - rear) // 2 + 3, wide + 10)}
     return Mouth(SPEC["mouth"], SPEC["mouth"]["lip"], hinge(), slit=SLIT, **maps)
 

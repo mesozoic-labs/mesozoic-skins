@@ -44,7 +44,7 @@ def rows(name):
     down = np.clip(out[:, :1], 0, 1)
     above, below = np.array(c["most"], float)
     out[:, 4:] = np.minimum(out[:, 4:], above + down * (below - above))
-    above, below = np.array(c["under"], float)  # On its outside, all round, behind and in front.
+    above, below = np.array(c["under"], float)  # On its outer side alone, on both sides, behind and in front.
     under = above + down * (below - above)
     out[:, 2] -= under[:, 0] / 2
     out[:, 3] -= under[:, 0] / 2

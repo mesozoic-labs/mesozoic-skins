@@ -32,14 +32,14 @@ class Field(field.Field):
         """The distance at each point and its gradient."""
         step = 0.5 * self.grain
         d = self._measured((points[:, None] + step * CORNERS).reshape(-1, 3)).reshape(-1, 5)
-        self._last = self._made(), points.copy(), d[:, 0]
+        self._last = self._made(), points.copy(), d[:, 0].copy()
         return d[:, 0], (d[:, 1:, None] * CORNERS[1:]).sum(1) / (4 * step)
 
     def __call__(self, points):
         # The kit often asks for the gradient and then for the distance at the same points.
         made, at, d = self._last
         if made == self._made() and np.array_equal(at, points):
-            return d
+            return d.copy()
         return self._measured(np.asarray(points, float))
 
     def gradient(self, points):

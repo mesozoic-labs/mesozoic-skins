@@ -32,7 +32,8 @@ class Placed(NamedTuple):
 
 
 def folds(field, least, widest):
-    """The bottoms of all folds that were pressed into the sculpt, on both sides: points a few mm apart, one list each.
+    """The lines on which all folds were pressed into the sculpt, on both sides: points a few mm apart, one list each.
+    They lie on the skin as it was before the fold. Its bottom lies deeper, by up to the depth of the fold.
 
     A fold counts where it is deeper than least. Broad soft furrows between muscles, wider than widest, are no folds of
     the skin and are left out.
@@ -82,7 +83,8 @@ def _beside_folds(ground, skin, lines, rng):
 
 
 def in_row(line, widths, gaps):
-    """Places for scales of these widths one behind the other along a line, with these gaps between them."""
+    """Places for scales of these widths one behind the other along a line, with these gaps between them, one less than
+    there are scales. On a line that is too short they all move together, until the last one still lies on it."""
     way = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(line, axis=0), axis=1))])
     ends = np.cumsum(np.r_[0, widths] + np.r_[0, gaps, 0][: len(widths) + 1])
     middle = ends[1:] - widths / 2
@@ -179,7 +181,7 @@ def lay(ground, skin, lines, chosen, broad, rng, seed, rounds=3, say=print):
         if around is None:
             return np.zeros(len(place), bool)
         away, which = around.query(place, k=min(3, len(big.place)), workers=2)
-        return (away < 66 / 115 * big.width[which]).reshape(len(place), -1).any(1)
+        return (away < 66 / scales.BROAD * big.width[which]).reshape(len(place), -1).any(1)
 
     held = [np.zeros((0, 3))] * 2 + [np.zeros(0, int), np.zeros((0, 3)), np.zeros(0)]
     if lines:

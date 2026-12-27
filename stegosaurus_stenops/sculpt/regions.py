@@ -39,7 +39,8 @@ FAR = 1e3
 @cache
 def _collars():
     """Places on the edge of the skin of each plate and spike, and how many mm the skin of its collar reaches from there:
-    over its folds, which adult.json gives, or on a small plate not quite as far."""
+    over its folds, or on a small plate not quite as far. Whoever moves the last fold of a collar in adult.json has to
+    change the number here too."""
     places, reach = [], []
     for one, _, sides in plates.every():
         line = plates.skin_line(one, 120)
@@ -59,8 +60,8 @@ def _hooves():
     """Places on the edge of the skin on each hoof of the left feet."""
     made = []
     for part in feet.PARTS:
-        for digit in SPEC[part]["digits"].values():
-            made.append(feet.frame(part)(animal.finely(limbs.skin_edge(feet.flesh(digit)))))
+        for own, digit in feet.digits(part).values():
+            made.append(own(animal.finely(limbs.skin_edge(feet.flesh(digit)))))
     return cKDTree(np.vstack(made))
 
 
@@ -92,8 +93,8 @@ class Places:
     """Where points of the skin lie on the animal. Both sides count as the left one."""
 
     def __init__(self, points, normals):
-        self.side, self.there = np.where(points[:, 1] < 0, -1.0, 1.0), points
-        mirror = np.column_stack([1 + 0 * self.side, self.side, 1 + 0 * self.side])
+        side, self.there = np.where(points[:, 1] < 0, -1.0, 1.0), points
+        mirror = np.column_stack([1 + 0 * side, side, 1 + 0 * side])
         self.p, self.n = points * mirror, normals * mirror
         self.x, self.y, self.z = self.p.T
         x, low, high = np.array(SPEC["stations"]["rows"], float)[:, :3].T

@@ -165,7 +165,7 @@ def pixels_at(v, f, uv, size):
 
 
 @njit(cache=True, parallel=True)
-def _rasterize(uv, size, face, bary):
+def rasterize(uv, size, face, bary):
     """The triangle under each pixel center and the weights of its last two corners. Row 0 is the image top."""
     for f in prange(len(uv)):
         x0, y0 = uv[f, 0, 0] * size - 0.5, (1 - uv[f, 0, 1]) * size - 0.5
@@ -208,7 +208,7 @@ def bake(v, f, uv, size, painter, normal, carry=None, openness=None, depth=0.55,
     many pixels are painted at once.
     """
     face, bary = np.full((size, size), -1, np.int32), np.zeros((size, size, 2), np.float32)
-    _rasterize(np.asarray(uv, np.float64), size, face, bary)
+    rasterize(np.asarray(uv, np.float64), size, face, bary)
     where = np.flatnonzero(face.ravel() >= 0)
     carry = {"p": v, "n": normal, **(carry or {})}
     carry = {name: np.asarray(values, np.float32) for name, values in carry.items()}
@@ -284,6 +284,8 @@ def save_small(folder, name, images, step, quality=93):
     """
     folder = Path(folder)
     folder.mkdir(parents=True, exist_ok=True)
+    if other := set(images) - {"color", "lit", "rough", "relief"}:
+        raise ValueError(f"save_small() has no file for {', '.join(sorted(other))}")
     images, relief = dict(images), np.round(images["relief"] / step)
     for key, stem in (("color", "color"), ("lit", "mujoco")):
         if key in images:

@@ -57,7 +57,7 @@ class Walk(walk.Walk):
         """The turns of the back. Hips and shoulders turn to the side and roll with the legs that they carry, the
         shoulders later than the hips. Every place between them is a little later than the one behind it."""
         (yaw, when), (roll, lag) = self.c["body"]["yaw"], self.c["body"]["roll"]
-        c, lively = self.c["back"], 1 + self.c["uneven"]["body"] * np.cos(FULL * self.t / self.c["strides"] + 2.2)
+        c, lively = self.c["back"], self.lively
         far = np.linspace(0, 1, len(BACK) + 1)
         for way, (most, at), (most_ahead, at_ahead) in (
             ("yaw", (yaw, when), c["yaw"]),
@@ -72,8 +72,8 @@ class Walk(walk.Walk):
             self.turns |= {f"{name}_{way}": b - a for name, a, b in zip(BACK, turned, turned[1:])}
 
     def hold_tail(self):
-        """The first pieces of the tail take back most of what the trunk pitches, so that the rest of this long and
-        heavy beam stays level while the hips go up and down."""
+        """The first pieces of the tail take back what the trunk pitches, by the share that adult.json gives in holds.
+        So the rest of this long and heavy beam stays level while the hips go up and down."""
         share, pieces, late = self.c["tail"]["holds"]
         part = ease(np.arange(1, pieces + 1) / (pieces + 1)) * (1 - ease(np.arange(pieces) / pieces))
         pitch = self.angles[:, 1] - self.angles[:, 1].mean()
@@ -119,19 +119,18 @@ class Walk(walk.Walk):
         #: How much each piece takes part: in the turns that are taken back, in the swing of the neck, and in the look.
         far = np.arange(1, 8) / 7
         swing, looks = np.array((0.3, 0.6, 0.85, 1, 1, 0.85, 0.15)), np.array((0.05, 0.13, 0.24, 0.36, 0.5, 0.68, 1))
-        out, last = {}, turned.T
+        out, last = {}, turned.T[:2]
         for name, share, bend, part, low in zip(pieces, far, swing, looks, np.cumsum(c["carried"]), strict=True):
             seen = part * look(c["follows"] * (1 - share))
-            yaw, pitch, roll = ((1 - share) * self.late(x, c["late"] * share) for x in turned.T)
+            yaw, pitch = ((1 - share) * self.late(x, c["late"] * share) for x in turned.T[:2])
             now = np.stack([
                 yaw - bend * self.late(aside, c["late"]) + np.deg2rad(most) * seen,
                 pitch
                 + bend * (self.late(up, c["late"]) + nod)
                 + 0.35 * share * nod
                 + np.deg2rad(low - lifts * seen),
-                roll,
             ])  # fmt: skip
-            for kind, x in zip(("yaw", "pitch"), now - last):
+            for kind, x in zip(("yaw", "pitch"), now - last, strict=True):
                 out[f"{name}_{kind}"] = x
             last = now
         # The neck has no joints that roll. The skull takes back what the shoulders roll, a little late.

@@ -81,7 +81,7 @@ def prepare(form, lines, seen, say=print):
         regions.Places(mosaic.center, mosaic.normal), share[mosaic.vertex], mosaic.chance, mosaic.kind
     )
     return SimpleNamespace(
-        v=v, f=f, n=normal, places=places, share=share, open=seen, size=skin.size, jaw=jaw, mosaic=mosaic,
+        v=v, f=f, n=normal, places=places, share=share, open=seen, size=skin.size, jaw=jaw,
         painter=hide.Hide(mosaic, skin, color),
     )  # fmt: skip
 
@@ -99,7 +99,7 @@ def cut(made, say=print):
 
 def carried(made):
     """What the painter of the hide wants to know at each vertex."""
-    return {"size": made.size, "open": made.open} | hide.creased(made.share) | accents.places(made.places, made.v)
+    return {"size": made.size} | hide.creased(made.share) | accents.places(made.places, made.v)
 
 
 def paint_hide(made, part, carry, size):
@@ -115,7 +115,7 @@ def paint_piece(form, name, size):
         where, painter = {"number": form["plates_number"]}, blades.Plates()
         label, fine = blades.charts(v, f, form["plates_number"])
     elif name == "horn":
-        where, painter = keratin.horn_places(v, f, form["horn_number"]), keratin.horn_painter()
+        where, painter = keratin.horn_places(v, form["horn_number"]), keratin.horn_painter()
         label, fine = keratin.horn_charts(v, f, where)
     elif name == "hooves":
         where, painter = keratin.hoof_places(v, f), keratin.Hooves()

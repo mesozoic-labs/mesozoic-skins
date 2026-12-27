@@ -82,7 +82,11 @@ class Prints:
     def press(self, x, y, z, step, gap=0.0):
         """The ground z after one more step of the walk, and how damp it is there: for tracks.tread(). What lies on the
         ground keeps this gap."""
-        high, clear, fresh = self(x, y, [(self.feet[step.foot] + (*step.shift, 0), 0)])
+        a, b, r = self.feet[step.foot].T
+        turn = np.round(step.turn, 6)  # What is smaller is only what the solver of the walk left over.
+        ahead, left, less, sin = a - step.bone[0], b - step.bone[1], np.cos(turn) - 1, np.sin(turn)
+        circles = np.column_stack([a + less * ahead - sin * left, b + sin * ahead + less * left, r])
+        high, clear, fresh = self(x, y, [(circles + (*step.shift, 0), 0)])
         return z * clear + high + gap * (1 - clear), self.damp * fresh
 
     def flatten(self, x, y, z, step):
@@ -91,7 +95,8 @@ class Prints:
 
 
 def lines(parts, reach, count=70):
-    """Places of grid lines along one axis. parts are (from, to, spacing). Over reach beyond them they lie wider."""
+    """Places of grid lines along one axis. parts are (from, to, spacing). Beyond them they lie wider and wider, over
+    1.1 times reach on both sides."""
     inner = np.concatenate([np.arange(*part) for part in parts])
     grow = np.linspace(0, 1, count + 1)[1:]
     grow = 0.10 * grow + grow**3.2

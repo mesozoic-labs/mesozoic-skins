@@ -1,13 +1,13 @@
 {
   "about": {
     "animal": "Stegosaurus stenops, the skeleton NHMUK PV R36730 in London, called Sophie: a young adult, 5.7 m from beak to tail tip, 1.32 m wide at the hips, about 1.7 tonnes",
-    "units": "joints, skeleton and movement are in meters, everything else is in millimeters, angles in degrees. The section evidence names its units",
+    "units": "joints, skeleton and movement are in meters, everything else is in millimeters, angles in degrees. In the section evidence the sizes name their units, and its tables are in millimeters unless a column says otherwise",
     "frame": "origin on the ground below the midpoint between the hips; x forward, y to the left, z up",
     "head_frame": "parts of the head are given on the skull: zero is the foremost bone of the beak, x runs forward along the skull, y to the left. The section head says where that place lies and how the skull is tilted",
     "foot_frames": "hands and feet are given on the ground: zero below ankle or wrist, x forward along the foot, which is turned outward by turned_out, y outward",
     "sides": "bones, joints, horn of beak and spikes, and the places of all muscles are the same on both sides. Folds, creases round the eyes and the mouth, pads of the feet, and the wear of horn are not. No two plates are alike",
     "words": "measured: a source was opened and gives the number, or it was read off a published figure or scan with its own scale. estimated: scaled, computed or taken from relatives. chosen: no fossil decides it. range: what can be defended; where the evidence gives none, it is the tolerance of the check",
-    "changing": "Joints, stations, limb_slices, and place and slope of the head are one pose of one skeleton: they move together, with the muscles and folds that lie on them, or not at all. So do the tables of the mouth. The other ranges of the form were tried at both ends, one number at a time",
+    "changing": "Joints, stations, limb_slices, place and slope of the head, turned_out, digits and column of the feet, and base, axes and direction of plates and spikes are one pose of one skeleton. bones.npz holds its bones in this pose, and no number here moves them: change these together with the bones and with the muscles and folds that lie on them, or not at all. The tables of the mouth belong together too. The other ranges of the form were tried at both ends, one number at a time",
     "scan_changes": [
       "The mount was taken apart bone by bone and set up again in a standing pose; one unit of the file is 10 m",
       "Only the scanned limbs of one side are used, on both sides: the left foreleg is a mirror image of the right one. The shoulder blades are turned 8 degrees inward, the lower ends of the ribs D3 to D9 are bent in, and both hind feet are turned 20 degrees outward",
@@ -69,12 +69,12 @@
     "head": [2.483, 0.0, 1.239],
     "jaw_joint": [2.489, 0.062, 1.14],
     "basis": "estimated: joint places on the posed scan. The pose is chosen",
-    "confidence": "high for the lengths between joints, middle for the pose",
+    "confidence": "high for the lengths between joints, medium for the pose",
     "range": {"hip": "height 1.45 to 1.51", "shoulder": "height 0.76 to 0.90"},
     "sources": ["scan (bones taken apart and posed)", "maidment2015 (lengths of the bones)"],
     "notes": [
       "left side, in meters. The training model of the main project uses the same places: do not move one alone",
-      "toe and finger: the joint between foot and digit"
+      "toe and finger: the joint between foot and digit. Only toe_base_III moves anything: the toes turn as one piece, and so do the fingers, half way between finger_base_II and finger_base_III (see skeleton). The others are for the reader"
     ]
   },
   "stations": {
@@ -293,7 +293,7 @@
       ]
     ],
     "basis": "estimated: drawn round the posed bones of the scan, with muscle after living animals",
-    "confidence": "middle",
+    "confidence": "medium",
     "range": "skin 10 mm higher, lower or wider, area 5 percent more or less",
     "sources": [
       "scan (the bones)",
@@ -301,7 +301,7 @@
       "dempsey2025 (volume with flesh)"
     ],
     "notes": [
-      "upright cuts through trunk, neck and tail in mm: x, bottom, top and area in square meters, and for each the half widths at the shares of the height that heights gives",
+      "upright cuts through trunk, neck and tail in mm: x, bottom and top, and for each the half widths at the shares of the height that heights gives. The area in square meters is for the reader: no script takes it",
       "they are the size of the body, not its form: body.py lays the core inside them and the muscles on it"
     ]
   },
@@ -325,11 +325,11 @@
       [50, 1125, 1362, 110, 430, 0], [0, 1132, 1350, 125, 418, 0]
     ],
     "basis": "estimated: drawn round the posed limb bones of the scan",
-    "confidence": "middle",
+    "confidence": "medium",
     "range": "15 mm to each side",
     "sources": ["scan"],
     "notes": [
-      "level cuts through the left legs in mm: height, rear, front, inner and outer edge, and by how many degrees the cut is turned outward about the upright line through the ankle",
+      "level cuts through the left legs in mm: height, rear, front, inner and outer edge, and by how many degrees the cut is turned outward about the upright line through the ankle, which is for the reader: no script takes it",
       "the left foreleg of the mount and both hands are replicas"
     ]
   },
@@ -337,12 +337,10 @@
     "rows": [
       {
         "number": 1,
-        "side": "right",
         "body": "cervicals_6",
         "base": [2399, -12, 1297],
         "up": [-0.2482, -0.0872, 0.9648],
         "ahead": [0.9685, 0.0, 0.2491],
-        "in_the_skin": 33,
         "thickness": [15, 12, 8],
         "outline": [
           [2.8, 107.2], [-1.2, 107.4], [-5.2, 107.1], [-9.1, 106.3], [-12.8, 104.7], [-16, 102.2], [-18.3, 99],
@@ -359,12 +357,10 @@
       },
       {
         "number": 2,
-        "side": "left",
         "body": "cervicals_6",
         "base": [2351, 12, 1280],
         "up": [-0.2868, 0.0872, 0.954],
         "ahead": [0.9577, 0.0, 0.2879],
-        "in_the_skin": 36,
         "thickness": [11, 14, 10],
         "outline": [
           [2.4, 117.9], [-1.6, 118], [-5.6, 117.3], [-9.3, 115.8], [-12.6, 113.6], [-15.6, 111], [-18.2, 107.9],
@@ -381,12 +377,10 @@
       },
       {
         "number": 3,
-        "side": "right",
         "body": "cervicals_6",
         "base": [2299, -14, 1266],
         "up": [-0.2934, -0.0872, 0.952],
         "ahead": [0.9557, 0.0, 0.2945],
-        "in_the_skin": 36,
         "thickness": [19, 14, 8],
         "outline": [
           [4.4, 117.1], [0.4, 116.9], [-3.4, 115.8], [-7.3, 114.7], [-11.1, 113.7], [-14.9, 112.3], [-18, 109.9],
@@ -404,12 +398,10 @@
       },
       {
         "number": 4,
-        "side": "left",
         "body": "cervicals_5",
         "base": [2242, 13, 1247],
         "up": [-0.2941, 0.1045, 0.95],
         "ahead": [0.9553, 0.0, 0.2958],
-        "in_the_skin": 39,
         "thickness": [14, 13, 9],
         "outline": [
           [-15.3, 130.4], [-19.3, 130.3], [-23.2, 129.4], [-26.6, 127.3], [-29.4, 124.4], [-31.1, 120.8],
@@ -428,12 +420,10 @@
       },
       {
         "number": 5,
-        "side": "right",
         "body": "cervicals_5",
         "base": [2158, -20, 1226],
         "up": [-0.2786, -0.1392, 0.9503],
         "ahead": [0.9596, 0.0, 0.2813],
-        "in_the_skin": 35,
         "thickness": [30, 23, 10],
         "outline": [
           [-58.3, 126.4], [-62.3, 126.5], [-66.3, 126.1], [-70.2, 125.4], [-74.1, 124.6], [-78, 123.6],
@@ -457,12 +447,10 @@
       },
       {
         "number": 6,
-        "side": "left",
         "body": "cervicals_4",
         "base": [2034, 19, 1191],
         "up": [-0.2213, 0.2588, 0.9402],
         "ahead": [0.9734, 0.0, 0.2291],
-        "in_the_skin": 35,
         "thickness": [21, 17, 9],
         "outline": [
           [-13.7, 134.8], [-17.7, 134.9], [-21.7, 134.7], [-25.7, 134.3], [-29.7, 134.2], [-33.7, 134.4],
@@ -488,12 +476,10 @@
       },
       {
         "number": 7,
-        "side": "right",
         "body": "cervicals_3",
         "base": [1882, -17, 1150],
         "up": [-0.0664, -0.2419, 0.968],
         "ahead": [0.9977, 0.0, 0.0684],
-        "in_the_skin": 52,
         "thickness": [20, 15, 11],
         "outline": [
           [1, 282.5], [-4.8, 282.1], [-10.5, 280.9], [-15.9, 278.9], [-21.2, 276.4], [-26.4, 273.8], [-31.6, 271.2],
@@ -520,12 +506,10 @@
       },
       {
         "number": 8,
-        "side": "left",
         "body": "cervicals_2",
         "base": [1704, 18, 1167],
         "up": [0.2667, 0.225, 0.9371],
         "ahead": [0.9618, 0.0, -0.2738],
-        "in_the_skin": 67,
         "thickness": [30, 16, 14],
         "outline": [
           [-6.6, 379.8], [-14.4, 380.6], [-22.2, 380.7], [-30, 380.1], [-37.8, 379], [-45.4, 377.3], [-52.6, 374.2],
@@ -553,12 +537,10 @@
       },
       {
         "number": 9,
-        "side": "right",
         "body": "back_5",
         "base": [1479, -10, 1302],
         "up": [0.5612, -0.2419, 0.7916],
         "ahead": [0.8158, 0.0, -0.5784],
-        "in_the_skin": 83,
         "thickness": [26, 16, 14],
         "outline": [
           [-1.8, 497.1], [-12, 497.8], [-22.2, 497.5], [-32.3, 495.8], [-41.8, 492.1], [-50.4, 486.5], [-57.4, 479.1],
@@ -585,12 +567,10 @@
       },
       {
         "number": 10,
-        "side": "left",
         "body": "back_4",
         "base": [1161, 12, 1516],
         "up": [0.4018, 0.225, 0.8877],
         "ahead": [0.911, 0.0, -0.4123],
-        "in_the_skin": 89,
         "thickness": [34, 22, 18],
         "outline": [
           [12.1, 535.6], [1.1, 535.5], [-9.7, 533.1], [-20, 529.1], [-29.8, 524.1], [-39.5, 518.7], [-48.9, 513],
@@ -619,12 +599,10 @@
       },
       {
         "number": 11,
-        "side": "right",
         "body": "back_2",
         "base": [730, -12, 1675],
         "up": [0.2103, -0.2588, 0.9428],
         "ahead": [0.976, 0.0, -0.2177],
-        "in_the_skin": 84,
         "thickness": [26, 16, 12],
         "outline": [
           [-116.3, 504.1], [-126.7, 503.7], [-136.8, 501.2], [-146.3, 497], [-155.2, 491.6], [-163.5, 485.4],
@@ -655,12 +633,10 @@
       },
       {
         "number": 12,
-        "side": "left",
         "body": "trunk",
         "base": [253, 14, 1734],
         "up": [0.101, 0.2419, 0.965],
         "ahead": [0.9946, 0.0, -0.1041],
-        "in_the_skin": 88,
         "thickness": [33, 17, 12],
         "outline": [
           [-159.9, 524.3], [-170.8, 524.3], [-181.5, 522.9], [-192.1, 520.4], [-202.2, 516.6], [-211.6, 511.2],
@@ -690,12 +666,10 @@
       },
       {
         "number": 13,
-        "side": "right",
         "body": "caudals_1",
         "base": [-257, -24, 1783],
         "up": [-0.0245, -0.1908, 0.9813],
         "ahead": [0.9997, 0.0, 0.025],
-        "in_the_skin": 111,
         "thickness": [23, 20, 14],
         "outline": [
           [-294.3, 658.4], [-308, 659], [-321.5, 657.3], [-334.6, 653.4], [-347.5, 648.7], [-360, 643.4],
@@ -725,12 +699,10 @@
       },
       {
         "number": 14,
-        "side": "left",
         "body": "caudals_4",
         "base": [-774, 20, 1783],
         "up": [-0.0624, 0.225, 0.9724],
         "ahead": [0.9979, 0.0, 0.064],
-        "in_the_skin": 104,
         "thickness": [41, 22, 19],
         "outline": [
           [-252.7, 619.5], [-265.6, 619.1], [-278, 615.8], [-290.1, 611.2], [-301.5, 605.2], [-310.9, 596.4],
@@ -762,12 +734,10 @@
       },
       {
         "number": 15,
-        "side": "right",
         "body": "caudals_6",
         "base": [-1260, -19, 1733],
         "up": [-0.1161, -0.225, 0.9674],
         "ahead": [0.9929, 0.0, 0.1191],
-        "in_the_skin": 95,
         "thickness": [32, 17, 13],
         "outline": [
           [-108.2, 566.4], [-119.9, 567.1], [-131.4, 564.4], [-142, 559.3], [-151.7, 552.7], [-160.3, 544.5],
@@ -795,12 +765,10 @@
       },
       {
         "number": 16,
-        "side": "left",
         "body": "caudals_8",
         "base": [-1672, 23, 1719],
         "up": [-0.117, 0.1908, 0.9746],
         "ahead": [0.9929, 0.0, 0.1191],
-        "in_the_skin": 67,
         "thickness": [38, 20, 14],
         "outline": [
           [-159.2, 398.6], [-167.5, 399.2], [-175.7, 399.3], [-184, 399], [-192.3, 398], [-200.5, 396.9],
@@ -833,12 +801,10 @@
       },
       {
         "number": 17,
-        "side": "right",
         "body": "caudals_9",
         "base": [-1988, -23, 1689],
         "up": [-0.2001, -0.2079, 0.9575],
         "ahead": [0.9788, 0.0, 0.2046],
-        "in_the_skin": 45,
         "thickness": [24, 15, 11],
         "outline": [
           [-91.5, 254.4], [-96.7, 254.9], [-102, 255], [-107.3, 255], [-112.6, 254.8], [-117.8, 254], [-122.8, 252.3],
@@ -870,12 +836,10 @@
       },
       {
         "number": 18,
-        "side": "left",
         "body": "caudals_10",
         "base": [-2182, 23, 1654],
         "up": [-0.2258, 0.1392, 0.9642],
         "ahead": [0.9737, 0.0, 0.228],
-        "in_the_skin": 36,
         "thickness": [25, 17, 10],
         "outline": [
           [-67.3, 180.3], [-71.3, 180.3], [-75.3, 180.1], [-79.3, 179.9], [-83.3, 179.9], [-87.4, 180],
@@ -905,12 +869,10 @@
       },
       {
         "number": 19,
-        "side": "right",
         "body": "caudals_11",
         "base": [-2324, -22, 1632],
         "up": [-0.2321, -0.1045, 0.9671],
         "ahead": [0.9724, 0.0, 0.2334],
-        "in_the_skin": 24,
         "thickness": [17, 14, 10],
         "outline": [
           [-22.7, 101.6], [-26.7, 101.8], [-30.8, 101.7], [-34.8, 101.4], [-38.8, 101.5], [-42.8, 101.8],
@@ -930,11 +892,11 @@
       }
     ],
     "basis": "outlines measured on the scan and widened by the horn, places estimated from the mount, number 14 chosen",
-    "confidence": "high for the outlines, middle for the places, low for the sides",
+    "confidence": "high for the outlines, medium for the places, low for the sides",
     "range": {
       "lean": "0 to 25 degrees outward",
       "count": "18 or 19",
-      "horn beyond the bone": "2 to 8 percent of the height"
+      "horn beyond the bone": "2 to 8 percent of the height, on the smallest up to 11"
     },
     "sources": [
       "scan",
@@ -944,8 +906,8 @@
       "christiansen2010 (horn)"
     ],
     "notes": [
-      "base in mm, up and ahead are the axes of the plate: a point (x, y) of the outline lies at base + x ahead + y up",
-      "in_the_skin is how deep the lowest edge lies under the skin, thickness is that with horn at the foot, in the middle and at the top",
+      "base in mm, up and ahead are the axes of the plate, two directions of the length 1 with a right angle between them: a point (x, y) of the outline lies at base + x ahead + y up. They were read off the scanned bone, and the horn follows this bone: other axes alone hardly turn a plate",
+      "thickness is that with horn at the foot, in the middle and at the top. How far the skin climbs on a plate stands in collars",
       "body is the body of the rig that carries the plate",
       "Number 14 was not found. The gap before it is wide enough for one more, and its outline is that of the largest plate of USNM 4934: chosen. Eighteen plates are as defensible"
     ]
@@ -985,11 +947,11 @@
       }
     ],
     "basis": "lengths and widths measured, directions estimated, horn beyond the bone chosen",
-    "confidence": "middle",
+    "confidence": "medium",
     "range": {"rise": [15, 40], "outward from the tail": [35, 65], "horn beyond the bone tip": [5, 130]},
     "sources": ["scan", "maidment2015 (lengths)", "gilmore1914", "carpenter1998"],
     "notes": [
-      "the left ones in mm; the right ones are their mirror images. at are shares of the free length from the skin to the tip",
+      "the left ones in mm; the right ones are their mirror images. direction has the length 1: its z is the sine of the rise. It was read off the scanned bone, which would come out of a horn that points elsewhere. in_the_skin: so many mm of the length lie under the skin. at are shares of the free length from the skin to the tip. A shorter horn is thinner over its bone too: where the front one ends less than 80 mm beyond the bone, front_to_back and side_to_side have to grow, or the bone comes out",
       "bow: the scanned bones are no straight cones. The middle of the horn lies so many mm toward the rear edge and up from the straight line at distances along it",
       "keel: height and half width of the blunt keel on the front edge in mm, and the share of the free length at which it ends"
     ]
@@ -1099,11 +1061,6 @@
         "wide": [70, 75, 70],
         "rise": [-1, -3, -1]
       },
-      "behind_the_hip": {
-        "line": [[-210, 320, 1655], [-330, 270, 1685], [-450, 200, 1705], [-580, 190, 1715], [-760, 180, 1700]],
-        "wide": [70, 90, 100, 90, 60],
-        "rise": [0, 0, 0, 0, 0]
-      },
       "rear_of_the_hip": {
         "line": [[-300, 420, 1540], [-400, 340, 1540], [-500, 280, 1540], [-640, 230, 1540]],
         "wide": [70, 90, 90, 70],
@@ -1133,13 +1090,13 @@
     "into_the_head": [[2470, 1098, 1322, 82], [2520, 1110, 1290, 72], [2570, 1130, 1250, 52]],
     "tail_tip": {"path": [[-2836, 0, 1528], [-2874, 0, 1529]], "radii": [15, 10], "blend": 10},
     "basis": "computed: so that the body with its muscles has the size of the stations; the swells are estimated from the places where muscles attach",
-    "confidence": "middle",
+    "confidence": "medium",
     "range": "see stations; a swell may be half or twice as high",
     "sources": ["stations in this file", "scan (where muscles attach)"],
     "notes": [
-      "The core is the trunk with neck and tail, laid under by the depths of the table under: x of the station, and mm at ten places round it from the back to the belly given as shares of the height",
+      "The core is the trunk with neck and tail. It lies under the skin of the stations by the mm of the table under: a row for each place along the body in x, and in it one number for each share of the way over the skin from the middle of the back to that of the belly",
       "swells: long muscles that show as soft raised lines (rise above 0) and the hollows between them (below 0): line of places on the side of the body, half width, rise",
-      "into_the_head: the neck runs on into the head so that no ring shows behind the skull",
+      "into_the_head: the neck runs on into the head so that no ring shows behind the skull: x, bottom, top and half width",
       "tail_tip: the core ends in a flat cut. It is cut off about 13 mm earlier, and a round cap closes it"
     ]
   },
@@ -1205,7 +1162,7 @@
       "living elephants and rhinoceroses (the pad)"
     ],
     "notes": [
-      "zero below the ankle, y outward. Three toes, II to IV, as in all skeletons",
+      "zero below the ankle, y outward. Three toes, II to IV, as in all skeletons. The scanned toe bones stay where they are: a foot that is turned otherwise, shorter or narrower lets them out. size: how large the small lengths in limbs.py of the kit come out, 1 for a foot 55 cm long. blend: how softly the column goes over into the leg, toe_blend: the toes into the column",
       "digits: tip of the hoof, direction outward, size of the hoof; rise and reach scale the height and the length of the flesh over the toe; tops: height of the hoof at distances behind its tip; covered: so many mm of its rear end lie in the skin",
       "column: height, middle x and y, half width, behind, in front, squareness, turn of the section"
     ]
@@ -1259,7 +1216,7 @@
       [[[-2, -92, 100], [-6, -117, 48], [-8, -124, 8]], [10, 27, 33], 14]
     ],
     "basis": "chosen round the posed bones, which are replicas",
-    "confidence": "middle for the half ring, low for pads and hooves",
+    "confidence": "medium for the half ring, low for pads and hooves",
     "range": {"length on the ground in mm": [177, 205], "width": [240, 300]},
     "sources": [
       "scan (replica of the hand)",
@@ -1298,11 +1255,11 @@
       "most": [[130, 106], [100, 90]]
     },
     "basis": "computed from the level cuts in limb_slices, laid square to the bones",
-    "confidence": "middle",
+    "confidence": "medium",
     "range": "15 mm to each side",
     "sources": ["limb_slices in this file", "scan"],
     "notes": [
-      "under: how many mm the limb lies below the cuts at its upper and its lower end, outside, all round, behind and in front, because the muscles on it fill that space",
+      "under: how many mm the limb lies below the cuts at its upper and its lower end, because the muscles on it fill that space: on its outer side alone, on its outer and its inner side, behind and in front",
       "from_to: shares of the way from joint to joint. most: the largest half depth behind and in front at both ends"
     ]
   },
@@ -1313,10 +1270,10 @@
     "swells": 6.0,
     "warp": {"14": [7, -3.5, 2.5]},
     "waves": [[0.31, 0.9], [0.127, 0.8], [0.053, 0.45]],
-    "nicks": {"count": [2, 6], "wide": [12, 28], "deep": [1.5, 4]},
+    "nicks": {"count": [2, 5], "wide": [12, 28], "deep": [1.5, 4]},
     "basis": "chosen",
     "confidence": "low: no horn of a plate has been found whole",
-    "range": {"horn over the bone in mm": [2, 5], "warp": [0, 12]},
+    "range": {"horn over the bone in mm": [2, 5], "warp": [-12, 10]},
     "sources": [
       "scan (the outlines and the swellings of the bones)",
       "christiansen2010 (print of the smooth horn on one side of a plate, with fine parallel grooves)",
@@ -1324,8 +1281,8 @@
       "galton2020"
     ],
     "notes": [
-      "cover: horn over the bone. swells: how much of the swellings of the scanned bone shows. thins_over: the edge gets thin over so many mm at the foot and at the top",
-      "warp: bend of plate 14, which has no scanned bone. waves: length as a share of the plate and depth in mm of the slow waves of the edge. nicks: small chips"
+      "cover: so many mm of horn the blade shall have over the scanned bone. Where it has less it swells, but by no more than swells. The finished horn is mostly thicker, 4 to 6 mm in the middle of all places of a plate, and thinner at the edges and over single knobs, in a few places 1 mm or less. thins_over: over so many mm below its top a blade gets thin, first one higher than 200 mm, then a lower one. hidden: so many mm of it go on below the edge of the skin",
+      "warp: bend of plate 14, which has no scanned bone: so many mm to the left 600 mm above its base, 200 mm ahead and behind, and where both come together. waves: length in meters along the edge and depth in mm of its slow waves. nicks: small chips, the least and the largest number on a plate, half width and depth in mm"
     ]
   },
   "collars": {
@@ -1400,9 +1357,8 @@
     "basis": "chosen",
     "confidence": "low: no skin is preserved at the foot of a plate",
     "range": {
-      "height on the sides of the large plates in mm": [20, 40],
-      "of the spikes": [20, 30],
-      "depth of the folds": [2, 4]
+      "rises of the large plates in mm": [20, 40],
+      "depth of the folds in mm": [1.4, 4]
     },
     "sources": [
       "scan (the rough lower part of the bones, which sat in the skin)",
@@ -1413,7 +1369,9 @@
       "rises: how many mm the skin climbs above the line of the back, on the sides and at the front and rear end of the plate. It ends there on the horn with a thin lip",
       "ridge: the low ridge of thick skin in which the plate stands: how far it runs on before and behind the plate, half its width, the height of its line in the middle and at both ends, and how softly it goes over into the back. The finished ridge of a large plate is about 8 mm high in the middle and 24 mm at the ends, where the collar would stand up like a peg without it",
       "flare: outline of the skin at the foot, mm below the edge and mm away from the horn. uneven: how much the edge wavers. wrinkles: folds along the foot, as mm from the edge, half width and depth. A depth below zero is a raised ring. On a plate the mm are measured over the skin, which soon leaves the horn, on a spike along the horn",
-      "The mesh carries two folds beside each plate, 17 to 20 mm apart, and a raised ring between them. Finer ones between them, 6 to 12 mm apart, belong to the relief of the skin"
+      "The mesh carries two folds beside each plate: on the large ones and those of the tail 17 to 20 mm apart with a raised ring between them, on the small ones 11 mm apart without one. Finer ones between them, 6 to 12 mm apart, belong to the relief of the skin",
+      "length and height: the soft roll in which the skin ends. blend and flare_blend: how softly this roll and the flesh of the flare go over into the back. sheet: how thick the layer of the flare is. Spikes: over: the skin ends so many mm along the horn beyond in_the_skin; tilt: so many mm farther at the angle highest round the horn, and so much less far opposite; saddle: so many mm farther at both, and less far between them; from and reach: from how far inside the horn to how far outside it the skin of a fold is looked for",
+      "The finished skin ends higher than rises tells, by 4 to 9 mm on the sides and 6 to 18 mm at both ends, because its soft roll and the ridge come on top"
     ]
   },
   "muscles": {
@@ -1521,15 +1479,6 @@
       "radii": [10, 15, 19, 22, 22, 17, 12],
       "blend": 22
     },
-    "basis": "estimated: they run from where they start to where they end on the bones",
-    "confidence": "middle for the places, low for how much they show",
-    "range": "a rise may be half or twice as large as long as the body keeps the size of the stations",
-    "sources": ["scan (where muscles attach)", "maidment2015", "living rhinoceroses and elephants"],
-    "notes": [
-      "grid: places on the outside of a sheet of muscle in rows from the top downward; thick: its thickness, one for all or one for each row; dive: how far its edge sinks into the body; blend: how softly it joins; facets: size in mm of the flat pieces it is made of, 24 if not given",
-      "line, half and rise: a band that runs down a limb; path and radii: a cord. out: the side on which it lies",
-      "The edge of the hip blade is no corner: hip_blade is the soft shoulder of muscle and skin over it"
-    ],
     "forearm_inside": {
       "path": [[1130, 250, 580], [1122, 236, 505], [1130, 238, 430], [1150, 246, 350]],
       "radii": [26, 37, 35, 22],
@@ -1552,7 +1501,16 @@
       "blend": 60,
       "dive": 22,
       "thick": 50
-    }
+    },
+    "basis": "estimated: they run from where they start to where they end on the bones",
+    "confidence": "medium for the places, low for how much they show",
+    "range": "a rise may be half or twice as large as long as the body keeps the size of the stations",
+    "sources": ["scan (where muscles attach)", "maidment2015", "living rhinoceroses and elephants"],
+    "notes": [
+      "grid: places on the outside of a sheet of muscle in rows from the top downward; thick: its thickness, one for all or one for each row; dive: how far its edge sinks into the body; blend: how softly it joins; facets: size in mm of the flat pieces it is made of, 24 if not given",
+      "line, half and rise: a band that runs down a limb; path and radii: a cord. out: the side on which it lies",
+      "The edge of the hip blade is no corner: hip_blade is the soft shoulder of muscle and skin over it"
+    ]
   },
   "head": {
     "tip": [2802, 0, 1089],
@@ -1630,8 +1588,8 @@
     ],
     "notes": [
       "tip is the foremost bone of the beak in the axes of the animal, pitch the slope of the skull. The evidence calls the slope chosen",
-      "skin: the openings of the skull are bridged like a drawn skin (reach, blur), thick is its thickness at places along the skull",
-      "inside: balls that fill the hollow skull. cords and pillows: muscles of the jaw and the band along it; throat: line and radii of the throat"
+      "skin: the openings of the skull are bridged like a drawn skin (reach, blur); from, to and spacing: the grid of its left half. thick is its thickness at places along the skull, near the horn of the beak 0.62 times as much; least: the least skin over bare bone; under_horn: how far it lies over the bone under the horn, below zero inside it; roll: how much higher its edge stands there",
+      "inside: what fills the hollow skull: x, half width, bottom and top. cords and pillows: muscles of the jaw and the band along it; throat: x, height of its lowest place, half width, and how far it reaches up into the head"
     ]
   },
   "brow": {
@@ -1640,14 +1598,14 @@
     "ridge": [[-288, 72, 49], [-260, 73, 52], [-236, 68.5, 53], [-215, 61, 54.5], [-196, 53, 52], [-176, 45, 46]],
     "radii": [4, 8, 9, 8.5, 6.5, 3],
     "scales": [[-264, 56, 17, 11, -6, 1.7], [-233, 58.5, 14.5, 11.5, 3, 1.9], [-206, 54.5, 11.5, 9, 18, 1.4]],
+    "seed": 12,
     "basis": "chosen after the small bones above the eye",
     "confidence": "low for the horny scales",
-    "range": {"scales": [2, 4], "length of a scale in mm": [15, 30]},
+    "range": {"scales": [2, 4], "length of a scale in mm": [15, 35]},
     "sources": ["scan (palpebral bones above the eye)", "sanchez2025", "lautenschlager2016"],
     "notes": [
       "ridge and radii: the soft edge over the eye. scales: rough scales, low domes with a fine groove round each: x and z, half the length, half the width, turn, height. way: the direction in which they lie on the ridge"
-    ],
-    "seed": 12
+    ]
   },
   "eye": {
     "center": [-236.4, 41, 26.8],
@@ -1670,7 +1628,7 @@
     "iris": 30,
     "pupil": 10,
     "basis": "chosen",
-    "confidence": "middle for the place, low for the opening",
+    "confidence": "medium for the place, low for the opening",
     "range": {"diameter": [40, 58],
     "what can be seen of the ball": [[30, 20], [40, 28]]},
     "sources": ["scan (the bony socket)", "herne2026 (rule from living birds)"],
@@ -1685,7 +1643,7 @@
     "slope": -42,
     "ring": [0.45, 2.2],
     "basis": "chosen",
-    "confidence": "middle for the place",
+    "confidence": "medium for the place",
     "range": {"opening": [[10, 8], [20, 15]]},
     "sources": ["scan (the bony nostril)", "witmer2001 (at its front end)"],
     "notes": ["opening: length and width in the skin, slope: its direction, ring: the soft rim"]
@@ -1785,6 +1743,8 @@
     "sources": ["scan (rows of teeth, joint of the jaw)", "nabavizadeh2020", "sharpe2025", "reichel2010 (teeth)"],
     "notes": [
       "lip is the line where the lips meet, from the beak to the corner of the mouth. The mesh is laid on the animal with its mouth wide open and is then closed",
+      "opens: by how many degrees the jaw drops at most, also as a joint. Behind the corner of the mouth the skin of the cheek stretches: cheek gives x, the height of its middle and how far it reaches up and down; corner: over how many mm in front of rim the lips come apart; throat: the x behind which nothing goes with the jaw, and the one in front of which all does",
+      "lower_lip_from: from this x backward the sections of the floor run on to the edge of the lower lip. rim: the line on which the hollow ends behind the corner of the mouth, x and y. teeth: the lines on which they stand, how far apart, and their width, height and thickness",
       "edges and groove: the soft edges of both lips and the furrow between them; creases: small folds at the corner of the mouth, different on each side",
       "roof and floor: cuts through the hollow of the mouth. The outer wall of the lower jaw stands as high as its teeth and hides them, as in the scan: from the front they show only when the mouth opens wider than 12 degrees, from the side from about 6 degrees on. The mound between them is the tongue. The upper teeth begin 76 mm behind the tip of the beak, the lower ones 86 mm; into: how many mm their roots bend outward into the jaw"
     ]
@@ -1837,7 +1797,8 @@
     "sources": ["scan", "czerkas1999", "lautenschlager2016 (a beak changes the strain in this skull)"],
     "notes": [
       "thickness of horn over the bone on the sides and in front. skin_ends: the line where the skin begins; tongue: how far the skin runs on forward on the ridge of the nose, and half its width there",
-      "rim: the cutting edge, a wall that hangs below the bone: edge, its height, thickness and lean at three levels, worn: how uneven it is"
+      "rim: the cutting edge of the upper beak, a wall that hangs below the bone: edge, its height, thickness and lean at three levels, worn: how uneven it is. Its x does not follow front: move edge with it",
+      "skin: how the gaps of the bone under the horn are closed (reach, blur) and the horn is rounded (rounds). Lower beak: top: its upper edge in x and z; filled: the floor of its trough, path and sections; chin: so many mm more horn below, from the first to the second depth and distance behind the tip"
     ]
   },
   "folds": {
@@ -2073,10 +2034,12 @@
     },
     "sources": ["rhinos", "schulz2024", "living elephants and rhinoceroses", "scan (they lie where joints bend)"],
     "notes": [
-      "webs: skin that spans from the flank to the thigh and from the chest to the arm. furrows: the large folds, six on each side: line on the side of the body in x and z, half width, depth, the lower side that swells (crest), how it wavers, over what share of its length it fades in and out and what share of its depth is left at its lower end (ends). A wide deep fold closes in itself: a depth of 72 becomes about 23 mm in the finished skin. The small folds of neck, tail, knee, elbow, ankle and wrist come out 0.4 to 0.9 times as deep as they are drawn: the ranges hold for the finished skin",
-      "neck and tail: patches of fine folds that never form a ring, on the neck most of them half ones under the throat: path, distances, middle and span in degrees round the body (0 is below, 180 above), width, depth, how often they break",
+      "webs: skin that spans from the flank to the thigh and from the chest to the arm. furrows: the large folds, six on each side: line on the side of the body in x and z, half width, depth, on which side of it the skin swells, 1 in front and -1 behind, and by what share of the depth (crest), how it wavers, how pointed its bottom is, from 0 to 1 (sharp), over what share of its length it fades in and out and what share of its depth is left at its lower end (ends, 0.22, 0.25 and 0 if not given). charts.py cuts the images along foot_of_the_neck: keep its name and keep it nearly straight. A wide deep fold closes in itself: a depth of 72 becomes about 23 mm in the finished skin. The small folds of neck, tail, knee, elbow, ankle and wrist come out 0.4 to 0.9 times as deep as they are drawn: the ranges hold for the finished skin",
+      "neck and tail: patches of fine folds that never form a ring, on the neck most of them half ones under the throat: path, distances, middle and span in degrees round the body (0 is below, 180 above), half width, depth, how often they break",
+      "knee and elbow: tilt, how many degrees below level the bend opens; fan, by which share of its height the ends of a fold lie closer to the joint than its middle; then for each side the folds: height of the middle over the joint, its angle from the bend outward, span, half width, depth",
       "The fold between thigh and tail ends at 1.17 m: below that the flesh has no surface there",
-      "forearm: the one large fold above the forearm: middle, turn and span in degrees round the arm, how far it sags and how much it rises from front to rear, left and right"
+      "forearm: the one large fold above the forearm: middle, turn and span in degrees round the arm, how far it sags and how much it rises from front to rear, left and right",
+      "pads: soft cushions in the bends of knee and elbow: middle, radii and blend. slack: where the pad of a foot bulges under its load: middle, radii and height. vent: from and to in x, under: a height inside the body, sways, half width, depth; lobes: two soft swellings beside it: place from its middle, radii and height"
     ]
   },
   "skeleton": {
@@ -2121,12 +2084,12 @@
       ["toes", "pes", "toe_base_III"]
     ],
     "basis": "computed: each body stands at the joint of the scanned backbone that divides the joints it stands for",
-    "confidence": "middle",
-    "range": "5 bodies in the back, 6 in the neck, 14 in the tail; the back may also be one stiff piece",
+    "confidence": "medium",
+    "range": "5 bodies in the back, 6 in the neck, 14 in the tail. The back may also be one stiff piece: then give back in movement.walk the yaw and roll of body there, and take the turns of back_1 to back_5 out of the poses. The five bodies themselves have to stay, because gait.py, rigging.py and the rows of the plates name them",
     "sources": ["scan (places of the joints)", "maidment2015"],
     "notes": [
       "name, parent and the place of the joint in meters, or the name of a joint of the section joints",
-      "plates and spikes name the body that carries them in their own rows; no joint lies under the middle of a plate",
+      "plates and spikes name the body that carries them in their own rows. Under the plates 10 to 14 a joint lies in the middle third of the foot, 27 to 84 mm from its middle",
       "the shoulder blade turns on the ribs about a place 0.3 of the way from its upper end to the shoulder joint, chosen"
     ]
   },
@@ -2158,7 +2121,6 @@
       "caudals_13": {"pitch": [-5.4, 6.0], "yaw": [-12.0, 12.0]},
       "caudals_14": {"pitch": [-12.6, 14.0], "yaw": [-28.0, 28.0]},
       "skull": {"pitch": [-15, 25], "yaw": [-20, 20], "roll": [-15, 15]},
-      "dentary": {"open": [0, 20]},
       "scapula": {"swing": [-5, 5]},
       "fore_upper": {"swing": [-36, 39], "spread": [-26, 26], "turn": [-10, 10]},
       "fore_lower": {"elbow": [-75, 35]},
@@ -2367,41 +2329,6 @@
       },
       "moves": [0, -0.04]
     },
-    "masses": {
-      "plates_and_spikes_kg_m3": 2000,
-      "trunk_kg_m3": 850,
-      "neck_kg_m3": 800,
-      "everything_else_kg_m3": 1000,
-      "on_blade": 0.2
-    },
-    "neck_rule": "angle sideways / 78 + angle up / 28 at most 1 for the whole neck: fully up and fully to one side lets plates 6 and 8 cut into each other",
-    "basis": "The walk follows the computed walk of the evidence: stride and order of the feet after stegosaur tracks, the time on the ground and the movement of the body after living elephants and other large mammals. Limits, poses and everything that swings are chosen or estimated inside what bones, plates and living animals allow. Densities are estimated",
-    "confidence": "low",
-    "range": "stride 1.05 to 1.30 m in 1.8 to 2.6 s; neck 78 degrees to each side, 28 up, 70 down; tail 139.5 to each side, where 85 to 187 can be defended, 90 up, 81 down; back 26 to each side",
-    "sources": [
-      "scan (contact test of the bones, plates and horn)",
-      "castanera2024 (tracks)",
-      "guillaume2022 (a track of a foot that was put down flat)",
-      "mallison2010 (limits of its relative Kentrosaurus)",
-      "carpenter1998 (bend of the tail)",
-      "dempsey2025 (densities)",
-      "Hutchinson JR et al. 2006. The locomotor kinematics of Asian and African elephants: changes with speed and size. Journal of Experimental Biology 209:3812-3827. doi 10.1242/jeb.02443",
-      "Panagiotopoulou O et al. 2016. Foot pressure distributions during walking in African elephants (Loxodonta africana). Royal Society Open Science 3:160203. doi 10.1098/rsos.160203",
-      "Panagiotopoulou O, Pataky TC, Hutchinson JR 2019. Foot pressure distribution in White Rhinoceroses (Ceratotherium simum) during walking. PeerJ 7:e6881. doi 10.7717/peerj.6881",
-      "Usherwood JR, Self Davies ZT 2017. Work minimization accounts for footfall phasing in slow quadrupedal gaits. eLife 6:e29495. doi 10.7554/eLife.29495",
-      "Loscher DM et al. 2016. Timing of head movements is consistent with energy minimization in walking ungulates. Proceedings of the Royal Society B 283:20161908. doi 10.1098/rspb.2016.1908"
-    ],
-    "notes": [
-      "degrees from the standing pose for the left side, the right side mirrors them; down, back, outward and a roll to the right are positive; a positive yaw turns what lies ahead to the left and the tail to the right; a positive pitch lowers the neck and lifts the tail. In the standing pose the thigh leans 3.1 and the upper arm 4.2 degrees outward. The evidence counts their spread from the vertical, so its numbers differ by that much",
-      "limits: nobody has published how far a single joint of Stegosaurus goes. Those of thigh, knee, ankle, upper arm and elbow are estimated from its relative Kentrosaurus. All others are chosen, those of neck and tail so that no plate touches another",
-      "limits: a roll of the back is not in the evidence. In its walk hips and shoulders do not roll at the same time, so up to 2.5 degrees have to go through the trunk. 1.5 degrees for each piece are chosen",
-      "limits: the tilt of wrist and ankle beyond 8 degrees is technical. Hand and foot of the rig are stiff and need it to lie flat on their prints. It is not a movement of the animal",
-      "walk, after the evidence: stride, frames, down, order, body, ahead, flat, blade, the feet beside the midline, how far the shoulders turn and roll in back, and how far and when the head nods. The evidence chose flat, blade and the size of the nod itself",
-      "walk, the landing: one track shows a stegosaur foot that was put down flat (guillaume2022, page 53), and a heel pad as in elephants is plausible (castanera2024). No track shows the first touch, so it is taken from living animals. Elephants load a foot from the rear forward, with little weight on the heel alone, and slow it down to the speed of the ground before it touches. White rhinoceroses set it down level. Here the rear edge of the sole comes first, with the toes 4 degrees up. The evidence chose 6",
-      "walk, chosen here: the hands stand 2 cm further out than in the evidence, inside its range. heel, tips and clear let thigh, knee and toes push off as its table has them. loads and unloads are set so that the body is slowest where it is highest, as in walking animals. push_inward and the time in the yaw of the back let the shoulders sway less over the hands. lead makes a hand fastest in the middle of its swing. Each third of the tail swings sideways up to twice as far as in the evidence, which calls that defensible, and its end follows later. The whole tail drifts slowly, by about 6 cm to each side at the tip. look, follows, carried, late, steady, holds, prints and turn are chosen too",
-      "walk, carried over from the finished Triceratops, where they were chosen: lag and stray, times 0.69 for the smaller foot, the times in push, fold, the lift of the tail, and tempo, body, lift and own in uneven. on_blade of the masses comes from there as well",
-      "poses: angles and feet are those of the evidence, where they are chosen or estimated. In looking_back and striking the back bends by 8 to 9 degrees, which is chosen here. In looking_back the neck bends less than in the evidence, which goes to its limit. In striking the body stands 4 cm to the right, which the evidence allows, so that its weight stays between the feet. The hands stand closer together there than in the evidence, which would tilt a wrist by 14.5 degrees"
-    ],
     "looking_back": {
       "lower": 0.0,
       "pitch": 0,
@@ -2440,7 +2367,47 @@
         "back_5_yaw": 2
       },
       "moves": [0, 0.02]
-    }
+    },
+    "masses": {
+      "plates_and_spikes_kg_m3": 2000,
+      "trunk_kg_m3": 850,
+      "neck_kg_m3": 800,
+      "everything_else_kg_m3": 1000,
+      "on_blade": 0.2
+    },
+    "neck_rule": "angle sideways / 78 + angle up / 28 at most 1 for the whole neck: fully up and fully to one side lets plates 6 and 8 cut into each other",
+    "basis": "The walk follows the computed walk of the evidence: stride and order of the feet after stegosaur tracks, the time on the ground and the movement of the body after living elephants and other large mammals. Limits, poses and everything that swings are chosen or estimated inside what bones, plates and living animals allow. Densities are estimated",
+    "confidence": "low",
+    "range": "stride 1.05 to 1.30 m in 1.8 to 2.6 s; neck 78 degrees to each side, 28 up, 70 down; tail 139.5 to each side, where 85 to 187 can be defended, 90 up, 81 down; back 26 to each side",
+    "sources": [
+      "scan (contact test of the bones, plates and horn)",
+      "castanera2024 (tracks)",
+      "guillaume2022 (a track of a foot that was put down flat)",
+      "mallison2010 (limits of its relative Kentrosaurus)",
+      "carpenter1998 (bend of the tail)",
+      "dempsey2025 (densities)",
+      "Hutchinson JR et al. 2006. The locomotor kinematics of Asian and African elephants: changes with speed and size. Journal of Experimental Biology 209:3812-3827. doi 10.1242/jeb.02443",
+      "Panagiotopoulou O et al. 2016. Foot pressure distributions during walking in African elephants (Loxodonta africana). Royal Society Open Science 3:160203. doi 10.1098/rsos.160203",
+      "Panagiotopoulou O, Pataky TC, Hutchinson JR 2019. Foot pressure distribution in White Rhinoceroses (Ceratotherium simum) during walking. PeerJ 7:e6881. doi 10.7717/peerj.6881",
+      "Usherwood JR, Self Davies ZT 2017. Work minimization accounts for footfall phasing in slow quadrupedal gaits. eLife 6:e29495. doi 10.7554/eLife.29495",
+      "Loscher DM et al. 2016. Timing of head movements is consistent with energy minimization in walking ungulates. Proceedings of the Royal Society B 283:20161908. doi 10.1098/rspb.2016.1908"
+    ],
+    "notes": [
+      "The words of the walk are explained at the top of tools/sculptkit/walk.py: meters, degrees and shares of a stride, and for a foot shares of its time on the ground. frames: how many of 24 a second a stride takes",
+      "walk, what is not explained there: back: how far the shoulders turn and roll, and when in the stride, as yaw and roll in body tell it for the hips. look: by how many degrees the head turns to the left and up, and at which shares of the loop it begins, has arrived, turns back and is home again. follows: by up to which share of the loop the root of the neck is later in this than the head. late: how many strides after the shoulders the neck takes back what they do. carried: by how many degrees each of the six pieces of the neck, and then the head, is bent down while it walks, less than 0 up. holds: which share of the pitch of the body the first pieces of the tail take back, how many pieces do this, and how many strides later",
+      "poses: lower: how far in meters the body sinks, pitch: how many degrees its front goes down, feet: how far in meters each foot stands ahead of its place in the sculpture and outward of it, turns: joints in degrees, moves: how far in meters the body stands ahead of its place and to the left of it",
+      "masses: kg in a cubic meter. on_blade: flesh that lies outside the joint of the shoulder and, seen from the side, closer than this in meters to the line of the shoulder blade goes with the blade",
+      "degrees from the standing pose for the left side, the right side mirrors them; down, back, outward and a roll to the right are positive; a positive yaw turns what lies ahead to the left and the tail to the right; a positive pitch lowers the neck and lifts the tail. In the standing pose the thigh leans 3.1 and the upper arm 4.2 degrees outward. The evidence counts their spread from the vertical, so its numbers differ by that much",
+      "limits: nobody has published how far a single joint of Stegosaurus goes. Those of thigh, knee, ankle, upper arm and elbow are estimated from its relative Kentrosaurus. All others are chosen, those of neck and tail so that no plate touches another",
+      "limits: a roll of the back is not in the evidence. In its walk hips and shoulders do not roll at the same time, so up to 2.5 degrees have to go through the trunk. 1.5 degrees for each piece are chosen",
+      "limits: the tilt of wrist and ankle beyond 8 degrees is technical. Hand and foot of the rig are stiff and need it to lie flat on their prints. It is not a movement of the animal",
+      "walk, after the evidence: stride, frames, down, order, body, ahead, flat, blade, the feet beside the midline, how far the shoulders turn and roll in back, and how far and when the head nods. The evidence chose flat, blade and the size of the nod itself",
+      "walk, a longer stride: with the other numbers as they are, make.py rig finds the walk up to 1.18 m. From 1.19 m on a wrist comes to its limit, a hand misses its print, and it stops: the feet have to land farther ahead then. 1.30 m works in 1.8 to 2.6 s with ahead 0.4855 in hind and 0.42 in fore, and hip 1.425 in body",
+      "walk, the landing: one track shows a stegosaur foot that was put down flat (guillaume2022, page 53), and a heel pad as in elephants is plausible (castanera2024). No track shows the first touch, so it is taken from living animals. Elephants load a foot from the rear forward, with little weight on the heel alone, and slow it down to the speed of the ground before it touches. White rhinoceroses set it down level. Here the rear edge of the sole comes first, with the toes 4 degrees up. The evidence chose 6",
+      "walk, chosen here: the hands stand 2 cm further out than in the evidence, inside its range. heel, tips and clear let thigh, knee and toes push off as its table has them. loads and unloads are set so that the body is slowest where it is highest, as in walking animals. push_inward and the time in the yaw of the back let the shoulders sway less over the hands. lead makes a hand fastest in the middle of its swing. Each third of the tail swings sideways up to twice as far as in the evidence, which calls that defensible, and its end follows later. The whole tail drifts slowly, by about 6 cm to each side at the tip. look, follows, carried, late, steady, holds, prints and turn are chosen too",
+      "walk, carried over from the finished Triceratops, where they were chosen: lag and stray, times 0.69 for the smaller foot, the times in push, fold, the lift of the tail, and tempo, body, lift and own in uneven. on_blade of the masses comes from there as well",
+      "poses: angles and feet are those of the evidence, where they are chosen or estimated. In looking_back and striking the back bends by 8 to 9 degrees, which is chosen here. In looking_back the neck bends less than in the evidence, which goes to its limit. In striking the body stands 4 cm to the right, which the evidence allows, so that its weight stays between the feet. The hands stand closer together there than in the evidence, which would tilt a wrist by 14.5 degrees"
+    ]
   },
   "evidence": {
     "origin": "Values copied from the evidence before the sculpt was made. Only check.py reads them, and compares the finished mesh with them. The evidence gives no words for confidence: those are ours. So are the ranges of the waist, the head and the beak in this pose, and of the tables head_stations, limb_cuts and bony_points, for which it gives none.",
@@ -2461,7 +2428,7 @@
         "value": 1.895,
         "range": [1.86, 1.92],
         "basis": "estimated",
-        "confidence": "high for the bones, middle for the height at which the animal stood",
+        "confidence": "high for the bones, medium for the height at which the animal stood",
         "sources": ["scan"],
         "note": "at x -0.20; highest spine top 1.877 m"
       },
@@ -2491,7 +2458,7 @@
         "value": 0.976,
         "range": [0.94, 1.02],
         "basis": "estimated",
-        "confidence": "middle: the ribs were bent back into place",
+        "confidence": "medium: the ribs were bent back into place",
         "sources": ["scan"],
         "note": "at x 0.95"
       },
@@ -2501,7 +2468,7 @@
         "value": 0.956,
         "range": [0.927, 1.056],
         "basis": "estimated",
-        "confidence": "middle",
+        "confidence": "medium",
         "sources": ["scan"],
         "note": "at x 0.20, between the hip joints and the front corners of the hip blades; the range is ours: 3 per cent narrower, or 5 cm of muscle more on each side, which the evidence allows here"
       },
@@ -2521,7 +2488,7 @@
         "value": 0.184,
         "range": [0.178, 0.19],
         "basis": "estimated",
-        "confidence": "high for the bone, middle for the skin",
+        "confidence": "high for the bone, medium for the skin",
         "sources": ["scan"],
         "note": "with skin; the bone is 0.153 m wide; the range is ours, 6 mm to each side"
       },
@@ -2541,7 +2508,7 @@
         "value": 0.33,
         "range": [0.3, 0.38],
         "basis": "estimated",
-        "confidence": "middle: the toe bones are known, the pad is not",
+        "confidence": "medium: the toe bones are known, the pad is not",
         "sources": ["maidment2015", "gilmore1914", "guillaume2022", "castanera2024", "mateus2011", "benz2005"],
         "note": "with the hooves"
       },
@@ -2551,7 +2518,7 @@
         "value": 0.297,
         "range": [0.25, 0.3],
         "basis": "estimated",
-        "confidence": "middle: the toe bones are known, the pad is not",
+        "confidence": "medium: the toe bones are known, the pad is not",
         "sources": ["maidment2015", "gilmore1914", "guillaume2022", "castanera2024", "mateus2011", "benz2005"],
         "note": "with the hooves"
       },
@@ -2581,7 +2548,7 @@
         "value": 1.81,
         "range": [1.6, 2.05],
         "basis": "estimated",
-        "confidence": "middle",
+        "confidence": "medium",
         "sources": ["scan", "dempsey2025", "brassey2015"],
         "note": "sections of the evidence on a grid of 10 mm"
       },
@@ -2591,7 +2558,7 @@
         "value": 1680,
         "range": [1560, 2120],
         "basis": "estimated",
-        "confidence": "middle: models of the volume give 1,560 to 2,063 kg, the girth of the limb bones 2,355 to 3,751 kg, by a rule for adults",
+        "confidence": "medium: models of the volume give 1,560 to 2,063 kg, the girth of the limb bones 2,355 to 3,751 kg, by a rule for adults",
         "sources": ["scan", "dempsey2025", "brassey2015"],
         "note": "sum of the parts of this very skeleton in Dempsey et al. 2025; 1,560 kg in Brassey et al. 2015"
       },
@@ -2601,7 +2568,7 @@
         "value": 0.38,
         "range": [0.38, 0.43],
         "basis": "estimated",
-        "confidence": "middle",
+        "confidence": "medium",
         "sources": ["dempsey2025"],
         "note": "isometric model 0.381 ahead and 0.134 below, allometric 0.428 and 0.178; six models 0.090 to 0.178 below"
       },
@@ -2620,7 +2587,7 @@
       "columns": ["x", "bottom", "top", "half width", "height of the widest place", "area in m2"],
       "let_pass": {"mm": 10, "area": 0.05},
       "basis": "estimated",
-      "confidence": "middle",
+      "confidence": "medium",
       "range": "10 mm for bottom, top and half width, 5 per cent for the area",
       "sources": ["scan", "mallison2011", "dempsey2025"],
       "note": "these sections are the skeleton with muscle and skin in the right amount. They are straight between stations: a sculptor models the muscles into them and keeps top, bottom, width and area within 10 mm and 5 per cent",
@@ -2648,7 +2615,7 @@
     "head_stations": {
       "columns": ["x", "bottom", "top", "half width"],
       "basis": "estimated",
-      "confidence": "high for the bone, middle for the skin",
+      "confidence": "high for the bone, medium for the skin",
       "range": "3 mm for the half width, 10 mm for bottom and top",
       "sources": ["lautenschlager2016", "scan"],
       "note": "box-like sections, straight between the stations",
@@ -2661,7 +2628,7 @@
       "columns": ["z", "rear", "front", "inner", "outer", "turned outward in degrees"],
       "turned_about": [-45.0, 285.0],
       "basis": "estimated",
-      "confidence": "middle",
+      "confidence": "medium",
       "range": "the cuts lie close round the bones: where a muscle stands before or behind them, the skin may lie farther out",
       "sources": ["scan", "dempsey2025"],
       "hind": [
@@ -2694,7 +2661,7 @@
         "z"
       ],
       "basis": "estimated",
-      "confidence": "high for the outlines, middle for the places, low for the sides",
+      "confidence": "high for the outlines, medium for the places, low for the sides",
       "range": "lean 5 to 15 degrees; a collar of 20 to 40 mm covers the foot of the free height",
       "sources": ["maidment2015", "scan"],
       "rows": [
@@ -2722,7 +2689,7 @@
     "spikes": {
       "columns": ["name", "free length", "tip with horn x", "y", "z"],
       "basis": "estimated",
-      "confidence": "middle for the directions, low for the horn beyond the bone",
+      "confidence": "medium for the directions, low for the horn beyond the bone",
       "range": "free length 345 to 470 mm, rise 23 to 28 degrees",
       "sources": ["maidment2015", "scan"],
       "rows": [
@@ -2735,7 +2702,7 @@
     "soles": {
       "columns": ["x", "y"],
       "basis": "estimated",
-      "confidence": "middle for the hind foot, low for the hand",
+      "confidence": "medium for the hind foot, low for the hand",
       "range": "as the four sizes of the feet above",
       "sources": ["maidment2015", "gilmore1914", "guillaume2022", "castanera2024", "mateus2011", "benz2005"],
       "note": "outline of the left feet with their hooves on the ground",
@@ -3277,8 +3244,8 @@
     ],
     "notes": [
       "regions: size is the usual width of the scales in mm, range their widths, plate and dome the heights of flat and of domed scales, domes the share of domed ones, groove its width, long how much longer than wide they are. basis tells where the size comes from",
-      "large: width of the single domed scales, dense how many lie on a square meter, apart the least distance between two of them; large_basis tells where these numbers come from. How far they are spread over back, hips, legs and tail is chosen",
-      "grains: the flat scales over bony grains in the skin of the throat and of the sides of the neck. width in mm and how much it varies, few the share of small ones between the large, gap how much each keeps free toward its neighbors, corners how sharp the corners of its outline are, longer how much longer than wide it is, fades the share of the region at which it is smallest and at which it has its full width, stands how high it stands, wanders how far the border of the region wavers, and sown how many are sown on a square meter, of which the most crowded go. ring: the scales between them are so many times as wide as elsewhere",
+      "large: width of the single domed scales, dense how many lie on a square meter, apart the least distance between two of them; large_basis tells where these numbers come from. At the throat and on the sides of the neck they lay nothing: the flat scales there have their width and their number from grains. How far they are spread over back, hips, legs and tail is chosen",
+      "grains: the flat scales over bony grains in the skin of the throat and of the sides of the neck. width in mm and how much it varies, few the share of small ones between the large, gap how much each keeps free toward its neighbors, corners how sharp the corners of its outline are, longer how much longer than wide it is, fades the share of the region at which it is smallest and at which it has its full width, stands how high it stands, wanders how far the border of the region wavers, and sown how many are sown on a square meter, of which the most crowded go: with 0 for both regions the animal has none. ring: the scales between them are so many times as wide as elsewhere",
       "grains as laid: about 1,800 on a square meter of the throat, half of those well inside this region wider than 22 mm, and about 3,100 on a square meter of the sides of the neck, half of them wider than 13 mm. No grain was found with this animal. That it had them is chosen, after five others of its kind",
       "domes: how high the single large scales stand in mm, how much their widths vary, and how much longer than wide they are",
       "creases: fine folds that run on between the scales: the direction in which the skin is squeezed, how far apart they lie and how deep they are in mm. Which region has them is in hide.py"
@@ -3334,6 +3301,18 @@
     "dust_cover": 0.2,
     "mud_reaches": [110, 330],
     "plate_tones": 0.055,
+    "teeth": "#beaa88",
+    "plates": {
+      "foot": "#443b32",
+      "low": "#554537",
+      "middle": "#75513b",
+      "upper": "#7f6049",
+      "amber": "#886742",
+      "umber": "#2f2720",
+      "tip": "#a89776"
+    },
+    "saddles_sway": 70,
+    "saddles_end": [0.42, 0.78],
     "basis": "chosen",
     "confidence": "none: nothing is known of the colors of Stegosaurus",
     "sources": [
@@ -3349,18 +3328,6 @@
       "plates: the horn of the plates, chosen to be warmer and stronger than the hide but part of the same animal: foot, low, middle and upper from the dusty foot to the top, amber a faint glow in some of the large clouds, umber the dark border along the upper edges, 3 to 7 cm wide and fading inward, tip where horn is worn pale. The fossils show how smooth the horn was and where its grooves ran, but not its color, so stronger colors would be as defensible as these",
       "Hide: the back is more olive gray, the flank a warmer brown, and flank, belly and the inner sides of the legs are paler than in the plan of the evidence, so that the pattern shows from afar. Bony grains of the neck differ only a little from the skin round them",
       "iris: a little darker and duller than the plan of the evidence (#855424 with a ring of #4c2f16), because the light of the scene makes it stronger"
-    ],
-    "teeth": "#beaa88",
-    "plates": {
-      "foot": "#443b32",
-      "low": "#554537",
-      "middle": "#75513b",
-      "upper": "#7f6049",
-      "amber": "#886742",
-      "umber": "#2f2720",
-      "tip": "#a89776"
-    },
-    "saddles_sway": 70,
-    "saddles_end": [0.42, 0.78]
+    ]
   }
 }

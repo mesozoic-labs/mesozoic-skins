@@ -111,6 +111,24 @@ def past(v, a, b, c, before, after):
     return step((v - b) @ unit(unit(b - a) + unit(c - b)), -before, after)
 
 
+def toes(v, joint, size=1.0, slant=0.0):
+    """How much each place of a left foot goes with its toes. joint is theirs. size is 1 for a foot 55 cm long.
+
+    On the sole all the bending lies behind the joint, so that the hooves stay flat on the ground. On the instep the
+    fold runs forward as it rises. On the outer side of the joint it runs backward by the angle slant, in degrees, for a
+    foot whose outer toe begins farther back.
+    """
+    low, high = 0.04 * size, 0.18 * size
+    top, ahead = step(v[:, 2], low, high), v[:, 0] - joint[0] - np.maximum(v[:, 2] - high, 0)
+    ahead = ahead + np.tan(np.deg2rad(slant)) * np.maximum(v[:, 1] - joint[1], 0)
+    return step(ahead, size * (-0.13 + 0.05 * top), size * (0.09 * top))
+
+
+def shared(first, second, last):
+    """How much goes with each of the four bones of a leg, from how much lies beyond each of the joints between them."""
+    return np.stack([1 - first, first * (1 - second), first * second * (1 - last), first * second * last], 1)
+
+
 def leg(v, at, spans, size=1.0):
     """How much each place of a left leg goes with its four bones: one column for each, each row adding up to 1.
 
@@ -118,10 +136,4 @@ def leg(v, at, spans, size=1.0):
     which the first two of the joints between them bend, before and after each. size is 1 for a foot 55 cm long.
     """
     a, b, c, d = at
-    first, second = past(v, a, b, c, *spans[0]), past(v, b, c, d, *spans[1])
-    # On the sole all the bending lies behind the joint of the toes, so that the hooves stay flat on the ground. On the
-    # instep the fold runs forward as it rises.
-    low, high = 0.04 * size, 0.18 * size
-    top, ahead = step(v[:, 2], low, high), v[:, 0] - d[0] - np.maximum(v[:, 2] - high, 0)
-    toes = step(ahead, size * (-0.13 + 0.05 * top), size * (0.09 * top))
-    return np.stack([1 - first, first * (1 - second), first * second * (1 - toes), first * second * toes], 1)
+    return shared(past(v, a, b, c, *spans[0]), past(v, b, c, d, *spans[1]), toes(v, d, size))

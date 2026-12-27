@@ -30,17 +30,6 @@ def _unit(a):
     return a / np.maximum(np.linalg.norm(a, axis=-1, keepdims=True), 1e-9)
 
 
-def _landed(base, places, out):
-    """Places on the skin over the given ones. Beside the outline of a leg, where no skin lies over them, the nearest."""
-    made = []
-    for p in places:
-        try:
-            made.append(base.trace(p[None], out, reach=REACH)[0])
-        except ValueError:
-            made.append(base.project(p[None], rounds=12, limit=60)[0])
-    return np.array(made)
-
-
 def _band(f, base, c):
     """One muscle on the body. base is the field on which it lies, without the other muscles.
 
@@ -48,7 +37,7 @@ def _band(f, base, c):
     """
     out, blend = _unit(np.array(c["out"], float)), c["blend"]
     rows = _smooth(np.column_stack([c["line"], c["half"], c["rise"]]).astype(float))
-    middle = _landed(base, rows[:, :3], out)
+    middle = base.trace(rows[:, :3], out, reach=REACH)
     normal = base.normal(middle)
     across = _unit(np.cross(normal, np.gradient(middle, axis=0)))
     grid = middle[:, None] + ACROSS[None, :, None] * rows[:, None, 3:4] * across[:, None]

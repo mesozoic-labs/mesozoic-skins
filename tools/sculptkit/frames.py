@@ -15,6 +15,8 @@ def angles(rows):
     """Yaw, pitch and roll in degrees of a frame whose rows are its x, y and z axes: the inverse of rotation()."""
     m = np.asarray(rows, float).T
     pitch = np.arcsin(np.clip(m[2, 0], -1, 1))
+    if np.hypot(m[0, 0], m[1, 0]) < 1e-7:  # x stands upright. Then yaw and roll turn about the same line.
+        return tuple(np.rad2deg([np.arctan2(-m[0, 1], m[1, 1]), pitch, 0.0]))
     return tuple(np.rad2deg([np.arctan2(m[1, 0], m[0, 0]), pitch, np.arctan2(m[2, 1], m[2, 2])]))
 
 

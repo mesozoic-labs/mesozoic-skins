@@ -1,7 +1,8 @@
 """Folds of thick skin: wavering grooves round a limb, a neck or a tail and in the bend of a joint, never two alike.
 
-Lengths are in mm and angles in degrees. A field is given as f, or as h where the frame of a part may stand for it. rng
-is a random generator of numpy. Give each side of the animal one of its own, so that left and right differ.
+Lengths are in mm and angles in degrees. Every width of a fold is half of it, as Field.crease() takes it. A field is
+given as f, or as h where the frame of a part may stand for it. rng is a random generator of numpy. Give each side of
+the animal one of its own, so that left and right differ.
 """
 
 import numpy as np
@@ -99,12 +100,14 @@ def rings(
 
 
 def bend(f, rng, joint, folds, tilt, fan, side, ahead, reach):
-    """The folds in the bend of a joint. They run together there and die out at the outside.
+    """The folds in the bend of a joint. They are deepest and farthest apart there, run together toward the outside of
+    the joint and die out on the way.
 
-    joint is its center. Each fold is a row: its height over the joint along the limb, its middle and span as angles,
-    width and depth. tilt says by how many degrees below level the bend opens, fan how much the folds run together, from
-    0 to 1. ahead is 1 for a limb that bends to the front and -1 for one that bends to the back. The skin is looked for
-    up to reach mm from the joint. As with fold, both sides need the skin as it was before the first fold.
+    joint is its center. Each fold is a row: the height of its middle over the joint along the limb, its middle and span
+    as angles, width and depth. tilt says by how many degrees below level the bend opens, fan by which share of that
+    height its ends lie closer to the joint, from 0 to 1. ahead is 1 for a limb that bends to the front and -1 for one
+    that bends to the back. The skin is looked for up to reach mm from the joint. As with fold, both sides need the skin
+    as it was before the first fold.
     """
     tilt = np.deg2rad(tilt)
     front = np.array((ahead * np.cos(tilt), 0, -np.sin(tilt)))

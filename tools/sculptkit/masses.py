@@ -53,6 +53,8 @@ def loaded(bones, owner, places, mass):
     out, x = {}, np.ascontiguousarray(places.T)
     for i, (name, bone) in enumerate(bones.items()):
         own = owner == i
+        if not own.any():
+            raise ValueError(f"No flesh for {name}. Take smaller cells")
         middle = np.average(x[:, own], axis=1, weights=mass[own])
         # A box in which the mass is spread as widely as here.
         size = np.sqrt(12 * np.average((x[:, own] - middle[:, None]) ** 2, axis=1, weights=mass[own]))

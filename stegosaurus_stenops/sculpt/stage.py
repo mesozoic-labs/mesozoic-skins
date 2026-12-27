@@ -29,21 +29,31 @@ AIR = ((0.95, 0.985, 0.955), 34.0, 150.0, 11.0 * SKY)
 WATER, GROUND, DAMP = -0.042, 0.016, 0.70
 #: The shore: how far to the left of the animal the water begins, and how much this line sways.
 SHORE, SWAYS = 1.75, 0.42
+#: How large the prints are, where 1 stands for feet 55 cm long.
+LARGE = 0.65
 
 
 def _soles():
-    """What presses the ground: circles of x, y and radius. The hand is a half ring, not one round pad."""
-    made = mud.soles({"toes": (SPEC["hind_foot"], feet.frame("hind_foot"))}, 0.65)
-    # The hand: nine circles with a radius of 44 mm on a bow that is open behind, 78 mm to the front and 104 to each side.
-    turn = np.deg2rad(np.linspace(-100, 100, 9))
-    ring = np.column_stack([-10 + 78 * np.cos(turn), -14 + 104 * np.sin(turn), np.zeros(9)])
-    left = np.column_stack([feet.frame("hand")(ring)[:, :2], np.full(9, 44.0)]) / 1000
+    """What presses the ground: circles of x, y and radius."""
+    c, own = SPEC["hand"], feet.frame("hand")
     # The hands press first. Else the older print of a hand would leave a hole under the hind foot that stands in it now.
-    return {"left_fingers": left, "right_fingers": left * (1, -1, 1)} | made
+    made = mud.soles({"fingers": (c, own), "toes": (SPEC["hind_foot"], feet.frame("hind_foot"))}, LARGE)
+    # Each toe presses 10 mm further ahead and 18 mm wider than it is. Else a hoof hangs over the older print of a hand,
+    # and another one is hidden behind the rim of its own.
+    for side in ("left", "right"):
+        made[f"{side}_toes"][1:] += 0.010, 0, 0.018
+    # The hand is a half ring, not one round pad: three circles across it, and one under the stump of each finger. The
+    # hoof II comes from the kit, after the pad and the hoof I, which hangs above the ground.
+    rows = [(58, 36, 65), (34, -31, 65), (9, -99, 65), *((*path[-1][:2], radii[-1]) for path, radii, _ in c["ridges"])]
+    x, y, r = np.array(rows, float).T
+    left = np.column_stack([own(np.column_stack([x, y, 0 * x]))[:, :2], r]) / 1000
+    left = np.vstack([left, made["left_fingers"][2:]])
+    return made | {"left_fingers": left, "right_fingers": left * (1, -1, 1)}
 
 
+#: The prints of the animal. It steps as far as in its walk.
 SOLES = _soles()
-PRINTS = mud.Prints(SOLES, 1.15, WATER, DAMP, 0.65)
+PRINTS = mud.Prints(SOLES, SPEC["movement"]["walk"]["stride"], WATER, DAMP, LARGE)
 
 
 def _to_water(x, y):
@@ -202,7 +212,7 @@ def ground(seed=5, full=1.0):
     )
     sticks = several("_stick", plants.stick, 5, ([bark], True))
 
-    def wild(count, near, far, power, patch, least=0.0):
+    def wild(count, near, far, power, patch, least):
         """Random places in patches on land, off the animal's way."""
         p = studio.ring(rng, int(count * full), near, far, power) + (0.6, 0.0)
         grown = flat(p[:, 0], p[:, 1], patch, 2, 31 + int(patch)) > least
@@ -259,7 +269,8 @@ def light():
     """The sun of the late morning in thin haze, which makes a wide part of the sky round the sun bright. That light
     reaches into narrow shadows, as those between the plates.
     """
-    studio.sun(38, 66, 1.1, (1.0, 0.96, 0.90), 75, "glow of the haze")
+    # 75 degrees wide, a little lower than the sun and nearer to where the animal looks.
+    studio.sun(SUN[0] - 2, SUN[1] - 34, 1.1, (1.0, 0.96, 0.90), 75, "glow of the haze")
     return studio.daylight(*SUN, power=5.0, sky=SKY, color=(1.0, 0.92, 0.79), pale=0.62, width=0.8)
 
 

@@ -1,7 +1,8 @@
 """The scanned skeleton in the standing pose, in the millimeters of the sculpt.
 
-bones.npz holds every bone of NHMUK PV R36730 as a mesh of its own: see about.scan in adult.json. The bones of the left
-limbs are stored. Those of the right limbs are their mirror images.
+bones.npz holds the bones of NHMUK PV R36730 as they stand: see about.scan_changes in adult.json. Some that touch are
+one mesh, and that of plate 14 was made after the largest plate of USNM 4934. The bones of the left limbs are stored.
+Those of the right limbs are their mirror images. No number in adult.json moves a bone.
 """
 
 import json

@@ -1,7 +1,7 @@
 """The skeleton: the scanned bones in their living pose, and the bodies and joints that will move the skin.
 
 The bones are those of NHMUK PV R36730, "Sophie", scanned and published by Maidment, Brassey and Barrett in 2015. They
-stand as adult.json tells: see bones.standing().
+stand in bones.npz as about.scan_changes in adult.json tells.
 
 The training model of the main project has fewer bodies. Each of them stands for several of these:
 
@@ -26,7 +26,7 @@ from sculptkit.joints import joints
 from sculptkit.rig import Bone, ordered
 
 standing = bones.standing
-SIDES = ("left", 1), ("right", -1)
+SIDES = (1, "left"), (-1, "right")
 
 
 def _at(place):
@@ -37,15 +37,15 @@ def _at(place):
 def bodies():
     """The bodies of the rig, in meters. Limits are in degrees from the standing pose, down and back positive.
 
-    The backbone has 25 bodies where the animal had 71 joints. Each takes the sum of the joints that it stands for, and
-    none turns under the middle of a plate. The pieces of the back also roll by a little, because hips and shoulders do
-    not roll at the same time in the walk. rigging.py adds the masses.
+    The backbone has 25 bodies where the animal had 71 joints. Each takes the sum of the joints that it stands for. The
+    pieces of the back also roll by a little, because hips and shoulders do not roll at the same time in the walk.
+    rigging.py adds the masses.
     """
-    c, limits = SPEC["skeleton"], SPEC["movement"]["limits"]
+    c, limits = SPEC["skeleton"], SPEC["movement"]["limits"] | {"dentary": {"open": (0, SPEC["mouth"]["opens"])}}
     made = {"trunk": Bone(None, tuple(joint("hip") * (1, 0, 1) / 1000))}
     for name, parent, place in c["middle"]:
         made[name] = Bone(parent, tuple(_at(place) * (1, 0, 1)), joints(name, limits[name]))
-    for side, sign in SIDES:
+    for sign, side in SIDES:
         for kind, parent, place in c["limbs"]:
             name, parent = f"{side}_{kind}", parent if parent in made else f"{side}_{parent}"
             made[name] = Bone(parent, tuple(_at(place) * (1, sign, 1)), joints(name, limits[kind], sign < 0))
