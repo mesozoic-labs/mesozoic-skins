@@ -23,7 +23,7 @@ import flow
 import funnel
 import packing
 import skeleton
-from sculptkit import atlas, creases, cups, surface, tones
+from sculptkit import atlas, creases, surface, tones
 from sculptkit.surface import step
 
 #: Pixels to a side of the images. The relief gets RELIEF at most: the finest grain is in the material (see stage.py).
@@ -46,11 +46,8 @@ FULL = 235
 AWAY = 99.0
 #: Down from this height in mm over the skin the foot of a fin is shaded more and more like the skin itself.
 FOOT = 0.6
-
-
-def _encoded(light):
-    """The way back from tones.linear()."""
-    return np.where(light <= 0.0031308, 12.92 * light, 1.055 * np.maximum(light, 1e-6) ** (1 / 2.4) - 0.055)
+#: How wide the smooth ring round the opening of an eye is, and how far out the outer lip of the mouth lies, in mm.
+RIM, LIP = adult.value("eye", "ring"), float(adult.value("mouth", "lips")[0]) / 2
 
 
 def _even(graph, values, rounds):
@@ -154,13 +151,13 @@ def _level(v, normal, high, skin):
 
 
 def on_fins(form):
-    """The same for the fins, which spread on the skin with their feet."""
+    """What prepare() gives, for the fins, which spread on the skin with their feet."""
     v, f = form["fins_v"], form["fins_f"]
-    ground = cups.Skin(form["hide_v"], form["hide_f"], form["hide_v"][:, 0] < -90, 6, 0.02)
+    ground = fins.ground(form["hide_v"], form["hide_f"])
     normal = surface.normals(v, f)
     out = _round(v) | {name: np.full(len(v), value) for name, value in NOWHERE.items()}
     high, skin = ground.gap(v, k=12)
-    out |= {"out": form["fins_far"], "open": np.ones(len(v)), "fin": step(high, 0.0, 3.5)}
+    out |= {"out": form["fins_far"], "fin": step(high, 0.0, 3.5)}
     out["foot"] = _level(v, normal, high, skin)
     # Fine rays fan out from the root to the edge.
     side = np.where(form["fins_side"] == 0, 1.0, -1.0)
@@ -171,6 +168,7 @@ def on_fins(form):
 
 
 def _mix(a, b, share):
+    """From a to b. pattern.mix() does the same but rounds the last digit in another way."""
     share = np.asarray(share, np.float32)[:, None]
     return a * (1 - share) + b * share
 
@@ -184,7 +182,7 @@ class Painter:
             if name == "about":
                 continue
             many, opened = adult.value("cells", "open")[CELLS[name]] if name in CELLS else (0, 0)
-            # The third and the fourth value: how many fields have a cell, and how wide these are open.
+            # The fourth and the fifth value: how many fields have a cell, and how wide these are open.
             row = [*tones.lab(adult.value("colors", name) / 255), min(many / FULL, 1), 0.4 + opened]
             self.tone[name] = np.array([row], np.float32)
         self.size = {name: adult.value("relief", name) for name in adult.SPEC["relief"] if name != "about"}
@@ -216,7 +214,7 @@ class Painter:
         ahead = step(x, -13, -8) * (1 - step(x, 0, 12)) * (np.abs(y) > 8)
         bar = ahead * np.exp(-(((z - 4.6 + 0.16 * (x + 9) + 5 * loose) / 2.6) ** 2)) * (1 - s.inner)
         c = _mix(c, t["eye_bar"], 0.55 * bar)
-        ring = step(s.eye, -0.3, 0.25) * (1 - step(s.eye + 0.56 * creases.grain(p, 1.4, 12), 0.3, 2.6))
+        ring = step(s.eye, -0.3, 0.25) * (1 - step(s.eye + 0.56 * creases.grain(p, 1.4, 12), 0.3, RIM + 1.1))
         c = _mix(c, t["eye_ring"], 0.72 * ring)
         c = _mix(c, 0.35 * t["eye_bar"], (1 - step(s.eye, -0.45, -0.05)) * (s.eye > -4.9))
         if (s.tube > 0).any():
@@ -262,7 +260,7 @@ class Painter:
         strand = self.lines.smear(s.p, 0.55, 41, steps=24) if (s.web > 0.02).any() else 0 * x
         inside = _mix(inside, t["web_strands"], 0.75 * s.web * step(strand, 0.7, 1.7))
         away = np.hypot(y, z)
-        lips = (np.abs(x) < 6) * (1 - step(away, 2.9, 4.1))
+        lips = (np.abs(x) < 6) * (1 - step(away, LIP + 0.4, LIP + 1.6))
         inside = _mix(inside, t["lips"], lips)
         inside = _mix(inside, 0.4 * t["eye_bar"], lips * step(-x, 0.6, 2.8))
         c = _mix(c, inside, s.inner)
@@ -317,7 +315,7 @@ class Painter:
         near = 1 - step(s.eye, 4.5, 9)
         top = step(x, -29, -23) * (1 - step(x, -6, 1)) * back * (1 - near)
         self._run(out, s, body_ * top * patch, "head_top", 73, 0.6, **soft)
-        self._run(out, s, body_ * near * step(s.eye, 1.4, 2.6) * patch, "eye_bulge", 74, 0.6, **soft)
+        self._run(out, s, body_ * near * step(s.eye, RIM - 0.1, RIM + 1.1) * patch, "eye_bulge", 74, 0.6, **soft)
         cheek = step(x, -33, -28) * (1 - back) * (1 - near)
         self._run(out, s, body_ * cheek * patch * 0.8, "cheek", 75, 0.6, **soft)
         self._run(out, s, s.tube * (1 - s.bore), "funnel", 76, 0.6)
@@ -326,7 +324,7 @@ class Painter:
         middle = skeleton.EYE * np.array([1, 0, 1])
         around = np.arctan2((z - middle[2]) * 1.25, x - middle[0])
         pleat = np.sin(2 * np.pi * 5.0 / spacing * around + 1.5 * creases.grain(p, 1.5, 77))
-        ring = step(s.eye, 0.0, 0.4) * (1 - step(s.eye, 1.2, 2.0)) * (s.eye < 5)
+        ring = step(s.eye, 0.0, 0.4) * (1 - step(s.eye, RIM - 0.3, RIM + 0.5)) * (s.eye < 5)
         out.relief += 0.4 * height * ring * pleat * np.clip(0.6 + 0.5 * creases.grain(p, 2.0, 78), 0, 1.2)
         # They come in groups and are not equally long, or the edge would look sewn.
         reach = 2.2 + 0.9 * creases.grain(p, 2.6, 80)
@@ -357,7 +355,7 @@ class Painter:
         light = self.cells(s.p, light, np.clip(many, 0, 1), np.clip(c[:, 4], 0.2, 1.3))
         # Pigment gathers in the grooves.
         light = light * (1 - 0.16 * np.tanh(1.5 * fold.dark) - 0.05 * np.clip(s.hollow, 0, 1))[:, None]
-        return {"color": _encoded(light), "relief": fold.relief}
+        return {"color": tones.encoded(light), "relief": fold.relief}
 
 
 def _gleam(v, tight):
@@ -384,12 +382,12 @@ def flesh(hide, carry):
 def _smaller(image, most):
     """An image with at most so many pixels to a side."""
     few = min(len(image), most)
-    step = len(image) // few
-    return image.reshape(few, step, few, step, *image.shape[2:]).mean((1, 3))
+    many = len(image) // few
+    return image.reshape(few, many, few, many, *image.shape[2:]).mean((1, 3))
 
 
 def _save(folder, name, images):
-    lit = _encoded(_smaller(tones.linear(images["lit"]), PLAIN))
+    lit = tones.encoded(_smaller(tones.linear(images["lit"]), PLAIN))
     images = {"color": images["color"], "lit": lit, "relief": _smaller(images["relief"], RELIEF)}
     return atlas.save_small(folder, name, images, 0.0005)
 

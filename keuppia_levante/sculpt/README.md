@@ -43,8 +43,9 @@ Sizes, colors and movement stand in `adult.json`, each with its basis and source
 again. For colors and wrinkles, `skin` and `blend` are enough, for joints and movement `rig` and `blend`.
 `size.mantle_width` alone sets how wide and high the mantle is. The fins move out with it, but not their joints: move
 those in `joints.fin`. The length of the arms stands in `arms.lengths`, not in `size.arm_length`, the shape of the body
-in `body.stations`, the poses in `movement.poses`. `check.py` has numbers of its own, so it also reports what you
-changed on purpose. After a try with `--size`, run `skin` in full before `blend`. To judge a step or try something out:
+in `body.stations` and, for the last 14 mm of the mantle, in `ROUND_END` in `body.py`, the poses in `movement.poses`.
+`check.py` has numbers of its own, so it also reports what you changed on purpose. After a try with `--size`, run `skin`
+in full before `blend`. To judge a step or try something out:
 
 ```bash
 venv/bin/python $SCULPT/clay.py $OUT/form.npz sheet.png clay                        # all sides, or: inside (the organs)
@@ -84,7 +85,9 @@ Only `camera_resting` sees resting and crawling, the second not quite whole, and
 camera has its own lamps, which the viewport shows after the next change of frame. The
 [front page](../../README.md#render-an-animal-in-blender) says how to change camera and animation. If you turn joints by
 hand, some must move together, or the skin goes through itself: see the note of `movement.limits` in `adult.json`.
-`body`, `arms`, `fins` and `eyes` have [two color images](../../README.md#change-a-skin): paint a change into both.
+`body`, `arms`, `fins` and `eyes` have [two color images](../../README.md#change-a-skin): paint a change into both. Keep
+the two vertex groups of `eyes`. Weights that the [export](../../README.md#export) fills in come from the skin around
+them, so the eyes would only follow the head.
 
 ## Evidence
 

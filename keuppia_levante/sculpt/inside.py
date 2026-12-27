@@ -102,7 +102,7 @@ def organs():
     """Ink sac, gills and the mass of the mouth."""
     inside = {name: entry["value"] for name, entry in adult.SPEC["inside"].items() if isinstance(entry, dict)}
     (rear, front), (right, left), high = inside["ink_sac"]
-    parts = [_blob(((rear + front) / 2, 0, high), (front - rear, left - right, left - right))]
+    parts = [_blob(((rear + front) / 2, (right + left) / 2, high), (front - rear, left - right, left - right))]
     (rear, front), aside = inside["gills"]
     parts += [_blob(((rear + front) / 2, side * (aside - 2.5), 0), (front - rear, 3.5, 7)) for side in (1, -1)]
     long, wide = inside["mouth_mass"]

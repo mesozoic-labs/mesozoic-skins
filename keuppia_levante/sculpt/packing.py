@@ -12,7 +12,7 @@ from scipy.sparse.csgraph import connected_components
 
 from sculptkit.atlas import covered
 
-#: The image is this many columns wide while the pieces fall.
+#: So many columns wide the image is at first while the pieces fall. The search tries other widths too.
 COLUMNS = 200
 #: How many degrees the pieces may lean, beside their four sides, so that tapering ones lie against each other.
 LEANS = (-5, -2.5, 0, 2.5, 5)

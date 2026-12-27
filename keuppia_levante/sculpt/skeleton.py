@@ -27,6 +27,8 @@ SECTORS = ("B", "C", "D", "E", "D", "C", "B", "A")
 USUAL = adult.value("size", "arm_length")
 #: The arms are stored in steps of this many mm. They begin inside the head, this far behind the mouth.
 STEP, ROOT = 0.5, 15.0
+#: So many degrees an eyeball rolls about the way it looks, to either side.
+ROLL = 80
 
 
 def side_of(name):
@@ -123,11 +125,12 @@ def bodies():
         eye = EYE if side > 0 else _mirrored(EYE)
         up = np.deg2rad(adult.value("eye", "looks_up"))
         sight = _hinge((0, np.cos(up), np.sin(up)), side)
-        out[f"{name}_eye"] = ("head", eye, ((f"{name}_eye_roll", sight, -80, 80),))
+        out[f"{name}_eye"] = ("head", eye, ((f"{name}_eye_roll", sight, -ROLL, ROLL),))
         rear, front = adult.value("fin", "root")
         for i, (at, key) in enumerate(zip(adult.value("joints", "fin"), ("fin_root", "fin_tip"))):
             up, low, last = limits[key]
             body = f"{name}_fin" + "_tip" * i
+            # The blade of a fin rises outward by 10 degrees.
             root = np.array([1.0, 0, 0]) if i else front - rear
             blade = np.cross(root, (0, np.cos(np.deg2rad(10)), np.sin(np.deg2rad(10))))
             more = (f"{body}_fold", _hinge(blade, side), 0, last)

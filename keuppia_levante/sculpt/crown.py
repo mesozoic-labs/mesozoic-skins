@@ -97,6 +97,9 @@ def _sector(k):
     grid = grid + 4 * way * (1 - way) * loose * inward
     slope = np.gradient(reach) / np.linalg.norm(np.gradient(grid[60], axis=0), axis=1)
     left = (reach - s) / np.sqrt(1 + slope**2)
+    # The round edge needs a little room before x 35, where the free arms begin (SEAM in animal.py).
+    if (ends := grid[left > 0, 0].max()) > 34.5:
+        raise ValueError(f"The web beside {skeleton.ARMS[k]} reaches x {ends:.1f}, but it has to end before x 34.5")
     at_arm, half, thin, border = adult.value("web", "thickness")
     middle = np.clip(1.6 * np.minimum(across, 1 - across), 0, 1)
     thick = at_arm + (half - at_arm) * step(middle)
@@ -226,7 +229,7 @@ def mouth(points, d):
     high += 0.75 * np.exp(-(((away - inner + 0.15) / 0.38) ** 2)) * (1 + 0.28 * pleat)
     # A groove round the lips, and soft folds that run from them out between the arms.
     high -= 0.3 * np.exp(-(((away - outer - 1.7 - loose) / 0.6) ** 2))
-    field = step(away, 3.0, 4.6) * (1 - step(away, 6.5, 10.0))
+    field = step(away, outer + 0.5, outer + 2.1) * (1 - step(away, 6.5, 10.0))
     high += 0.3 * field * np.sin(16 * turn + 1.3 * np.sin(3 * turn)) * (0.65 + 0.35 * np.sin(2 * turn + 2))
     # The hole gets narrower inward and is as wide as it should be a little below its rolled rim.
     narrow, deep, soft = THROAT

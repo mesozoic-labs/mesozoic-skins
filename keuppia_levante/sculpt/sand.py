@@ -137,8 +137,8 @@ def _crumbs(bed, name, count, color, seed):
     each = corners * rng.uniform(0.6, 1.0, (count, 6, 1)) * rng.uniform((0.8, 0.5, 0.25), (1, 0.9, 0.5), (count, 1, 3))
     turn = np.linalg.qr(np.array([[1, 0, 0], [0, 1, 0], [0, 0, 1]]) + rng.normal(0, 0.25, (count, 3, 3)))[0]
     around = rng.uniform(0, 2 * np.pi, count)
-    flat = np.stack([np.cos(around), -np.sin(around), 0 * around, np.sin(around), np.cos(around), 0 * around], -1)
-    each[..., :2] = np.einsum("nij,nkj->nki", flat.reshape(-1, 2, 3)[..., :2], each[..., :2])
+    flat = np.stack([np.cos(around), -np.sin(around), np.sin(around), np.cos(around)], -1).reshape(-1, 2, 2)
+    each[..., :2] = np.einsum("nij,nkj->nki", flat, each[..., :2])
     v = np.einsum("nij,nkj->nki", turn, each) * wide[:, None, None]
     v += np.column_stack([x, y, bed(x, y) + 0.15 * wide])[:, None]
     material = studio.plain_material(name, tuple(tones.linear(np.array(color) / 255)), 0.85, specular=0.2)

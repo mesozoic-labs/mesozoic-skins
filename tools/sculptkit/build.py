@@ -81,6 +81,12 @@ def finish(path, armature, meta, table, reference="hide", keep=0.15):
     bpy.context.view_layer.objects.active = armature  # So that the Action Editor shows its animations.
     armature.select_set(True)
     bpy.context.scene.view_layers[0].update()
+    # Every 3D view opens near the animal. At Blender's own distances, up to 18 m, a small one is only a dot.
+    box = np.array(source.bound_box)
+    for space in (space for screen in bpy.data.screens for area in screen.areas for space in area.spaces):
+        if space.type == "VIEW_3D":
+            space.region_3d.view_location = box.mean(0)
+            space.region_3d.view_distance = 1.2 * np.ptp(box, axis=0).max()
     build_starter.save(path)
 
 

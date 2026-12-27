@@ -12,8 +12,9 @@ from scipy.spatial import cKDTree
 import adult
 from sculptkit.surface import step
 
-#: The tube is only looked at in this box: low and high in mm.
-BOX = np.array([[-48.0, -13.0, -30.0], [-8.0, 13.0, 0.0]])
+_TIP = adult.value("funnel", "stations")[-1]
+#: The tube is only looked at in this box: low and high in mm. It reaches beyond the tip, wherever that lies.
+BOX = np.array([[-48.0, -13.0, _TIP[1] - 10.0], [_TIP[0] + 6.5, 13.0, 0.0]])
 #: Where the hollow of the tube ends, and where the tube lets go of the head, in mm along x.
 HOLLOW, FREE = -46.0, -36.5
 #: Where the edge of the mantle lies on the tube, in mm along it, and how far its middle hangs down.
@@ -50,7 +51,7 @@ def _table():
     s, place, *_ = line()
     x, z = (np.arange(BOX[0, i] - 2, BOX[1, i] + 2.01, 0.2) for i in (0, 2))
     grid = np.stack(np.meshgrid(x, z, indexing="ij"), -1)
-    away, near = cKDTree(place).query(grid.reshape(-1, 2))
+    near = cKDTree(place).query(grid.reshape(-1, 2))[1]
     travel = np.gradient(place, axis=0)[near]
     travel /= np.linalg.norm(travel, axis=1, keepdims=True)
     offset = grid.reshape(-1, 2) - place[near]

@@ -101,7 +101,7 @@ def added(*parts):
     return out
 
 
-def mantle(factor, gape=(0, 0), mouth=0.4, drawn=0.0):
+def mantle(factor, gape, mouth, drawn):
     """The joints of the mantle at a width that is a share of the one at rest. gape is how many mm its edge stands off
     the head on the left and on the right, mouth the open share of the funnel, and drawn how many mm the head has slid
     toward the mantle."""
@@ -114,12 +114,13 @@ def mantle(factor, gape=(0, 0), mouth=0.4, drawn=0.0):
 
 def level(pitch):
     """The eyes roll until their slits lie level, however far the head has turned the mouth down, in degrees."""
-    return {f"{side}_eye_roll": -np.clip(pitch, -80, 80) for side in PAIRS}
+    return {f"{side}_eye_roll": -np.clip(pitch, -skeleton.ROLL, skeleton.ROLL) for side in PAIRS}
 
 
-def fins(root, tip, twist=0.0, fold=0.0, side=1):
+def fins(root, tip, twist, fold, side):
     """The joints of one fin. root and tip are the degrees by which its inner and its outer half point above the side of
-    the body, and twist those by which the edge toward the arms stands higher than the other one."""
+    the body, twist those by which the edge toward the arms stands higher than the other one, and fold those by which it
+    is folded back. side is 1 for the left fin and -1 for the right one."""
     name, (near, far) = "left_fin" if side > 0 else "right_fin", adult.value("joints", "fin")
     rest = np.degrees(np.arctan2(far[2] - near[2], far[1] - near[1]))
     return {f"{name}_lift": root - rest, f"{name}_fold": fold, f"{name}_tip_lift": tip - root,
@@ -348,6 +349,21 @@ def stills(model):
     joints = {name: turn[0] for name, turn in turns(now).items()}
     glide = swimming.placed(model, data, joints, rig.turn("y", now.pitch[0]), swimming.middle(model))
     return [("gliding", glide), *((name, _posed(model, data, pose)) for name, pose in _number("poses").items())]
+
+
+def missed(model):
+    """The arms that cannot lie where a pose on the ground wants them, and by how many mm they miss it."""
+    data, out = mujoco.MjData(model), {}
+    for name, q in stills(model):
+        data.qpos[:] = q
+        mujoco.mj_kinematics(model, data)
+        for arm, ends in _number("poses").get(name, {}).get("ends", {}).items():
+            ends = np.array(ends[:-1]) / 1000 - (0, 0, _number("sinks") / 1000 + _number("floor"))
+            have = [data.body(rigging.section_body(arm, i)).xpos for i in range(1, len(ends) + 1)]
+            miss = 1000 * np.linalg.norm(have - ends, axis=1).max()
+            if miss > 1:
+                out[f"{name}, {arm}"] = miss
+    return out
 
 
 def cameras():

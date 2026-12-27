@@ -104,42 +104,41 @@ def field():
     return Hide()
 
 
+#: How far the grids round the mantle and the head reach to the sides, in mm: farther than the mantle is wide.
+BESIDE = max(27.0, adult.stations()[:, 1:].max() + 2)
 #: The stretches along x that get a grid of their own: from where on, about how large a voxel is, and how far they reach
 #: to the sides, in mm. The first two meet inside the mantle and the last two behind the mouth, where the skin is one
 #: plain ring.
-STRETCHES, FRONT = ((-130.0, 1.2, 27.0), (-57.0, 0.4, 27.0), (-6.0, 0.3, 34.0)), 36.5
+STRETCHES, FRONT = ((-130.0, 1.2, BESIDE), (-57.0, 0.4, BESIDE), (-6.0, 0.3, 34.0)), 36.5
 
 #: How far the middle of an edge may lie off the skin, how far at the lids, whose line on the dark eye everybody sees,
 #: and the length below which no edge is split for that, in mm.
 ERROR, LIDS, SHORTEST = 0.05, 0.012, 0.3
 
 
-def boxes(coarse=1.0):
+def boxes():
     """The grids for mesh.start(). Each measures a multiple of four voxels, and one fine voxel lies between two of
     them."""
     out, ends = [], [start for start, *_ in STRETCHES[1:]] + [FRONT]
     for i, ((start, voxel, wide), end) in enumerate(zip(STRETCHES, ends)):
-        gap = voxel * coarse if i else 0
+        gap = voxel if i else 0
         long = end - start - gap
-        voxel = long / (4 * np.ceil(long / (4 * voxel * coarse)))
+        voxel = long / (4 * np.ceil(long / (4 * voxel)))
         side = 2 * voxel * np.ceil(wide / (2 * voxel))
         out.append(((start + gap, -side, -side), (end, side, side), voxel))
     return out
 
 
-def carved(say, coarse=1.0):
+def carved(say):
     """The mesh of everything but the free arms, as the grids give it."""
     hide = field()
-
-    def size(points):
-        return coarse * hide.size(points)
 
     def error(points):
         return np.where(body.beside_lids(points) < 0.8, LIDS, ERROR)
 
-    v, f = mesh.carve(hide, boxes(coarse), size, error, SHORTEST, say=say)
+    v, f = mesh.carve(hide, boxes(), hide.size, error, SHORTEST, say=say)
     # On the smooth back many more triangles can be spared than carve() takes away.
-    v, f, n, *_ = mesh.merge(v, f, surface.normals(v, f), size(v), error(v), passes=12)
+    v, f, n, *_ = mesh.merge(v, f, surface.normals(v, f), hide.size(v), error(v), passes=12)
     v, n = mesh.settle(hide, v, f, n, rounds=2)
     f = mesh.flip(v, f, n)
     say(f"{len(f):,} triangles when more of them are merged")
@@ -200,8 +199,8 @@ def sewn(v, f):
     return Skin(v, mesh.flip(v, f, surface.normals(v, f)), part, far, turn, (np.sin(turn) < 0.1) & (part >= 0))
 
 
-def hide(say=lambda line: None, coarse=1.0):
-    """The whole skin. coarse makes voxels and triangles larger, to try things out."""
-    out = sewn(*mended(*carved(say, coarse)))
+def hide(say=lambda line: None):
+    """The whole skin."""
+    out = sewn(*mended(*carved(say)))
     say(f"{len(out.f):,} triangles with all arms")
     return out

@@ -1,4 +1,4 @@
-"""The adult's numbers, read from adult.json. Lengths are millimeters there and here."""
+"""The adult's numbers, read from adult.json. Lengths are millimeters there and here, or meters where a note says so."""
 
 import json
 from pathlib import Path

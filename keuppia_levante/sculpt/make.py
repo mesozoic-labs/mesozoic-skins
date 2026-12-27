@@ -20,6 +20,8 @@ import re
 import sys
 from pathlib import Path
 
+# The field of the skin works out many small products. Several threads for each only wait for each other on a busy
+# computer. NumPy reads this when it is imported.
 os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools"))
 
@@ -33,7 +35,7 @@ import suckers
 from sculptkit import steps
 
 #: The large images. The step skin can paint each of them alone.
-SKIN = ("body", "arms", "fins")
+PAINTED = ("body", "arms", "fins")
 
 
 def small_parts(hide):
@@ -75,6 +77,8 @@ def make_rig(options, say):
     rig.write_model(options.out / "bones.xml", SPECIES, "The bodies without their skin.", bones)
     model = rig.load(options.out / "bones.xml")
     motion, groups = swim.motion(model), rigging.sweep()
+    for arm, miss in swim.missed(model).items():
+        say(f"{arm}: {miss:.0f} mm beside its places in movement.poses, which fit one length of the arms only")
     rig.write_rig(
         options.out, model, motion, swim.loop_way(), SPECIES, "adult, 32 cm long", "swim",
         along=rigging.along, together=groups, fps=swim.FPS,
@@ -100,7 +104,17 @@ def make_blend(options, say):
         # The skin is cut into two meshes, one for each large image.
         rows = weights["hide"][np.unique(skin[f"{name}_f"])] if name in stage.SKIN else weights[name]
         build.bind(part, rows, bodies, armature)
-    build.whole_skin(form["hide_v"] / 1000, form["hide_f"], weights["hide"], bodies, armature)
+    # With the fins, because four bones move nothing else. The eyes stay out: the lids touch them, so the exporter
+    # would think that the body has lost the bones of the eyes.
+    parts = ("hide", "fins")
+    first = np.cumsum([0, *(len(form[f"{name}_v"]) for name in parts)])
+    build.whole_skin(
+        np.concatenate([form[f"{name}_v"] for name in parts]) / 1000,
+        np.concatenate([form[f"{name}_f"] + k for name, k in zip(parts, first)]),
+        np.concatenate([weights[name] for name in parts]),
+        bodies,
+        armature,
+    )
     for bone in armature.data.bones:
         name = next(name for name, (pattern, _) in GROUPS.items() if re.search(pattern, bone.name))
         group = armature.data.collections.get(name) or armature.data.collections.new(name)
@@ -141,4 +155,4 @@ def make_model(options, say):
 STEPS = {"form": make_form, "skin": make_skin, "rig": make_rig, "blend": make_blend, "model": make_model}
 
 if __name__ == "__main__":
-    steps.run(__doc__, STEPS, SKIN)
+    steps.run(__doc__, STEPS, PAINTED)

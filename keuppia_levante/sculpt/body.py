@@ -174,7 +174,8 @@ def sight():
 
 
 def lids(points):
-    """How much deeper the skin lies round the eye, and the distance to the hole between the lids."""
+    """Where points lie as the eye on their side sees them, forward, up its face and along the way it looks, and how far
+    they are from the hole between the lids."""
     p = np.column_stack([points[:, 0], np.abs(points[:, 1]), points[:, 2]]) - skeleton.EYE
     u, v, w = (p @ way for way in sight())
     wide, tall = adult.value("eye", "opening") / 2

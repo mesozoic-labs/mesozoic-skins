@@ -23,9 +23,11 @@ import adult
 import body
 import funnel
 import skeleton
-from sculptkit import cups, soft
+from fins import ground as fin_ground
+from sculptkit import soft
 from sculptkit.rig import Bone, ordered
 from sculptkit.surface import step
+from suckers import ground as sucker_ground
 
 #: The look of the display model: clear warm water at about 30 m by day over a pale floor. From above falls the blue
 #: light that the sea lets through. A lamp beside it and another one beside the viewer show the true colors of the skin.
@@ -172,6 +174,7 @@ def _suckers(name):
     """How many square mm of suckers stand on an arm at distances from the mouth."""
     _, s, size, *_ = adult.value("suckers", "places")[np.argsort(adult.value("suckers", "places")[:, 1])].T
     scale = skeleton.arms()[name].length / skeleton.USUAL
+    # A sucker holds 0.31 of the cube of its diameter. So all of them add up to the 5 cm3 that are sculpted.
     each = np.pi / 4 * 0.85**3 * 0.65 * (scale * size) ** 3
     # Two rows: each sucker fills half of the way to the one after the next.
     return lambda at: np.interp(at, scale * s, each / np.maximum(np.gradient(scale * s), 0.05), 0, 0)
@@ -182,19 +185,26 @@ def _sideless(name):
     return re.sub("^(left|right)_", "", name)
 
 
+def _narrower(one, two):
+    """What two ranges of a joint have in common."""
+    return max(one[0], two[0]), min(one[1], two[1])
+
+
 def bones():
     """Every body of the display model, in meters at life size."""
-    trunk = {
-        "head_rear": (-40, -24), "head": (-24, -8), "head_front": (-8, 2),
-        "mantle": (-60, -40), "mantle_1": (-88, -60), "mantle_2": (-113, -88), "mantle_3": (-128, -113),
-    }  # fmt: skip
+    # The pieces of the trunk, from the end of the mantle to the mouth. Each reaches from one joint to the next.
+    line = "mantle_3", "mantle_2", "mantle_1", "mantle", "head_rear", "head", "head_front"
+    ends = [-128, *(skeleton.bodies()[name][1][0] for name in line if name != "mantle"), 2]
+    trunk = dict(zip(line, zip(ends, ends[1:])))
     heavy, _ = _heavy()
     ball = heavy * np.pi / 6 * (adult.value("eye", "ball") / 1000) ** 3
     out, limits = {}, _number("limits")
     for name, (parent, place, hinges) in skeleton.bodies().items():
         if "section" in name:
             continue
-        hinges = tuple((joint, axis, *limits.get(_sideless(joint), ends)) for joint, axis, *ends in hinges)
+        hinges = tuple(
+            (joint, axis, *_narrower(ends, limits.get(_sideless(joint), ends))) for joint, axis, *ends in hinges
+        )
         if name in trunk:
             flesh = _trunk(*trunk[name], place)
         elif name.endswith("_eye"):
@@ -245,7 +255,7 @@ def _arm(out, name, heavy):
         hinges = places[section][2]
         if not i:
             inward, *others = hinges
-            hinges = (*inward[:3], _number("limits")["arm_root_inward"]), *others
+            hinges = (*inward[:3], min(inward[3], _number("limits")["arm_root_inward"])), *others
         out[section] = soft.segment(arm, share[i], share[i + 1], parent, hinges, heavy, 0.785, suckers)
         parent = section
 
@@ -525,7 +535,7 @@ def _calm(v, f, out):
     height = np.linalg.norm(np.cross(side[:, 0], side[:, 1]), axis=1) / np.linalg.norm(side, axis=2).max(1)
     thin = f[height < HAIR]
     pairs = np.concatenate([thin[:, :2], thin[:, 1:]])
-    count, piece = connected_components(coo_matrix((np.ones(len(pairs)), pairs.T), (len(v),) * 2), directed=False)
+    _, piece = connected_components(coo_matrix((np.ones(len(pairs)), pairs.T), (len(v),) * 2), directed=False)
     for k in np.flatnonzero(np.bincount(piece) > 1):
         own = piece == k
         away = np.linalg.norm(v - v[own].mean(0), axis=1)
@@ -566,7 +576,7 @@ def suckers(v, f, hide, table):
     first = np.append(0, np.cumsum(count)[:-1])
     top = STALK * np.maximum.reduceat(high[np.argsort(piece, kind="stable")], first)[piece]
     low = np.flatnonzero(high < 1.5 * top)
-    off = cups.Skin(hide.v, hide.f, hide.inside, 7, 0.04).gap(v[low], k=24)[0]
+    off = sucker_ground(hide).gap(v[low], k=24)[0]
     share = 1 - np.sqrt(np.clip(off / top[low], 0, 1))[:, None]
     out[low] = (1 - share) * out[low] + share * _under(v[low], hide.v, ground, table)
     return out
@@ -594,7 +604,7 @@ def everything(form, bodies):
     hide, names = SimpleNamespace(**{k: form[f"hide_{k}"] for k in ("v", "f", "part", "far", "inside")}), list(bodies)
     out = {"hide": weights(hide, names)}
     out["suckers"] = _fewest(suckers(form["suckers_v"], form["suckers_f"], hide, out["hide"]))
-    skin = cups.Skin(hide.v, hide.f, hide.v[:, 0] < -90, 6, 0.02)
+    skin = fin_ground(hide.v, hide.f)
     out["fins"] = fins(form["fins_v"], form["fins_side"], form["fins_far"], skin, names)
     # Lids and dome move with the head as one stiff piece, and the ball in them only rolls about the way it looks.
     eyes = form["eyes_v"][:, 1] > 0

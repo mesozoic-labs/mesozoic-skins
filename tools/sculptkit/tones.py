@@ -15,6 +15,11 @@ def linear(color):
     return np.where(c <= 0.04045, c / 12.92, ((np.maximum(c, 0) + 0.055) / 1.055) ** 2.4)
 
 
+def encoded(light):
+    """The way back: sRGB colors for so much red, green and blue light."""
+    return np.where(light <= 0.0031308, 12.92 * light, 1.055 * np.maximum(light, 1e-6) ** (1 / 2.4) - 0.055)
+
+
 def lab(color):
     """L*a*b* of sRGB colors from 0 to 1."""
     t = linear(np.asarray(color, np.float32)) @ _TO_XYZ.T / _WHITE
@@ -29,7 +34,7 @@ def srgb(color):
     g = np.stack([y + c[..., 1] / 500, y, y - c[..., 2] / 200], -1)
     t = np.where(g > 6 / 29, g**3, 3 * (6 / 29) ** 2 * (g - 4 / 29))
     light = np.maximum(t * _WHITE @ _FROM_XYZ.T, 0)
-    return np.clip(np.where(light <= 0.0031308, 12.92 * light, 1.055 * light ** (1 / 2.4) - 0.055), 0, 1)
+    return np.clip(encoded(light), 0, 1)
 
 
 def ramp(at, stops):

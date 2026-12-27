@@ -8,12 +8,12 @@
     python view.py --film swim.mp4 --camera arms    # the same from behind, into the bundle of arms
     python view.py --film swim.mp4 --camera fan     # and from above and behind, as the arms open and close
 
-Two cameras are made for pictures of the poses. One looks down at the ground, because the usual one stays in open water
-far above and shows neither resting nor crawling. One stands so far away that the spread arms of umbrella and defending
-fit into its picture:
+Two cameras are made for pictures of the poses, and --film takes them by itself. One looks down at the ground, because
+the usual one stays in open water far above and shows neither resting nor crawling. One stands so far away that the
+spread arms of umbrella and defending fit into its picture:
 
-    python view.py --film resting.png --still resting --camera ground
-    python view.py --film umbrella.png --still umbrella --camera far
+    python view.py --film resting.png --still resting
+    python view.py --film umbrella.png --still umbrella
 
 This needs mujoco and numpy, and imageio and imageio-ffmpeg to save files. On macOS, open the window with mjpython.
 """
@@ -38,4 +38,5 @@ if __name__ == "__main__":
         cameras=("beside", "arms", "fan", "ahead", "far", "ground"),
         repeats=True,
         optional=("fins",),
+        seen_by={"resting": "ground", "crawling": "ground", "umbrella": "far", "defending": "far"},
     )

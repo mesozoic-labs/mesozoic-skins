@@ -62,13 +62,14 @@ row = TABLE.row
 
 
 def outermost(probe, x, turn):
-    """How far from the axis the skin lies on the outside at some x, at angles from the left side toward the back."""
+    """How far from the axis the skin lies on the outside at some x, at angles from the left side toward the back, and 0
+    where there is none."""
     near = probe.near(np.array([x, 0, 0]), 45)
     out = []
     for a in turn:
         way = np.array([0, np.cos(a), np.sin(a)])
         cuts = 60 - near.cuts(60 * way + (x, 0, 0), -way)
-        out.append(cuts[cuts > 0].max() if (cuts > 0).any() else np.nan)
+        out.append(cuts[cuts > 0].max() if (cuts > 0).any() else 0.0)
     return np.array(out)
 
 
@@ -78,7 +79,7 @@ def trunk(probe, eyes):
     # The mouth itself is 128 mm from the tip. The lips stand out in front of it.
     row("mantle tip to the top of the lips", np.median(lips) - v[:, 0].min(), 129.4, "mm", 125.4, 133.4)
     row("mantle tip to the middle of the eyes", eyes[:, 0].mean() - v[:, 0].min(), 112.3, "mm", 109, 116)
-    worst, turn = (0, 0, 0), np.linspace(-np.pi, np.pi, 72, endpoint=False)
+    worst, turn = (0, 0), np.linspace(-np.pi, np.pi, 72, endpoint=False)
     for x, wide, tall in BODY:
         got = outermost(probe, x, turn)
         want = 1 / np.hypot(np.cos(turn) / wide, np.sin(turn) / tall)
@@ -94,7 +95,7 @@ def trunk(probe, eyes):
         if x > -9:
             off = np.abs(got.mean() - want.mean())
         if np.max(off) > worst[0]:
-            worst = np.max(off), x, 0
+            worst = np.max(off), x
         if x in (-122, -88, -58, -32):
             row(f"width of the body at x {x:.0f}", got[0] + got[36], 2 * wide, "mm")
             if x < -60:
@@ -106,7 +107,7 @@ def trunk(probe, eyes):
 
 
 def head(probe, eyes, eyes_f):
-    x, y, z = skeleton.EYE
+    x = skeleton.EYE[0]
     beside = outermost(probe, x, np.deg2rad([-12, 192])).sum() * np.cos(np.deg2rad(12)) / np.cos(np.arcsin(0.24))
     row("width of the head below the eyes", beside, 36.4, "mm", 33, 43.3)
     skin = probe.v[np.abs(probe.v[:, 0] - x) < 1.5]
@@ -231,30 +232,36 @@ def mantle_edge(probe):
 def funnel(probe):
     slope = np.arctan2(-3.6, 9.75)
     along, up = np.array([np.cos(slope), 0, np.sin(slope)]), np.array([-np.sin(slope), 0, np.cos(slope)])
-    near, walls = probe.near(np.array([-24, 0, -16]), 24), []
+    near, walls = probe.near(np.array([-20, 0, -18]), 32), []
+
+    def wall(x, z, way):
+        # Beyond the tip of a shorter funnel a line meets nothing.
+        return np.append(near.cuts((x, 0, z), way), (np.nan, np.nan))[:2]
+
     for x, z, wide, tall in FUNNEL:
-        left, right, low = (near.cuts((x, 0, z), way)[:2] for way in (LEFT, -LEFT, -up))
+        left, right, low = (wall(x, z, way) for way in (LEFT, -LEFT, -up))
         walls += [np.ptp(cuts) for cuts in (left, right, low)]
         row(f"width of the funnel at x {x:.0f}", left[1] + right[1], wide, "mm", 0.93 * wide, 1.07 * wide)
         # Near its root it is one with the head above it.
-        high = near.cuts((x, 0, z), up)[1] if x > -28 else low[1]
+        high = wall(x, z, up)[1] if x > -28 else low[1]
         row(f"height of the funnel at x {x:.0f}", high + low[1], tall, "mm", 0.9 * tall, 1.1 * tall)
-    row("wall of the funnel", np.median(walls), 0.9, "mm", 0.7, 1.1)
-    v = probe.v[(probe.v[:, 2] < -14) & (probe.v[:, 0] < -5) & (probe.v[:, 0] > -30) & (np.abs(probe.v[:, 1]) < 7)]
-    v = v[np.hypot(v[:, 1], (v - (-14.5, 0, -20)) @ up) < 5.2]
-    tip = ((v - (-34, 0, -12.8)) @ along).max()
+    row("wall of the funnel", np.nanmedian(walls), 0.9, "mm", 0.7, 1.1)
+    # It reaches as far as walls stand on both sides of its middle line.
+    tip = 8.0
+    while all(near.reach((-34, 0, -12.8) + tip * along, way) < 7 for way in (LEFT, -LEFT)):
+        tip += 0.05
     row("edge of the mantle to the tip of the funnel", tip, 20.8, "mm", 13, 34)
     # It is free of the head from behind its first joint on, under the edge of the mantle. Otherwise its root would tear
     # open when it turns. It is free where air lies between the two: seen from its middle line come its own wall, a gap
     # and the head.
-    x = -16.0
+    x = min(-16.0, -34 + (tip - 1.5) * along[0])
     while x > -40:
         cuts = near.cuts((x, 0.01, np.interp(x, (-43, -34, -24, -14.5), (-9.5, -12.8, -16.5, -20))), up)
         if len(cuts) < 3 or cuts[1] - cuts[0] > 1.6 or cuts[2] - cuts[1] > 6:
             break
         x -= 0.25
     row("part of it that is free of the head", tip - (x + 0.25 + 34) / np.cos(slope), 25, "mm", 17, 34)
-    hole = sum(near.cuts((-15.2, 0, -19.74), way)[0] for way in (LEFT, -LEFT, up, -up)) / 2
+    hole = sum(wall(-15.2, -19.74, way)[0] for way in (LEFT, -LEFT, up, -up)) / 2
     row("hole at the end of the funnel", hole, 7.4, "mm", 6.8, 9)
 
 
@@ -442,7 +449,8 @@ def main(out):
     small = pieces_volume(form["suckers_v"], form["suckers_f"]) * 1e6
     # Their feet, which spread on the skin, count here and not in the evidence.
     row("volume of all suckers", small, 5.1, "cm3", 4.1, 6.1)
-    # The evidence has 195.7 with the water in the funnel and behind the edge of the mantle, about 2.
+    # The evidence has 195.7 with the water in the funnel and behind the edge of the mantle, about 2. Its 0.6 for the
+    # fins is taken as it stands, because as sculpted their feet spread far over the skin.
     whole = volume(v, f) * 1e6 + small + 0.6
     row("volume inside the skin, with the water in the mantle", whole, 193.7, "cm3", 186, 201)
     closed(v, f, row)

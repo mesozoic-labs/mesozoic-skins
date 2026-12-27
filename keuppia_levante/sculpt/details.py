@@ -143,7 +143,8 @@ def eye_image(highlight, seed=6):
     ))  # fmt: skip
     color = color + (0.45 * dots)[..., None] * (tone("eye_bar") - color)
     # Darker toward the lids, above all under the upper one.
-    dim = step(np.hypot(u / 5.6, (v + 0.35) / 4.7), 0.72, 1.12)
+    broad, tall = adult.value("eye", "opening") / 2
+    dim = step(np.hypot(u / (broad + 0.35), (v + 0.35) / (tall + 0.7)), 0.72, 1.12)
     color = color * (1 - 0.72 * dim[..., None])
     # The bar is higher at its ends. A bright line runs round it.
     across = np.clip(np.abs(u) / wide, 0, 1)

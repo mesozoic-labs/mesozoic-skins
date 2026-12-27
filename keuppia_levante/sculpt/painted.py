@@ -72,7 +72,7 @@ def colors(form, paint):
         "head_top": (x > -22) & (x < -9) & (s["up"] > 0.8) & (s["eye"] > 5),
         "arm_back": free & outer & (s["up"] > 0.8) & (s["far"] < 70) & (s["low"] < 0.05),
         "arm_far": free & outer & (s["up"] > 0.8) & (s["far"] > 110) & (s["end"] > 45),
-        "web_outside": outer & (s["web"] > 0.6) & (s["left"] > 8),
+        "web_outside": outer & (s["web"] > 0.6) & (s["left"] > 8) & (s["tube"] < 0.01),
         "sucker_side": free & (s["inner"] > 0.98) & (s["far"] < 110),
         "web_inside": (s["web"] > 0.9) & (s["inner"] > 0.98) & (s["left"] > 2),
         "funnel": (s["tube"] > 0.98) & (s["bore"] < 0.01) & (normal[:, 2] < -0.5) & (s["tube_end"] > 2.5),

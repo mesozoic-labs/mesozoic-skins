@@ -79,10 +79,12 @@ def run(
     cameras=("beside", "ahead"),
     repeats=False,
     optional=(),
+    seen_by=None,
 ):
     """The command line. stills are the keyframes that --still can hold, the first one unless another is named. The window
     looks at the body from a distance in m. optional are the names of skins that nobody knows for sure that the animal
-    had: --without-NAME leaves each of them out.
+    had: --without-NAME leaves each of them out. seen_by names the camera for those stills that the first one does not
+    show: {still: camera}.
 
     repeats says that the surroundings look the same again after the way of one loop, so that it can start over unseen.
     Otherwise the animal moves on and on.
@@ -98,7 +100,7 @@ def run(
         help=f"Hold one pose instead of moving: {' or '.join(stills)}",
     )
     parser.add_argument("--film", type=Path, help="Save a .mp4, or a .png with --still, instead of opening a window")
-    parser.add_argument("--camera", default=cameras[0], choices=cameras, help="The camera for --film")
+    parser.add_argument("--camera", choices=cameras, help="The camera for --film")
     parser.add_argument(
         "--size", type=int, nargs=2, default=[1920, 1080], metavar=("WIDTH", "HEIGHT"), help="Pixels of the film"
     )
@@ -121,6 +123,6 @@ def run(
             (*poses, last), fps = recorded["qpos"], 1 / float(recorded["times"][1])
         way = last[:3] - poses[0][:3]  # The last pose is the first one again, where the next loop begins.
     if args.film:
-        film(model, poses, way, fps, args.film, args.camera, args.size)
+        film(model, poses, way, fps, args.film, args.camera or (seen_by or {}).get(args.still, cameras[0]), args.size)
     else:
         watch(model, poses, way, fps, body, distance, repeats)

@@ -50,24 +50,17 @@ OVER, SUNK = 0.014, 0.025
 
 
 def rows(name):
-    """All suckers of one arm in the order of their distance from the mouth: s, size, how far the stalk and the rim lie
-    beside the middle of the arm toward its side, the row (1 toward the back of the animal, 2 toward its belly) and the
-    number in the row."""
+    """All suckers of one arm in the order of their distance from the mouth: s, size, and how far the stalk and the rim
+    lie beside the middle of the arm toward its side."""
     table = adult.value("suckers", "places")
-    row, s, size, stalk, rim = table[np.argsort(table[:, 1], kind="stable")].T
+    _, s, size, stalk, rim = table[np.argsort(table[:, 1], kind="stable")].T
     scale, rng = skeleton.arms()[name].length / skeleton.USUAL, np.random.default_rng(40 + skeleton.ARMS.index(name))
     loose = rng.uniform(-1, 1, (3, len(s))) * np.array(LOOSE)[:, None]
     size, s = size * scale * (1 + loose[0]), scale * (s + loose[1] * size)
     # The evidence counts from the middle of the arm toward the back of the animal.
     way = -skeleton.belly(name)
-    number = np.zeros(len(s), int)
-    for k in (1, 2):
-        number[row == k] = np.arange((row == k).sum())
     aside = loose[2] * size
-    return SimpleNamespace(
-        s=s, size=size, stalk=way * scale * stalk + aside, rim=way * scale * rim + aside, row=row.astype(int),
-        number=number,
-    )  # fmt: skip
+    return SimpleNamespace(s=s, size=size, stalk=way * scale * stalk + aside, rim=way * scale * rim + aside)
 
 
 def section(size):
@@ -292,6 +285,8 @@ def standing(skin):
     parts, count = [], 0
     for k, (_, counts) in enumerate(FINE):
         some = np.flatnonzero(kind == k)
+        if not len(some):
+            continue
         near = np.isin(one, some)
         borders = np.searchsorted(some, one[near]), toward[near], limit[near]
         v, light, f, row, around = _kind(base, counts, [everyone[i] for i in some], sizes[some], borders)

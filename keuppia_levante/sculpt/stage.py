@@ -243,30 +243,28 @@ def sitting(armature):
     return np.concatenate(points).reshape(-1, 3), _eyes(moved)
 
 
-def scenery(eyes, anchor=None, start=(0.0, 0.0, 0.0), seat=None):
+def scenery(eyes, anchor, start, seat):
     """The water, the marine snow in it, and the cameras. Each of these has lamps of its own, as if a diver held it, and
     they shine while it is the active one. All travel with the anchor, which stands at start in the sculpture, in m. The
     last camera renders.
 
     seat is what sitting() gives for the pose on the ground. That gets a camera of its own, which does not travel, and
     the sand is only there for this one."""
-    last, views = len(CAMERAS) - 1 + (seat is not None), []
-    if seat is not None:
-        skin, places = seat
-        ground = np.array([0, 0, -adult.value("movement", "floor")])
-        camera, lamps, view = _camera(eyes, "resting", (ground + RESTING[0], *RESTING[1:]), places)
-        there = set(studio.stage().objects)
-        dense, sizes, clear, space = (
-            adult.value("movement", name) for name in ("snow", "snow_size", "snow_clear", "snow_space")
-        )
-        flecks = swimming.snow([view], swim.loop_way(), dense, sizes, clear, ground[2] + 0.03, space)
-        sea.snow(*flecks, swim.loop_way(), (0,), *FLECKS)
-        lamps.made += [obj for obj in studio.stage().objects if obj not in there]
-        lamps.made += sand.ground(skin, ground[2], LOST, REACH)
-        lamps.belong(camera, 0, last)
+    views, (skin, places) = [], seat
+    ground = np.array([0, 0, -adult.value("movement", "floor")])
+    camera, lamps, view = _camera(eyes, "resting", (ground + RESTING[0], *RESTING[1:]), places)
+    there = set(studio.stage().objects)
+    dense, sizes, clear, space = (
+        adult.value("movement", name) for name in ("snow", "snow_size", "snow_clear", "snow_space")
+    )
+    flecks = swimming.snow([view], swim.loop_way(), dense, sizes, clear, ground[2] + 0.03, space)
+    sea.snow(*flecks, swim.loop_way(), (0,), *FLECKS)
+    lamps.made += [obj for obj in studio.stage().objects if obj not in there]
+    lamps.made += sand.ground(skin, ground[2], LOST, REACH)
+    lamps.belong(camera, 0, len(CAMERAS))
     for name, view in CAMERAS.items():
         camera, lamps, view = _camera(eyes, name, view, _eyes(), anchor, start)
-        lamps.belong(camera, len(views) + (seat is not None), last)
         views.append(view)
+        lamps.belong(camera, len(views), len(CAMERAS))
     sea_by_day(eyes)
     sea.snow(*swim.snow(views), swim.loop_way(), range(-1, 3), *FLECKS)

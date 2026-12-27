@@ -181,7 +181,7 @@ def _sewn(one, a, two, b):
 
 
 def ellipse(arm, s, angle):
-    """The same for the shape that stands for the arm in the field."""
+    """What plain() gives, for the shape that stands for the arm in the field."""
     wide = arm.at(s, "wide")
     tall = np.where(np.sin(angle) > 0, 0.5, DOWN) * wide
     return 1 / np.hypot(np.cos(angle) / (0.5 * wide), np.sin(angle) / tall)

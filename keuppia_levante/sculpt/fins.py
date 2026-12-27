@@ -154,9 +154,10 @@ def _evened(ring):
 
 def one(skin, side):
     """One fin on a cups.Skin: vertices, triangles, and how far out each vertex lies as a share of the length."""
+    # The first half of these steps, up to a share of 0.3, holds the foot.
     fine = np.linspace(-0.4, 1, 300)
     p, face = _rings(fine, side)
-    many, around = p.shape[:2]
+    around = p.shape[1]
     high, normal = skin.gap(p[:150].reshape(-1, 3), k=12)
     high, normal = high.reshape(150, around), normal.reshape(150, around, 3)
     rise, spread = HIGH * (1 - np.cos(BOWS)), 1 - np.sin(BOWS)
@@ -214,10 +215,15 @@ def one(skin, side):
     return v, f if side < 0 else f[:, ::-1], np.clip(np.append(share.ravel(), [0, 1]), 0, 1)
 
 
+def ground(v, f):
+    """The skin on which the fins stand: the end of the mantle."""
+    return cups.Skin(v, f, v[:, 0] < -90, 6, 0.02)
+
+
 def both(v, f):
     """Both fins on the finished skin: vertices, triangles, 0 for the left one and 1 for the right, and how far out each
     vertex lies."""
-    skin = cups.Skin(v, f, v[:, 0] < -90, 6, 0.02)
+    skin = ground(v, f)
     left, right = one(skin, 1), one(skin, -1)
     side = np.repeat([0, 1], [len(left[0]), len(right[0])])
     return (

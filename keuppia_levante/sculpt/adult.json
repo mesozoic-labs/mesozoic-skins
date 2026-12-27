@@ -1,7 +1,7 @@
 {
  "about": {
   "animal": "adult Keuppia levante, a small octopus of the Late Cretaceous of Lebanon, 316 mm from the mantle tip to the tips of its arms",
-  "units": "millimeters, degrees and shares. Volumes are cubic centimeters",
+  "units": "millimeters, degrees and shares. Volumes are cubic centimeters. The way that it swims and the water round it are in meters, as their notes say",
   "frame": "origin at the mouth, the middle of the crown of arms. x toward the arms, y to the animal's own left, z to its back. The mantle tip is at x -128, and the animal swims that way",
   "basis": "measured: a source was opened and gives the number, or it was read off a published picture whose scale is known. estimated: worked out from measured numbers of the fossil or of living octopuses. chosen: nothing settles it, and the value is a decision",
   "notes": "Every value shapes the animal unless its note says that no script here reads it. Those are here to look things up. What joints says beyond the places is for the rig. check.py holds numbers of its own, straight from the evidence, and compares the finished animal with them",
@@ -52,7 +52,7 @@
    "basis": "measured",
    "confidence": "medium",
    "source": "as size.mantle_length; 125.3 by the ruler",
-   "note": "the shape is in body.stations"
+   "note": "the shape is in body.stations and ROUND_END in body.py. This number only tells charts.py where to cut the image of the body"
   },
   "arm_length": {
    "value": 188.0,
@@ -76,7 +76,7 @@
    "basis": "estimated",
    "confidence": "medium",
    "source": "62.6 mm on the slab x 0.80, because a round bag gets wider when it is pressed. 43 if it was pressed quite flat, 63 if it did not get wider at all. Living octopuses would allow 51 to 63",
-   "note": "this one number makes the living mantle wider and higher, and the fins go out with it. Their joints in joints.fin stay where they are: move them by hand. Head, opening and funnel stay. The shape is in body.stations. 50 to 58 can be defended equally well"
+   "note": "this one number makes the living mantle wider and higher, and the fins go out with it. Their joints in joints.fin stay where they are: move them by hand, 0.36 mm outward and 0.15 mm up for each mm here. Head, opening and funnel stay. mouth_high of the pose resting and movement.water_inside belong to 50 mm: with 56 the mantle lies 3.7 mm deep in the ground instead of 1.5. The shape is in body.stations. 50 to 58 can be defended equally well"
   },
   "mantle_height": {
    "value": 42.0,
@@ -122,7 +122,7 @@
    "basis": "estimated",
    "confidence": "medium",
    "source": "flattened widths of the holotype x 0.80 on the mantle, x 0.84 over the eyes and less from there on, down to x 0.73 at the mouth; height 0.84 of the width, round at the mouth",
-   "note": "x, half width, half height of ellipses round the x axis"
+   "note": "x, half width, half height of ellipses round the x axis. From x -114 to -124 the skin passes into a round end, ROUND_END in body.py, which alone counts behind that. So the tip stays at x -128"
   },
   "wall": {
    "value": 3.0,
@@ -155,7 +155,7 @@
    "basis": "chosen",
    "confidence": "low",
    "source": "living octopuses",
-   "note": "how far the outside of the edge stands over the root of the funnel: the lip and the gap below it"
+   "note": "how far the outside of the edge stands over the root of the funnel: the lip and the gap below it. That gap has to stay wider than a step of the grid, 0.4 mm, or it closes here and there: so at least 0.5 more than lip"
   },
   "pocket": {
    "value": 15.0,
@@ -189,7 +189,7 @@
    "basis": "measured",
    "confidence": "high",
    "source": "close-up of the holotype with its ruler (fuchs2020, fig. 31,2b): 16.2 and 16.6 mm long, 9.0 and 8.2 wide; the thickness is chosen",
-   "note": "length, width, thickness"
+   "note": "length, width, thickness. No script here reads the length: blade gives it"
   },
   "crust": {
    "value": [8.6, 7.8],
@@ -306,7 +306,7 @@
    "basis": "chosen",
    "confidence": "low",
    "source": "living octopuses: the free part is 0.148 of the mantle length in Tremoctopus (jimenez2021), 0.12 to 0.31 in Callistoctopus (zheng2022), 0.28 in Octopus bimaculoides (allen2014)",
-   "note": "x, z, width, height along its middle line, from inside the mantle to its tip"
+   "note": "x, z, width, height along its middle line, from inside the mantle to its tip. Its last three places stand in joints.funnel too: move both"
   },
   "leaves": {
    "value": -34.0,
@@ -348,7 +348,7 @@
    "basis": "chosen",
    "confidence": "medium",
    "source": "chosen close to the four arms of the holotype that reach a tip, each within 4 % of their mean, so that they do not look copied",
-   "note": "pairs 1, dorsal, to 4, ventral"
+   "note": "pairs 1, dorsal, to 4, ventral. The arms of the poses resting and crawling, ends in movement.poses, fit these lengths only"
   },
   "ring": {
    "value": 11.5,
@@ -380,7 +380,7 @@
    "basis": "estimated",
    "confidence": "medium",
    "source": "flattened widths of the holotype. The height, 0.95 of the width, is estimated: a measured arm of Abdopus aculeatus is as high as wide (west_wardill2025). The tips of Octopus vulgaris get as thin as 0.04 (imperadore2022)",
-   "note": "distance from the mouth, width, height without the suckers. The end is as round as the last row is wide"
+   "note": "distance from the mouth, width, height without the suckers. The end is as round as the last row is wide. The height only counts for the mass. How high the arm is made follows from its width and arms.section"
   },
   "section": {
    "value": [
@@ -443,7 +443,7 @@
    "basis": "chosen",
    "confidence": "low",
    "source": "0.15 of the arm, like the faint trace that may be a web in Palaeoctopus (woodward1896). Between the arms of the holotype lies bare rock from 24 to 43 mm outward",
-   "note": "distance from the mouth to the middle of the hollow edge, between the arms 1 and 1, 1 and 2, 2 and 3, 3 and 4, 4 and 4"
+   "note": "distance from the mouth to the middle of the hollow edge, between the arms 1 and 1, 1 and 2, 2 and 3, 3 and 4, 4 and 4. Change beside with it. The web has to end before x 34.5, because the free arms begin at 35: 38 here and 38 in beside are about the most"
   },
   "beside": {
    "value": [33.8, 36.4, 36.4, 33.8, 26.0],
@@ -533,7 +533,7 @@
    "basis": "estimated",
    "confidence": "medium",
    "source": "two rows (donovan_fuchs2016), shifted against each other by 0.33 of the spacing (fuchs2021). The sizes are one curve through the published 5 mm near the base (second-hand), arcs of 4.2 mm on the holotype and disks of 3.0 mm on LI2011 (fuchs2021). The drawing of the holotype shows no sucker on the first 47 mm. Spacing 1.2 diameters; living octopuses have 103 to 302 on an arm (amor2014, gonzalez2018, zheng2022)",
-   "note": "every sucker of an arm of 188 mm: row (1 toward the back of the animal, 2 toward its belly), distance from the mouth, diameter, and how far its stalk and its rim lie beside the middle of the arm, plus toward the back. Diameters +-30 %"
+   "note": "every sucker of an arm of 188 mm: row (1 toward the back of the animal, 2 toward its belly), distance from the mouth, diameter, and how far its stalk and its rim lie beside the middle of the arm, plus toward the back. No script here reads the row. Diameters +-30 %. These places belong to these sizes: with all of them a tenth wider two pairs already pass through each other, and from 15 % more on make.py form stops. Larger ones have to stand farther apart"
   },
   "stand": {
    "value": [0.65, 0.8, 1.5],
@@ -594,7 +594,7 @@
    "basis": "chosen",
    "confidence": "low",
    "source": "mean outline of both fins of Palaeoctopus x 1.5 (woodward1896); thickness after living finned octopuses (vecchione_young1997)",
-   "note": "share of the length, x of the rear edge, x of the front edge, y, z, thickness of the left fin. The fins are a part of their own that can be left out: 6 to 4 for them. For: crusts on the blades that are read as fin cartilage (abstract of fuchs2009, donovan_fuchs2016), the diagnosis of the family (fuchs2020), the fins of Palaeoctopus (woodward1896). Against: no outline of a fin in any Keuppia, the first author's own words (press2009), the loss of fins before the Cenomanian and the same crusts in Styletoctopus (abstract of fuchs2009), whose family has none (fuchs2020), and commbiol2026"
+   "note": "share of the length, x of the rear edge, x of the front edge, y, z, thickness of the left fin. Both x only count for the weight: the shape seen from above stands in outline. The fins are a part of their own that can be left out: 6 to 4 for them. For: crusts on the blades that are read as fin cartilage (abstract of fuchs2009, donovan_fuchs2016), the diagnosis of the family (fuchs2020), the fins of Palaeoctopus (woodward1896). Against: no outline of a fin in any Keuppia, the first author's own words (press2009), the loss of fins before the Cenomanian and the same crusts in Styletoctopus (abstract of fuchs2009), whose family has none (fuchs2020), and commbiol2026"
   },
   "outline": {
    "value": [
@@ -637,7 +637,7 @@
    "basis": "estimated",
    "confidence": "medium",
    "source": "cartilage reaches to 0.47 and 0.49 of the length in two deep-sea octopuses (vecchione_young1997)",
-   "note": "share of the length up to which the fin does not bend. rigging.py divides the mass of the fin there"
+   "note": "share of the length up to which the fin does not bend. rigging.py divides the mass of the fin there. Where it does bend stands in joints.fin and in FIN in rigging.py: change them too"
   }
  },
  "joints": {
@@ -650,7 +650,7 @@
    "basis": "chosen",
    "confidence": "medium",
    "source": "chosen: pieces of 8 to 28 mm that add up to the 128 mm from the tip of the mantle to the mouth",
-   "note": "name, parent, x, y, z. The root lies at the first one"
+   "note": "name, parent, x, y, z. The root lies at the first one. No script here reads the parents, which stand in skeleton.py too, or mantle_end"
   },
   "funnel": {
    "value": [[-34.0, 0.0, -12.8], [-24.0, 0.0, -16.5], [-14.5, 0.0, -20.0]],
@@ -681,7 +681,7 @@
    "basis": "chosen",
    "confidence": "low",
    "source": "chosen so that the poses fit. The neck bends about as far as in a resting octopus (pophale2023), the arms curl as tightly as in a filmed defense (amodio2021), and the fins follow squids and finned octopuses",
-   "note": "degrees. Neck: mouth down, up, sideways, roll. Mantle: each way. Funnel, for each of its two joints: down and back, up, sideways; both together as in funnel_in_all. Fin: up, down, folded back; its tip: up, down, twist. Arm: any way, for each joint from the mouth on"
+   "note": "degrees. Neck: mouth down, up, sideways, roll. Mantle: each way. Funnel, for each of its two joints: down and back, up, sideways; both together as in funnel_in_all. Fin: up, down, folded back; its tip: up, down, twist. Arm: any way, for each joint from the mouth on. Where movement.limits is narrower, that counts"
   },
   "funnel_in_all": {
    "value": [96, 3, 60],
@@ -837,14 +837,14 @@
    "basis": "chosen",
    "confidence": "low",
    "source": "soft dark clouds",
-   "note": "soft dark clouds on the back, 8 to 15 mm wide, at a quarter of their strength"
+   "note": "soft dark clouds on the back, 8 to 15 mm wide, at 0.42 of their strength, and bands across the arms at 0.62. Both numbers stand in pattern() in skin.py"
   },
   "pale_spots": {
    "value": [206, 178, 150],
    "basis": "chosen",
    "confidence": "low",
    "source": "soft pale spots",
-   "note": "2 to 4 mm wide, on back and arm bases, at a fifth of their strength"
+   "note": "2 to 4 mm wide, on back and arm bases, at 0.3 of their strength, and between the bands on the arms at 0.32. Both numbers stand in pattern() in skin.py"
   },
   "arm_back": {"value": [152, 102, 68], "basis": "chosen", "confidence": "low", "source": "arm back of Callistoctopus"},
   "arm_side": {"value": [186, 146, 114], "basis": "chosen", "confidence": "low", "source": "paler toward the suckers"},
@@ -1015,7 +1015,7 @@
    "basis": "chosen",
    "confidence": "low",
    "source": "230 on a mm2 of a grown Octopus vulgaris (hadjisolomou2021, second-hand), 1400 on its arm tips (counted on a figure of imperadore2022), the rest chosen",
-   "note": "cells on a mm2 and the share of them that is open, by day in calm swimming"
+   "note": "cells on a mm2 and the share of them that is open, by day in calm swimming. More than 235 count as 235, FULL in skin.py. No script here reads arm_tip: skin.py makes the cells fewer toward the tips by itself"
   }
  },
  "relief": {
@@ -1120,7 +1120,7 @@
   }
  },
  "glow": {
-  "about": "How light soaks through the flesh: the share that does, and how far red, green and blue light reach in mm",
+  "about": "How light soaks through the flesh: the share that does, and how far red, green and blue light reach in mm. Of arms, tips and fins the scripts read only the share. In the skin light reaches as far as in body, and where it is thin, at the web, the funnel, the fins and the tips of the arms, as far as in web",
   "body": {
    "value": [0.3, 2.0, 1.2, 0.8],
    "basis": "chosen",
@@ -1229,7 +1229,7 @@
    "basis": "estimated",
    "confidence": "medium",
    "source": "three jets of a wild octopus, read from a film (amodio2021): a slow squeeze and a quick refill. That it starts a little wider than at rest is chosen; squids do so before hard jets",
-   "note": "phase, width and height of the mantle as a share of those at rest, for a mean jet that takes 13 %"
+   "note": "phase, width and height of the mantle as a share of those at rest, for a mean jet that takes 13 %. How far each jet squeezes stands in jets. Against this table it counts as strong or weak, and with a strong one pitch, heave, fins and arms move more too"
   },
   "mouth": {
    "value": [
@@ -1320,7 +1320,7 @@
    "basis": "estimated",
    "confidence": "medium",
    "source": "0.7 times the swing of a living octopus, 0.70 to 1.33 (amodio2021), because a balance of push and drag for this one gives only 0.81 to 1.13",
-   "note": "phase, speed as a share of the mean. It is fastest late in the squeeze"
+   "note": "phase, speed as a share of the mean. It is fastest late in the squeeze. The rows have to lie evenly from phase 0 on, because only the second number of each is read"
   },
   "pitch": {
    "value": [
@@ -1413,7 +1413,7 @@
    "basis": "estimated",
    "confidence": "medium",
    "source": "full angle between the outermost arms behind a jetting octopus, 8 to 15 degrees in the squeeze and 21 to 30 while it fills and glides (bluecrab2025). The table holds half of it, and the curve between is chosen",
-   "note": "phase, degrees between the axis of the body and the outermost arms"
+   "note": "phase, degrees between the axis of the body and the outermost arms. Only the course from the least to the most of them is read: how far the arms open stands in bundle"
   },
   "bundle": {
    "value": [
