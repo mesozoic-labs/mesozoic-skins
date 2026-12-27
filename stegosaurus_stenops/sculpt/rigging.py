@@ -24,7 +24,7 @@ from sculptkit.surface import step
 
 # After each new build of the shape, run make.py rig. It weighs the flesh, reads the soles and solves the walk again, and
 # it stops when a foot misses its print or a joint leaves its range. It cannot see whether these numbers still fit. They
-# were set on the shape of today:
+# were set on the shape that comes from adult.json as it stands beside this file:
 #   here         ROOTS to SLIDES below, the heights in _leg(), 0.02 in plate_rows() and its horns 2 and 4, the end of the
 #                tail in _backbone(), the oval in _blade(), and the cut at 0.65 in _owners()
 #   gait.py      BOX, SOLE and HANDS

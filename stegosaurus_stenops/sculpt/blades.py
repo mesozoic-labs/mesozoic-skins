@@ -1,9 +1,10 @@
 """The paint of the plates: smooth horn that grew over living bone.
 
-A print of the horn on a plate of a relative is smooth and has fine parallel grooves (Christiansen and Tschopp 2010). On
-the bones themselves clear grooves form a dense, regular fan in one part of a plate, and the rest is nearly plain
-(Gilmore 1914). So the grooves here are fine, they fan out from the foot to the edge without ever crossing, and they are
-only pressed in, not drawn. All colors are chosen. Each plate has its own clouds and its own tone.
+A print on a plate of a relative, which its authors take for horn, is smooth with fine parallel grooves (Christiansen
+and Tschopp 2010). Both faces of the bones are covered with grooves of blood vessels (Gilmore 1914). On his photographs
+they stand close together in the upper half to two thirds, run up and back and spread near the top. The grooves here are
+chosen after both: they are fine, they fan out from the foot to the edge without ever crossing, and they are only
+pressed in, not drawn. All colors are chosen. Each plate has its own clouds and its own tone.
 """
 
 from functools import cache

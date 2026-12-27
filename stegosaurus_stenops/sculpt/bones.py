@@ -1,8 +1,9 @@
 """The scanned skeleton in the standing pose, in the millimeters of the sculpt.
 
-bones.npz holds the bones of NHMUK PV R36730 as they stand: see about.scan_changes in adult.json. Some that touch are
-one mesh, and that of plate 14 was made after the largest plate of USNM 4934. The bones of the left limbs are stored.
-Those of the right limbs are their mirror images. No number in adult.json moves a bone.
+bones.npz holds the bones and replicas of the mounted skeleton NHMUK PV R36730 in this pose: 178 meshes, some of them
+with several bones that touch, and a plain sheet for plate 14 after the largest plate of USNM 4934. What was changed and
+what is a replica stands under about in adult.json. One limb of each pair is stored, as the left one. The right one is
+its mirror image. No number in adult.json moves a bone.
 """
 
 import json
@@ -47,8 +48,8 @@ def points(v, f, apart):
 def straight(name, frame):
     """The skull or the lower jaw set straight on the midline, in the frame of the head.
 
-    Both lay in the ground for a long time and are bent sideways by a few mm. The middle between their two sides is
-    followed from the beak to the rear end and moved to the midline.
+    Both are replicas of a skull that was found in loose pieces, and are bent sideways by a few mm. The middle between
+    their two sides is followed from the beak to the rear end and moved to the midline.
     """
     v, f = standing()[name]
     v = frame.back(v)

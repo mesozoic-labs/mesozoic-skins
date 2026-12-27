@@ -22,7 +22,7 @@ import lining
 import regions
 from sculptkit import atlas, fibers, layout, scales, surface
 
-#: Pixels along each side of the images. near holds head, neck, hands and feet.
+#: Pixels along each side of the images. near holds head, neck and the legs below knee and elbow.
 SIZE = {"body": 4096, "near": 4096, "plates": 4096, "horn": 2048, "hooves": 1024, "eyes": 1024, "mouth": 512}
 #: The relief is stored in steps of this many mm, and one step is one of the 65,535 grays of the image.
 STEP = 0.02

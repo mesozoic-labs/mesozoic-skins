@@ -1,4 +1,4 @@
-"""The flesh round the long bones of the left legs, from the level cuts of the evidence. The kit mirrors it."""
+"""The flesh round the long bones of the left legs, from the cuts in limb_slices of adult.json. The kit mirrors it."""
 
 import numpy as np
 

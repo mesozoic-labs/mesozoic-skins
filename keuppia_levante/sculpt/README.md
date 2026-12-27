@@ -34,7 +34,7 @@ venv/bin/python $SCULPT/make.py skin $OUT     # lay the skin out flat and paint 
 venv/bin/python $SCULPT/make.py blend $OUT    # skin, joints, water and lamps in one file: animal.blend
 ```
 
-This takes about 17 minutes on four cores and up to 2.5 GB of memory. The animal has 446,000 triangles, half of
+This takes about 14 minutes on four cores and up to 2.5 GB of memory. The animal has 446,000 triangles, half of
 them in its suckers. Each build overwrites `animal.blend`, so keep a file that you painted by hand under another name.
 After the [export](../../README.md#export) of the skin,
 `venv/bin/python $SCULPT/make.py model $OUT keuppia_levante/demo_skin` rewrites `adult.xml` and `swim.npz`.

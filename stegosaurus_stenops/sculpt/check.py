@@ -3,8 +3,9 @@
 python check.py OUT/form.npz               sizes, outline, plates, feet, weight, what can be seen, bones under the skin
 python check.py OUT/form.npz --stations    every station of the outline as well
 
-The numbers of the evidence stand in the section "evidence" of adult.json. Nothing else reads that section, so a fault of
-the sculpt cannot hide in it. What is in sight, the axes of the plates, the feet and the bones come from the scripts and
+The numbers of the evidence stand in the section "evidence" of adult.json. No part of the shape is built from them, so a
+fault of the sculpt cannot hide in them. Only parts() takes the line of the belly from there, for the weights that this
+file and rigging.py work out. What is in sight, the axes of the plates, the feet and the bones come from the scripts and
 adult.json as they are now: check a mesh before you change them.
 """
 

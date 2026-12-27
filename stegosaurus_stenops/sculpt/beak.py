@@ -1,6 +1,6 @@
 """The horny beak, upper and lower, in the frame of the head: a sheath over the toothless bone in front of both jaws.
 
-The skin ends on it along a line that the evidence gives in side view. There it swells to a low soft edge and dives
+The skin ends on it along a line that is chosen: see beak in adult.json. There it swells to a low soft edge and dives
 under the horn. The upper beak overhangs the lower one like a shallow trough, so that the closed mouth shows one edge.
 """
 

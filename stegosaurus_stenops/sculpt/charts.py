@@ -1,9 +1,10 @@
 """Cut the finished meshes into pieces that lie flat, and lay these out in their images: one step, without handwork.
 
-The hide has two images: one for trunk, tail and thighs, and a finer one for all that one looks at from close by, which
-is head, neck, hands and feet. They meet in the fold at the foot of the neck and in those of knee and elbow, where both
-have about the same number of pixels, so that nothing shows. Other cuts run where few people look: between the two rows
-of plates, along the belly, down the insides of the limbs, behind the thighs, round the soles and under the horn.
+The hide has two images: one for trunk, tail, thighs and upper arms, and a finer one for all that one looks at from
+close by, which is head, neck and the legs below knee and elbow. They meet in the fold at the foot of the neck and in
+those of knee and elbow, where both have about the same number of pixels, so that nothing shows. Other cuts run where
+few people look: between the two rows of plates, along the belly, down the insides of the limbs, behind the thighs,
+round the soles and under the horn.
 """
 
 import numpy as np

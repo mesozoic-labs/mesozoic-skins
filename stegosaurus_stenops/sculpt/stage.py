@@ -1,10 +1,12 @@
 """The place the animal stands in: the muddy shore of a shallow pond, before a wall of giant araucarias in the haze.
 
 It is chosen after the place where the animal was found: Red Canyon Ranch Quarry near Shell, Wyoming, in the Morrison
-Formation, about 150 million years old. The mud there is olive-green (Maidment et al. 2015). In the same basin grew
-araucarias 65 to 78 m high (Gee et al. 2025), and ferns, horsetails, cycads and conifers are known from the formation
-(Richmond et al. 2023). There was no grass, there were no flowers and no broad-leaved trees. Where things stand, the colors
-and the light are chosen. Lengths here are meters.
+Formation, about 150 million years old. The claystone just below the skeleton is olive-green, and the animal may have
+died in a pond or a cut-off bend of a river (Maidment et al. 2015). In the same basin grew two araucarias that were at
+least 64 to 65 and 74 to 78 m high (Gee et al. 2025). The tallest here are 46 m. Ferns, horsetails, cycads and conifers
+are known from the formation (National Park Service, Richmond 2023). There is no grass here, and no flower and no
+broad-leaved tree, because none are known from that time. Where things stand, the colors and the light are chosen.
+Lengths here are meters.
 """
 
 from functools import partial

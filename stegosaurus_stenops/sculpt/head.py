@@ -1,7 +1,8 @@
 """The head: skin drawn tight over the scanned skull and lower jaw, with the soft parts that bone does not keep.
 
-Everything here is in the frame of the head: see adult.head_frame(). Reptiles have hardly any flesh on the face, so the
-skin follows the bones and closes their openings. Only the jaw muscles behind the eye, the throat and the nape are full.
+The scan holds replicas of both: see about in adult.json. Everything here is in the frame of the head: see
+adult.head_frame(). Reptiles have hardly any flesh on the face, so the skin follows the bones and closes their openings.
+Only the jaw muscles behind the eye, the throat and the nape are full.
 """
 
 from functools import cache

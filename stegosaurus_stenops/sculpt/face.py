@@ -70,7 +70,7 @@ def _brow(h):
 
 
 def _eye(h):
-    """Thick lids lie on an eyeball that is far smaller than the bony socket. The upper one comes out from under the brow."""
+    """Thick lids on an eyeball about as wide as the bony socket is high. The upper one comes from under the brow."""
     c, (place, _, up, out) = SPEC["eye"], dome()
     r, wide, high = c["diameter"] / 2, *c["opening"]
     h.ellipsoid(

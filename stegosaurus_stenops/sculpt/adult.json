@@ -1,23 +1,26 @@
 {
   "about": {
-    "animal": "Stegosaurus stenops, the skeleton NHMUK PV R36730 in London, called Sophie: a young adult, 5.7 m from beak to tail tip, 1.32 m wide at the hips, about 1.7 tonnes",
+    "animal": "Stegosaurus stenops, the skeleton NHMUK PV R36730 in London, called Sophie: a young adult, 5.7 m from beak to tail tip, 1.3 m wide over the front ends of the hip blades, about 1.7 tonnes",
     "units": "joints, skeleton and movement are in meters, everything else is in millimeters, angles in degrees. In the section evidence the sizes name their units, and its tables are in millimeters unless a column says otherwise",
     "frame": "origin on the ground below the midpoint between the hips; x forward, y to the left, z up",
     "head_frame": "parts of the head are given on the skull: zero is the foremost bone of the beak, x runs forward along the skull, y to the left. The section head says where that place lies and how the skull is tilted",
     "foot_frames": "hands and feet are given on the ground: zero below ankle or wrist, x forward along the foot, which is turned outward by turned_out, y outward",
-    "sides": "bones, joints, horn of beak and spikes, and the places of all muscles are the same on both sides. Folds, creases round the eyes and the mouth, pads of the feet, and the wear of horn are not. No two plates are alike",
+    "sides": "limb bones, shoulder blades, joints, horn of beak and spikes, and the places of all muscles are the same on both sides. The other bones, folds, creases round the eyes and the mouth, pads of the feet, and the wear of horn are not. No two plates are alike",
     "words": "measured: a source was opened and gives the number, or it was read off a published figure or scan with its own scale. estimated: scaled, computed or taken from relatives. chosen: no fossil decides it. range: what can be defended; where the evidence gives none, it is the tolerance of the check",
-    "changing": "Joints, stations, limb_slices, place and slope of the head, turned_out, digits and column of the feet, and base, axes and direction of plates and spikes are one pose of one skeleton. bones.npz holds its bones in this pose, and no number here moves them: change these together with the bones and with the muscles and folds that lie on them, or not at all. The tables of the mouth belong together too. The other ranges of the form were tried at both ends, one number at a time",
+    "changing": "Joints, stations, limb_slices, place and slope of the head, turned_out, digits and column of the feet, and base, axes and direction of plates and spikes are one pose of one skeleton. bones.npz holds its bones in this pose, and no number here moves them: change these together with the bones and with the muscles and folds that lie on them, or not at all. The tables of the mouth belong together too. The other ranges of the form were tried at both ends, one number at a time. The horn on the plates has none to try: it is part of their outlines",
     "scan_changes": [
       "The mount was taken apart bone by bone and set up again in a standing pose; one unit of the file is 10 m",
-      "Only the scanned limbs of one side are used, on both sides: the left foreleg is a mirror image of the right one. The shoulder blades are turned 8 degrees inward, the lower ends of the ribs D3 to D9 are bent in, and both hind feet are turned 20 degrees outward",
-      "The skull and the lower jaw were bent sideways by up to 6 mm. For the form they are set straight on the midline",
+      "One limb of each pair is used on both sides: the left legs are mirror images of the right ones, but the right hand and the right shoulder blade are mirror images of the left ones. The shoulder blades are turned 8 degrees inward, the lower ends of the ribs D3 to D9 are bent in, and both hind feet are turned 20 degrees outward",
+      "The head of the mount, a replica, is bent sideways by up to 6 mm. For the form its skull and lower jaw are set straight on the midline",
       "The last bones of the fingers I and II and of the toe II are laid into their hooves, and the half ring of the hand is closed by about 10 mm: in the mount the inner finger points to the midline",
-      "The bones are thinned to about 111,000 points, within a millimeter or two of the scan"
+      "The bones are thinned to about 111,000 points, within a millimeter or two of the scan",
+      "Resized against the scan: the hip blades with the vertebrae joined to them by 1.043, the skull and the lower jaw by 1.03, the thigh bone by 0.959, the upper arm by 0.975, the shin by 0.977",
+      "The trunk is tilted up in front by 5.5 degrees and the tail is leveled. Plates and spikes stand at new places, nine plates (1 to 4, 7 to 10 and 13) are turned round, and number 14 is a plain sheet"
     ],
-    "replicas": "Not real bone in the mount: left foreleg, both hands, left hip blade, right coracoid, tail vertebrae 4 to 19 and the bodies of 1 to 3, several neck ribs, some toe bones, and 34 of the 36 small bones under the tail. Plate 14 was never found: its place and its outline are chosen",
+    "replicas": "Not real bone in the mount: the head, left foreleg, both hands, left hip blade, right coracoid, tail vertebrae 4 to 19 and the bodies of 1 to 3, several neck ribs, some toe bones, and 34 of the 36 small bones under the tail. The real skull is in loose pieces and kept apart (Higgs 2024, IFLScience, a news report). Its palatines, vomer and predentary were not preserved (lautenschlager2016, supplement, page 6). Nothing was found of plate 14: its place is estimated, its outline chosen",
+    "evidence": "Where this file and the scripts say the evidence, they mean the measurements collected from the works named here, and the outlines, colors and movement planned from them before the sculpt was made. The section evidence holds the numbers that check.py compares. The rest of that collection is not part of this repository",
     "sources": {
-      "scan": "Maidment SCR, Brassey C, Barrett PM 2015, supporting information S1: surface scan of all bones of the mounted skeleton NHMUK PV R36730, taken at the Natural History Museum, London. doi 10.1371/journal.pone.0138352.s001, CC BY 4.0",
+      "scan": "Maidment SCR, Brassey C, Barrett PM 2015, supporting information S1: surface scan of the mounted skeleton NHMUK PV R36730 with its replicas, taken at the Natural History Museum, London. doi 10.1371/journal.pone.0138352.s001, CC BY 4.0",
       "maidment2015": "Maidment SCR, Brassey C, Barrett PM 2015. The postcranial skeleton of an exceptionally complete individual of the plated dinosaur Stegosaurus stenops. PLOS ONE 10(10):e0138352. doi 10.1371/journal.pone.0138352",
       "brassey2015": "Brassey CA, Maidment SCR, Barrett PM 2015. Body mass estimates of an exceptionally complete Stegosaurus. Biology Letters 11:20140984, with its supplement. doi 10.1098/rsbl.2014.0984",
       "dempsey2025": "Dempsey M et al. 2025. New perspectives on body size and shape evolution in dinosaurs. Biological Reviews 100:1829-1860. doi 10.1111/brv.70026",
@@ -29,13 +32,13 @@
       "mallison2010": "Mallison H 2010. CAD assessment of the posture and range of motion of Kentrosaurus aethiopicus. Swiss Journal of Geosciences 103:211-233. doi 10.1007/s00015-010-0024-2",
       "mallison2011": "Mallison H 2011. Defense capabilities of Kentrosaurus aethiopicus. Palaeontologia Electronica 14(2):10A",
       "senter2010": "Senter P 2010. Evidence for a sauropod-like metacarpal configuration in stegosaurian dinosaurs. Acta Palaeontologica Polonica 55:427-432. doi 10.4202/app.2009.1105",
-      "herrero2017": "Herrero Gascon J, Perez-Lorente F 2017. Hoof-like unguals, skin, and foot movements deduced from Deltapodus casts of the Galve Basin. Ichnos 24:146-161. doi 10.1080/10420940.2016.1223655",
+      "herrero2017": "Herrero Gascon J, Perez-Lorente F 2017. Hoof-like unguals, skin, and foot movements deduced from Deltapodus casts of the Galve Basin. Ichnos 24:146-161. doi 10.1080/10420940.2016.1223655 (only its abstract could be opened)",
       "guillaume2022": "Guillaume ARD, Costa F, Mateus O 2022. Stegosaur tracks from the Upper Jurassic of Portugal. Ciencias da Terra 20:37-60. doi 10.21695/cterraesj.v20i1.437",
       "castanera2024": "Castanera D, Mampel L, Cobos A 2024. The complexity of tracking stegosaurs and their gregarious behavior. Scientific Reports 14:14833. doi 10.1038/s41598-024-64298-9",
       "brown2017": "Brown CM 2017. An exceptionally preserved armored dinosaur reveals the morphology and allometry of osteoderms and their horny epidermal coverings. PeerJ 5:e4066. doi 10.7717/peerj.4066",
       "sanchez2025": "Sanchez-Fenollosa S, Cobos A 2025. New insights into the phylogeny and skull evolution of stegosaurian dinosaurs. Vertebrate Zoology 75:165-189. doi 10.3897/vz.75.e146618",
-      "czerkas1999": "Czerkas S 1999. The beaked jaws of stegosaurs and their implications for other ornithischians. Utah Geological Survey Miscellaneous Publication 99-1:143-150",
-      "nabavizadeh2020": "Nabavizadeh A 2020. New reconstruction of cranial musculature in ornithischian dinosaurs. Anatomical Record 303:347-362. doi 10.1002/ar.23988",
+      "czerkas1999": "Czerkas S 1999. The beaked jaws of stegosaurs and their implications for other ornithischians. Utah Geological Survey Miscellaneous Publication 99-1:143-150 (not opened, known only through a letter by Buchholz 2001. Czerkas argues for horn along the whole jaw, which is not followed here)",
+      "nabavizadeh2020": "Nabavizadeh A 2020. New reconstruction of cranial musculature in ornithischian dinosaurs. Anatomical Record 303:347-362. doi 10.1002/ar.23988 (only its abstract could be opened)",
       "sharpe2025": "Sharpe HS et al. 2025. Skull morphology and histology indicate the presence of an unexpected buccal soft tissue structure in dinosaurs. Journal of Anatomy 247:790-818. doi 10.1111/joa.14242",
       "herne2026": "Herne MC et al. 2026. Cranial anatomy of Muttaburrasaurus langdoni. PeerJ 14:e20794 (a rule for the size of the eye from living birds). doi 10.7717/peerj.20794",
       "witmer2001": "Witmer LM 2001. Nostril position in dinosaurs and other vertebrates. Science 293:850-853. doi 10.1126/science.1062681",
@@ -73,7 +76,7 @@
     "range": {"hip": "height 1.45 to 1.51", "shoulder": "height 0.76 to 0.90"},
     "sources": ["scan (bones taken apart and posed)", "maidment2015 (lengths of the bones)"],
     "notes": [
-      "left side, in meters. The training model of the main project uses the same places: do not move one alone",
+      "left side, in meters. The training model of the main project has the same places seen from the side, within 6 mm: do not move one alone. Its legs are flat, so knee, ankle, elbow and wrist lie up to 41 mm closer to the midline or farther from it",
       "toe and finger: the joint between foot and digit. Only toe_base_III moves anything: the toes turn as one piece, and so do the fingers, half way between finger_base_II and finger_base_III (see skeleton). The others are for the reader"
     ]
   },
@@ -891,16 +894,16 @@
         ]
       }
     ],
-    "basis": "outlines measured on the scan and widened by the horn, places estimated from the mount, number 14 chosen",
-    "confidence": "high for the outlines, medium for the places, low for the sides",
+    "basis": "outlines measured on the photographs in maidment2015 and widened by the horn, thickness and warp measured on the scan, places estimated after the quarry map and USNM 4934 and evened out, sides, lean, depth and the outline of number 14 chosen",
+    "confidence": "high for the outlines of 1 and 3 to 6, medium for the others that were found, which are broken or partly rebuilt in plaster, low for those of 17 and 19; medium for the places, low for the sides",
     "range": {
       "lean": "0 to 25 degrees outward",
       "count": "18 or 19",
-      "horn beyond the bone": "2 to 8 percent of the height, on the smallest up to 11"
+      "horn beyond the bone": "at the top 0 to 33 percent of the height; about 8.5 is used on the outlines from the photographs (8 to 52 mm), which makes 2 to 11 over the scanned bones; at the edges about 3 percent is used (4 to 15 mm)"
     },
     "sources": [
-      "scan",
-      "maidment2015",
+      "scan (thickness and warp)",
+      "maidment2015 (outlines, quarry map)",
       "galton2020",
       "gilmore1914 (outline of number 14)",
       "christiansen2010 (horn)"
@@ -909,7 +912,8 @@
       "base in mm, up and ahead are the axes of the plate, two directions of the length 1 with a right angle between them: a point (x, y) of the outline lies at base + x ahead + y up. They were read off the scanned bone, and the horn follows this bone: other axes alone hardly turn a plate",
       "thickness is that with horn at the foot, in the middle and at the top. How far the skin climbs on a plate stands in collars",
       "body is the body of the rig that carries the plate",
-      "Number 14 was not found. The gap before it is wide enough for one more, and its outline is that of the largest plate of USNM 4934: chosen. Eighteen plates are as defensible"
+      "Nothing was found of number 14. maidment2015 infers it from a gap above the front of the tail. galton2020 fills that gap with plate 15, which lay 2 m away, and takes the 18 for the whole series. The place of number 14 is estimated, its outline chosen: that of the largest plate of USNM 4934, made smaller. Eighteen plates are as defensible: then 11, 12, 13 and 15 move, and 15 to 19 change sides",
+      "Which edge points forward follows the photographs in maidment2015. In the mount 1 to 4, 7 to 10 and 13 stand the other way round. For 8 to 10 this is chosen. For 13 the text of maidment2015 has it the other way, galton2020 (Fig. 7B) as here"
     ]
   },
   "spikes": {
@@ -946,9 +950,9 @@
         ]
       }
     ],
-    "basis": "lengths and widths measured, directions estimated, horn beyond the bone chosen",
+    "basis": "length and width of the bones measured, their lost tips (30 mm) and the directions estimated, the horn beyond the bone (40 mm) chosen",
     "confidence": "medium",
-    "range": {"rise": [15, 40], "outward from the tail": [35, 65], "horn beyond the bone tip": [5, 130]},
+    "range": {"rise": [15, 40], "outward from the tail": [31, 72], "horn beyond the bone tip": [5, 130]},
     "sources": ["scan", "maidment2015 (lengths)", "gilmore1914", "carpenter1998"],
     "notes": [
       "the left ones in mm; the right ones are their mirror images. direction has the length 1: its z is the sine of the rise. It was read off the scanned bone, which would come out of a horn that points elsewhere. in_the_skin: so many mm of the length lie under the skin. at are shares of the free length from the skin to the tip. A shorter horn is thinner over its bone too: where the front one ends less than 80 mm beyond the bone, front_to_back and side_to_side have to grow, or the bone comes out",
@@ -1152,13 +1156,13 @@
     ],
     "blend": 24,
     "toe_blend": 20,
-    "basis": "chosen round the posed bones",
+    "basis": "sizes of sole and hooves estimated round the posed bones, details chosen",
     "confidence": "high for the number of toes, low for pads and hooves",
     "range": {"length on the ground in mm": [300, 380], "width": [250, 300], "turned outward in degrees": [10, 35]},
     "sources": [
       "scan (toe bones)",
       "maidment2015",
-      "herrero2017 and guillaume2022 (footprints: three blunt toes, a long heel)",
+      "herrero2017 and guillaume2022 (footprints: three blunt toes. guillaume2022 suggests that relatives of Dacentrurus made the type with a long heel, Deltapodus, and the group of Stegosaurus one with a shorter heel, Stegopodus. The heel here lies between the two)",
       "living elephants and rhinoceroses (the pad)"
     ],
     "notes": [
@@ -1215,14 +1219,14 @@
       [[[-8, 68, 165], [2, 87, 112], [14, 89, 78], [4, 91, 8]], [8, 38, 42, 40], 15],
       [[[-2, -92, 100], [-6, -117, 48], [-8, -124, 8]], [10, 27, 33], 14]
     ],
-    "basis": "chosen round the posed bones, which are replicas",
+    "basis": "sizes of sole and hooves, and which fingers have a hoof, estimated round the posed bones, which are replicas; details chosen",
     "confidence": "medium for the half ring, low for pads and hooves",
     "range": {"length on the ground in mm": [177, 205], "width": [240, 300]},
     "sources": [
       "scan (replica of the hand)",
       "senter2010 (the bones of the palm stand upright in a half ring)",
       "maidment2015",
-      "castanera2024 and guillaume2022 (footprints: a wide half moon, broader than long)"
+      "castanera2024 and guillaume2022 (footprints ascribed to stegosaurs: a wide half moon, broader than long)"
     ],
     "notes": [
       "as in hind_foot. Hooves on the fingers I and II only; III to V are short stumps that show as low swellings (ridges)",
@@ -1272,11 +1276,11 @@
     "waves": [[0.31, 0.9], [0.127, 0.8], [0.053, 0.45]],
     "nicks": {"count": [2, 5], "wide": [12, 28], "deep": [1.5, 4]},
     "basis": "chosen",
-    "confidence": "low: no horn of a plate has been found whole",
+    "confidence": "low: no horn of a plate has been found, only the print of a smooth cover on one plate of Hesperosaurus",
     "range": {"horn over the bone in mm": [2, 5], "warp": [-12, 10]},
     "sources": [
-      "scan (the outlines and the swellings of the bones)",
-      "christiansen2010 (print of the smooth horn on one side of a plate, with fine parallel grooves)",
+      "scan (the swellings of the bones)",
+      "christiansen2010 (print of a smooth cover with fine parallel lines on one plate of Hesperosaurus, which its authors take for horn)",
       "brown2017 (horn over bone in Borealopelta)",
       "galton2020"
     ],
@@ -1362,8 +1366,9 @@
     },
     "sources": [
       "scan (the rough lower part of the bones, which sat in the skin)",
-      "christiansen2010",
-      "living rhinoceroses (skin at the foot of the horn)"
+      "brown2017color (scales beside the armor of Borealopelta)",
+      "maidment2015 (rough foot of the plates)",
+      "living cattle (color of the skin at the foot of a horn)"
     ],
     "notes": [
       "rises: how many mm the skin climbs above the line of the back, on the sides and at the front and rear end of the plate. It ends there on the horn with a thin lip",
@@ -1577,8 +1582,8 @@
         "blend": 14
       }
     ],
-    "basis": "estimated: skin laid over the scanned skull",
-    "confidence": "high for the shape of the skull, low for the flesh behind the jaw and under the throat",
+    "basis": "estimated: skin laid over the scanned head of the mount, a replica",
+    "confidence": "medium for the shape of the skull, which was put together from loose bones, low for the flesh behind the jaw and under the throat",
     "range": {"nose down in degrees": [0, 40], "skin over bare bone in mm": [2, 8], "width with flesh": [178, 190]},
     "sources": [
       "scan",
@@ -1627,7 +1632,7 @@
     },
     "iris": 30,
     "pupil": 10,
-    "basis": "chosen",
+    "basis": "eyeball estimated, the rest chosen",
     "confidence": "medium for the place, low for the opening",
     "range": {"diameter": [40, 58],
     "what can be seen of the ball": [[30, 20], [40, 28]]},
@@ -1642,7 +1647,7 @@
     "opening": [17, 8.5],
     "slope": -42,
     "ring": [0.45, 2.2],
-    "basis": "chosen",
+    "basis": "place estimated, look chosen",
     "confidence": "medium for the place",
     "range": {"opening": [[10, 8], [20, 15]]},
     "sources": ["scan (the bony nostril)", "witmer2001 (at its front end)"],
@@ -1652,7 +1657,7 @@
     "place": [-345, 68, 21],
     "size": [13, 19, 5],
     "lean": 8,
-    "basis": "chosen",
+    "basis": "place estimated, look chosen",
     "confidence": "low",
     "range": {"length": [10, 30]},
     "sources": ["scan (the notch behind the cheek)"],
@@ -1794,7 +1799,7 @@
     "basis": "chosen",
     "confidence": "low: no horn of a beak is preserved",
     "range": {"side": [2, 6], "front": [4, 12], "below the edge of the bone": [4, 12]},
-    "sources": ["scan", "czerkas1999", "lautenschlager2016 (a beak changes the strain in this skull)"],
+    "sources": ["scan (the head, a replica)", "gilmore1914 (toothless bone in front, pitted in the lower jaw and rather smooth in the upper, probably with horn on both)", "lautenschlager2016 (the only published model of how far the horn reached)", "czerkas1999 (not opened; argues for horn along the whole jaw, which is not followed here)"],
     "notes": [
       "thickness of horn over the bone on the sides and in front. skin_ends: the line where the skin begins; tongue: how far the skin runs on forward on the ridge of the nose, and half its width there",
       "rim: the cutting edge of the upper beak, a wall that hangs below the bone: edge, its height, thickness and lean at three levels, worn: how uneven it is. Its x does not follow front: move edge with it",
@@ -2376,13 +2381,13 @@
       "on_blade": 0.2
     },
     "neck_rule": "angle sideways / 78 + angle up / 28 at most 1 for the whole neck: fully up and fully to one side lets plates 6 and 8 cut into each other",
-    "basis": "The walk follows the computed walk of the evidence: stride and order of the feet after stegosaur tracks, the time on the ground and the movement of the body after living elephants and other large mammals. Limits, poses and everything that swings are chosen or estimated inside what bones, plates and living animals allow. Densities are estimated",
+    "basis": "The walk follows the computed walk of the evidence: stride and order of the feet after tracks that are ascribed to stegosaurs, the time on the ground and the movement of the body after living elephants and other large mammals. Limits, poses and everything that swings are chosen or estimated inside what bones, plates and living animals allow. Densities are estimated",
     "confidence": "low",
     "range": "stride 1.05 to 1.30 m in 1.8 to 2.6 s; neck 78 degrees to each side, 28 up, 70 down; tail 139.5 to each side, where 85 to 187 can be defended, 90 up, 81 down; back 26 to each side",
     "sources": [
       "scan (contact test of the bones, plates and horn)",
-      "castanera2024 (tracks)",
-      "guillaume2022 (a track of a foot that was put down flat)",
+      "castanera2024 (tracks ascribed to stegosaurs)",
+      "guillaume2022 (one cast, ML2175, which the authors read as a foot put down flat)",
       "mallison2010 (limits of its relative Kentrosaurus)",
       "carpenter1998 (bend of the tail)",
       "dempsey2025 (densities)",
@@ -2398,19 +2403,19 @@
       "poses: lower: how far in meters the body sinks, pitch: how many degrees its front goes down, feet: how far in meters each foot stands ahead of its place in the sculpture and outward of it, turns: joints in degrees, moves: how far in meters the body stands ahead of its place and to the left of it",
       "masses: kg in a cubic meter. on_blade: flesh that lies outside the joint of the shoulder and, seen from the side, closer than this in meters to the line of the shoulder blade goes with the blade",
       "degrees from the standing pose for the left side, the right side mirrors them; down, back, outward and a roll to the right are positive; a positive yaw turns what lies ahead to the left and the tail to the right; a positive pitch lowers the neck and lifts the tail. In the standing pose the thigh leans 3.1 and the upper arm 4.2 degrees outward. The evidence counts their spread from the vertical, so its numbers differ by that much",
-      "limits: nobody has published how far a single joint of Stegosaurus goes. Those of thigh, knee, ankle, upper arm and elbow are estimated from its relative Kentrosaurus. All others are chosen, those of neck and tail so that no plate touches another",
+      "limits: no published range for a single joint of Stegosaurus was found. Those of thigh, knee, ankle, upper arm and elbow are estimated from its relative Kentrosaurus. All others are chosen, those of neck and tail so that no plate touches another. That the forearm cannot turn is published for four-footed ornithischians (Maidment and Barrett 2014, doi 10.4202/app.2012.0065) and for Kentrosaurus (mallison2010)",
       "limits: a roll of the back is not in the evidence. In its walk hips and shoulders do not roll at the same time, so up to 2.5 degrees have to go through the trunk. 1.5 degrees for each piece are chosen",
       "limits: the tilt of wrist and ankle beyond 8 degrees is technical. Hand and foot of the rig are stiff and need it to lie flat on their prints. It is not a movement of the animal",
       "walk, after the evidence: stride, frames, down, order, body, ahead, flat, blade, the feet beside the midline, how far the shoulders turn and roll in back, and how far and when the head nods. The evidence chose flat, blade and the size of the nod itself",
       "walk, a longer stride: with the other numbers as they are, make.py rig finds the walk up to 1.18 m. From 1.19 m on a wrist comes to its limit, a hand misses its print, and it stops: the feet have to land farther ahead then. 1.30 m works in 1.8 to 2.6 s with ahead 0.4855 in hind and 0.42 in fore, and hip 1.425 in body",
-      "walk, the landing: one track shows a stegosaur foot that was put down flat (guillaume2022, page 53), and a heel pad as in elephants is plausible (castanera2024). No track shows the first touch, so it is taken from living animals. Elephants load a foot from the rear forward, with little weight on the heel alone, and slow it down to the speed of the ground before it touches. White rhinoceroses set it down level. Here the rear edge of the sole comes first, with the toes 4 degrees up. The evidence chose 6",
+      "walk, the landing: the authors of guillaume2022 read one cast, ML2175, as a stegosaur foot that was put down flat (page 53), and a heel pad as in elephants is plausible (castanera2024). No track shows the first touch, so it is taken from living animals. Elephants load a foot from the rear forward, with little weight on the heel alone, and slow it down to the speed of the ground before it touches. White rhinoceroses set it down level. Here the rear edge of the sole comes first, with the toes 4 degrees up. The evidence chose 6",
       "walk, chosen here: the hands stand 2 cm further out than in the evidence, inside its range. heel, tips and clear let thigh, knee and toes push off as its table has them. loads and unloads are set so that the body is slowest where it is highest, as in walking animals. push_inward and the time in the yaw of the back let the shoulders sway less over the hands. lead makes a hand fastest in the middle of its swing. Each third of the tail swings sideways up to twice as far as in the evidence, which calls that defensible, and its end follows later. The whole tail drifts slowly, by about 6 cm to each side at the tip. look, follows, carried, late, steady, holds, prints and turn are chosen too",
-      "walk, carried over from the finished Triceratops, where they were chosen: lag and stray, times 0.69 for the smaller foot, the times in push, fold, the lift of the tail, and tempo, body, lift and own in uneven. on_blade of the masses comes from there as well",
+      "walk, chosen, with the same values as in movement of triceratops_horridus/sculpt/adult.json: lag and stray, times 0.69 for the smaller foot, the times in push, fold, the lift of the tail, and tempo, body, lift and own in uneven. on_blade of the masses comes from there as well",
       "poses: angles and feet are those of the evidence, where they are chosen or estimated. In looking_back and striking the back bends by 8 to 9 degrees, which is chosen here. In looking_back the neck bends less than in the evidence, which goes to its limit. In striking the body stands 4 cm to the right, which the evidence allows, so that its weight stays between the feet. The hands stand closer together there than in the evidence, which would tilt a wrist by 14.5 degrees"
     ]
   },
   "evidence": {
-    "origin": "Values copied from the evidence before the sculpt was made. Only check.py reads them, and compares the finished mesh with them. The evidence gives no words for confidence: those are ours. So are the ranges of the waist, the head and the beak in this pose, and of the tables head_stations, limb_cuts and bony_points, for which it gives none.",
+    "origin": "Values copied from the evidence before the sculpt was made. check.py compares the finished mesh with them, and make.py rig weighs the parts of the body with the line of the belly in stations. The words for confidence were set for this model, and so were the ranges of the waist, the head and the beak in this pose, and of the tables head_stations, limb_cuts and bony_points.",
     "sizes": {
       "length": {
         "what": "length from beak to tail tip, straight",
@@ -2418,9 +2423,9 @@
         "value": 5.7,
         "range": [5.5, 6.0],
         "basis": "estimated",
-        "confidence": "high: nearly the whole backbone is there",
+        "confidence": "medium: tail vertebrae 4 to 19 and the bodies of 1 to 3 are replicas",
         "sources": ["maidment2015", "scan"],
-        "note": "posed scan with horn on the beak; M15 give 5.5 to 6 m"
+        "note": "posed scan with horn on the beak; maidment2015 gives 5.5 to 6 m"
       },
       "back": {
         "what": "highest place of the back without plates",
@@ -2470,7 +2475,7 @@
         "basis": "estimated",
         "confidence": "medium",
         "sources": ["scan"],
-        "note": "at x 0.20, between the hip joints and the front corners of the hip blades; the range is ours: 3 per cent narrower, or 5 cm of muscle more on each side, which the evidence allows here"
+        "note": "at x 0.20, between the hip joints and the front corners of the hip blades; the range was set for this model: 3 percent narrower, or 5 cm of muscle more on each side, which the evidence allows here"
       },
       "beak": {
         "what": "height of the beak tip with horn, neutral pose",
@@ -2480,7 +2485,7 @@
         "basis": "chosen",
         "confidence": "high in this pose, which is chosen: a living animal moved its beak between 0.6 and 1.3 m",
         "sources": ["scan"],
-        "note": "in the neutral pose of all tables; 0.6 to 1.3 m in life; the range is ours, 15 mm to each side of this pose"
+        "note": "in the neutral pose of all tables; 0.6 to 1.3 m in life; the range was set for this model, 15 mm to each side of this pose"
       },
       "head": {
         "what": "greatest width of the head with skin",
@@ -2488,9 +2493,9 @@
         "value": 0.184,
         "range": [0.178, 0.19],
         "basis": "estimated",
-        "confidence": "high for the bone, medium for the skin",
+        "confidence": "medium for the skull, which was put together from loose bones, and for the skin",
         "sources": ["scan"],
-        "note": "with skin; the bone is 0.153 m wide; the range is ours, 6 mm to each side"
+        "note": "with skin; the head of the mount, a replica, is 0.153 m wide when it is enlarged to a length of 375 mm (lautenschlager2016); the range was set for this model: 6 mm narrower or wider"
       },
       "plate_13": {
         "what": "top of plate 13 with horn",
@@ -2498,7 +2503,7 @@
         "value": 2.42,
         "range": [2.3, 2.6],
         "basis": "estimated",
-        "confidence": "high for the bone, low for the horn",
+        "confidence": "medium for the bone, which is partly rebuilt in plaster, low for the horn",
         "sources": ["maidment2015", "scan"],
         "note": "with horn; the bone reaches 2.38 m"
       },
@@ -2588,9 +2593,9 @@
       "let_pass": {"mm": 10, "area": 0.05},
       "basis": "estimated",
       "confidence": "medium",
-      "range": "10 mm for bottom, top and half width, 5 per cent for the area",
+      "range": "10 mm for bottom, top and half width, 5 percent for the area",
       "sources": ["scan", "mallison2011", "dempsey2025"],
-      "note": "these sections are the skeleton with muscle and skin in the right amount. They are straight between stations: a sculptor models the muscles into them and keeps top, bottom, width and area within 10 mm and 5 per cent",
+      "note": "these sections are the skeleton with muscle and skin in the right amount. They are straight between stations: a sculptor models the muscles into them and keeps top, bottom, width and area within 10 mm and 5 percent",
       "rows": [
         [-2885, 1520, 1538, 6, 1529, 0.0002], [-2830, 1507, 1549, 20, 1529, 0.0013],
         [-2600, 1474, 1594, 36, 1532, 0.0071], [-2400, 1456, 1640, 48, 1548, 0.0145],
@@ -2615,7 +2620,7 @@
     "head_stations": {
       "columns": ["x", "bottom", "top", "half width"],
       "basis": "estimated",
-      "confidence": "high for the bone, medium for the skin",
+      "confidence": "medium for the skull, which was put together from loose bones, and for the skin",
       "range": "3 mm for the half width, 10 mm for bottom and top",
       "sources": ["lautenschlager2016", "scan"],
       "note": "box-like sections, straight between the stations",
@@ -2661,8 +2666,8 @@
         "z"
       ],
       "basis": "estimated",
-      "confidence": "high for the outlines, medium for the places, low for the sides",
-      "range": "lean 5 to 15 degrees; a collar of 20 to 40 mm covers the foot of the free height",
+      "confidence": "high for the outlines of 1 and 3 to 6, medium for the others that were found, low for those of 17 and 19; medium for the places, low for the sides",
+      "range": "lean 0 to 25 degrees can be defended, 5 to 15 are used; a collar of 20 to 40 mm covers the foot of the free height",
       "sources": ["maidment2015", "scan"],
       "rows": [
         [1, 74, 52, 5, 2379.0, -21.0, 1401.0],
@@ -2690,8 +2695,8 @@
       "columns": ["name", "free length", "tip with horn x", "y", "z"],
       "basis": "estimated",
       "confidence": "medium for the directions, low for the horn beyond the bone",
-      "range": "free length 345 to 470 mm, rise 23 to 28 degrees",
-      "sources": ["maidment2015", "scan"],
+      "range": "free length 345 to 470 mm, rise 15 to 40 degrees (23 to 28 in the drawings of carpenter1998, 21 to 34 in the mount)",
+      "sources": ["maidment2015", "scan", "carpenter1998"],
       "rows": [
         ["left front", 380, -2630.0, 362.0, 1783.0],
         ["right front", 377, -2629.0, -360.0, 1782.0],
@@ -2723,9 +2728,9 @@
     },
     "bony_points": {
       "columns": ["name", "x", "y", "z"],
-      "basis": "measured",
+      "basis": "measured on the posed scan, the upper end of the shoulder blade estimated",
       "confidence": "high",
-      "range": "a few millimeters: the scan is exact, the pose is chosen",
+      "range": "a few millimeters, at the hip blade up to 3 cm: its rows follow the right blade, which is real bone, mirrored to the left. The bones are thinned and resized, see about.scan_changes, and their pose is chosen",
       "sources": ["scan"],
       "note": "places where bone lies close under the skin",
       "rows": [
@@ -2832,7 +2837,7 @@
         "large_range": [4, 29],
         "dense": 1700,
         "apart": 20,
-        "large_basis": "estimated"
+        "large_basis": "chosen: no grain was found with this animal. Width and spacing estimated from DMNH 2818"
       },
       "under side of the neck": {
         "size": 3.5,
@@ -2857,7 +2862,7 @@
         "large_range": [8, 35],
         "dense": 3200,
         "apart": 10,
-        "large_basis": "estimated"
+        "large_basis": "chosen: no grain was found with this animal. Width and spacing estimated from USNM 4934"
       },
       "top of the neck": {
         "size": 6,
@@ -3222,9 +3227,9 @@
       },
       "ring": 0.78,
       "seed": 61,
-      "basis": "estimated"
+      "basis": "chosen: no grain was found with this animal. Width and spacing estimated from DMNH 2818 and USNM 4934, one scale on each grain estimated"
     },
-    "domes": {"stands": [1.5, 2.8], "varies": 0.17, "longer": [1.05, 1.4], "seed": 71, "basis": "estimated"},
+    "domes": {"stands": [1.5, 2.8], "varies": 0.17, "longer": [1.05, 1.4], "seed": 71, "basis": "heights chosen, because none is published; variation of the widths and ratio of length to width estimated from Hesperosaurus and Gigantspinosaurus. For the widths themselves see large_basis in the regions"},
     "creases": {
       "rings": {"across": [1, 0, 0.12], "apart": 42, "deep": 2.6},
       "tail": {"across": [1, 0, 0.1], "apart": 44, "deep": 1.8},
@@ -3232,15 +3237,16 @@
       "throat": {"across": [0.12, 1, 0.25], "apart": 20, "deep": 2.0},
       "cheek": {"across": [0.35, 0.2, 0.92], "apart": 12, "deep": 1.3},
       "loose": {"across": [0.9, 0.2, 0.42], "apart": 26, "deep": 1.7},
-      "basis": "estimated"
+      "basis": "chosen"
     },
-    "basis": "estimated",
-    "confidence": "medium for flank, back and arm, where relatives show the skin; low for head, belly, legs and tail. Whether this animal had bony grains at throat and neck is not known",
+    "basis": "estimated for flanks, upper arm, elbow and soles, chosen elsewhere",
+    "confidence": "medium for the flanks, the upper arm and the elbow, after skin of two relatives (where on the body that of the second one sat is not certain), and for the soles, after casts of footprints; low everywhere else, the back included. Whether this animal had bony grains at throat and neck is not known",
     "sources": [
       "christiansen2010 (ribs of Hesperosaurus SMA 0018: scales of 2 to 7 mm, large domed ones of 10 to 20 mm)",
-      "xing2008 (shoulder of Gigantspinosaurus ZDM 0019: scales of 5.7 to 9.2 mm, large ones of 14 to 24 mm)",
+      "xing2008 (skin that lay on the left shoulder spike of Gigantspinosaurus ZDM 0019; the authors think it may come from the elbow, the upper arm and the side of the body beside them. Scales of 5.7 to 9.2 mm, large ones of 14 to 24 mm)",
+      "guillaume2022 and mateus2011 (soles: scales of 2 to 8 mm on casts of footprints)",
       "carpenter1998 and gilmore1914 (bony grains at throat and neck of DMNH 2818 and USNM 4934)",
-      "living rhinoceroses, tortoises and crocodiles for the folds"
+      "living rhinoceroses and elephants for the folds (rhinos, schulz2024), tortoises and crocodiles for lids and ears"
     ],
     "notes": [
       "regions: size is the usual width of the scales in mm, range their widths, plate and dome the heights of flat and of domed scales, domes the share of domed ones, groove its width, long how much longer than wide they are. basis tells where the size comes from",
@@ -3317,7 +3323,7 @@
     "confidence": "none: nothing is known of the colors of Stegosaurus",
     "sources": [
       "vinther2016 and brown2017color (Psittacosaurus and Borealopelta: dark above, paler below)",
-      "living rhinoceroses, elephants, tortoises and hawksbill turtles, and the horn of cattle"
+      "living rhinoceroses, elephants, tortoises, hawksbill turtles and large birds, and the horn of cattle and African buffalo"
     ],
     "notes": [
       "All of them are chosen: sRGB as in images, painted without light",
@@ -3325,9 +3331,9 @@
       "saddles: darker patches across the back: x in mm and half their width, saddles_sway how far their edges sway in mm, saddles_end at which share of the height they fray out, and saddle, how much darker they are at most. The corner of the hip and the upper end of the shoulder blade lie in gaps between them, so that no edge follows a bone",
       "uneven: how much single scales differ. dust_cover: how much dust lies on what faces the sky. mud_reaches: dried mud covers the feet up to the first height in mm and ends at the second",
       "plate_tones: how much the plates differ in tone from each other. No two are alike",
-      "plates: the horn of the plates, chosen to be warmer and stronger than the hide but part of the same animal: foot, low, middle and upper from the dusty foot to the top, amber a faint glow in some of the large clouds, umber the dark border along the upper edges, 3 to 7 cm wide and fading inward, tip where horn is worn pale. The fossils show how smooth the horn was and where its grooves ran, but not its color, so stronger colors would be as defensible as these",
-      "Hide: the back is more olive gray, the flank a warmer brown, and flank, belly and the inner sides of the legs are paler than in the plan of the evidence, so that the pattern shows from afar. Bony grains of the neck differ only a little from the skin round them",
-      "iris: a little darker and duller than the plan of the evidence (#855424 with a ring of #4c2f16), because the light of the scene makes it stronger"
+      "plates: the horn of the plates, chosen to be warmer and stronger than the hide but part of the same animal: foot, low, middle and upper from the dusty foot to the top, amber a faint glow in some of the large clouds, umber the dark border along the upper edges, 3 to 7 cm wide and fading inward, tip where horn is worn pale. One print on a plate of Hesperosaurus, which its authors take for horn, is smooth and has fine lines. No fossil of a stegosaur shows a color, so stronger colors would be as defensible as these",
+      "Hide: the back is more olive gray, the flank a warmer brown, and flank, belly and the inner sides of the legs are kept pale, so that the pattern shows from afar. Bony grains of the neck differ only a little from the skin round them",
+      "iris: chosen, a dark amber brown, kept dull because the light of the scene makes it stronger"
     ]
   }
 }

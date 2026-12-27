@@ -1,7 +1,7 @@
 """The skeleton: the scanned bones in their living pose, and the bodies and joints that will move the skin.
 
-The bones are those of NHMUK PV R36730, "Sophie", scanned and published by Maidment, Brassey and Barrett in 2015. They
-stand in bones.npz as about.scan_changes in adult.json tells.
+The bones are those of the mounted skeleton NHMUK PV R36730, "Sophie", with its replicas. Maidment, Brassey and Barrett
+published the scan in 2015. What is a replica and how the bones stand here is told under about in adult.json.
 
 The training model of the main project has fewer bodies. Each of them stands for several of these:
 

@@ -1,7 +1,7 @@
 """Trunk, neck and tail: the core of the body, on which the muscles lie.
 
-The evidence gives upright cuts through the body. They tell how much flesh there is, not how it is formed. The muscles of
-the trunk swell from the core. It stays under the cuts by as much as these swells and all that lies on it add to it.
+Upright cuts through the body, stations in adult.json, tell how much flesh there is, not how it is formed. The muscles
+of the trunk swell from the core. It stays under the cuts by as much as these swells and all that lies on it add to it.
 """
 
 from functools import cache
