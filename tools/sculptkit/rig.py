@@ -405,14 +405,40 @@ def frames(model, poses):
     return at, turned
 
 
-def write_rig(folder, model, motion, way, species, size, name="walk", along=None, together=None, fps=FPS):
+def inside(model, poses, labels, leeway=0.01):
+    """Stop if a joint leaves its range in one of these poses, and print the five that come closest to a limit.
+
+    labels are what to call each pose. leeway is in degrees, and in mm for a joint that slides. It lets rounding pass,
+    because some joints rest right at a limit.
+    """
+    ids = np.flatnonzero(model.jnt_type != mujoco.mjtJoint.mjJNT_FREE)
+    slides, (low, high) = model.jnt_type[ids] == mujoco.mjtJoint.mjJNT_SLIDE, model.jnt_range[ids].T
+    at = np.asarray(poses)[:, model.jnt_qposadr[ids]]
+    room = np.minimum(at - low, high - at) * np.where(slides, 1000, 180 / np.pi)
+    worst, room = room.argmin(0), room.min(0)
+    order = room.argsort()
+
+    def told(i):
+        unit = "mm" if slides[i] else "degrees"
+        return f"{model.joint(ids[i]).name} {abs(room[i]):.2f} {unit} ({labels[worst[i]]})"
+
+    if out := [told(i) for i in order if room[i] < -leeway]:
+        raise ValueError(f"Joints outside their range, and by how much: {', '.join(out)}")
+    print(f"the least room to a limit: {', '.join(told(i) for i in order[:5])}")
+
+
+def write_rig(folder, model, motion, way, species, size, name="walk", along=None, together=None, fps=FPS, stills=None):
     """Save NAME.npz with the motion for MuJoCo, and rig.npz with the skeleton and its animations for Blender.
 
     motion is one loop with one pose per row, fps of them for a second, and way is how far forward it goes, in meters,
     less than 0 for an animal that moves toward -x.
     NAME.npz ends with the first pose again, that much farther on, so everyone can see that the loop closes and where.
-    along and together are those of sweep().
+    along and together are those of sweep(). stills has more poses that must keep to the limits of the joints, as
+    {name: pose}.
     """
+    inside(model, motion, [f"frame {i} of the {name}" for i in range(len(motion))])
+    if stills:  # Apart, because a pose at rest may be meant to lie right at a limit.
+        inside(model, [*stills.values()], [*stills])
     folder, closed = Path(folder), np.vstack([motion, motion[0]])
     closed[-1, 0] += way
     np.savez_compressed(folder / f"{name}.npz", qpos=closed, times=np.arange(len(closed)) / fps)

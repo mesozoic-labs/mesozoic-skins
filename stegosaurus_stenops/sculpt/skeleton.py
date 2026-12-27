@@ -2,6 +2,20 @@
 
 The bones are those of NHMUK PV R36730, "Sophie", scanned and published by Maidment, Brassey and Barrett in 2015. They
 stand as adult.json tells: see bones.standing().
+
+The training model of the main project has fewer bodies. Each of them stands for several of these:
+
+    torso                    trunk, back_1 to back_5, both scapulae, caudals_1 and caudals_2
+    neck                     cervicals_1 to cervicals_6, skull and dentary
+    tail_1                   caudals_3 to caudals_5
+    tail_2                   caudals_6 to caudals_8
+    tail_3                   caudals_9 and caudals_10
+    tail_4                   caudals_11 to caudals_14
+    lf_upper, lower, foot    left_fore_upper, left_fore_lower, left_manus with left_fingers; rf_ is the right side
+    lh_upper, lower, foot    left_hind_upper, left_hind_lower, left_pes with left_toes; rh_ is the right side
+
+Its x is smaller by 0.62 m. Seen from the side, the joints that both have lie within 6 mm of each other. Its legs are
+flat, so knee, ankle, elbow and wrist lie up to 41 mm closer to the midline or farther from it than here.
 """
 
 import numpy as np
@@ -24,7 +38,8 @@ def bodies():
     """The bodies of the rig, in meters. Limits are in degrees from the standing pose, down and back positive.
 
     The backbone has 25 bodies where the animal had 71 joints. Each takes the sum of the joints that it stands for, and
-    none turns under the middle of a plate. rigging.py adds the masses.
+    none turns under the middle of a plate. The pieces of the back also roll by a little, because hips and shoulders do
+    not roll at the same time in the walk. rigging.py adds the masses.
     """
     c, limits = SPEC["skeleton"], SPEC["movement"]["limits"]
     made = {"trunk": Bone(None, tuple(joint("hip") * (1, 0, 1) / 1000))}

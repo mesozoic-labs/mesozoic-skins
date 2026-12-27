@@ -2,9 +2,11 @@
 
 import numpy as np
 
+import mouth
 from adult import SPEC
 from sculptkit import parts
 
+#: The two sides as the kit counts them, and the names of their rows in adult.json.
 SIDES = (1, "left"), (-1, "right")
 
 
@@ -33,7 +35,7 @@ def dome():
     return place, ahead, up, out
 
 
-def _lid(share, sign):
+def lid(share, sign):
     """The edge of the upper (1) or the lower (-1) lid, from the front corner at 1 to the rear corner at -1."""
     wide, high = SPEC["eye"]["opening"]
     curve = np.clip(1 - np.abs(share) ** (2.2 if sign > 0 else 2.5), 0, 1)
@@ -41,7 +43,7 @@ def _lid(share, sign):
 
 
 def _brow(h):
-    """A low ridge over each eye, and on it three rough flat scales with an edge of their own."""
+    """A low ridge over each eye, and on it rough scales: low domes, each with a fine groove round it."""
     c = SPEC["brow"]
     h.tube(c["ridge"], c["radii"], blend=c["blend"])
     way = np.array(c["way"], float) / np.linalg.norm(c["way"])
@@ -50,6 +52,7 @@ def _brow(h):
     cos, sin = np.cos(turn), np.sin(turn)
     corner = (np.abs(cos) ** 2.8 + np.abs(sin) ** 2.8) ** (-1 / 2.8)  # Between an oval and a box.
     ragged = 1 + 0.03 * np.cos(3 * turn + 1) + 0.03 * np.cos(5 * turn)
+    made = []
     for x, z, long, high, tilt, stand in c["scales"]:
         root = h.trace([(x, 40, z)], way, reach=120)[0] - 22 * way
         s, slant = np.array((0, 0.25, 0.5, 0.7, 0.86, 1.0, 1.16))[:, None], np.deg2rad(tilt)
@@ -58,9 +61,11 @@ def _brow(h):
         grid = h.trace((root + a[..., None] * np.array((1, 0, 0)) + b[..., None] * up).reshape(-1, 3), way, reach=70)
         grid, waves = grid.reshape(*a.shape, 3), rng.uniform(0, 2 * np.pi, 3)
         rough = np.sin(a / 1.5 + waves[0]) * np.sin(b / 1.3 + waves[1]) + 0.6 * np.sin((a + b) / 1.1 + waves[2])
-        thick = 2 * stand * (0.85 + 0.35 * (1 - s**2) + 0.13 * rough)
-        h.sheet(grid[:-1], thick[:-1], blend=1.2, spacing=2.5)
-        h.crease(grid[-1], 1.5, 0.5 * stand, sharp=0.3)
+        thick = 2 * stand * (0.25 + 0.95 * (1 - s**2) + 0.10 * rough * (1 - s**2))
+        made.append((grid[:-1], thick[:-1]))
+        h.crease(grid[-1], 2.6, 0.45 * stand, sharp=0.3)
+    for grid, thick in made:
+        h.sheet(grid, thick, blend=2.0, spacing=2.5)
 
 
 def _eye(h):
@@ -78,7 +83,7 @@ def _eye(h):
     )
     h.tube(line, 14.2 * (1 - np.abs(s) ** 5), blend=7, flat=np.maximum(tall, 2.5), flat_axis=up, cut=True)
     s = np.linspace(-0.95, 0.95, 21)
-    top, low = _lid(s, 1)[1], _lid(s, -1)[1]
+    top, low = lid(s, 1)[1], lid(s, -1)[1]
     deep = 2 + 7 * (1 - np.abs(s) ** 1.7)  # So shallow that the lids lie on the eyeball all round.
     line, tall = place(s * wide / 2, (top + low) / 2, 3.6), np.maximum((top - low) / 2, 0.8)
     h.tube(line, deep, blend=2.2, flat=tall, flat_axis=up, cut=True)
@@ -87,7 +92,7 @@ def _eye(h):
         rng = np.random.default_rng(c["seed"] + side)
         for sign, gap, start, end, width, depth in c["folds"][name]:
             t = np.linspace(start, end, 9)
-            a, b = _lid(np.clip(t, -1, 1), sign)
+            a, b = lid(np.clip(t, -1, 1), sign)
             a = a + (t - np.clip(t, -1, 1)) * wide / 2
             b = b + sign * gap * (1 - 0.35 * t**2 + rng.normal(0, 0.10) * t + rng.normal(0, 0.10) * np.sin(3 * t))
             path = h.trace(place(a, b, -10), out, reach=60)
@@ -133,7 +138,7 @@ def _mouth(h):
     """A fine groove where the lips meet, a low soft edge along each, and short folds behind the corner."""
     c = SPEC["mouth"]
     lip = np.array(c["lip"], float)
-    lip = lip[lip[:, 0] < -52]
+    lip = lip[lip[:, 0] < mouth.LIPS]
     seam = h.trace(lip, (0, 1, 0), reach=80)
     s = np.linspace(0, 1, len(seam))
     soft = np.sin(np.pi * np.clip(0.08 + s, 0, 1)) ** 0.6

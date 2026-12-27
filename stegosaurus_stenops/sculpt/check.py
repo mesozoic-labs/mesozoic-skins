@@ -15,6 +15,7 @@ from pathlib import Path
 import numpy as np
 from scipy.ndimage import binary_dilation
 from scipy.spatial import cKDTree
+from skimage.measure import points_in_poly
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools"))
 
@@ -22,6 +23,7 @@ import animal
 import clay
 import face
 import feet
+import mouth
 import plates
 import skeleton
 from adult import SPEC, head_frame, hinge, joint
@@ -33,6 +35,8 @@ EVIDENCE = SPEC["evidence"]
 DENSITY = {"head": 1000, "neck": 800, "trunk": 850, "tail": 1000, "limbs": 1000, "plates and spikes": 2000}
 #: The width in mm of the cells that are weighed. Plates are thinner than that and need finer ones.
 CELL, FINE = 15.0, 6.0
+#: In front of this x in mm there is nothing but head and throat.
+HEAD = 2380
 
 
 @cache
@@ -41,19 +45,23 @@ def flesh():
     return animal.hide()
 
 
-def _parts(p):
-    """Which part of the body each cell with its middle at p belongs to: {name: cells as (x, y, z) in mm}."""
+def parts(p):
+    """Which part of the body each cell with its middle at p belongs to: {name: cells as (x, y, z) in mm}.
+
+    The head ends at the rear of the skull and the neck at the shoulder. The tail begins behind the hip blade. A limb is
+    what hangs below the belly, and in a box round it the flesh beside the belly as well.
+    """
     x, y, z = p[:, 0], np.abs(p[:, 1]), p[:, 2]
     belly = np.interp(x, *np.array(EVIDENCE["stations"]["rows"])[:, [0, 1]].T)
     limb = (np.abs(x - 40) < 330) & (z < 1150) & (y > 120) | (np.abs(x - 1230) < 330) & (z < 800) & (y > 150)
     head = head_frame().back(p)[:, 0] > -351
-    label = np.select([limb | (z < belly - 40), head & (x > 2380), x > 1600, x > -300], [0, 1, 2, 3], 4)
+    label = np.select([limb | (z < belly - 40), head & (x > HEAD), x > 1600, x > -300], [0, 1, 2, 3], 4)
     return {name: p[label == i] for i, name in enumerate(("limbs", "head", "neck", "trunk", "tail"))}
 
 
 def weighed(made):
     """{part: (cubic meters, kilograms)} and the center of mass in mm. Of plates and spikes the free part counts."""
-    cells = _parts(masses.fill([made["hide"]], CELL))
+    cells = parts(masses.fill([made["hide"]], CELL))
     share = CELL**3 / 1e9
     out = {name: (len(p) * share, len(p) * share * DENSITY[name]) for name, p in cells.items()}
     middle = sum(p.sum(0) * share * DENSITY[name] for name, p in cells.items())
@@ -88,7 +96,7 @@ def sizes(made, numbers):
         return np.ptp(p[p[:, 2] > above][:, 1])
 
     head = head_frame().back(v)
-    head = head[(head[:, 0] > -345) & (v[:, 0] > 2380)]
+    head = head[(head[:, 0] > -345) & (v[:, 0] > HEAD)]
     weight, center = weighed(made)
     volume = sum(cubic for name, (cubic, _) in weight.items() if name != "plates and spikes")
     out = {
@@ -123,13 +131,17 @@ def outline(made):
     """The body at the stations of the evidence. Rows of (x, wanted, got): bottom, top and half width in mm, and area.
 
     The width is taken at the height of the widest place. What the evidence leaves out is not measured: the area where a
-    limb joins, and the top, the width and the area where the collar of a plate or spike rises from it.
+    limb joins, and the top, the width and the area where the collar of a plate or spike rises from it. A station at
+    which there is no skin gets NaN everywhere.
     """
     v, f = made["hide"]
     feet_of_horn, rows = cKDTree(plates.edges()), []
     for x, bottom, top, half, widest, area in EVIDENCE["stations"]["rows"]:
         p = section(v, f, 0, x + 0.01)[:, 1:]
-        if not len(p):  # The tail ends before this place.
+        if x < v[:, 0].min():  # The tail may end a little before the last one. How long it is stands in the sizes.
+            continue
+        if not len(p):
+            rows.append((x, np.array((bottom, top, half, area)), np.full(4, np.nan)))
             continue
         away = np.abs(p[:, 0])
         middle = p[away < max(0.06 * half, np.sort(away)[min(9, len(p) - 1)] + 0.1)]
@@ -145,6 +157,49 @@ def outline(made):
             got[3] = np.nan
         rows.append((x, np.array((bottom, top, half, area)), got))
     return rows
+
+
+def head(made):
+    """The head with its beak at the stations of the evidence. Rows of (x, wanted, got): bottom, top and half width. The
+    beak may end a little before the last one, whose place in the sizes is that of the beak tip."""
+    v = np.vstack([made["hide"][0], made["horn"][0]])
+    f = np.vstack([made["hide"][1], made["horn"][1] + len(made["hide"][0])])
+    rows = []
+    for x, *want in EVIDENCE["head_stations"]["rows"]:
+        if x > v[:, 0].max():
+            continue
+        p = section(v, f, 0, x + 0.01)
+        got = (p[:, 2].min(), p[:, 2].max(), np.abs(p[:, 1]).max()) if len(p) else (np.nan,) * 3
+        rows.append((x, np.array(want, float), np.array(got)))
+    return rows
+
+
+def soles(made):
+    """How much of the sole of each left foot in the evidence the finished one covers, and how much it adds: {part: (share,
+    share)}. A sole is all that is lower than 12 mm, seen from below."""
+    out, size = {}, 4.0
+    v, f = (np.vstack(rows) for rows in ((made["hide"][0], made["hooves"][0]),
+                                         (made["hide"][1], made["hooves"][1] + len(made["hide"][0]))))  # fmt: skip
+    for part in feet.PARTS:
+        line = np.array(EVIDENCE["soles"][part], float)
+        low, high = line.min(0) - 60, line.max(0) + 60
+        at = np.stack(np.meshgrid(*(np.arange(a, b, size) for a, b in zip(low, high)), indexing="ij"), -1).reshape(
+            -1, 2
+        )
+        corners = v[f][:, :, :2]
+        near = (v[f][:, :, 2] < 12).all(1) & (corners > low).all((1, 2)) & (corners < high).all((1, 2))
+        have = cKDTree(corners[near].mean(1)).query(at)[0] < 8  # The triangles there are about as large.
+        want = points_in_poly(at, line)
+        out[part] = (have & want).sum() / want.sum(), (have & ~want).sum() / want.sum()
+    return out
+
+
+def bony(made):
+    """How many mm of skin and flesh lie over each place where the evidence has bone close under the skin: {name: mm}."""
+    out = {}
+    for name, *place in EVIDENCE["bony_points"]["rows"]:
+        out[name] = np.linalg.norm(made["hide"][0] - place, axis=1).min()
+    return out
 
 
 def limb_cuts(made):
@@ -238,16 +293,59 @@ def _whole_skin(made):
     return np.vstack([v, w[new]]), np.vstack([f, goes[g]])
 
 
-def crossed(made):
-    """How many edges of each plate, spike, beak, hoof and tooth run through another place of the same piece."""
-    count = 0
-    for name in ("plates", "horn", "hooves", "teeth"):
+def whole(made):
+    """How many closed pieces each mesh besides the skin has, and how many it should have: {name: (pieces, wanted)}."""
+    count = {
+        "plates": len(SPEC["plates"]["rows"]),
+        "horn": 2 + 2 * len(SPEC["spikes"]["rows"]),
+        "hooves": 2 * sum(len(SPEC[part]["digits"]) for part in feet.PARTS),
+        "eyes": 2,
+        "teeth": sum(len(mouth.teeth(row)[0]) for row in ("upper", "lower"))
+        // (len(mouth.RINGS) * mouth.ROUND_A_TOOTH + 1),
+    }
+    out = {}
+    for name, wanted in count.items():
         v, f = made[name]
-        own = surface.pieces(f, len(v))[1][f[:, 0]]
-        for i in range(own.max() + 1):
-            used, new = np.unique(f[own == i], return_inverse=True)
-            count += len(crossing.itself(v[used], new.reshape(-1, 3)))
-    return count
+        some, own = surface.pieces(f, len(v))
+        sides, times = np.unique(np.sort(f[:, [0, 1, 1, 2, 2, 0]].reshape(-1, 2), 1), axis=0, return_counts=True)
+        out[name] = some - len(np.unique(own[sides[times != 2]])), wanted
+    return out
+
+
+def crossed(made):
+    """How many edges of plates, spikes, beaks, hooves and teeth run through another place of their own kind.
+
+    The two halves of the beak lie in each other a little while the mouth is closed, so each piece of horn is alone.
+    """
+    count = {name: len(crossing.itself(*made[name])) for name in ("plates", "hooves", "teeth")}
+    v, f = made["horn"]
+    own = surface.pieces(f, len(v))[1][f[:, 0]]
+    pieces = (np.unique(f[own == i], return_inverse=True) for i in range(own.max() + 1))
+    return count | {"beaks and spikes": sum(len(crossing.itself(v[used], new.reshape(-1, 3))) for used, new in pieces)}
+
+
+def uncovered(made, numbers, near=4, far=45):
+    """For each plate: how many vertices of its horn lie near to far mm under the edge of its collar, but not in skin."""
+    out = {}
+    for number, plate in plates.plates().items():
+        v = made["plates"][0][numbers["plates"] == number].astype(float)
+        p, cone = plate.place.back(v), plate.cone
+        away = p - cone.there("center", p[:, 2])
+        along, across = ((away * cone.there(name, p[:, 2])).sum(1) for name in ("ahead", "up"))
+        turn = np.arctan2(across / cone.there("high", p[:, 2]), along / cone.there("long", p[:, 2]))
+        under = horns.line(plate.c, turn) - p[:, 2]
+        out[number] = int((flesh()(v[(under > near) & (under < far)]) > 0.4).sum())
+    return out
+
+
+def loose(made):
+    """How many teeth do not stand in the gum with the whole ring at their root."""
+    v, f = _whole_skin(made)
+    ring = mouth.ROUND_A_TOOTH
+    teeth = made["teeth"][0].astype(float).reshape(-1, len(mouth.RINGS) * ring + 1, 3)
+    near = ((v[f] > teeth.min((0, 1)) - 15) & (v[f] < teeth.max((0, 1)) + 15)).all((1, 2))
+    gum = mesh.Solid(v.astype(float), f[near], 0.7)
+    return int((gum(teeth[:, :ring].reshape(-1, 3)).reshape(-1, ring).max(1) > 0).sum())
 
 
 def bent(made, limits=(45, 60, 90)):
@@ -312,6 +410,8 @@ def report(made, numbers, stations=False):
         for name, a in zip(("bottom", "top", "half width"), off.T)
     )
     print(f"\nbody against its {len(rows)} stations in the evidence, in mm on average: {text}")
+    least, known = EVIDENCE["stations"]["let_pass"]["mm"], off[:, :3][np.isfinite(off[:, :3])]
+    print(f"  {(np.abs(known) <= least).sum()} of {len(known)} heights and widths lie within {least} mm")
     share = np.array([got[3] / want[3] - 1 for _, want, got in rows if want[3] > 0.002])
     print(
         f"area of the stations without limbs: {100 * np.nanmean(share):+.1f}% on average, {100 * np.nanmin(share):+.0f} to {100 * np.nanmax(share):+.0f}%"
@@ -323,8 +423,17 @@ def report(made, numbers, stations=False):
             for name, a, b in zip(("rear", "front", "inner", "outer"), off.mean(0), _widest(off))
         )
         print(f"{limb} limb against its level cuts, in mm on average (worst): {text}")
+    off = np.array([got - want for _, want, got in head(made)])
+    text = ", ".join(
+        f"{name} {a:+.0f} ({b:+.0f})" for name, a, b in zip(("bottom", "top", "half width"), off.mean(0), _widest(off))
+    )
+    print(f"head with its beak against its stations, in mm on average (worst): {text}")
+    for part, (same, more) in soles(made).items():
+        print(
+            f"sole of the {part.replace('_', ' ')}: covers {same:.0%} of that in the evidence, and {more:.0%} more beside it"
+        )
     if stations:
-        for x, want, got in rows:
+        for x, want, got in rows + head(made):
             print(f"x {x:6d}  " + "  ".join(f"{g:7.4g} / {w:<7.4g}" for g, w in zip(got, want)))
         for limb, z, want, got in cuts:
             print(f"{limb} z {z:5d}  " + "  ".join(f"{g:6.0f} / {w:<6.0f}" for g, w in zip(got, want)))
@@ -335,6 +444,9 @@ def report(made, numbers, stations=False):
     )
     apart = []
     for number, height, long, lean, *top in EVIDENCE["plates"]["rows"]:
+        if number not in have:  # Eighteen plates can be defended as well as nineteen: see adult.json.
+            print(f"  {number:2d}  is not there")
+            continue
         free, wide, leans, top_at = have[number]
         apart.append((free - height, wide - long, leans - lean, np.linalg.norm(top_at - top)))
         print(
@@ -355,8 +467,18 @@ def report(made, numbers, stations=False):
     print(", ".join(f"{len(f):,} triangles of {name}" for name, (_, f) in made.items()), end="")
     print(f": {sum(len(f) for _, f in made.values()):,} in all")
     measure.closed(*_whole_skin(made), table.row)
-    table.row("places where a plate, spike, beak, hoof or tooth passes through itself", crossed(made), 0, "", 0, 0)
+    table.row("stations of the evidence without any skin", sum(np.isnan(got).all() for *_, got in rows), 0, "", 0, 0)
+    for name, (pieces, wanted) in whole(made).items():
+        table.row(f"closed pieces of the {name}", pieces, wanted, "", wanted, wanted)
+    for name, count in crossed(made).items():
+        table.row(f"places where {name} pass through each other or themselves", count, 0, "", 0, 0)
+    bare = uncovered(made, numbers)
+    table.row("vertices of the plates that lie bare under the edge of their collar", sum(bare.values()), 0, "", 0, 0)
+    table.row("teeth that do not stand in the gum with their whole root", loose(made), 0, "", 0, 0)
     table.show()
+    print(
+        "bare under the edge of the collar: " + (", ".join(f"plate {n} ({k})" for n, k in bare.items() if k) or "none")
+    )
     (some, more, most), places = bent(made)
     print(f"edges of the hide in sight that are bent by more than 45 degrees: {some}, 60: {more}, 90: {most}")
     if len(places):
@@ -381,6 +503,9 @@ def report(made, numbers, stations=False):
     out = sum(low < 0 for _, (low, _) in depth)
     print(f"\n{len(depth) - out} of {len(depth)} bones lie wholly under skin or horn. The shallowest, in mm:")
     print(", ".join(f"{name} {low:.1f} at ({x:.0f}, {y:.0f}, {z:.0f})" for name, (low, (x, y, z)) in depth[:24]))
+    over = sorted(bony(made).items(), key=lambda row: row[1])
+    print("skin and flesh over the places where bone lies near the skin, in mm:")
+    print(", ".join(f"{name} {far:.0f}" for name, far in over))
 
 
 def load(path):

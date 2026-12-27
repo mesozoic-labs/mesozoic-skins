@@ -7,6 +7,7 @@
     "foot_frames": "hands and feet are given on the ground: zero below ankle or wrist, x forward along the foot, which is turned outward by turned_out, y outward",
     "sides": "bones, joints, horn of beak and spikes, and the places of all muscles are the same on both sides. Folds, creases round the eyes and the mouth, pads of the feet, and the wear of horn are not. No two plates are alike",
     "words": "measured: a source was opened and gives the number, or it was read off a published figure or scan with its own scale. estimated: scaled, computed or taken from relatives. chosen: no fossil decides it. range: what can be defended; where the evidence gives none, it is the tolerance of the check",
+    "changing": "Joints, stations, limb_slices, and place and slope of the head are one pose of one skeleton: they move together, with the muscles and folds that lie on them, or not at all. So do the tables of the mouth. The other ranges of the form were tried at both ends, one number at a time",
     "scan_changes": [
       "The mount was taken apart bone by bone and set up again in a standing pose; one unit of the file is 10 m",
       "Only the scanned limbs of one side are used, on both sides: the left foreleg is a mirror image of the right one. The shoulder blades are turned 8 degrees inward, the lower ends of the ribs D3 to D9 are bent in, and both hind feet are turned 20 degrees outward",
@@ -21,7 +22,7 @@
       "brassey2015": "Brassey CA, Maidment SCR, Barrett PM 2015. Body mass estimates of an exceptionally complete Stegosaurus. Biology Letters 11:20140984, with its supplement. doi 10.1098/rsbl.2014.0984",
       "dempsey2025": "Dempsey M et al. 2025. New perspectives on body size and shape evolution in dinosaurs. Biological Reviews 100:1829-1860. doi 10.1111/brv.70026",
       "lautenschlager2016": "Lautenschlager S, Brassey CA, Button DJ, Barrett PM 2016. Decoupled form and function in disparate herbivorous dinosaur clades. Scientific Reports 6:26495 (skull of this animal). doi 10.1038/srep26495",
-      "gilmore1914": "Gilmore CW 1914. Osteology of the armored Dinosauria in the United States National Museum. Bulletin of the United States National Museum 89. doi 10.5479/si.03629236.89.i",
+      "gilmore1914": "Gilmore CW 1914. Osteology of the armored Dinosauria in the United States National Museum. Bulletin of the United States National Museum 89. doi 10.5962/bhl.title.63658",
       "galton2020": "Galton PM 2020. Dermal armor of plated ornithischian dinosaur Stegosaurus. Revue de Paleobiologie 39(2):311-370. doi 10.5281/zenodo.4460690",
       "carpenter1998": "Carpenter K 1998. Armor of Stegosaurus stenops, and the taphonomic history of a new specimen from Garden Park, Colorado. Modern Geology 23:127-144",
       "christiansen2010": "Christiansen NA, Tschopp E 2010. Exceptional stegosaur integument impressions from the Upper Jurassic Morrison Formation of Wyoming. Swiss Journal of Geosciences 103:163-171. doi 10.1007/s00015-010-0026-0",
@@ -42,7 +43,12 @@
       "schulz2024": "Schulz AK et al. 2024. Elephants develop wrinkles through both form and function. Royal Society Open Science 11:240851. doi 10.1098/rsos.240851",
       "rhinos": "Photographs of living rhinoceroses, among them the black rhinoceroses of King'ori et al. 2024. Transboundary and Emerging Diseases 2024:2655970, Fig. 3. doi 10.1155/2024/2655970",
       "mateus2011": "Mateus O et al. 2011. New finds of stegosaur tracks from the Upper Jurassic Lourinha Formation, Portugal. Acta Palaeontologica Polonica 56:651-658. doi 10.4202/app.2009.0055",
-      "benz2005": "Benz A 2005. The elephant's hoof. Dissertation, Vetsuisse-Fakultaet, Universitaet Zuerich"
+      "benz2005": "Benz A 2005. The elephant's hoof. Dissertation, Vetsuisse-Fakultaet, Universitaet Zuerich",
+      "xing2008": "Xing LD, Peng GZ, Shu CK 2008. Stegosaurian skin impressions from the Upper Jurassic Shangshaximiao Formation, Zigong, Sichuan, China: a new observation. Geological Bulletin of China 27: 1049-1053",
+      "vinther2016": "Vinther J et al. 2016. 3D camouflage in an ornithischian dinosaur. Current Biology 26: 2456-2462. doi 10.1016/j.cub.2016.06.065",
+      "brown2017color": "Brown CM et al. 2017. An exceptionally preserved three-dimensional armored dinosaur reveals insights into coloration and Cretaceous predator-prey dynamics. Current Biology 27: 2514-2521. doi 10.1016/j.cub.2017.06.071",
+      "gee2025": "Gee CT, Xie A, Howell MM 2025. The whole plant of Araucaria delevoryasii and Agathoxylon hoodii: giant trees with silicified wood from the Upper Jurassic Morrison Formation of the Howe-Stephens Quarry, Wyoming, USA. Geology of the Intermountain West 12: 293-314. doi 10.31711/giw.v12.pp293-314",
+      "richmond2023": "Richmond DR 2023. Stratigraphy, sedimentology, and paleoclimatic proxies of the Upper Jurassic Morrison Formation of central Montana. Geology of the Intermountain West 10: 223-276. doi 10.31711/giw.v10.pp223-276"
     }
   },
   "joints": {
@@ -64,7 +70,7 @@
     "jaw_joint": [2.489, 0.062, 1.14],
     "basis": "estimated: joint places on the posed scan. The pose is chosen",
     "confidence": "high for the lengths between joints, middle for the pose",
-    "range": {"hip": "height 1.44 to 1.52", "shoulder": "height 0.78 to 0.92"},
+    "range": {"hip": "height 1.45 to 1.51", "shoulder": "height 0.76 to 0.90"},
     "sources": ["scan (bones taken apart and posed)", "maidment2015 (lengths of the bones)"],
     "notes": [
       "left side, in meters. The training model of the main project uses the same places: do not move one alone",
@@ -926,7 +932,7 @@
     "basis": "outlines measured on the scan and widened by the horn, places estimated from the mount, number 14 chosen",
     "confidence": "high for the outlines, middle for the places, low for the sides",
     "range": {
-      "lean": "5 to 15 degrees outward",
+      "lean": "0 to 25 degrees outward",
       "count": "18 or 19",
       "horn beyond the bone": "2 to 8 percent of the height"
     },
@@ -954,12 +960,13 @@
         "length": 440,
         "in_the_skin": 60,
         "at": [0.02, 0.25, 0.5, 0.75, 0.95],
-        "front_to_back": [87, 71, 51, 35, 14],
-        "side_to_side": [59, 54, 44, 33, 14],
+        "front_to_back": [89, 73, 52, 36, 14],
+        "side_to_side": [63, 60, 45, 34, 14],
         "bow": [
-          [0, 18, 4], [80, 20, 5.5], [120, 19, 5], [160, 17.5, 3.5], [200, 15.5, 2], [240, 12.5, 0], [280, 8.5, -1],
-          [320, 4.5, 0], [380, 0, 0]
-        ]
+          [0, 19, 8], [45, 22, 9], [80, 22, 9], [120, 22, 8.5], [160, 20, 6.5], [200, 16.5, 3.5], [240, 13.5, 0.5],
+          [280, 8.5, -1], [320, 4.5, 0], [380, 0, 0]
+        ],
+        "keel": [5, 5.8, 0.5]
       },
       {
         "name": "rear",
@@ -969,8 +976,8 @@
         "length": 420,
         "in_the_skin": 40,
         "at": [0.02, 0.25, 0.5, 0.75, 0.95],
-        "front_to_back": [53, 60, 44, 31, 13],
-        "side_to_side": [56, 59, 44, 31, 13],
+        "front_to_back": [54, 60, 44, 31, 13],
+        "side_to_side": [57, 59, 44, 31, 13],
         "bow": [
           [0, 6, 0], [80, 7, -2], [120, 7.5, -3.5], [160, 7, -4], [200, 6, -2.5], [240, 4, -0.5], [290, 0, 0],
           [350, 0, 0]
@@ -979,11 +986,12 @@
     ],
     "basis": "lengths and widths measured, directions estimated, horn beyond the bone chosen",
     "confidence": "middle",
-    "range": {"rise": [15, 40], "outward from the tail": [35, 65], "horn beyond the bone tip": [20, 80]},
+    "range": {"rise": [15, 40], "outward from the tail": [35, 65], "horn beyond the bone tip": [5, 130]},
     "sources": ["scan", "maidment2015 (lengths)", "gilmore1914", "carpenter1998"],
     "notes": [
       "the left ones in mm; the right ones are their mirror images. at are shares of the free length from the skin to the tip",
-      "bow: the scanned bones are no straight cones. The middle of the horn lies so many mm forward and up from the straight line at distances along it"
+      "bow: the scanned bones are no straight cones. The middle of the horn lies so many mm toward the rear edge and up from the straight line at distances along it",
+      "keel: height and half width of the blunt keel on the front edge in mm, and the share of the free length at which it ends"
     ]
   },
   "core": {
@@ -1054,12 +1062,12 @@
           [-120, 360, 1140]
         ],
         "wide": [50, 80, 105, 120, 110, 75],
-        "rise": [3, 13, 20, 22, 14, 4]
+        "rise": [1, 6, 9, 9, 4, 0]
       },
       "tail_upper": {
         "line": [[-150, 150, 1720], [-600, 110, 1760], [-1200, 80, 1740], [-1700, 60, 1690], [-2150, 45, 1640]],
         "wide": [75, 72, 58, 42, 26],
-        "rise": [4, 9, 8, 5, 2]
+        "rise": [1, 3, 3, 2, 1]
       },
       "tail_side": {
         "line": [[-420, 320, 1600], [-800, 230, 1625], [-1300, 170, 1630], [-1800, 110, 1625], [-2200, 70, 1610]],
@@ -1094,12 +1102,12 @@
       "behind_the_hip": {
         "line": [[-210, 320, 1655], [-330, 270, 1685], [-450, 200, 1705], [-580, 190, 1715], [-760, 180, 1700]],
         "wide": [70, 90, 100, 90, 60],
-        "rise": [2, 14, 25, 14, 2]
+        "rise": [0, 0, 0, 0, 0]
       },
       "rear_of_the_hip": {
         "line": [[-300, 420, 1540], [-400, 340, 1540], [-500, 280, 1540], [-640, 230, 1540]],
         "wide": [70, 90, 90, 70],
-        "rise": [2, 13, 14, 4]
+        "rise": [1, 6, 7, 2]
       },
       "front_of_the_thigh": {
         "line": [[225, 480, 1450], [265, 510, 1350], [290, 515, 1230], [275, 495, 1100]],
@@ -1114,7 +1122,7 @@
       "beside_the_breast": {
         "line": [[1130, 205, 745], [1220, 205, 722], [1310, 205, 712], [1400, 215, 710], [1470, 205, 728]],
         "wide": [45, 50, 55, 50, 40],
-        "rise": [-5, -17, -20, -17, -5]
+        "rise": [-3, -9, -11, -9, -3]
       },
       "top_of_the_shoulder_blade": {
         "line": [[1080, 300, 1545], [1152, 306, 1534], [1230, 300, 1500]],
@@ -1189,7 +1197,7 @@
     "toe_blend": 20,
     "basis": "chosen round the posed bones",
     "confidence": "high for the number of toes, low for pads and hooves",
-    "range": {"length on the ground in mm": [300, 380], "width": [250, 300], "turned outward in degrees": [5, 25]},
+    "range": {"length on the ground in mm": [300, 380], "width": [250, 300], "turned outward in degrees": [10, 35]},
     "sources": [
       "scan (toe bones)",
       "maidment2015",
@@ -1207,7 +1215,7 @@
     "size": 0.6,
     "digits": {
       "I": {
-        "tip": [97.2, -131.5],
+        "tip": [95.2, -135],
         "turn": -40,
         "width": 71.9,
         "length": 70.8,
@@ -1266,7 +1274,7 @@
   },
   "limbs": {
     "thigh": {
-      "under": [[40, 10, 22, 22], [0, 3, 0, 8]],
+      "under": [[40, 10, 2, 22], [0, 3, 0, 8]],
       "blend": 60,
       "from_to": [0.1, 1.08],
       "most": [[400, 400], [150, 140]]
@@ -1281,13 +1289,13 @@
       "under": [[58, 10, 24, 70], [6, 15, 9, 9]],
       "blend": 60,
       "from_to": [-0.05, 1.12],
-      "most": [[260, 260], [125, 122]]
+      "most": [[260, 260], [116, 104]]
     },
     "forearm": {
       "under": [[-5, 14, 9, 9], [0, 5, 6, 5]],
       "blend": 40,
       "from_to": [-0.1, 1.02],
-      "most": [[140, 118], [100, 90]]
+      "most": [[130, 106], [100, 90]]
     },
     "basis": "computed from the level cuts in limb_slices, laid square to the bones",
     "confidence": "middle",
@@ -1329,7 +1337,7 @@
       "blend": 12,
       "flare": [[-75, 24], [-50, 20], [-25, 10], [0, 1]],
       "flare_blend": 34,
-      "wrinkles": [[12, 4.8, 3.6], [28, 6.2, 4.2]],
+      "wrinkles": [[13, 6, 3], [22.5, 6, -2.2], [32.5, 7.5, 3.6]],
       "sheet": 22,
       "rises": [28, 20],
       "ridge": [130, 46, [5, 32], 46]
@@ -1342,7 +1350,7 @@
       "blend": 9,
       "flare": [[-50, 12], [-32, 10], [-15, 5], [0, 0.8]],
       "flare_blend": 20,
-      "wrinkles": [[11, 4.4, 3.2], [25, 5.6, 3.6]],
+      "wrinkles": [[12, 5.5, 2.9], [20.5, 5.5, -2], [29.5, 6.8, 3.3]],
       "sheet": 22,
       "rises": [25, 17],
       "ridge": [100, 36, [4, 26], 38]
@@ -1374,13 +1382,13 @@
       "ridge": [60, 22, [2, 21], 26]
     },
     "spikes": {
-      "over": 18,
+      "over": -10,
       "uneven": 3,
-      "length": 30,
+      "length": 26,
       "height": 2.4,
       "blend": 16,
-      "flare": [[-72, 33], [-52, 29], [-34, 17], [-16, 7], [0, 1]],
-      "flare_blend": 55,
+      "flare": [[-66, 18], [-46, 16], [-29, 10], [-13, 4], [0, 1]],
+      "flare_blend": 30,
       "wrinkles": [[10, 4.5, 2.0], [21, 6, 2.1]],
       "sheet": 35,
       "from": 8,
@@ -1404,26 +1412,26 @@
     "notes": [
       "rises: how many mm the skin climbs above the line of the back, on the sides and at the front and rear end of the plate. It ends there on the horn with a thin lip",
       "ridge: the low ridge of thick skin in which the plate stands: how far it runs on before and behind the plate, half its width, the height of its line in the middle and at both ends, and how softly it goes over into the back. The finished ridge of a large plate is about 8 mm high in the middle and 24 mm at the ends, where the collar would stand up like a peg without it",
-      "flare: outline of the skin at the foot, mm below the edge and mm away from the horn. uneven: how much the edge wavers. wrinkles: folds along the foot, as mm from the edge, half width and depth. On a plate the mm are measured over the skin, which soon leaves the horn, on a spike along the horn",
-      "The mesh carries the two largest folds beside each plate, 14 to 16 mm apart. Finer ones between them, 6 to 12 mm apart, belong to the relief of the skin"
+      "flare: outline of the skin at the foot, mm below the edge and mm away from the horn. uneven: how much the edge wavers. wrinkles: folds along the foot, as mm from the edge, half width and depth. A depth below zero is a raised ring. On a plate the mm are measured over the skin, which soon leaves the horn, on a spike along the horn",
+      "The mesh carries two folds beside each plate, 17 to 20 mm apart, and a raised ring between them. Finer ones between them, 6 to 12 mm apart, belong to the relief of the skin"
     ]
   },
   "muscles": {
     "hip_blade": {
       "path": [
-        [90, 362, 1528], [190, 352, 1524], [270, 404, 1516], [350, 480, 1507], [420, 533, 1496], [476, 551, 1484]
+        [90, 400, 1528], [190, 412, 1524], [270, 444, 1516], [350, 492, 1507], [410, 526, 1498], [448, 544, 1488]
       ],
-      "radii": [84, 86, 90, 93, 94, 92],
+      "radii": [84, 86, 90, 93, 92, 88],
       "blend": 90
     },
     "thigh": {
       "grid": [
-        [[485, 612, 1490], [380, 572, 1490], [240, 450, 1490], [70, 476, 1490], [-90, 506, 1490], [-240, 449, 1490]],
-        [[462, 569, 1380], [358, 550, 1380], [225, 464, 1380], [65, 478, 1380], [-90, 494, 1380], [-235, 442, 1380]],
-        [[405, 514, 1250], [318, 512, 1250], [205, 480, 1250], [62, 474, 1250], [-85, 472, 1250], [-215, 424, 1250]],
-        [[330, 470, 1100], [265, 476, 1100], [178, 462, 1100], [60, 454, 1100], [-70, 442, 1100], [-180, 394, 1100]],
-        [[250, 418, 950], [208, 438, 950], [148, 440, 950], [58, 434, 950], [-45, 418, 950], [-135, 364, 950]],
-        [[188, 369, 820], [160, 412, 820], [118, 428, 820], [55, 424, 820], [-20, 404, 820], [-85, 349, 820]],
+        [[462, 618, 1490], [380, 596, 1490], [240, 514, 1490], [70, 508, 1490], [-90, 506, 1490], [-240, 449, 1490]],
+        [[442, 574, 1380], [358, 570, 1380], [225, 512, 1380], [65, 500, 1380], [-90, 494, 1380], [-228, 442, 1380]],
+        [[400, 514, 1250], [318, 520, 1250], [205, 500, 1250], [62, 486, 1250], [-76, 472, 1250], [-196, 424, 1250]],
+        [[330, 470, 1100], [265, 476, 1100], [178, 462, 1100], [60, 454, 1100], [-54, 442, 1100], [-152, 394, 1100]],
+        [[250, 418, 950], [208, 438, 950], [148, 440, 950], [58, 434, 950], [-32, 418, 950], [-112, 364, 950]],
+        [[188, 369, 820], [160, 412, 820], [118, 428, 820], [55, 424, 820], [-20, 404, 820], [-70, 349, 820]],
         [[142, 339, 720], [122, 394, 720], [94, 418, 720], [48, 418, 720], [-10, 394, 720], [-60, 329, 720]]
       ],
       "blend": 60,
@@ -1434,19 +1442,20 @@
       "grid": [
         [[1420, 300, 1300], [1350, 349, 1300], [1280, 385, 1300], [1190, 413, 1300], [1110, 435, 1300]],
         [[1478, 280, 1150], [1412, 353, 1150], [1320, 401, 1150], [1220, 427, 1150], [1120, 443, 1150]],
-        [[1492, 270, 985], [1446, 370, 985], [1352, 424, 985], [1245, 437, 985], [1140, 434, 985]],
-        [[1476, 280, 855], [1444, 393, 855], [1354, 440, 855], [1244, 438, 855], [1154, 406, 855]],
-        [[1446, 291, 750], [1434, 418, 750], [1346, 449, 750], [1230, 440, 750], [1126, 391, 750]],
-        [[1420, 295, 690], [1424, 432, 690], [1334, 446, 690], [1214, 430, 690], [1100, 380, 690]],
-        [[1387, 298, 632], [1391, 421, 632], [1300, 434, 632], [1188, 416, 632], [1076, 364, 632]],
-        [[1352, 296, 592], [1345, 392, 592], [1264, 418, 592], [1164, 401, 592], [1060, 350, 592]],
-        [[1310, 288, 553], [1285, 363, 553], [1220, 399, 553], [1132, 389, 553], [1048, 340, 553]],
-        [[1262, 277, 513], [1238, 339, 513], [1188, 377, 513], [1110, 371, 513], [1040, 324, 513]],
+        [[1504, 272, 985], [1462, 376, 985], [1352, 424, 985], [1245, 437, 985], [1140, 434, 985]],
+        [[1494, 282, 855], [1464, 400, 855], [1354, 440, 855], [1244, 438, 855], [1154, 406, 855]],
+        [[1466, 292, 750], [1454, 422, 750], [1346, 449, 750], [1230, 440, 750], [1138, 391, 750]],
+        [[1440, 296, 690], [1440, 434, 690], [1334, 446, 690], [1214, 430, 690], [1122, 380, 690]],
+        [[1396, 298, 632], [1398, 422, 632], [1300, 434, 632], [1188, 416, 632], [1100, 364, 632]],
+        [[1330, 296, 592], [1326, 391, 592], [1264, 418, 592], [1164, 401, 592], [1078, 350, 592]],
+        [[1266, 288, 553], [1250, 363, 553], [1220, 399, 553], [1132, 389, 553], [1048, 340, 553]],
+        [[1240, 277, 513], [1222, 339, 513], [1188, 377, 513], [1110, 371, 513], [1040, 324, 513]],
         [[1232, 278, 473], [1210, 322, 473], [1160, 357, 473], [1092, 351, 473], [1044, 316, 473]]
       ],
-      "thick": [84, 84, 78, 68, 58, 53, 49, 46, 42, 37, 32],
+      "thick": [84, 90, 100, 100, 92, 80, 64, 50, 42, 37, 32],
       "blend": 54,
-      "dive": 24
+      "dive": 24,
+      "facets": 12
     },
     "thigh_front": {
       "line": [[470, 300, 1430], [370, 300, 1250], [262, 300, 1030], [175, 300, 830], [125, 300, 730]],
@@ -1465,14 +1474,14 @@
     "thigh_rear": {
       "line": [[-215, 300, 1450], [-165, 300, 1250], [-90, 300, 1010], [-42, 300, 820], [-48, 300, 650]],
       "half": [75, 85, 78, 58, 42],
-      "rise": [4, 12, 16, 12, 3],
+      "rise": [0, 0, 3, 2, 0],
       "out": [0, 1, 0],
       "blend": 60
     },
     "arm_rear": {
       "line": [[1215, 300, 1060], [1185, 300, 910], [1148, 300, 750], [1104, 300, 625], [1066, 300, 550]],
       "half": [60, 88, 80, 52, 30],
-      "rise": [3, 13, 16, 11, 2],
+      "rise": [3, 13, 14, 7, 0],
       "out": [0, 1, 0],
       "blend": 60
     },
@@ -1498,26 +1507,26 @@
       "blend": 40
     },
     "forearm_rear": {
-      "line": [[1035, 310, 490], [1055, 300, 390], [1095, 290, 270]],
-      "half": [40, 42, 28],
-      "rise": [5, 11, 3],
+      "line": [[1062, 310, 465], [1070, 300, 385], [1097, 290, 270]],
+      "half": [30, 36, 28],
+      "rise": [0, 7, 3],
       "out": [-0.8, 1, 0],
       "blend": 40
     },
     "elbow": {
       "path": [
-        [1092, 314, 700], [1066, 318, 640], [1040, 321, 585], [1022, 323, 535], [1017, 321, 500], [1036, 315, 440],
-        [1062, 308, 380]
+        [1122, 314, 700], [1098, 318, 640], [1062, 321, 578], [1034, 322, 532], [1026, 320, 510], [1054, 314, 450],
+        [1084, 308, 380]
       ],
-      "radii": [14, 22, 25, 25, 23, 22, 16],
-      "blend": 34
+      "radii": [10, 15, 19, 22, 22, 17, 12],
+      "blend": 22
     },
     "basis": "estimated: they run from where they start to where they end on the bones",
     "confidence": "middle for the places, low for how much they show",
     "range": "a rise may be half or twice as large as long as the body keeps the size of the stations",
     "sources": ["scan (where muscles attach)", "maidment2015", "living rhinoceroses and elephants"],
     "notes": [
-      "grid: places on the outside of a sheet of muscle in rows from the top downward; thick: its thickness, one for all or one for each row; dive: how far its edge sinks into the body; blend: how softly it joins",
+      "grid: places on the outside of a sheet of muscle in rows from the top downward; thick: its thickness, one for all or one for each row; dive: how far its edge sinks into the body; blend: how softly it joins; facets: size in mm of the flat pieces it is made of, 24 if not given",
       "line, half and rise: a band that runs down a limb; path and radii: a cord. out: the side on which it lies",
       "The edge of the hip blade is no corner: hip_blade is the soft shoulder of muscle and skin over it"
     ],
@@ -1527,9 +1536,22 @@
       "blend": 44
     },
     "arm_front": {
-      "path": [[1352, 296, 740], [1314, 292, 650], [1264, 288, 575], [1226, 288, 515], [1202, 292, 455]],
-      "radii": [50, 60, 54, 44, 32],
+      "path": [[1358, 296, 740], [1308, 292, 652], [1226, 288, 580], [1184, 288, 517], [1170, 292, 455]],
+      "radii": [52, 59, 46, 35, 26],
       "blend": 46
+    },
+    "flank": {
+      "grid": [
+        [[880, 262, 1610], [800, 306, 1610], [720, 362, 1610], [650, 402, 1610], [590, 446, 1610], [540, 492, 1610]],
+        [[880, 322, 1550], [800, 368, 1550], [720, 434, 1550], [650, 482, 1550], [590, 528, 1550], [540, 572, 1550]],
+        [[880, 374, 1480], [800, 420, 1480], [720, 482, 1480], [650, 526, 1480], [590, 570, 1480], [540, 604, 1480]],
+        [[880, 414, 1400], [800, 456, 1400], [720, 500, 1400], [650, 532, 1400], [590, 566, 1400], [540, 592, 1400]],
+        [[880, 444, 1310], [800, 476, 1310], [720, 504, 1310], [650, 524, 1310], [590, 542, 1310], [540, 554, 1310]],
+        [[880, 460, 1215], [800, 484, 1215], [720, 494, 1215], [650, 500, 1215], [590, 507, 1215], [540, 509, 1215]]
+      ],
+      "blend": 60,
+      "dive": 22,
+      "thick": 50
     }
   },
   "head": {
@@ -1551,7 +1573,6 @@
       [-22, 13, -26, 8], [-50, 20, -30, 30], [-80, 26, -30, 40], [-120, 30, -34, 46], [-165, 34, -44, 52],
       [-200, 40, -54, 58], [-240, 44, -62, 62], [-290, 50, -70, 64], [-330, 50, -70, 62], [-352, 46, -60, 56]
     ],
-    "flesh": [],
     "cords": [
       [[[-356, 60, 34], [-358, 60, -10], [-352, 55, -50], [-340, 50, -78]], [14, 18, 18, 12], 18],
       [
@@ -1566,7 +1587,8 @@
         [[-205, 52, -10], [-235, 60, -20], [-268, 65, -32], [-300, 67, -44], [-330, 65, -54], [-352, 60, -60]],
         [8, 10, 11, 11.5, 11, 9],
         14
-      ]
+      ],
+      [[[-440, 15, 78], [-405, 16, 84], [-370, 17, 85], [-342, 18, 82], [-316, 20, 73]], [20, 20, 20, 19, 14], 14]
     ],
     "throat": [
       [-60, -42.5, 12, 13], [-82, -47, 18, 21], [-110, -53.5, 22, 26], [-140, -59, 27, 30], [-170, -66, 32, 34],
@@ -1599,7 +1621,7 @@
     ],
     "basis": "estimated: skin laid over the scanned skull",
     "confidence": "high for the shape of the skull, low for the flesh behind the jaw and under the throat",
-    "range": {"nose down in degrees": [5, 40], "skin over bare bone in mm": [2, 8], "width with flesh": [178, 190]},
+    "range": {"nose down in degrees": [0, 40], "skin over bare bone in mm": [2, 8], "width with flesh": [178, 190]},
     "sources": [
       "scan",
       "lautenschlager2016",
@@ -1623,7 +1645,7 @@
     "range": {"scales": [2, 4], "length of a scale in mm": [15, 30]},
     "sources": ["scan (palpebral bones above the eye)", "sanchez2025", "lautenschlager2016"],
     "notes": [
-      "ridge and radii: the soft edge over the eye. scales: three flat rough scales: x and z, half the length, half the width, turn, height. way: the direction in which they lie on the ridge"
+      "ridge and radii: the soft edge over the eye. scales: rough scales, low domes with a fine groove round each: x and z, half the length, half the width, turn, height. way: the direction in which they lie on the ridge"
     ],
     "seed": 12
   },
@@ -1631,7 +1653,7 @@
     "center": [-236.4, 41, 26.8],
     "diameter": 50,
     "axis": [0.352, 0.927, -0.128],
-    "opening": [42, 28],
+    "opening": [45, 36],
     "slant": 6,
     "lid": 5.5,
     "seed": 21,
@@ -1649,10 +1671,11 @@
     "pupil": 10,
     "basis": "chosen",
     "confidence": "middle for the place, low for the opening",
-    "range": {"diameter": [40, 60], "opening": [[30, 20], [40, 28]]},
+    "range": {"diameter": [40, 58],
+    "what can be seen of the ball": [[30, 20], [40, 28]]},
     "sources": ["scan (the bony socket)", "herne2026 (rule from living birds)"],
     "notes": [
-      "axis: the direction of sight. opening: length and height between the edges of the lids, which are round: about 33 x 21 mm of the ball can be seen. slant: how it leans. lid: thickness of the skin round it",
+      "axis: the direction of sight. opening: length and height between the edges of the lids, which are round: about 35 x 24 mm of the ball can be seen. slant: how it leans. lid: thickness of the skin round it",
       "folds: above (1) or below (-1), distance from the opening, from and to, half width, depth. iris and pupil are diameters"
     ]
   },
@@ -1668,14 +1691,14 @@
     "notes": ["opening: length and width in the skin, slope: its direction, ring: the soft rim"]
   },
   "ear": {
-    "place": [-352, 68, 21],
-    "size": [13, 19, 8],
+    "place": [-345, 68, 21],
+    "size": [13, 19, 5],
     "lean": 8,
     "basis": "chosen",
     "confidence": "low",
     "range": {"length": [10, 30]},
     "sources": ["scan (the notch behind the cheek)"],
-    "notes": ["a shallow opening without an outer ear. size: half length, half height and depth of the dish"]
+    "notes": ["a shallow opening without an outer ear. size: length, height and depth of the dish"]
   },
   "mouth": {
     "opens": 20,
@@ -1709,22 +1732,35 @@
       [-280, [[0, -11]]]
     ],
     "floor": [
-      [-14, [[0, -19], [10, -19], [15, -16]]],
-      [-30, [[0, -21], [12, -20], [19, -16]]],
+      [-14, [[0, -19], [10, -19], [15, -16]]], [-30, [[0, -21], [12, -20], [19, -16]]],
       [-50, [[0, -15], [9, -16.5], [16, -15.5], [22, -14.2]]],
-      [-66, [[0, -11.5], [9, -13.5], [14, -14], [19, -7], [24, -8], [29, -15.5]]],
+      [-66, [[0, -14.5], [9, -14.5], [14, -14], [19, -7], [24, -8], [29, -14.0]]],
+      [
+        -76,
+        [
+          [0, -3], [6, -4.2], [10.5, -9], [13.5, -13.6], [17, -9.6], [19, -6.4], [22, -3.9], [24, -4], [26, -5.8],
+          [28.5, -8.9], [30, -10.3], [32, -12.9]
+        ]
+      ],
       [
         -100,
-        [[0, -6], [9, -8], [14, -14], [18, -8], [22, 2], [25, 4.5], [28.5, 8], [30.5, 3], [32, -10], [35.5, -16.6]]
+        [
+          [0, 2], [7, 0.8], [11, -3.5], [14.5, -13.5], [18, -8], [22, 2], [25, 4.5], [28.5, 8], [30.5, 3], [32, -10],
+          [35.5, -16.6]
+        ]
       ],
       [
         -145,
-        [[0, -6], [11, -9], [17, -17], [23, -8], [26.5, 2], [29.5, 5], [33, 8.5], [35, 3], [37, -12], [40.5, -19]]
+        [
+          [0, 3], [8.5, 1.8], [13.5, -3.5], [17.5, -16.5], [23, -8], [26.5, 2], [29.5, 5], [33, 8.5], [35, 3],
+          [37, -12], [40.5, -19]
+        ]
       ],
-      [-181, [[0, -10], [12, -13], [19, -20], [25, -8], [30, 2], [33, 5], [36, 7], [38.5, 0], [44, -21]]],
-      [-215, [[0, -18], [14, -20], [30, -22]]],
-      [-250, [[0, -33], [16, -33]]],
-      [-280, [[0, -37]]]
+      [
+        -181,
+        [[0, 0], [10, -1.5], [15.5, -7.5], [20, -19.8], [25, -8], [30, 2], [33, 5], [36, 7], [38.5, 0], [44, -21]]
+      ],
+      [-215, [[0, -9], [11, -11], [18, -17], [30, -22]]], [-250, [[0, -30], [16, -33]]], [-280, [[0, -37]]]
     ],
     "lower_lip_from": -4,
     "rim": [[-205, 43], [-240, 31], [-268, 17], [-281, 0]],
@@ -1734,13 +1770,14 @@
     ],
     "throat": [-420, -310],
     "teeth": {
-      "upper": [[-74, 29, -7], [-100, 33.4, -6.5], [-130, 36.4, -7.5], [-172, 41, -7.5]],
-      "lower": [[-73, 21, -6], [-100, 24, 2], [-130, 26.8, 3.2], [-170, 30.5, 2.5]],
+      "upper": [[-74, 30, -7], [-100, 34, -6.5], [-130, 36.8, -7.5], [-172, 41.1, -7.5]],
+      "lower": [[-84, 22.4, -2.2], [-100, 24, 2.2], [-130, 26.8, 3.2], [-170, 30.5, 2.5]],
       "apart": 4.7,
-      "wide": 4.8,
+      "wide": 4.2,
       "high": 5.0,
       "thick": 2.6,
-      "seed": 5
+      "seed": 5,
+      "into": {"upper": 2.4, "lower": 0}
     },
     "basis": "chosen",
     "confidence": "low: no lips are preserved",
@@ -1749,7 +1786,7 @@
     "notes": [
       "lip is the line where the lips meet, from the beak to the corner of the mouth. The mesh is laid on the animal with its mouth wide open and is then closed",
       "edges and groove: the soft edges of both lips and the furrow between them; creases: small folds at the corner of the mouth, different on each side",
-      "roof and floor: cuts through the hollow of the mouth. The outer wall of the lower jaw stands as high as its teeth and hides them, as in the scan: they show only when the mouth opens wider than about 15 degrees. Teeth begin 73 mm behind the tip of the beak"
+      "roof and floor: cuts through the hollow of the mouth. The outer wall of the lower jaw stands as high as its teeth and hides them, as in the scan: from the front they show only when the mouth opens wider than 12 degrees, from the side from about 6 degrees on. The mound between them is the tongue. The upper teeth begin 76 mm behind the tip of the beak, the lower ones 86 mm; into: how many mm their roots bend outward into the jaw"
     ]
   },
   "beak": {
@@ -1804,60 +1841,64 @@
     ]
   },
   "folds": {
-    "pads": [[[1204, 294, 492], [42, 50, 58], 44]],
+    "pads": [[[1190, 294, 492], [36, 47, 53], 42], [[46, 183, 652], [62, 36, 86], 44]],
     "webs": [
       {
         "grid": [
           [[470, 350, 1050], [375, 372, 1040], [285, 400, 1020], [165, 405, 990]],
           [[430, 350, 960], [340, 350, 950], [260, 380, 930], [150, 385, 900]],
-          [[410, 300, 908], [330, 288, 895], [265, 328, 868], [150, 345, 830]],
-          [[400, 232, 866], [332, 250, 848], [268, 296, 818], [150, 325, 776]]
+          [[455, 285, 927], [335, 288, 899], [265, 328, 874], [150, 345, 848]],
+          [[455, 215, 896], [335, 250, 860], [268, 296, 840], [150, 325, 814]]
         ],
-        "thick": [30, 44, 38, 24],
+        "thick": [30, 44, 30, 24],
         "blend": 54
       },
       {
         "grid": [
           [[905, 240, 850], [980, 250, 845], [1050, 290, 840]],
-          [[905, 190, 775], [968, 214, 765], [1040, 268, 750]],
-          [[920, 150, 742], [968, 234, 712], [1040, 298, 664]]
+          [[895, 180, 806], [968, 216, 774], [1072, 274, 770]],
+          [[895, 140, 790], [975, 212, 734], [1080, 292, 704]]
         ],
-        "thick": [44, 36, 22],
-        "blend": 40
+        "thick": [44, 44, 30],
+        "blend": 70
       }
     ],
     "furrows": {
       "before_the_thigh": {
         "line": [
-          [405, 1430], [396, 1363], [384, 1296], [369, 1230], [351, 1165], [335, 1099], [322, 1045], [312, 1005]
+          [411, 1462], [405, 1430], [396, 1363], [384, 1296], [369, 1230], [351, 1165], [335, 1099], [319, 1033],
+          [306, 989], [292, 946], [285, 925]
         ],
-        "width": 16,
-        "depth": 20,
-        "crest": [-1, 0.28],
+        "width": 18,
+        "depth": 72,
+        "crest": [-1, 0.2],
         "waver": 5,
-        "sharp": 0.35
+        "sharp": 0.35,
+        "ends": [0.3, 0.45, 0.0]
       },
       "behind_the_arm": {
         "line": [
           [1105, 1210], [1113, 1160], [1117, 1111], [1118, 1061], [1116, 1011], [1113, 962], [1108, 912], [1101, 863],
-          [1095, 830]
+          [1093, 815], [1084, 770], [1076, 735]
         ],
         "width": 15,
-        "depth": 11,
+        "depth": 13,
         "crest": [-1, 0.25],
         "waver": 5,
-        "sharp": 0.2
+        "sharp": 0.2,
+        "ends": [0.3, 0.2, 0.4]
       },
       "behind_the_arm_2": {
         "line": [
           [1020, 1130], [1028, 1092], [1033, 1054], [1035, 1017], [1034, 978], [1032, 940], [1028, 902], [1021, 865],
-          [1015, 840]
+          [1010, 822], [998, 785]
         ],
         "width": 13,
-        "depth": 8,
+        "depth": 10,
         "crest": [-1, 0.25],
         "waver": 6,
-        "sharp": 0.2
+        "sharp": 0.2,
+        "ends": [0.3, 0.2, 0.3]
       },
       "foot_of_the_neck": {
         "line": [
@@ -1883,123 +1924,112 @@
       },
       "thigh_to_tail": {
         "line": [[-352, 1470], [-345, 1420], [-337, 1370], [-329, 1320], [-319, 1270], [-307, 1220], [-292, 1165]],
-        "width": 20,
-        "depth": 10,
+        "width": 15,
+        "depth": 19,
         "crest": [1, 0.3],
         "waver": 5,
-        "sharp": 0.2,
-        "inside": 230
+        "sharp": 0.2
       }
     },
-    "forearm": {"center": [1147, 294, 462], "turn": [90, 150], "width": 8, "depth": 10, "sag": 15, "slope": [18, -9]},
+    "forearm": {"center": [1147, 294, 462], "turn": [90, 150], "width": 13, "depth": 22, "sag": 15, "slope": [18, -9]},
     "knee": {
       "tilt": 8,
       "fan": 0.3,
-      "left": [[36, -4, 105, 8, 11], [-4, 12, 92, 6.5, 7.5], [-60, 2, 70, 6, 5]],
-      "right": [[46, 6, 92, 6.5, 8], [3, -8, 110, 8, 11.5], [-38, 10, 62, 6, 5]]
+      "left": [[36, -4, 105, 12, 21], [-4, 12, 92, 11.5, 17], [-60, 2, 70, 11, 15]],
+      "right": [[46, 6, 92, 11.5, 28], [3, -8, 110, 12, 18], [-38, 10, 62, 11, 15]]
     },
     "elbow": {
       "tilt": 20,
       "fan": 0.4,
-      "left": [[45, 4, 100, 6, 8.5], [5, 10, 110, 7, 10], [-36, 6, 95, 6, 7.5]],
-      "right": [[38, 10, 105, 6.5, 9], [-3, 2, 115, 7, 9], [-42, 8, 85, 6, 7]]
+      "left": [[45, 4, 100, 9.5, 14], [5, 10, 110, 9.5, 10], [-36, 6, 95, 10, 20]],
+      "right": [[38, 10, 105, 9.5, 14], [-3, 2, 115, 9.5, 16], [-42, 8, 85, 10, 14]]
     },
     "neck": [
       {
-        "path": [[1690, 0, 1038], [1800, 0, 1040], [1890, 0, 1049]],
-        "spacing": [46, 84],
-        "middle": 30,
-        "span": 78,
-        "width": [7, 11],
-        "depth": [4.5, 8],
-        "open": 0,
-        "pieces": [1, 2, 2]
-      },
-      {
-        "path": [[1975, 0, 1067], [2060, 0, 1093], [2135, 0, 1118]],
-        "spacing": [38, 70],
-        "middle": 20,
-        "span": 64,
-        "width": [6, 9],
-        "depth": [3.5, 6.5],
-        "open": 0,
-        "pieces": [1, 2]
-      },
-      {
-        "path": [[2215, 0, 1147], [2300, 0, 1178], [2425, 0, 1217]],
-        "spacing": [34, 72],
-        "middle": 34,
-        "span": 70,
-        "width": [5.5, 8.5],
-        "depth": [3, 6],
-        "open": 0,
-        "pieces": [1, 1, 2]
-      },
-      {
         "path": [[1830, 0, 1043], [1900, 0, 1051], [2010, 0, 1078]],
-        "spacing": [62, 118],
+        "spacing": [70, 120],
         "middle": 98,
         "span": 62,
-        "width": [7, 11],
-        "depth": [2.5, 4.5],
+        "width": [11, 14],
+        "depth": [3.5, 5.2],
         "open": 0,
-        "pieces": [1, 2]
+        "pieces": [1]
+      },
+      {
+        "path": [[2074, 0, 1098], [2118, 0, 1112], [2163, 0, 1128]],
+        "spacing": [91, 123],
+        "middle": 14,
+        "span": 100,
+        "width": [10, 12.5],
+        "depth": [10, 13],
+        "open": 0,
+        "pieces": [1]
+      },
+      {
+        "path": [[1828, 0, 1041], [1942, 0, 1059], [2056, 0, 1092]],
+        "spacing": [65, 109],
+        "middle": 14,
+        "span": 100,
+        "width": [10.5, 13],
+        "depth": [10, 13],
+        "open": 0,
+        "pieces": [1]
+      },
+      {
+        "path": [[2166, 0, 1129], [2283, 0, 1172], [2400, 0, 1209]],
+        "spacing": [80, 120],
+        "middle": 14,
+        "span": 100,
+        "width": [9.5, 12],
+        "depth": [9.5, 12.5],
+        "open": 0,
+        "pieces": [1]
       },
       {
         "path": [[2150, 0, 1123], [2220, 0, 1149], [2360, 0, 1198]],
-        "spacing": [74, 130],
+        "spacing": [70, 120],
         "middle": 84,
         "span": 58,
-        "width": [7, 10],
-        "depth": [2.2, 4],
+        "width": [11, 14],
+        "depth": [4, 5.8],
         "open": 0,
         "pieces": [1]
       }
     ],
     "tail": [
       {
-        "path": [[-450, 0, 1552], [-560, 0, 1580], [-720, 0, 1604]],
-        "spacing": [56, 104],
-        "middle": 58,
-        "span": 72,
-        "width": [8, 12],
-        "depth": [3, 6.5],
+        "path": [[-430, 0, 1545], [-560, 0, 1580], [-760, 0, 1606]],
+        "spacing": [40, 84],
+        "middle": 66,
+        "span": 92,
+        "width": [13.5, 16.5],
+        "depth": [5, 8],
         "open": 0,
-        "pieces": [1, 2, 2]
+        "pieces": [1]
       },
       {
-        "path": [[-800, 0, 1612], [-960, 0, 1614], [-1120, 0, 1612]],
-        "spacing": [64, 120],
-        "middle": 74,
-        "span": 58,
-        "width": [7, 11],
-        "depth": [2, 4.5],
+        "path": [[-860, 0, 1613], [-1020, 0, 1613], [-1200, 0, 1610]],
+        "spacing": [95, 160],
+        "middle": 60,
+        "span": 80,
+        "width": [14, 18],
+        "depth": [2.2, 4],
         "open": 0,
-        "pieces": [1, 2]
+        "pieces": [1]
       }
     ],
     "hind_foot": {
       "seed": 12,
       "rings": [
         {
-          "from": 214,
-          "to": 300,
-          "spacing": [24, 42],
+          "from": 200,
+          "to": 302,
+          "spacing": [22, 32],
           "middle": 0,
           "span": 190,
-          "width": [3.2, 6.2],
-          "depth": [1.8, 5],
+          "width": [6.5, 8.5],
+          "depth": [6, 9.5],
           "sag": 7
-        },
-        {
-          "from": 196,
-          "to": 262,
-          "spacing": [34, 52],
-          "middle": -20,
-          "span": 120,
-          "width": [3, 5],
-          "depth": [1.6, 3.8],
-          "sag": -4
         }
       ],
       "slack": [
@@ -2012,27 +2042,27 @@
       "seed": 23,
       "rings": [
         {
-          "from": 176,
-          "to": 232,
-          "spacing": [20, 34],
+          "from": 174,
+          "to": 236,
+          "spacing": [20, 29],
           "middle": 10,
           "span": 180,
-          "width": [3, 5.2],
-          "depth": [2, 5.2],
+          "width": [5.5, 7.5],
+          "depth": [5, 7.5],
           "sag": 5
         }
       ],
       "slack": [[[-30, 96, 34], [40, 40, 28], 4], [[-20, -120, 30], [40, 40, 26], 4]]
     },
     "vent": {
-      "from": -470,
-      "to": -390,
+      "from": -546,
+      "to": -426,
       "under": 1420,
       "sways": 7,
       "width": 8,
       "depth": 13,
-      "lobes": [[0, 24, 48, 20, 24, 8]],
-      "folds": [[-376, 10, 4, 46, 7, 6], [-486, -12, -3, 40, 8, 6], [-512, -9, 5, 34, 8, 4]]
+      "lobes": [[0, 24, 66, 20, 24, 8], [4, -23, 62, 19, 24, 7]],
+      "folds": []
     },
     "basis": "chosen",
     "confidence": "low: no folds are preserved",
@@ -2043,8 +2073,8 @@
     },
     "sources": ["rhinos", "schulz2024", "living elephants and rhinoceroses", "scan (they lie where joints bend)"],
     "notes": [
-      "webs: skin that spans from the flank to the thigh and from the chest to the arm. furrows: the seven large folds: line on the side of the body in x and z, half width, depth, the lower side that swells (crest), how it wavers",
-      "neck and tail: patches of fine folds that end before the midline and never form a ring: path, distances, middle and span in degrees round the body (0 is below, 180 above), width, depth, how often they break",
+      "webs: skin that spans from the flank to the thigh and from the chest to the arm. furrows: the large folds, six on each side: line on the side of the body in x and z, half width, depth, the lower side that swells (crest), how it wavers, over what share of its length it fades in and out and what share of its depth is left at its lower end (ends). A wide deep fold closes in itself: a depth of 72 becomes about 23 mm in the finished skin. The small folds of neck, tail, knee, elbow, ankle and wrist come out 0.4 to 0.9 times as deep as they are drawn: the ranges hold for the finished skin",
+      "neck and tail: patches of fine folds that never form a ring, on the neck most of them half ones under the throat: path, distances, middle and span in degrees round the body (0 is below, 180 above), width, depth, how often they break",
       "The fold between thigh and tail ends at 1.17 m: below that the flesh has no surface there",
       "forearm: the one large fold above the forearm: middle, turn and span in degrees round the arm, how far it sags and how much it rises from front to rear, left and right"
     ]
@@ -2102,11 +2132,11 @@
   },
   "movement": {
     "limits": {
-      "back_1": {"pitch": [-6.0, 9.0], "yaw": [-6.0, 6.0]},
-      "back_2": {"pitch": [-4.0, 6.0], "yaw": [-4.0, 4.0]},
-      "back_3": {"pitch": [-4.0, 6.0], "yaw": [-4.0, 4.0]},
-      "back_4": {"pitch": [-4.0, 6.0], "yaw": [-4.0, 4.0]},
-      "back_5": {"pitch": [-8.0, 12.0], "yaw": [-8.0, 8.0]},
+      "back_1": {"pitch": [-6.0, 9.0], "yaw": [-6.0, 6.0], "roll": [-1.5, 1.5]},
+      "back_2": {"pitch": [-4.0, 6.0], "yaw": [-4.0, 4.0], "roll": [-1.5, 1.5]},
+      "back_3": {"pitch": [-4.0, 6.0], "yaw": [-4.0, 4.0], "roll": [-1.5, 1.5]},
+      "back_4": {"pitch": [-4.0, 6.0], "yaw": [-4.0, 4.0], "roll": [-1.5, 1.5]},
+      "back_5": {"pitch": [-8.0, 12.0], "yaw": [-8.0, 8.0], "roll": [-1.5, 1.5]},
       "cervicals_1": {"pitch": [-1.5, 10.5], "yaw": [-9.0, 9.0]},
       "cervicals_2": {"pitch": [-1.5, 10.5], "yaw": [-9.0, 9.0]},
       "cervicals_3": {"pitch": [-2.0, 14.0], "yaw": [-12.0, 12.0]},
@@ -2130,11 +2160,11 @@
       "skull": {"pitch": [-15, 25], "yaw": [-20, 20], "roll": [-15, 15]},
       "dentary": {"open": [0, 20]},
       "scapula": {"swing": [-5, 5]},
-      "fore_upper": {"swing": [-36, 39], "spread": [-22, 30], "turn": [-10, 10]},
+      "fore_upper": {"swing": [-36, 39], "spread": [-26, 26], "turn": [-10, 10]},
       "fore_lower": {"elbow": [-75, 35]},
       "manus": {"wrist": [-14, 56], "tilt": [-20, 22]},
       "fingers": {"bend": [-50, 20]},
-      "hind_upper": {"swing": [-44, 36], "spread": [-10, 20], "turn": [-10, 10]},
+      "hind_upper": {"swing": [-44, 36], "spread": [-13, 17], "turn": [-10, 10]},
       "hind_lower": {"knee": [-10, 105]},
       "pes": {"ankle": [-41, 49], "tilt": [-10, 10]},
       "toes": {"bend": [-55, 25]}
@@ -2149,54 +2179,65 @@
       "hind": {
         "ahead": 0.43,
         "aside": 0.21,
-        "lands": -6,
+        "lands": -4,
         "flat": 0.1,
-        "heel": [0.62, 1.16, 50],
-        "tips": [0.722, 1.237, 48],
-        "loads": 0.17,
-        "unloads": 0.51,
+        "heel": [0.62, 1.12, 46],
+        "tips": [0.85, 1.35, 30],
+        "loads": 0.2,
+        "unloads": 0.3,
         "push": [[0, -0.174], [0.26, -0.105], [0.5, 0.005], [0.72, 0.066], [1, 0.083]],
-        "push_inward": 0.016,
-        "clear": 0.05,
+        "push_inward": 0.043,
+        "clear": 0.06,
         "lag": 0.035,
         "stray": 0.021,
         "fold": {}
       },
       "fore": {
         "ahead": 0.345,
-        "aside": 0.285,
-        "lands": -6,
+        "aside": 0.305,
+        "lands": -4,
         "flat": 0.1,
-        "heel": [0.62, 1.24, 58],
-        "tips": [0.598, 1.302, 47.4],
-        "loads": 0.34,
-        "unloads": 0.19,
+        "heel": [0.62, 1.12, 46],
+        "tips": [0.85, 1.35, 30],
+        "loads": 0.15,
+        "unloads": 0.3,
         "push": [[0, -0.127], [0.26, -0.076], [0.46, 0.005], [0.7, 0.046], [1, 0.058]],
-        "push_inward": 0.05,
+        "push_inward": 0.065,
         "blade": 4,
         "clear": 0.05,
         "lag": 0.069,
         "stray": 0.021,
-        "fold": {"manus_wrist": 48}
+        "fold": {"manus_wrist": 48},
+        "lead": 0.05
       },
-      "head": {"look": 7, "nod": [1.0, 0.35], "neck_nods": 0.6, "steady": [0.38, 0.6]},
+      "head": {
+        "look": [22, 4, 0.28, 0.42, 0.6, 0.77],
+        "nod": [2.6, 0.35],
+        "steady": [0.75, 0.8],
+        "follows": 0.05,
+        "late": 0.03,
+        "carried": [1.2, 1.2, 0.8, 0.3, 0, -1, -2.5]
+      },
       "tail": {
         "swing": [
-          [0.3, 0.05, 0.04], [0.34, 0.06, 0.06], [0.38, 0.07, 0.09], [0.42, 0.08, 0.11], [0.45, 0.1, 0.13],
-          [0.49, 0.11, 0.16], [0.53, 0.12, 0.18], [0.57, 0.13, 0.2], [0.61, 0.14, 0.22], [0.65, 0.15, 0.25],
-          [0.68, 0.17, 0.27], [0.72, 0.18, 0.29], [0.76, 0.19, 0.32], [0.8, 0.2, 0.34]
+          [0.35, 0.05, 0.04], [0.35, 0.06, 0.06], [0.35, 0.07, 0.08], [0.45, 0.08, 0.11], [0.5, 0.1, 0.14],
+          [0.5, 0.11, 0.17], [0.55, 0.12, 0.2], [0.65, 0.13, 0.24], [0.95, 0.16, 0.29], [0.85, 0.16, 0.34],
+          [0.4, 0.12, 0.38], [0.6, 0.16, 0.42], [0.6, 0.16, 0.46], [0.8, 0.2, 0.5]
         ],
         "lift": [0.42, 0.5],
-        "level": 0.8,
-        "drift": [0.3, 0.1]
+        "level": 0,
+        "drift": [0.2, 0.07],
+        "holds": [1.05, 6, 0.01]
       },
       "uneven": {
         "tempo": 0.03,
         "body": 0.12,
-        "prints": 0.017,
+        "prints": 0.022,
         "lift": 0.1,
-        "own": {"left_hind": 0, "left_fore": 0.35, "right_hind": 0.6, "right_fore": 0.15}
-      }
+        "own": {"left_hind": 0, "left_fore": 0.35, "right_hind": 0.6, "right_fore": 0.15},
+        "turn": {"hind": 6, "fore": 3}
+      },
+      "back": {"yaw": [1.5, 0.23], "roll": [-1.75, 0.58]}
     },
     "standing": {
       "lower": 0.01,
@@ -2275,9 +2316,9 @@
       "pitch": 1.5,
       "feet": {
         "left_hind": [0.05, 0.02],
-        "left_fore": [0.02, 0.12],
+        "left_fore": [0.02, 0.09],
         "right_hind": [-0.05, 0.02],
-        "right_fore": [0.0, 0.12]
+        "right_fore": [0.0, 0.03]
       },
       "turns": {
         "caudals_1_yaw": -2.1,
@@ -2317,8 +2358,14 @@
         "cervicals_5_pitch": -1.2,
         "cervicals_6_yaw": 20.0,
         "cervicals_6_pitch": -2.4,
-        "skull_yaw": 15
-      }
+        "skull_yaw": 15,
+        "back_1_yaw": 1.5,
+        "back_2_yaw": 1.5,
+        "back_3_yaw": 1.5,
+        "back_4_yaw": 1.5,
+        "back_5_yaw": 2
+      },
+      "moves": [0, -0.04]
     },
     "masses": {
       "plates_and_spikes_kg_m3": 2000,
@@ -2328,14 +2375,72 @@
       "on_blade": 0.2
     },
     "neck_rule": "angle sideways / 78 + angle up / 28 at most 1 for the whole neck: fully up and fully to one side lets plates 6 and 8 cut into each other",
-    "basis": "chosen inside the limits that bones, plates and living animals set; densities estimated",
+    "basis": "The walk follows the computed walk of the evidence: stride and order of the feet after stegosaur tracks, the time on the ground and the movement of the body after living elephants and other large mammals. Limits, poses and everything that swings are chosen or estimated inside what bones, plates and living animals allow. Densities are estimated",
     "confidence": "low",
-    "range": "neck 78 degrees to each side, 28 up, 70 down; tail 139 to each side, 90 up, 81 down; back 26 to each side",
-    "sources": ["scan (contact test of the bones, plates and horn)", "mallison2010", "carpenter1998", "dempsey2025"],
+    "range": "stride 1.05 to 1.30 m in 1.8 to 2.6 s; neck 78 degrees to each side, 28 up, 70 down; tail 139.5 to each side, where 85 to 187 can be defended, 90 up, 81 down; back 26 to each side",
+    "sources": [
+      "scan (contact test of the bones, plates and horn)",
+      "castanera2024 (tracks)",
+      "guillaume2022 (a track of a foot that was put down flat)",
+      "mallison2010 (limits of its relative Kentrosaurus)",
+      "carpenter1998 (bend of the tail)",
+      "dempsey2025 (densities)",
+      "Hutchinson JR et al. 2006. The locomotor kinematics of Asian and African elephants: changes with speed and size. Journal of Experimental Biology 209:3812-3827. doi 10.1242/jeb.02443",
+      "Panagiotopoulou O et al. 2016. Foot pressure distributions during walking in African elephants (Loxodonta africana). Royal Society Open Science 3:160203. doi 10.1098/rsos.160203",
+      "Panagiotopoulou O, Pataky TC, Hutchinson JR 2019. Foot pressure distribution in White Rhinoceroses (Ceratotherium simum) during walking. PeerJ 7:e6881. doi 10.7717/peerj.6881",
+      "Usherwood JR, Self Davies ZT 2017. Work minimization accounts for footfall phasing in slow quadrupedal gaits. eLife 6:e29495. doi 10.7554/eLife.29495",
+      "Loscher DM et al. 2016. Timing of head movements is consistent with energy minimization in walking ungulates. Proceedings of the Royal Society B 283:20161908. doi 10.1098/rspb.2016.1908"
+    ],
     "notes": [
-      "degrees from the standing pose for the left side, the right side mirrors them; down, back, outward, a turn to the left and a roll to the right are positive, but for the tail up is",
-      "walk: stride, frames, down, order, body, ahead, aside, lands, flat, heel, clear, blade and nod follow the walk of the evidence. tips, loads, unloads, push, push_inward, lag, stray, fold, look, neck_nods, steady, tail and uneven are chosen: they come from the finished Triceratops, with lengths scaled by the size of the foot (0.69)"
-    ]
+      "degrees from the standing pose for the left side, the right side mirrors them; down, back, outward and a roll to the right are positive; a positive yaw turns what lies ahead to the left and the tail to the right; a positive pitch lowers the neck and lifts the tail. In the standing pose the thigh leans 3.1 and the upper arm 4.2 degrees outward. The evidence counts their spread from the vertical, so its numbers differ by that much",
+      "limits: nobody has published how far a single joint of Stegosaurus goes. Those of thigh, knee, ankle, upper arm and elbow are estimated from its relative Kentrosaurus. All others are chosen, those of neck and tail so that no plate touches another",
+      "limits: a roll of the back is not in the evidence. In its walk hips and shoulders do not roll at the same time, so up to 2.5 degrees have to go through the trunk. 1.5 degrees for each piece are chosen",
+      "limits: the tilt of wrist and ankle beyond 8 degrees is technical. Hand and foot of the rig are stiff and need it to lie flat on their prints. It is not a movement of the animal",
+      "walk, after the evidence: stride, frames, down, order, body, ahead, flat, blade, the feet beside the midline, how far the shoulders turn and roll in back, and how far and when the head nods. The evidence chose flat, blade and the size of the nod itself",
+      "walk, the landing: one track shows a stegosaur foot that was put down flat (guillaume2022, page 53), and a heel pad as in elephants is plausible (castanera2024). No track shows the first touch, so it is taken from living animals. Elephants load a foot from the rear forward, with little weight on the heel alone, and slow it down to the speed of the ground before it touches. White rhinoceroses set it down level. Here the rear edge of the sole comes first, with the toes 4 degrees up. The evidence chose 6",
+      "walk, chosen here: the hands stand 2 cm further out than in the evidence, inside its range. heel, tips and clear let thigh, knee and toes push off as its table has them. loads and unloads are set so that the body is slowest where it is highest, as in walking animals. push_inward and the time in the yaw of the back let the shoulders sway less over the hands. lead makes a hand fastest in the middle of its swing. Each third of the tail swings sideways up to twice as far as in the evidence, which calls that defensible, and its end follows later. The whole tail drifts slowly, by about 6 cm to each side at the tip. look, follows, carried, late, steady, holds, prints and turn are chosen too",
+      "walk, carried over from the finished Triceratops, where they were chosen: lag and stray, times 0.69 for the smaller foot, the times in push, fold, the lift of the tail, and tempo, body, lift and own in uneven. on_blade of the masses comes from there as well",
+      "poses: angles and feet are those of the evidence, where they are chosen or estimated. In looking_back and striking the back bends by 8 to 9 degrees, which is chosen here. In looking_back the neck bends less than in the evidence, which goes to its limit. In striking the body stands 4 cm to the right, which the evidence allows, so that its weight stays between the feet. The hands stand closer together there than in the evidence, which would tilt a wrist by 14.5 degrees"
+    ],
+    "looking_back": {
+      "lower": 0.0,
+      "pitch": 0,
+      "feet": {
+        "left_hind": [0.05, 0],
+        "left_fore": [-0.05, 0.1],
+        "right_hind": [-0.06, 0],
+        "right_fore": [0.07, -0.1]
+      },
+      "turns": {
+        "caudals_1_yaw": 0.3,
+        "caudals_2_yaw": 0.3,
+        "caudals_3_yaw": 0.3,
+        "caudals_4_yaw": 0.4,
+        "caudals_5_yaw": 0.4,
+        "caudals_6_yaw": 0.4,
+        "caudals_7_yaw": 0.4,
+        "caudals_8_yaw": 0.4,
+        "caudals_9_yaw": 0.7,
+        "caudals_10_yaw": 0.5,
+        "caudals_11_yaw": 0.3,
+        "caudals_12_yaw": 0.4,
+        "caudals_13_yaw": 0.4,
+        "caudals_14_yaw": 0.9,
+        "cervicals_1_yaw": 7.5,
+        "cervicals_2_yaw": 7.5,
+        "cervicals_3_yaw": 10,
+        "cervicals_4_yaw": 10,
+        "cervicals_5_yaw": 10,
+        "cervicals_6_yaw": 20,
+        "skull_yaw": 15,
+        "back_1_yaw": 1.5,
+        "back_2_yaw": 2,
+        "back_3_yaw": 2,
+        "back_4_yaw": 1.5,
+        "back_5_yaw": 2
+      },
+      "moves": [0, 0.02]
+    }
   },
   "evidence": {
     "origin": "Values copied from the evidence before the sculpt was made. Only check.py reads them, and compares the finished mesh with them. The evidence gives no words for confidence: those are ours. So are the ranges of the waist, the head and the beak in this pose, and of the tables head_stations, limb_cuts and bony_points, for which it gives none.",
@@ -2394,11 +2499,11 @@
         "what": "width in front of the hip joints, the waist seen from above",
         "unit": "m",
         "value": 0.956,
-        "range": [0.927, 0.985],
+        "range": [0.927, 1.056],
         "basis": "estimated",
         "confidence": "middle",
         "sources": ["scan"],
-        "note": "at x 0.20, between the hip joints and the front corners of the hip blades; the range is ours, 3 per cent to each side"
+        "note": "at x 0.20, between the hip joints and the front corners of the hip blades; the range is ours: 3 per cent narrower, or 5 cm of muscle more on each side, which the evidence allows here"
       },
       "beak": {
         "what": "height of the beak tip with horn, neutral pose",
@@ -2684,5 +2789,578 @@
         ["rear end of the pubis", -280.0, 41.0, 1142.0]
       ]
     }
+  },
+  "skin": {
+    "regions": {
+      "snout behind the beak": {
+        "size": 4,
+        "range": [3, 6],
+        "plate": 0.28,
+        "dome": 0.4,
+        "domes": 0.8,
+        "groove": 0.6,
+        "long": 1.17,
+        "basis": "chosen"
+      },
+      "edge of the mouth": {
+        "size": 3,
+        "range": [2, 4],
+        "plate": 0.28,
+        "dome": 0.4,
+        "domes": 0.8,
+        "groove": 0.6,
+        "long": 1.35,
+        "basis": "chosen"
+      },
+      "cheek and side of the lower jaw": {
+        "size": 4.5,
+        "range": [3, 6],
+        "plate": 0.35,
+        "dome": 0.5,
+        "domes": 0.8,
+        "groove": 0.6,
+        "long": 1.17,
+        "basis": "chosen"
+      },
+      "brow": {
+        "size": 4.5,
+        "range": [3, 6],
+        "plate": 0.35,
+        "dome": 0.5,
+        "domes": 0.8,
+        "groove": 0.6,
+        "long": 1.17,
+        "basis": "chosen"
+      },
+      "top and rear of the head": {
+        "size": 5,
+        "range": [4, 8],
+        "plate": 0.35,
+        "dome": 0.5,
+        "domes": 0.8,
+        "groove": 0.6,
+        "long": 1.17,
+        "basis": "chosen"
+      },
+      "eyelids": {
+        "size": 2,
+        "range": [1.5, 3],
+        "plate": 0.17,
+        "dome": 0.25,
+        "domes": 0.8,
+        "groove": 0.3,
+        "long": 1.17,
+        "basis": "chosen"
+      },
+      "throat under the lower jaw": {
+        "size": 4,
+        "range": [3, 5],
+        "plate": 0.35,
+        "dome": 0.5,
+        "domes": 0.8,
+        "groove": 0.6,
+        "long": 1.17,
+        "basis": "chosen",
+        "large": 22,
+        "large_range": [4, 29],
+        "dense": 1700,
+        "apart": 20,
+        "large_basis": "estimated"
+      },
+      "under side of the neck": {
+        "size": 3.5,
+        "range": [2.5, 5],
+        "plate": 0.35,
+        "dome": 0.5,
+        "domes": 0.8,
+        "groove": 0.6,
+        "long": 1.17,
+        "basis": "chosen"
+      },
+      "side of the neck": {
+        "size": 4,
+        "range": [3, 5],
+        "plate": 0.35,
+        "dome": 0.5,
+        "domes": 0.8,
+        "groove": 0.6,
+        "long": 1.17,
+        "basis": "chosen",
+        "large": 14,
+        "large_range": [8, 35],
+        "dense": 3200,
+        "apart": 10,
+        "large_basis": "estimated"
+      },
+      "top of the neck": {
+        "size": 6,
+        "range": [4, 10],
+        "plate": 0.42,
+        "dome": 0.6,
+        "domes": 0.8,
+        "groove": 0.6,
+        "long": 1.17,
+        "basis": "chosen"
+      },
+      "shoulder": {
+        "size": 6.5,
+        "range": [5, 9],
+        "plate": 0.49,
+        "dome": 0.7,
+        "domes": 0.8,
+        "groove": 0.65,
+        "long": 1.17,
+        "basis": "chosen",
+        "large": 19,
+        "large_range": [14, 24],
+        "dense": 150,
+        "apart": 44,
+        "large_basis": "chosen"
+      },
+      "chest and foot of the neck in front": {
+        "size": 5,
+        "range": [4, 7],
+        "plate": 0.35,
+        "dome": 0.5,
+        "domes": 0.8,
+        "groove": 0.6,
+        "long": 1.17,
+        "basis": "chosen"
+      },
+      "back beside the plates": {
+        "size": 5.5,
+        "range": [4, 8],
+        "plate": 0.42,
+        "dome": 0.6,
+        "domes": 0.8,
+        "groove": 0.6,
+        "long": 1.17,
+        "basis": "chosen",
+        "large": 17,
+        "large_range": [12, 24],
+        "dense": 120,
+        "apart": 50,
+        "large_basis": "chosen"
+      },
+      "upper flank": {
+        "size": 4.5,
+        "range": [2, 7],
+        "plate": 0.35,
+        "dome": 0.5,
+        "domes": 0.8,
+        "groove": 0.6,
+        "long": 1.17,
+        "basis": "estimated",
+        "large": 15,
+        "large_range": [10, 20],
+        "dense": 90,
+        "apart": 58,
+        "large_basis": "estimated"
+      },
+      "lower flank": {
+        "size": 4,
+        "range": [2, 7],
+        "plate": 0.35,
+        "dome": 0.5,
+        "domes": 0.8,
+        "groove": 0.6,
+        "long": 1.17,
+        "basis": "estimated"
+      },
+      "belly": {
+        "size": 3,
+        "range": [2, 5],
+        "plate": 0.24,
+        "dome": 0.35,
+        "domes": 0.8,
+        "groove": 0.6,
+        "long": 1.17,
+        "basis": "chosen"
+      },
+      "behind the arm and armpit": {
+        "size": 2.7,
+        "range": [2, 4],
+        "plate": 0.24,
+        "dome": 0.35,
+        "domes": 0.8,
+        "groove": 0.6,
+        "long": 1.17,
+        "basis": "chosen"
+      },
+      "hip and rump": {
+        "size": 5.5,
+        "range": [4, 8],
+        "plate": 0.42,
+        "dome": 0.6,
+        "domes": 0.8,
+        "groove": 0.6,
+        "long": 1.17,
+        "basis": "chosen",
+        "large": 17,
+        "large_range": [12, 24],
+        "dense": 100,
+        "apart": 55,
+        "large_basis": "chosen"
+      },
+      "groin and web before the thigh": {
+        "size": 2.5,
+        "range": [2, 4],
+        "plate": 0.21,
+        "dome": 0.3,
+        "domes": 0.8,
+        "groove": 0.6,
+        "long": 1.17,
+        "basis": "chosen"
+      },
+      "thigh": {
+        "size": 5.5,
+        "range": [4, 8],
+        "plate": 0.42,
+        "dome": 0.6,
+        "domes": 0.8,
+        "groove": 0.6,
+        "long": 1.17,
+        "basis": "chosen",
+        "large": 14,
+        "large_range": [10, 18],
+        "dense": 45,
+        "apart": 82,
+        "large_basis": "chosen"
+      },
+      "knee": {
+        "size": 6.5,
+        "range": [5, 9],
+        "plate": 0.56,
+        "dome": 0.8,
+        "domes": 0.8,
+        "groove": 0.65,
+        "long": 1.17,
+        "basis": "chosen"
+      },
+      "shin and calf": {
+        "size": 5,
+        "range": [4, 7],
+        "plate": 0.42,
+        "dome": 0.6,
+        "domes": 0.8,
+        "groove": 0.6,
+        "long": 1.17,
+        "basis": "chosen"
+      },
+      "ankle and top of the hind foot": {
+        "size": 5.5,
+        "range": [4, 8],
+        "plate": 0.42,
+        "dome": 0.6,
+        "domes": 0.8,
+        "groove": 0.6,
+        "long": 1.17,
+        "basis": "chosen"
+      },
+      "upper arm": {
+        "size": 7.5,
+        "range": [5.7, 9.2],
+        "plate": 0.56,
+        "dome": 0.8,
+        "domes": 0.8,
+        "groove": 0.65,
+        "long": 1.17,
+        "basis": "estimated",
+        "large": 18,
+        "large_range": [14.3, 24.4],
+        "dense": 200,
+        "apart": 40,
+        "large_basis": "estimated"
+      },
+      "elbow": {
+        "size": 7.5,
+        "range": [5.7, 9.2],
+        "plate": 0.56,
+        "dome": 0.8,
+        "domes": 0.8,
+        "groove": 0.65,
+        "long": 1.17,
+        "basis": "estimated",
+        "large": 16,
+        "large_range": [14.3, 17],
+        "dense": 200,
+        "apart": 40,
+        "large_basis": "estimated"
+      },
+      "forearm": {
+        "size": 6,
+        "range": [4, 9],
+        "plate": 0.42,
+        "dome": 0.6,
+        "domes": 0.8,
+        "groove": 0.6,
+        "long": 1.17,
+        "basis": "chosen"
+      },
+      "wrist and back of the hand": {
+        "size": 5,
+        "range": [4, 7],
+        "plate": 0.35,
+        "dome": 0.5,
+        "domes": 0.8,
+        "groove": 0.6,
+        "long": 1.17,
+        "basis": "chosen"
+      },
+      "tail root, side": {
+        "size": 5,
+        "range": [4, 7],
+        "plate": 0.42,
+        "dome": 0.6,
+        "domes": 0.8,
+        "groove": 0.6,
+        "long": 1.17,
+        "basis": "chosen",
+        "large": 16,
+        "large_range": [12, 20],
+        "dense": 70,
+        "apart": 66,
+        "large_basis": "chosen"
+      },
+      "middle of the tail": {
+        "size": 5,
+        "range": [3.5, 7],
+        "plate": 0.35,
+        "dome": 0.5,
+        "domes": 0.8,
+        "groove": 0.6,
+        "long": 1.17,
+        "basis": "chosen",
+        "large": 13,
+        "large_range": [10, 16],
+        "dense": 45,
+        "apart": 82,
+        "large_basis": "chosen"
+      },
+      "end of the tail": {
+        "size": 5,
+        "range": [4, 7],
+        "plate": 0.42,
+        "dome": 0.6,
+        "domes": 0.8,
+        "groove": 0.6,
+        "long": 1.3,
+        "basis": "chosen"
+      },
+      "under side of the tail and vent": {
+        "size": 4,
+        "range": [3, 6],
+        "plate": 0.28,
+        "dome": 0.4,
+        "domes": 0.8,
+        "groove": 0.6,
+        "long": 1.17,
+        "basis": "chosen"
+      },
+      "sole and edge of the hind foot": {
+        "size": 4,
+        "range": [2, 7],
+        "plate": 0.7,
+        "dome": 1.0,
+        "domes": 1.0,
+        "groove": 1.5,
+        "long": 1.17,
+        "basis": "estimated"
+      },
+      "sole and edge of the fore foot": {
+        "size": 4,
+        "range": [2, 7],
+        "plate": 0.7,
+        "dome": 1.0,
+        "domes": 1.0,
+        "groove": 1.5,
+        "long": 1.17,
+        "basis": "estimated"
+      },
+      "collar at the foot of a plate": {
+        "size": 8,
+        "range": [5, 12],
+        "plate": 0.63,
+        "dome": 0.9,
+        "domes": 0.8,
+        "groove": 0.65,
+        "long": 1.4,
+        "basis": "chosen"
+      },
+      "collar at the foot of a spike": {
+        "size": 8,
+        "range": [5, 12],
+        "plate": 0.63,
+        "dome": 0.9,
+        "domes": 0.8,
+        "groove": 0.65,
+        "long": 1.4,
+        "basis": "chosen"
+      },
+      "seam behind the horn beak": {
+        "size": 2.5,
+        "range": [2, 3],
+        "plate": 0.14,
+        "dome": 0.2,
+        "domes": 0.8,
+        "groove": 0.3,
+        "long": 1.17,
+        "basis": "chosen"
+      },
+      "band above the hooves": {
+        "size": 4,
+        "range": [3, 5],
+        "plate": 0.28,
+        "dome": 0.4,
+        "domes": 0.8,
+        "groove": 0.6,
+        "long": 1.17,
+        "basis": "chosen"
+      },
+      "ear patch": {
+        "size": 2,
+        "range": [1.5, 3],
+        "plate": 0.14,
+        "dome": 0.2,
+        "domes": 0.8,
+        "groove": 0.3,
+        "long": 1.17,
+        "basis": "chosen"
+      }
+    },
+    "grains": {
+      "throat under the lower jaw": {
+        "width": 24.0,
+        "varies": 0.13,
+        "few": 0.18,
+        "gap": [0.6, 2.4],
+        "corners": 14,
+        "longer": [1.0, 1.15],
+        "fades": [0.3, 0.9],
+        "stands": 1.8,
+        "sown": 2400,
+        "wanders": 0.0
+      },
+      "side of the neck": {
+        "width": 14.5,
+        "varies": 0.24,
+        "few": 0.0,
+        "gap": [1.4, 3.4],
+        "corners": 7,
+        "longer": [1.08, 1.5],
+        "fades": [0.3, 0.8],
+        "stands": 1.6,
+        "sown": 4050,
+        "wanders": 0.6
+      },
+      "ring": 0.78,
+      "seed": 61,
+      "basis": "estimated"
+    },
+    "domes": {"stands": [1.5, 2.8], "varies": 0.17, "longer": [1.05, 1.4], "seed": 71, "basis": "estimated"},
+    "creases": {
+      "rings": {"across": [1, 0, 0.12], "apart": 42, "deep": 2.6},
+      "tail": {"across": [1, 0, 0.1], "apart": 44, "deep": 1.8},
+      "level": {"across": [0.12, 0, 1], "apart": 17, "deep": 2.2},
+      "throat": {"across": [0.12, 1, 0.25], "apart": 20, "deep": 2.0},
+      "cheek": {"across": [0.35, 0.2, 0.92], "apart": 12, "deep": 1.3},
+      "loose": {"across": [0.9, 0.2, 0.42], "apart": 26, "deep": 1.7},
+      "basis": "estimated"
+    },
+    "basis": "estimated",
+    "confidence": "medium for flank, back and arm, where relatives show the skin; low for head, belly, legs and tail. Whether this animal had bony grains at throat and neck is not known",
+    "sources": [
+      "christiansen2010 (ribs of Hesperosaurus SMA 0018: scales of 2 to 7 mm, large domed ones of 10 to 20 mm)",
+      "xing2008 (shoulder of Gigantspinosaurus ZDM 0019: scales of 5.7 to 9.2 mm, large ones of 14 to 24 mm)",
+      "carpenter1998 and gilmore1914 (bony grains at throat and neck of DMNH 2818 and USNM 4934)",
+      "living rhinoceroses, tortoises and crocodiles for the folds"
+    ],
+    "notes": [
+      "regions: size is the usual width of the scales in mm, range their widths, plate and dome the heights of flat and of domed scales, domes the share of domed ones, groove its width, long how much longer than wide they are. basis tells where the size comes from",
+      "large: width of the single domed scales, dense how many lie on a square meter, apart the least distance between two of them; large_basis tells where these numbers come from. How far they are spread over back, hips, legs and tail is chosen",
+      "grains: the flat scales over bony grains in the skin of the throat and of the sides of the neck. width in mm and how much it varies, few the share of small ones between the large, gap how much each keeps free toward its neighbors, corners how sharp the corners of its outline are, longer how much longer than wide it is, fades the share of the region at which it is smallest and at which it has its full width, stands how high it stands, wanders how far the border of the region wavers, and sown how many are sown on a square meter, of which the most crowded go. ring: the scales between them are so many times as wide as elsewhere",
+      "grains as laid: about 1,800 on a square meter of the throat, half of those well inside this region wider than 22 mm, and about 3,100 on a square meter of the sides of the neck, half of them wider than 13 mm. No grain was found with this animal. That it had them is chosen, after five others of its kind",
+      "domes: how high the single large scales stand in mm, how much their widths vary, and how much longer than wide they are",
+      "creases: fine folds that run on between the scales: the direction in which the skin is squeezed, how far apart they lie and how deep they are in mm. Which region has them is in hide.py"
+    ]
+  },
+  "colors": {
+    "back_strip": "#36322a",
+    "back": "#463f33",
+    "flank": "#655441",
+    "flank_low": "#7d6b55",
+    "belly": "#a08f76",
+    "leg_upper": "#5b4b3b",
+    "leg_lower": "#483f35",
+    "foot_skin": "#40382f",
+    "leg_inner": "#887661",
+    "head_mask": "#39322a",
+    "cheek": "#645443",
+    "throat": "#978570",
+    "neck_ossicle": "#7c6c5b",
+    "tail_under": "#8d7b64",
+    "tail_end": "#3d362d",
+    "collar": "#41382e",
+    "spike_base": "#66503c",
+    "spike_middle": "#9e8767",
+    "spike_tip": "#4c3d30",
+    "hoof": "#4a3f33",
+    "hoof_rim": "#73634f",
+    "beak": "#42372d",
+    "beak_edge": "#75624a",
+    "iris": "#6a4829",
+    "iris_rim": "#37261a",
+    "lid_rim": "#29201b",
+    "nostril": "#241814",
+    "mouth": "#714e47",
+    "dust": "#9e886b",
+    "mud_dry": "#696250",
+    "mud_wet": "#39352a",
+    "heights": [
+      [0.06, "belly"],
+      [0.15, "belly"],
+      [0.3, "flank_low"],
+      [0.36, "flank_low"],
+      [0.54, "flank"],
+      [0.6, "flank"],
+      [0.8, "back"],
+      [0.9, "back"],
+      [0.98, "back_strip"]
+    ],
+    "wander": 0.05,
+    "saddles": [[1450, 130], [825, 105], [70, 130], [-450, 150], [-980, 160], [-1560, 130]],
+    "saddle": 0.27,
+    "uneven": 0.05,
+    "dust_cover": 0.2,
+    "mud_reaches": [110, 330],
+    "plate_tones": 0.055,
+    "basis": "chosen",
+    "confidence": "none: nothing is known of the colors of Stegosaurus",
+    "sources": [
+      "vinther2016 and brown2017color (Psittacosaurus and Borealopelta: dark above, paler below)",
+      "living rhinoceroses, elephants, tortoises and hawksbill turtles, and the horn of cattle"
+    ],
+    "notes": [
+      "All of them are chosen: sRGB as in images, painted without light",
+      "heights: which color the trunk has at a height between the belly line, 0, and the ridge of the back, 1. The borders wander up and down by wander",
+      "saddles: darker patches across the back: x in mm and half their width, saddles_sway how far their edges sway in mm, saddles_end at which share of the height they fray out, and saddle, how much darker they are at most. The corner of the hip and the upper end of the shoulder blade lie in gaps between them, so that no edge follows a bone",
+      "uneven: how much single scales differ. dust_cover: how much dust lies on what faces the sky. mud_reaches: dried mud covers the feet up to the first height in mm and ends at the second",
+      "plate_tones: how much the plates differ in tone from each other. No two are alike",
+      "plates: the horn of the plates, chosen to be warmer and stronger than the hide but part of the same animal: foot, low, middle and upper from the dusty foot to the top, amber a faint glow in some of the large clouds, umber the dark border along the upper edges, 3 to 7 cm wide and fading inward, tip where horn is worn pale. The fossils show how smooth the horn was and where its grooves ran, but not its color, so stronger colors would be as defensible as these",
+      "Hide: the back is more olive gray, the flank a warmer brown, and flank, belly and the inner sides of the legs are paler than in the plan of the evidence, so that the pattern shows from afar. Bony grains of the neck differ only a little from the skin round them",
+      "iris: a little darker and duller than the plan of the evidence (#855424 with a ring of #4c2f16), because the light of the scene makes it stronger"
+    ],
+    "teeth": "#beaa88",
+    "plates": {
+      "foot": "#443b32",
+      "low": "#554537",
+      "middle": "#75513b",
+      "upper": "#7f6049",
+      "amber": "#886742",
+      "umber": "#2f2720",
+      "tip": "#a89776"
+    },
+    "saddles_sway": 70,
+    "saddles_end": [0.42, 0.78]
   }
 }

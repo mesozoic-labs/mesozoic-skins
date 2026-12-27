@@ -7,7 +7,7 @@ python animal.py OUT.npz --region head --voxel 3  one region, for a quick look w
 import argparse
 import sys
 import time
-from functools import cache
+from functools import cache, wraps
 from pathlib import Path
 
 import numpy as np
@@ -28,6 +28,7 @@ from adult import SPEC, head_frame
 from sculptkit import horns, jaws, limbs, mesh, parts, surface
 from sculptkit.field import Field
 
+#: The corners in mm of the space that the body may fill. What reaches farther would be missing: see _fits().
 LOW, HIGH = (-3000, -700, -4), (2880, 700, 2000)
 #: The finished hide starts from a grid of this size in mm on trunk and legs, and from half of it elsewhere.
 COARSE = 20.0
@@ -54,6 +55,7 @@ REGIONS = {
     "tail_end": ((-3000, -330, 1300), (-1900, 330, 1900), 6.0),
 }
 #: Where the hide needs smaller triangles: boxes in mm as x, y without its sign and z, from and to, and the edge length.
+#: They fit this pose. A part that is moved out of its box still builds, but its folds lose their fine lines.
 FINER = (
     ((-9999, 0, 0), (9999, 9999, 640), 16),
     ((-9999, 0, 0), (9999, 9999, 330), 11),
@@ -99,8 +101,8 @@ def hide(grain=1.0):
     return f
 
 
-def _dense(line, more=12):
-    """More places on a line through the given ones."""
+def finely(line, more=12):
+    """So many times as many places on a line through the given ones."""
     line = np.array(line, float)
     at = np.linspace(0, len(line) - 1, more * len(line))
     return np.column_stack([np.interp(at, np.arange(len(line)), line[:, k]) for k in range(line.shape[1])])
@@ -110,7 +112,7 @@ def _dense(line, more=12):
 def _fine_places():
     """What needs small triangles: places on the left side, how far they lie from it in mm, and their edge length."""
     skull = head_frame()
-    lip = _dense(SPEC["mouth"]["lip"])
+    lip = finely(SPEC["mouth"]["lip"])
     made = [
         ([SPEC["eye"]["center"]], 58, 3.0),
         ([SPEC["eye"]["center"]], 36, 1.8),
@@ -122,14 +124,14 @@ def _fine_places():
     made = [(skull(np.array(places, float)), reach, size) for places, reach, size in made]
     for part in feet.PARTS:  # The edge of the skin on each hoof.
         for digit in SPEC[part]["digits"].values():
-            made.append((feet.frame(part)(_dense(limbs.skin_edge(feet.flesh(digit)))), 13, 4.0))
+            made.append((feet.frame(part)(finely(limbs.skin_edge(feet.flesh(digit)))), 13, 4.0))
     return [(cKDTree(places), reach, size) for places, reach, size in made]
 
 
 @cache
 def _furrows():
     """The large folds in side view: the line of each, how far from it the triangles stay small, and their length."""
-    return [(_dense(c["line"], 4), 3.2 * c["width"], 0.55 * c["width"]) for c in SPEC["folds"]["furrows"].values()]
+    return [(finely(c["line"], 4), 3.2 * c["width"], 0.55 * c["width"]) for c in SPEC["folds"]["furrows"].values()]
 
 
 @cache
@@ -150,6 +152,17 @@ def _beside_plates(points):
     return near, np.where(horns.depth(points[near], pieces) > 2.5, 9.0, size)
 
 
+def _by_pieces(function, most=15_000):
+    """The same function, worked out for so many places at a time. All at once took a gigabyte more."""
+
+    @wraps(function)
+    def whole(points):
+        return np.concatenate([function(points[i : i + most]) for i in range(0, max(len(points), 1), most)])
+
+    return whole
+
+
+@_by_pieces
 def spacing(points):
     """Target edge length of the hide in mm: fine on the face, the feet, at the foot of the plates and in folds."""
     left = points * np.where(points[:, 1:2] < 0, (1, -1, 1), (1, 1, 1))
@@ -174,11 +187,12 @@ def spacing(points):
     return size
 
 
+@_by_pieces
 def tolerance(points):
     """How far in mm the triangles of the hide may lie off the sculpted surface."""
     folds = np.isfinite(_collars().query(points, distance_upper_bound=42)[0])
     thin = (points[:, 0] > 1600) | (points[:, 0] < -420) | (points[:, 2] < 640)
-    size = np.where(folds | (points[:, 2] < 330), 0.4, np.where(thin, 0.55, 0.85))
+    size = np.where(folds, 0.5, np.where(points[:, 2] < 330, 0.4, np.where(thin, 0.55, 0.85)))
     return np.where(head_frame().back(points)[:, 0] > -300, 0.15, size)
 
 
@@ -229,7 +243,30 @@ def eyes():
     return face.eyes(head_frame())
 
 
-def skin(field, say, head_only=False):
+def _fits(field, boxes, apart=40.0):
+    """Stop before the long work if the body reaches out of the boxes. Its mesh would end there without a word."""
+    low, high = (np.array([box[end] for box in boxes], float) for end in (0, 1))
+    finer = np.arange(-apart / 2, apart / 2, 5.0)
+    for i in range(len(boxes)):
+        for axis in range(3):
+            for end in (low, high):
+                at = [np.arange(a, b + apart, apart) for a, b in zip(low[i], high[i])]
+                at[axis] = end[i, axis : axis + 1]
+                p = np.stack(np.meshgrid(*at, indexing="ij"), -1).reshape(-1, 3)
+                # Something as thin as the tip of the tail passes between two of these places. Look closer beside it.
+                beside = [finer if k != axis else np.zeros(1) for k in range(3)]
+                beside = np.stack(np.meshgrid(*beside, indexing="ij"), -1).reshape(-1, 3)
+                p = np.vstack([p, (p[field(p) < apart][:, None] + beside).reshape(-1, 3)])
+                # On its way from one box into the next the body runs on.
+                on = ((p[:, None] > low - apart) & (p[:, None] < high + apart)).all(2)
+                p = p[~np.delete(on, i, 1).any(1)]
+                out = p[field(p) < 0] if len(p) else p
+                if len(out):
+                    where = ", ".join(f"{value:.0f}" for value in out.mean(0))
+                    raise SystemExit(f"The body reaches out of box {i} of skin() in animal.py near ({where}) mm")
+
+
+def skin(field, say):
     """The hide and the lining of the mouth, and how much each of their vertices goes with the jaw.
 
     The mesh is laid on the animal with its mouth wide open and then closed again: see jaws.py of the kit.
@@ -242,9 +279,11 @@ def skin(field, say, head_only=False):
         ((HEAD_CUT + HEAD_GRID, -200, 940), (HIGH[0], 200, 1452), HEAD_GRID),
         ((*LOW[:2], FOOT_CUT), (TAIL_CUT - fine, *HIGH[1:]), fine),
     ]
+    opened = mouth.opened(field)
+    _fits(opened, boxes)
     return jaws.skin(
-        mouth.opened(field),
-        boxes[3:4] if head_only else boxes,
+        opened,
+        boxes,
         lambda places, hollow: np.where(hollow > -1.0, LINING, spacing(places)),
         lambda places, hollow: np.where(hollow > -1.0, ROUGH, tolerance(places)),
         SHORTEST,

@@ -52,7 +52,8 @@ Their colors, and the finer relief on them, come from a painter of the animal's 
 walk, and the skin of the left foot and hand on which it rolls. Hind and fore legs may be of unlike length and stand for
 unlike times, and neck and tail may have any number of pieces. It prints how far the feet miss their prints. If that is
 more than a tenth of a millimeter, a joint of a leg has reached its limit. Widen the limit, or change the height of the
-body or the place of the print.
+body or the place of the print. Beyond 1 mm the walk stops with an error, and so does `rig.write_rig` when a joint leaves
+its range.
 
 Every scale that `layout.lay` draws costs time and memory. A hide of 13 square meters with 680,000 scales 5 mm wide took
 two minutes and 1.9 GB. In one image of 4,096 pixels a pixel of such a hide is more than 1 mm wide, so smaller scales

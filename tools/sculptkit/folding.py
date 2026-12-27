@@ -31,7 +31,8 @@ def fold(
     Angles run round the axis: 0 is the front, 90 the outside, 180 the back, 270 the inside. slope is the rise in mm
     from one end to the other, sag how far the middle hangs below the ends, wave how much the line wavers. A short fold
     wavers less: where a line bends more sharply than its groove is wide, the skin beside it would break. The skin is
-    looked for up to reach mm from the axis.
+    looked for up to reach mm from the axis. The folds of both sides are drawn on the left one, so both need an h that
+    finds the skin as it was before the first fold: else those of the second side sink into the others.
     """
     axis = np.asarray(axis, float)
     axis = axis / np.linalg.norm(axis)
@@ -70,7 +71,7 @@ def rings(
     fades tells where along the path in mm the folds are fully grown, where they begin to fade and where they are gone.
     The first ones end so many degrees short of angle 0 as open says, so that no ring runs round the whole part there.
     pieces lists the numbers of pieces to choose from, and apart tells by what share of spacing the pieces of one ring
-    lie apart.
+    lie apart. As with fold, both sides need the skin as it was before the first fold.
     """
     path = np.asarray(path, float)
     way = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(path, axis=0), axis=1))])
@@ -103,7 +104,7 @@ def bend(f, rng, joint, folds, tilt, fan, side, ahead, reach):
     joint is its center. Each fold is a row: its height over the joint along the limb, its middle and span as angles,
     width and depth. tilt says by how many degrees below level the bend opens, fan how much the folds run together, from
     0 to 1. ahead is 1 for a limb that bends to the front and -1 for one that bends to the back. The skin is looked for
-    up to reach mm from the joint.
+    up to reach mm from the joint. As with fold, both sides need the skin as it was before the first fold.
     """
     tilt = np.deg2rad(tilt)
     front = np.array((ahead * np.cos(tilt), 0, -np.sin(tilt)))

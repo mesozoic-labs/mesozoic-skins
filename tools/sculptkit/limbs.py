@@ -186,7 +186,8 @@ def ankle(h, rows, folds, seed):
     """The skin over ankle or wrist lies in short folds that meet nowhere in a ring, on each side in its own way.
 
     rows are those of the column. Each of the folds has the two heights between which it lies (from and to) and what
-    rings() needs: spacing, middle, span, width, depth and sag.
+    rings() needs: spacing, middle, span, width, depth and sag. As for folding.fold(), h has to find the skin as it was
+    before the first fold.
     """
     for side in (1, -1):
         rng = np.random.default_rng(seed + side)

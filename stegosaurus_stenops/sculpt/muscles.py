@@ -3,8 +3,8 @@
 There are three kinds. A path is a round belly or the padded edge of a bone, with a radius at each place. A grid is a
 broad sheet that spans freely from one bone to another: the places of its outside, row by row from its upper edge down
 and in each row from the front to the back. A line is a band that lies on the body: the skin is looked for from there in
-the direction out, half is half its width at each place, and rise how high its middle stands over the core there. Soft
-blends stand for skin and fat.
+the direction out, half is half its width at each place, and rise how high its middle stands over the core there. Its
+cross-section is a low arch that sinks in at both ends. Soft blends stand for skin and fat.
 """
 
 import numpy as np
@@ -12,17 +12,16 @@ from scipy.interpolate import PchipInterpolator, make_interp_spline
 
 from adult import entries
 
-#: Places along a band and across it.
-ALONG, ACROSS = 13, np.linspace(-1, 1, 9)
+#: Places along a band and across it, and how far in mm from its line the skin is looked for.
+ALONG, ACROSS, REACH = 13, np.linspace(-1, 1, 9), 500
 #: The bands are layers of this thickness in mm. Their inner side stays inside the core.
 THICK = 36.0
 
 
-def _dense(rows, count=ALONG):
-    """More places on a smooth line through the given ones, at even distances. The first three columns are the place."""
-    rows = np.array(rows, float)
+def _smooth(rows):
+    """ALONG places on a smooth line through the given ones, at even distances. The first three columns are the place."""
     way = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(rows[:, :3], axis=0), axis=1))])
-    at = np.linspace(0, way[-1], count)
+    at = np.linspace(0, way[-1], ALONG)
     line = make_interp_spline(way, rows[:, :3], k=min(3, len(rows) - 1))(at)
     return np.column_stack([line, PchipInterpolator(way, rows[:, 3:])(at)])
 
@@ -31,34 +30,34 @@ def _unit(a):
     return a / np.maximum(np.linalg.norm(a, axis=-1, keepdims=True), 1e-9)
 
 
-def _landed(base, places, out, reach):
+def _landed(base, places, out):
     """Places on the skin over the given ones. Beside the outline of a leg, where no skin lies over them, the nearest."""
     made = []
     for p in places:
         try:
-            made.append(base.trace(p[None], out, reach=reach)[0])
+            made.append(base.trace(p[None], out, reach=REACH)[0])
         except ValueError:
             made.append(base.project(p[None], rounds=12, limit=60)[0])
     return np.array(made)
 
 
-def band(f, base, c, side=0):
+def _band(f, base, c):
     """One muscle on the body. base is the field on which it lies, without the other muscles.
 
     Its outside dives into the body at its edges and ends, deeper than the blend reaches. Else a step would run round it.
     """
     out, blend = _unit(np.array(c["out"], float)), c["blend"]
-    rows = _dense(np.column_stack([c["line"], c["half"], c["rise"]]))
-    middle = _landed(base, rows[:, :3], out, c.get("reach", 500))
+    rows = _smooth(np.column_stack([c["line"], c["half"], c["rise"]]).astype(float))
+    middle = _landed(base, rows[:, :3], out)
     normal = base.normal(middle)
     across = _unit(np.cross(normal, np.gradient(middle, axis=0)))
     grid = middle[:, None] + ACROSS[None, :, None] * rows[:, None, 3:4] * across[:, None]
     grid = base.project(grid.reshape(-1, 3), rounds=6, limit=60)
-    ends = np.sin(np.pi * np.linspace(0, 1, ALONG)) ** c.get("ends", 0.5)
-    full = ends[:, None] * (1 - np.abs(ACROSS) ** c.get("round", 2.0))
+    ends = np.sin(np.pi * np.linspace(0, 1, ALONG)) ** 0.5
+    full = ends[:, None] * (1 - np.abs(ACROSS) ** 2.0)
     high = full * (rows[:, 4:5] + blend) - blend
     grid += (high - THICK / 2).reshape(-1, 1) * base.normal(grid)
-    f.sheet(grid.reshape(ALONG, len(ACROSS), 3), THICK, blend=blend, side=side, spacing=45)
+    f.sheet(grid.reshape(ALONG, len(ACROSS), 3), THICK, blend=blend, spacing=45)
 
 
 def _skin(base, x, z, y):
@@ -106,7 +105,10 @@ def _middle(grid, thick):
 
 
 def add_free(f, base):
-    """Bellies and sheets that have places of their own. The bands lie on them."""
+    """Bellies and sheets that have places of their own. The bands lie on them.
+
+    facets is the size in mm of the flat pieces of a sheet: 24, less where it bends round a limb.
+    """
     for c in entries("muscles").values():
         if "path" in c:
             f.tube(c["path"], c["radii"], blend=c["blend"])
@@ -114,10 +116,11 @@ def add_free(f, base):
             grid = _dived(np.array(c["grid"], float), base, c["dive"])
             thick = np.pad(np.broadcast_to(c["thick"], len(c["grid"])).astype(float), 1, mode="edge")[:, None]
             thick = np.broadcast_to(thick, grid.shape[:2])
-            f.sheet(_middle(grid, thick), thick, blend=c["blend"], spacing=24)
+            f.sheet(_middle(grid, thick), thick, blend=c["blend"], spacing=c.get("facets", 24))
 
 
 def add_bands(f, base):
+    """The bands on the field base, which has everything but them."""
     for c in entries("muscles").values():
         if "line" in c:
-            band(f, base, c)
+            _band(f, base, c)

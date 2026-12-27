@@ -21,13 +21,23 @@ from pathlib import Path
 os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools"))
 
+import numpy as np
+
 import animal
 import check
-from sculptkit.steps import run
+from sculptkit.steps import load, paint, run
 
 SPECIES = "stegosaurus_stenops"
 #: The meshes that the step skin can paint alone.
-PAINTED = ("body", "head", "plates", "horn", "hooves", "eyes", "mouth", "teeth")
+PAINTED = ("body", "near", "plates", "horn", "hooves", "eyes", "mouth")
+#: Cameras for MuJoCo: where they stand when the walk begins and what they look at, in meters, and their angle of view.
+CAMERAS = {
+    "beside": ((0.05, 10.4, 1.4), (0.05, 0, 1.12), 24),
+    "ahead": ((11.2, 3.6, 1.6), (0.9, 0, 1.2), 16),
+    "behind": ((-11.6, 3.9, 2.3), (-0.7, 0.05, 1.45), 18),
+}
+#: The poses at rest in the section "movement" of adult.json, as the action "poses" of the .blend shows them.
+POSES = ("standing", "feeding", "watching", "striking", "looking_back")
 
 
 def make_form(options, say):
@@ -37,16 +47,115 @@ def make_form(options, say):
     check.report(made, numbers)
 
 
-def later(name):
-    """A step that is not written yet."""
+def meshes(form):
+    """The meshes of the form in meters, as (vertices, triangles), how much of them goes with the jaw, and which plate
+    or horn their vertices belong to."""
 
-    def step(options, say):
-        sys.exit(f"The step {name} is not written yet.")
+    def part(end):
+        return {name.removesuffix(end): form[name] for name in form if name.endswith(end)}
 
-    return step
+    made = {name: (v / 1000, form[f"{name}_f"]) for name, v in part("_v").items()}
+    return made, part("_jaw"), part("_number")
 
 
-STEPS = {"form": make_form} | {name: later(name) for name in ("rig", "skin", "blend", "model")}
+def stills(model, bones):
+    """The poses at rest by their names."""
+    import gait
+
+    return {name: gait.still(model, bones, name) for name in POSES}
+
+
+def make_rig(options, say):
+    import gait
+    import rigging
+    import skeleton
+    from sculptkit import rig
+
+    out, (made, _, numbers) = options.out, meshes(load(options.out / "form.npz"))
+    bones = rigging.loaded(made, numbers, skeleton.bodies())
+    say(f"{len(bones)} bones that weigh {sum(bone.mass for bone in bones.values()):,.0f} kg")
+    rig.write_model(out / "bones.xml", SPECIES, "The bones without their skin.", bones)
+    model = rig.load(out / "bones.xml")
+    walk = gait.walking(model, bones, made, say)
+    moves = {"along": rigging.beside(bones), "together": rigging.tour(bones)}
+    rig.write_rig(out, model, walk, gait.WAY, SPECIES, "adult, 5.7 m long", stills=stills(model, bones), **moves)
+
+
+def make_skin(options, say):
+    import skin
+
+    paint(skin, options, say)
+
+
+def make_blend(options, say):
+    import bpy
+
+    import build_starter
+    import figure
+    import rigging
+    import skeleton
+    import stage
+    from sculptkit import build, rig, studio, tracks
+
+    out, bones = options.out, skeleton.bodies()
+    form, skin = load(out / "form.npz"), load(out / "skin.npz")
+    made, jaw, numbers = meshes(form)
+    # The painted hide is that of the form without what plates, horn and hooves cover.
+    made["hide"] = skin["hide_v"] / 1000, np.vstack([skin[f"{name}_f"] for name in figure.HIDE])
+    names, weights = list(bones), rigging.weights(made, jaw | {"hide": skin["hide_jaw"]}, numbers, bones)
+    say("weights")
+    armature, meta, table = build.start(out / "rig.npz", (made["hide"][0], weights["hide"]))
+    for name, (part, used) in figure.objects(form, skin, out / "textures").items():
+        build.bind(part, weights["hide" if name in figure.HIDE else name][used], names, armature)
+        part.users_collection[0].objects.unlink(part)
+        bpy.data.collections["Skin"].objects.link(part)
+    build.whole_skin(*made["hide"], weights["hide"], names, armature)
+    say("skins")
+    scene = studio.cycles()
+    scene.cycles.use_adaptive_sampling, scene.cycles.adaptive_threshold = True, 0.03
+    stage.ground()
+    for name, press in (("ground", stage.PRINTS.press), ("trodden_leaves", stage.PRINTS.flatten)):
+        tracks.tread(bpy.data.objects[name], armature, meta, table, stage.SOLES, press)
+    stage.light()
+    anchor = studio.follow(armature, "trunk")
+    anchor.constraints[0].use_y = False  # Going straight on, the cameras show how the body sways.
+    for name, view in stage.CAMERAS.items():
+        studio.camera(name, *view, anchor=anchor)
+    say("stage")
+    model = rig.load(out / "bones.xml")
+    build_starter.key_poses("poses", meta, table, armature, *rig.frames(model, [*stills(model, bones).values()]))
+    armature.keyframe_insert('["way"]', frame=1)  # The prints of the walk are not there in these poses.
+    build.finish(out / "animal.blend", armature, meta, table)
+
+
+def surroundings(model, bones):
+    """What rig.write_model() needs besides bones and skins: the ground, the cameras and the poses at rest."""
+    import gait
+    from sculptkit import rig
+
+    world = [rig.camera(name, *how) for name, how in CAMERAS.items()]
+    # The pattern of the ground is as long as a third of the extent. So it looks the same again after each loop.
+    around = {"frame": ((0.05, 0, 1.1), 1.5 * gait.WAY), "shadow": 2, "world": world}
+    return around | {"keys": [*stills(model, bones).items()]}
+
+
+def make_model(options, say):
+    import rigging
+    import skeleton
+    from sculptkit import build, rig
+
+    out, (made, _, numbers) = options.out, meshes(load(options.out / "form.npz"))
+    bones = rigging.loaded(made, numbers, skeleton.bodies())
+    around = surroundings(rig.load(out / "bones.xml"), bones)
+
+    def write(path, pack, skins):
+        note = "A display model of an adult Stegosaurus stenops, 5.7 m long, written by sculpt/make.py."
+        rig.write_model(path, f"{SPECIES}_adult", note, bones, pack=pack, skins=skins, **around)
+
+    build.display_model(options.pack, out / "walk.npz", write)
+
+
+STEPS = {"form": make_form, "rig": make_rig, "skin": make_skin, "blend": make_blend, "model": make_model}
 
 if __name__ == "__main__":
     run(__doc__, STEPS, PAINTED)

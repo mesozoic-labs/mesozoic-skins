@@ -12,49 +12,55 @@ from adult import SPEC, head_frame, hinge
 from sculptkit.jaws import Mouth, Opened
 from sculptkit.surface import step
 
-#: Outside this box the jaw moves nothing, whether the mouth is open or closed.
+#: Outside this box the jaw moves nothing, whether the mouth is open or closed. Its mm are those of the head.
 BOX = (-432, -130, -170), (22, 130, 112)
 #: Half the width in mm of the slit between the closed lips, and how round their edges are.
 SLIT, ROUND = 0.15, 2.0
+#: The lips can be seen behind this x of the head. In front of it horn covers them.
+LIPS = -52.0
+#: The rings of vertices round a tooth from its root upward: height, half width, half thickness, and share of the bend of
+#: its root. Its tip is one vertex more.
+RINGS, ROUND_A_TOOTH = ((-0.9, 0.5, 0.7, 1.0), (0.0, 0.62, 1.0, 0.45), (0.4, 1.0, 0.8, 0.0), (0.7, 0.72, 0.5, 0.0)), 8
 
 
 @cache
 def mouth():
-    maps = {"start": (-436.0, 0.0), "spacing": (2.0, 1.0), "count": (230, 140)}
+    (rear, *_), (front, wide, _) = (
+        BOX  # The maps reach a little beyond the box, at 2 mm along the head and 1 mm across.
+    )
+    maps = {"start": (rear - 4.0, 0.0), "spacing": (2.0, 1.0), "count": ((front - rear) // 2 + 3, wide + 10)}
     return Mouth(SPEC["mouth"], SPEC["mouth"]["lip"], hinge(), slit=SLIT, **maps)
 
 
-def opened(field, angle=None):
+def opened(field):
     """The field of the animal with its mouth as wide open as it goes. The mesh is laid on it."""
-    return Opened(field, mouth(), head_frame(), SPEC["mouth"]["opens"] if angle is None else angle, BOX, ROUND)
+    return Opened(field, mouth(), head_frame(), SPEC["mouth"]["opens"], BOX, ROUND)
 
 
 def rim(points, moved):
     """How many mm the hide runs in over the edges of the lips before the lining of the mouth begins."""
     x = head_frame().back(points)[:, 0]
-    return 1.5 + step(-x, 60, 75) * (2.0 + 4.0 * moved)
+    return 1.5 + step(-x, 50, 62) * (2.0 + 4.0 * moved)
 
 
-def _tooth(c):
-    """One small tooth that stands on its root: a flat leaf with a few low points on its edge."""
-    wide, high, thick = c["wide"] / 2, c["high"], c["thick"] / 2
-    turn = np.linspace(0, 2 * np.pi, 8, endpoint=False)
-    rings = [
-        (-0.55, 0.55, 0.8),
-        (0.0, 0.62, 1.0),
-        (0.4, 1.0, 0.8),
-        (0.7, 0.72, 0.5),
-    ]  # Height, half width, half thickness.
+def _tooth(c, into):
+    """One small tooth that stands on its root: a flat leaf that is widest in its middle and ends in one point.
+
+    Its root bends outward into the jaw by so many mm. The wall of the upper jaw stands upright beside the row.
+    """
+    wide, high, thick, count = c["wide"] / 2, c["high"], c["thick"] / 2, ROUND_A_TOOTH
+    turn = np.linspace(0, 2 * np.pi, count, endpoint=False)
     v = [
-        np.column_stack([w * wide * np.cos(turn), t * thick * np.sin(turn), np.full(8, z * high)]) for z, w, t in rings
+        np.column_stack([w * wide * np.cos(turn), t * thick * np.sin(turn) - b * into, np.full(count, z * high)])
+        for z, w, t, b in RINGS
     ]
     v = np.vstack([*v, [(0, 0, high)]])
-    f, n = [], np.arange(8)
-    for i in range(len(rings) - 1):
-        a, b = i * 8 + n, i * 8 + (n + 1) % 8
-        f += [np.column_stack([a, b, b + 8]), np.column_stack([a, b + 8, a + 8])]
-    a, b = 8 * (len(rings) - 1) + n, 8 * (len(rings) - 1) + (n + 1) % 8
-    f.append(np.column_stack([a, b, np.full(8, len(v) - 1)]))
+    f, n = [], np.arange(count)
+    for i in range(len(RINGS)):
+        a, b = i * count + n, i * count + (n + 1) % count
+        if i < len(RINGS) - 1:
+            f += [np.column_stack([a, b, b + count]), np.column_stack([a, b + count, a + count])]
+    f.append(np.column_stack([a, b, np.full(count, len(v) - 1)]))
     f.append(np.column_stack([n[2:] * 0, n[1:-1] + 1, n[1:-1]]))
     return v, np.vstack(f)
 
@@ -64,11 +70,11 @@ def teeth(part):
     c = SPEC["mouth"]["teeth"]
     row = np.array(c[part], float)
     way = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(row, axis=0), axis=1))])
-    rng, v0, f0 = np.random.default_rng(c["seed"]), *_tooth(c)
+    rng, v0, f0 = np.random.default_rng(c["seed"]), *_tooth(c, c["into"][part])
     vertices, triangles, up = [], [], 1 if part == "lower" else -1
     for side in (1, -1):
         for at in np.arange(0.5 * c["apart"], way[-1], c["apart"]):
-            at = at + rng.normal(0, 0.05 * c["apart"])
+            at = min(at + rng.normal(0, 0.05 * c["apart"]), way[-1] - 1)
             p, q = (np.array([np.interp(a, way, row[:, k]) for k in range(3)]) for a in (at, at + 1))
             along = (q - p) / np.linalg.norm(q - p)
             size = rng.uniform(0.85, 1.1) * (0.8 + 0.2 * np.sin(np.pi * at / way[-1]))

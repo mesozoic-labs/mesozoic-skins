@@ -16,6 +16,9 @@ from sculptkit import mesh, surface
 
 #: Places round one half of a cut, from the middle of the back to the middle of the belly, and mm between two cuts.
 AROUND, STEP = 97, 10.0
+#: Mm between two points of the grid that holds the core, and how far from its skin the distances there are true. No blend
+#: may reach farther.
+GRID, REACH = 12.0, 90.0
 
 
 @cache
@@ -31,16 +34,17 @@ def cuts():
     more = np.array(SPEC["core"]["into_the_head"], float)
     halves = np.vstack([halves, halves[-1] / halves[-1].max() * more[:, 3:]])
     x, bottom, top = np.vstack([np.array(c["rows"], float)[:, :3], more[:, :3]]).T
-    lines = []
+    lines, fine = [], 400
     for low, high, half in zip(bottom, top, halves):
         # From the back down to the belly, both ends on the midline.
         y, z = np.array([0, *half[::-1], 0]), high - (high - low) * np.array([0, *(1 - heights[::-1]), 1])
         way = np.concatenate([[0], np.cumsum(np.hypot(np.diff(y), np.diff(z)))])
-        even = np.linspace(0, way[-1], 400)
+        even = np.linspace(0, way[-1], fine)
         y, z = np.interp(even, way, y), np.interp(even, way, z)
-        soft = min(24.0, 0.05 * way[-1]) / (way[-1] / 399)
-        y = gaussian_filter1d(np.concatenate([-y[:0:-1], y, -y[-2::-1]]), soft)[399:799]
-        z = gaussian_filter1d(np.concatenate([z[:0:-1], z, z[-2::-1]]), soft)[399:799]
+        # The other half goes on at both ends, or the midline would get an edge.
+        soft, own = min(24.0, 0.05 * way[-1]) / (way[-1] / (fine - 1)), slice(fine - 1, 2 * fine - 1)
+        y = gaussian_filter1d(np.concatenate([-y[:0:-1], y, -y[-2::-1]]), soft)[own]
+        z = gaussian_filter1d(np.concatenate([z[:0:-1], z, z[-2::-1]]), soft)[own]
         # Rounding takes a little off every side. The cut gets its height and its width back.
         y, z = y * half.max() / y.max(), low + (z - z[-1]) * (high - low) / (z[0] - z[-1])
         lines.append(np.column_stack([np.interp(share, even / way[-1], y), np.interp(share, even / way[-1], z)]))
@@ -130,33 +134,29 @@ def core_mesh():
 
 
 @cache
-def core(step=12.0, reach=90.0):
-    """The core as a stored distance grid: the grid, its lowest corner and the mm between its points.
-
-    Only near the skin the distances are true. Farther away than reach nothing blends with it.
-    """
+def core():
+    """The core as a stored distance grid: the grid and its lowest corner."""
     v, f = core_mesh()
-    low = np.array([np.floor((v[:, 0].min() - reach) / step), 0, np.floor((v[:, 2].min() - reach) / step)]) * step
-    count = np.ceil((v.max(0) + reach - low) / step).astype(int) + 1
-    v, f = v / step, f[(v[f][:, :, 1] > -step).any(1)]
+    low = np.array([np.floor((v[:, 0].min() - REACH) / GRID), 0, np.floor((v[:, 2].min() - REACH) / GRID)]) * GRID
+    count = np.ceil((v.max(0) + REACH - low) / GRID).astype(int) + 1
+    v, f = v / GRID, f[(v[f][:, :, 1] > -GRID).any(1)]
     marked = np.zeros(count, bool)
-    corners = np.round(v[f].mean(1) - low / step).astype(int)
+    corners = np.round(v[f].mean(1) - low / GRID).astype(int)
     corners[:, 1] = np.abs(corners[:, 1])
     marked[tuple(np.clip(corners, 0, count - 1).T)] = True
     away = distance_transform_edt(~marked)
-    near = np.flatnonzero(away.ravel() * step <= reach)
+    near = np.flatnonzero(away.ravel() * GRID <= REACH)
     out = np.empty(count, np.float32)
-    grid = np.stack(np.unravel_index(near, count), 1) * step + low
-    out.ravel()[near] = mesh.Solid(v * step, f, 8.0)(grid)
+    grid = np.stack(np.unravel_index(near, count), 1) * GRID + low
+    out.ravel()[near] = mesh.Solid(v * GRID, f, 8.0)(grid)
     # A place far from the skin is as much inside or outside as the nearest one that is known.
-    _, index = distance_transform_edt(away * step > reach, return_indices=True)
+    _, index = distance_transform_edt(away * GRID > REACH, return_indices=True)
     sign = np.sign(out[tuple(index)])
-    out = np.where(away * step > reach, sign * step * away, out).astype(np.float32)
-    return np.concatenate([out[:, :0:-1], out], 1), low - (0, step * (count[1] - 1), 0), step
+    out = np.where(away * GRID > REACH, sign * GRID * away, out).astype(np.float32)
+    return np.concatenate([out[:, :0:-1], out], 1), low - (0, GRID * (count[1] - 1), 0)
 
 
 def add(f):
-    grid, origin, step = core()
-    f.volume(grid, origin, step, blend=0, side=1)
+    f.volume(*core(), GRID, blend=0, side=1)
     tip = SPEC["core"]["tail_tip"]
     f.tube(tip["path"], tip["radii"], blend=tip["blend"])

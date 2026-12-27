@@ -21,6 +21,7 @@ hind, fore: ahead, aside: where the joint of the toes lands, from the joint of h
     push, push_inward: rows of a time and how far ahead of the joint of the toes the ground pushes, and how far inward.
     clear, fold: how high the sole passes over the ground, and joints that bend at least so far in the air.
     lag, stray: how far the toes may hang behind an even course and leave the line between two prints.
+    lead: how far they may run ahead of it. Without this number a foot may be thrown forward and coast to its print.
     blade: how far the shoulder blade swings to each side, for fore only.
 body: hip, shoulder: the mean height of these joints. bob: half the way that each of them rises and falls in a step.
     yaw, roll: how far the body turns, and when in the stride it does so most.
@@ -30,6 +31,7 @@ tail: swing: for each piece how far it goes aside and up and how late. level: wh
     tail takes back. lift: when it would bend up most without delay, and which share of the delay counts for this.
     drift: how far each piece wanders aside and up over the loop.
 uneven: how unlike the strides are: tempo, body and lift as shares, prints in meters, own as a start for each foot.
+    turn: by up to how many degrees a print turns outward or inward, {"hind": ..., "fore": ...}. It may be left out.
 """
 
 from dataclasses import dataclass
@@ -46,6 +48,8 @@ FPS, TURN = rig.FPS, 2 * np.pi
 HARD = (6, 20, 60)
 #: How far a joint in the air stays inside its limits, in radians.
 ROOM = np.deg2rad(3)
+#: How many meters off its place a foot counts that stands askew by one radian, and how far it may miss its place.
+ASKEW, MISS = 0.3, 1e-3
 
 
 @dataclass(frozen=True)
@@ -161,6 +165,12 @@ class Sole:
         return np.interp(pitch, self.pitch, self.ahead), np.interp(pitch, self.pitch, self.up)
 
 
+def _missed(foot, miss):
+    """What to say when a foot cannot reach its place. miss is in m, as Reach returns it."""
+    off = f"{1000 * miss:.1f} mm, or stands askew by {np.degrees(miss / ASKEW):.1f} degrees"
+    return f"{foot} misses its place by {off}. Is one of its joints at a limit?"
+
+
 class Walk:
     """The whole walk of a model.
 
@@ -203,6 +213,10 @@ class Walk:
             parts.append((self.model.body(body).id, points[np.unique((points @ down).argmax(0))] - self.at[body]))
         return parts
 
+    def number(self, foot):
+        """For each frame the number of the print in which this foot stands or stood last."""
+        return np.floor(self.t - self.order[foot] + 1e-9)
+
     def prints(self, foot, count):
         """Where the joint of the toes stands in the print with this number, x and y. No two prints are quite alike."""
         side, kind = foot.split("_")
@@ -212,35 +226,47 @@ class Walk:
         y = c["aside"] + 0.7 * uneven["prints"] * np.cos(a + 1)
         return np.stack([x + uneven["prints"] * np.sin(a), y if side == "left" else -y], -1)
 
+    def heading(self, foot, count):
+        """By how many radians the foot in the print with this number is turned to the left, against the sculpture."""
+        side, kind = foot.split("_")
+        most = self.c["uneven"].get("turn", {}).get(kind, 0)
+        a = TURN * (count / self.c["strides"] + self.c["uneven"]["own"][foot])
+        return np.deg2rad(most if side == "left" else -most) * np.sin(a + 2.3)
+
+    def within(self, foot, ahead, aside=0.0):
+        """A place in the print of each frame, so far ahead of the joint of the toes and to its left: x and y."""
+        count = self.number(foot)
+        turned = self.heading(foot, count)
+        x, y = ahead * np.cos(turned) - aside * np.sin(turned), ahead * np.sin(turned) + aside * np.cos(turned)
+        return self.prints(foot, count) + np.column_stack([x, y])
+
     def step(self, foot, after):
         """The course of a foot while it stands: the joint of its toes, the pitch of the toes and that of the foot in
         radians, and in which frames it does.
 
         It comes down softly on the edge of its heel, lies flat, lifts the heel and rolls over the tips of its hooves.
         """
-        kind, count = foot.split("_")[1], np.floor(self.t - after + 1e-9)
-        c, share = self.c[kind], (self.t - after - count) / self.down[kind]
+        kind = foot.split("_")[1]
+        c, share = self.c[kind], (self.t - after - self.number(foot)) / self.down[kind]
         lands = c["lands"] * (1 - surface.ease(share / c["flat"]))
         pitch, toes = (
             np.deg2rad(lands + most * surface.ease((share - leaves) / (rests - leaves)))
             for leaves, rests, most in (c["heel"], c["tips"])
         )
         rolled, up = self.soles[kind](toes)
-        place = self.prints(foot, count) + np.column_stack([rolled, 0 * rolled])
-        return np.column_stack([place, up]), toes, pitch, share <= 1
+        return np.column_stack([self.within(foot, rolled), up]), toes, pitch, share <= 1
 
     def push(self, share):
         """Where the ground pushes, x and y, when the hands carry this share of the weight."""
         total, moment = 0, 0
         for foot, after in self.order.items():
             side, kind = foot.split("_")
-            c, count = self.c[kind], np.floor(self.t - after + 1e-9)
-            s = (self.t - after - count) / self.down[kind]
+            c = self.c[kind]
+            s = (self.t - after - self.number(foot)) / self.down[kind]
             load = np.where((s > 0) & (s < 1), surface.ease(s / c["loads"]) * surface.ease((1 - s) / c["unloads"]), 0)
             load = load * (share if kind == "fore" else 1 - share)
-            here = self.prints(foot, count)
-            here[:, 0] += np.interp(s, *np.array(c["push"], float).T)
-            here[:, 1] += c["push_inward"] * (-1 if side == "left" else 1)
+            inward = c["push_inward"] * (-1 if side == "left" else 1)
+            here = self.within(foot, np.interp(s, *np.array(c["push"], float).T), inward)
             total, moment = total + load, moment + load[:, None] * here
         return moment / total[:, None]
 
@@ -309,23 +335,25 @@ class Walk:
         }
 
     def poses(self, at, start=None):
-        """The poses with the trunk at these places and every foot that stands in its print, and the worst miss in m."""
+        """The poses with the trunk at these places and every foot that stands in its print, and by how many meters each
+        foot misses it at worst."""
         turns = self.turns | self.neck(np.asarray(at))
         start = [None] * len(at) if start is None else start
         q = [
             rig.pose(self.model, {name: x[i] for name, x in turns.items()}, at[i], self.turned[i], start[i])
             for i in range(len(at))
         ]
-        q, worst = np.array(q), 0
+        q, worst = np.array(q), dict.fromkeys(self.feet, 0)
         for foot, (course, toes, _, down) in self.feet.items():
             side, kind = foot.split("_")
-            leg = self.legs[kind]
+            leg, turned = self.legs[kind], self.heading(foot, self.number(foot))
             body, reach = f"{side}_{leg.toes}", rig.Reach(self.model, [f"{side}_{name}" for name in leg.joints])
             for i in np.flatnonzero(down):
-                along = np.cos(toes[i]), 0, -np.sin(toes[i])
-                ways = [(body, (1, 0, 0), along, 0.3), (body, (0, 1, 0), (0, 1, 0), 0.3)]
+                along = np.cos(toes[i]) * np.cos(turned[i]), np.cos(toes[i]) * np.sin(turned[i]), -np.sin(toes[i])
+                across = -np.sin(turned[i]), np.cos(turned[i]), 0
+                ways = [(body, (1, 0, 0), along, ASKEW), (body, (0, 1, 0), across, ASKEW)]
                 q[i], miss = reach(q[i], [(body, (0, 0, 0), course[i], 1)], ways)
-                worst = max(worst, miss)
+                worst[foot] = max(worst[foot], miss)
             self.swing(foot, q)
         return q, worst
 
@@ -356,8 +384,10 @@ class Walk:
             x, y = ((1 - share) * course[2] + share * course[-3] - around[air, None] * loop).T
             # Each rule: a body, places on it, a direction, and how far these have to be at least in this direction.
             rules = [(body, points, (0, 0, 1), clear * arch) for body, points in self.lowest[foot]]
-            for way, goal in (((1, 0, 0), x - c["lag"]), ((0, 1, 0), y - c["stray"]), ((0, -1, 0), -y - c["stray"])):
-                rules.append((toes, np.zeros((1, 3)), way, goal))
+            near = [((1, 0, 0), x - c["lag"]), ((0, 1, 0), y - c["stray"]), ((0, -1, 0), -y - c["stray"])]
+            if "lead" in c:
+                near.append(((-1, 0, 0), -x - c["lead"]))
+            rules += [(toes, np.zeros((1, 3)), way, goal) for way, goal in near]
 
             def judge(y):
                 rows, short = [np.eye(frames * hinges), -np.eye(frames * hinges)], [least - y[air], y[air] - high]
@@ -400,11 +430,14 @@ class Walk:
         goal, poses = self.push(share), None
         path = self.way + self.carried(goal - self.way, middle[:, 2].mean()) - (middle[:, :2] - self.way)
         for i in range(rounds):
-            poses, miss = self.poses(np.column_stack([path, self.height]), poses)
+            poses, misses = self.poses(np.column_stack([path, self.height]), poses)
             push, middle = self.balance(poses)
             off = goal - push
             if i < rounds - 1:
                 path = path + self.carried(off, middle[:, 2].mean())
+        foot, miss = max(misses.items(), key=lambda row: row[1])
+        if miss > MISS:
+            raise ValueError(_missed(foot, miss))
         say(f"the hands carry {share:.0%} of the weight, and the body sways by {1000 * np.ptp(middle[:, 1]):.0f} mm")
         miss, off = 1000 * miss, 1000 * np.abs(off).max()
         say(f"feet within {miss:.2f} mm of their places, push within {off:.0f} mm of the load")
@@ -417,17 +450,17 @@ def still(model, bones, names, c):
     c holds in meters lower, how far the body sinks, and feet, how far ahead of its place in the sculpture and outward
     of it each foot stands, and in degrees pitch, how far the front goes down, and turns, the joints: {name: angle}.
     """
-    turns = {joint: np.deg2rad(x) for joint, x in c["turns"].items()}
-    joints, points, ways = [], [], []
+    turns, goals = {joint: np.deg2rad(x) for joint, x in c["turns"].items()}, {}
     for foot, (ahead, out) in c["feet"].items():
         side, kind = foot.split("_")
         body = f"{side}_{names.legs[kind].toes}"
-        joints += [f"{side}_{joint}" for joint in names.legs[kind].joints]
         place = np.asarray(bones[body].at) + (ahead, out if side == "left" else -out, 0)
-        points.append((body, (0, 0, 0), place, 1))
-        ways += [(body, (1, 0, 0), (1, 0, 0), 0.3), (body, (0, 1, 0), (0, 1, 0), 0.3)]
+        ways = [(body, (1, 0, 0), (1, 0, 0), ASKEW), (body, (0, 1, 0), (0, 1, 0), ASKEW)]
+        goals[foot] = [f"{side}_{joint}" for joint in names.legs[kind].joints], [(body, (0, 0, 0), place, 1)], ways
+    joints, points, ways = (sum(rows, []) for rows in zip(*goals.values()))
     start = rig.pose(model, turns, np.asarray(bones[names.trunk].at) - (0, 0, c["lower"]), rig.turn("y", c["pitch"]))
     pose, miss = rig.Reach(model, joints)(start, points, ways)
-    if miss > 1e-3:
-        raise ValueError(f"The feet miss their places by {1000 * miss:.0f} mm")
+    if miss > MISS:
+        alone = {foot: rig.Reach(model, own)(pose, *goal)[1] for foot, (own, *goal) in goals.items()}
+        raise ValueError(_missed(*max(alone.items(), key=lambda row: row[1])))
     return pose

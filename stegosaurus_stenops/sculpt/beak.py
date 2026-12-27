@@ -16,7 +16,8 @@ from sculptkit import mesh, surface
 from sculptkit.field import Field
 from sculptkit.surface import step
 
-#: The boxes of the two beaks in the frame of the head, and the spacing in mm of the grids of their bones.
+#: The boxes of the two beaks in the frame of the head, wide enough for horn 12 mm thick, and the spacing in mm of the
+#: grids of their bones.
 BOX, SPACING = {"upper": ((-84, 0, -36), (16, 50, 60)), "lower": ((-88, 0, -62), (12, 48, 12))}, 2.0
 #: How the two outlines of the edge of the skin are closed in front, far outside the head.
 AROUND = {"upper": [(-50, 90), (90, 90), (90, -20)], "lower": [(-58, -90), (90, -90), (90, -12)]}
@@ -73,7 +74,7 @@ def _shell(h, name):
         own, slope = SPEC["nostril"], np.deg2rad(SPEC["nostril"]["slope"])
         far, high = x - own["center"][0], z - own["center"][2]
         far, high = far * np.cos(slope) + high * np.sin(slope), high * np.cos(slope) - far * np.sin(slope)
-        long, wide = np.array(own["opening"]) / 2 + 4.5
+        long, wide = np.array(own["opening"]) / 2 + 5.5
         out = np.maximum(out, wide * (1 - np.hypot(far / long, high / wide)))
     if "top" in c:  # The upper edge of the lower beak, rounded over 3 mm.
         over = z - np.interp(x, *np.array(c["top"], float).T)
@@ -100,9 +101,9 @@ def _rim(h, c):
     h.sheet(np.array(rows), np.array(c["thick"], float)[:, None], blend=c["blend"])
 
 
-def field(name, frame, grain=0.8):
+def field(name, frame):
     """The field of one beak, laid in the frame of the head, and the corners of the box round it."""
-    f = Field(grain)
+    f = Field(0.8)
     h, c = frame.on(f), SPEC["beak"][name]
     _shell(h, name)
     if "rim" in c:
@@ -116,7 +117,7 @@ def field(name, frame, grain=0.8):
 
 
 def meshes(size=3.3):
-    """Both beaks as closed meshes: {name: (vertices, triangles)}."""
+    """Both beaks as closed meshes: {name: (vertices, triangles)}. size is the length of their edges in mm."""
     made = {}
     for name in BOX:
         f, low, high = field(name, head_frame())
