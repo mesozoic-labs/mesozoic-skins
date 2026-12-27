@@ -22,8 +22,6 @@ GRAIN = 0.0006, 0.00022
 RIPPLES = 0.085, 0.0075, 35
 #: So close to the animal they are worn flat, and so far away they have their full height, in m from its mouth.
 WORN = 0.11, 0.32
-#: How far the sand reaches up the lowest points of the skin, in m.
-SUNK = 0.0008
 #: The lines of its grid lie so many m apart up to this distance and ever farther apart beyond it, as far as the sand
 #: reaches.
 FINE, NEAR, GROWS, FAR = 0.0015, 0.16, 1.05, 80.0
@@ -33,10 +31,11 @@ MURK = 0.14
 
 
 class Bed:
-    """The height of the sand in m, 0 where the lowest point of the skin lies."""
+    """The height of the sand in m, 0 at the floor of the pose. The animal lies a little deeper, which makes the
+    dents."""
 
     def __init__(self, skin):
-        """skin holds points of the skin above the ground, in m from the middle of it."""
+        """skin holds points of the skin, in m from the middle of the floor."""
         self.corner, self.cell = skin[:, :2].min(0) - 0.03, 0.001
         at = ((skin[:, :2] - self.corner) / self.cell).round().astype(int)
         low = np.full(at.max(0) + round(0.03 / self.cell), np.inf)
@@ -61,7 +60,7 @@ class Bed:
         ripple = 0.5 - np.abs(np.sin(np.pi * along)) ** 0.8
         ripple = high * np.clip(0.75 + 0.4 * creases.grain(p, 260, 5), 0.2, 1.3) * ripple
         humps = 0.0020 * creases.grain(p, 95, 6) + 0.0006 * creases.grain(p, 24, 7)
-        return SUNK + much * (ripple + humps) + 0.0002 * creases.grain(p, 8, 8)
+        return much * (ripple + humps) + 0.0002 * creases.grain(p, 8, 8)
 
     def _look(self, table, x, y, outside):
         at = (np.stack([x, y]) - self.corner[:, None]) / self.cell

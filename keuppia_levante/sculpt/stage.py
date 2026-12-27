@@ -57,7 +57,7 @@ USUAL = {
 #: The cameras of the .blend, which travel with the animal: the point looked at in m, the distance in m, and azimuth and
 #: elevation in degrees. "gliding" is meant for the pose of that name.
 CAMERAS = {
-    "gliding": ((0.050, -0.006, -0.004), 0.47, 44, 8, {"blur": 28, "aside": 42, "above": 40, "power": 0.85}),
+    "gliding": ((0.050, -0.012, -0.022), 0.525, 44, 8, {"blur": 28, "aside": 42, "above": 40, "power": 0.85}),
     "suckers": ((0.044, -0.026, 0.009), 0.072, 52, -10, {"blur": 22, "aside": 45, "above": 30}),
     "crown": ((0.022, 0.0, 0.002), 0.30, -20, 14, {"blur": 40, "aside": 30, "above": 20}),
     "face": ((-0.018, 0.012, 0.004), 0.20, 58, 5, {"blur": 16, "aside": 34, "above": 36}),
@@ -65,7 +65,7 @@ CAMERAS = {
     "whole": ((0.055, -0.019, -0.028), 0.60, 38, 16, {"blur": 22, "aside": 48, "above": 42}),
 }
 #: The one that stands on the ground beside the pose "resting", counted from the ground below the mouth.
-RESTING = (0.012, -0.008, 0.036), 0.44, 54, 6, {"blur": 18, "aside": 44, "above": 40, "power": 0.75}
+RESTING = (-0.020, -0.004, 0.020), 0.365, 48, 12, {"blur": 18, "aside": 44, "above": 40, "power": 0.75}
 
 
 def _slimy(material):

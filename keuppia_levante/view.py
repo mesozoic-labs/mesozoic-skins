@@ -6,6 +6,7 @@
     python view.py --without-fins                   # nobody knows whether it had fins, so they can be left out
     python view.py --film swim.mp4                  # save one loop of swimming as a video, seen from its left
     python view.py --film swim.mp4 --camera arms    # the same from behind, into the bundle of arms
+    python view.py --film swim.mp4 --camera fan     # and from above and behind, as the arms open and close
 
 Two cameras are made for pictures of the poses. One looks down at the ground, and one stands so far away that arms
 spread wide fit into its picture:
@@ -33,7 +34,7 @@ if __name__ == "__main__":
         stills=("gliding", "resting", "crawling", "umbrella", "defending"),
         body="head_front",
         distance=0.45,
-        cameras=("beside", "arms", "ahead", "far", "ground"),
+        cameras=("beside", "arms", "fan", "ahead", "far", "ground"),
         repeats=True,
         optional=("fins",),
     )

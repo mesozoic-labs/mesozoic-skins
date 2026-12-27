@@ -29,14 +29,18 @@ from sculptkit.surface import step
 #: The look of the display model: clear warm water at about 30 m by day over a pale floor. From above falls the blue
 #: light that the sea lets through. A lamp beside it and another one beside the viewer show the true colors of the skin.
 #: The lamp above travels with the animal, and only where it shines do shadows fall. So the floor far away has no dark
-#: specks, which MuJoCo draws where a light without an end casts shadows. LAMP is the way that its light falls.
+#: specks, which MuJoCo draws where a light without an end casts shadows. LAMP is the way that its light falls. Half of
+#: it comes from a second lamp in the same place without shadows, because their hard edges look like stains on the skin.
 LAMP = -0.18, -0.22, -0.96
 SEA = {
     "sky": ((0.42, 0.72, 0.82), (0.07, 0.34, 0.50)), "haze": (0.17, 0.46, 0.59), "ground": None,
     "headlight": ((0.27, 0.29, 0.31), (0.52, 0.51, 0.49)),
     "lights": (
-        'name="lamp" mode="track" type="spot" pos=".54 .66 2.88" dir="{} {} {}" cutoff="45" exponent="40" '
-        'diffuse=".57 .43 .31" specular=".2 .3 .35" castshadow="true"'.format(*LAMP),
+        *(
+            'name="{}" castshadow="{}" mode="track" type="spot" pos=".54 .66 2.88" dir="{} {} {}" cutoff="45" '
+            'exponent="40" diffuse=".285 .215 .155" specular=".1 .15 .175"'.format(*half, *LAMP)
+            for half in (("lamp", "true"), ("fill", "false"))
+        ),
         'name="sea" mode="track" type="directional" pos="0 0 2" dir="{} {} {}" diffuse=".01 .26 .41" '
         'specular="0 0 0" castshadow="false"'.format(*LAMP),
         'name="floor" mode="track" type="directional" pos="0 0 -2" dir=".1 .2 .97" diffuse=".10 .12 .12" '

@@ -19,10 +19,12 @@ from sculptkit.swimming import wave
 FPS = 60
 #: Cameras that stand in the water at the first moment of the loop and travel evenly beside it: where they stand, in
 #: meters, and which ways the right and the upper side of their picture point. One sees all of it from its left, one
-#: looks from behind into the bundle of arms, and one stands so far away that the umbrella fits into the picture.
+#: looks from behind into the bundle of arms, one looks down from behind on the arms as they open and close like a fan,
+#: and one stands so far away that the umbrella fits into the picture.
 CAMERAS = {
     "beside": ((0.037, 0.35, 0.02), (-1, 0, 0), (0, -0.05, 0.999)),
-    "arms": ((0.31, 0.16, -0.08), (-0.496, 0.868, 0), (0.209, 0.119, 0.971)),
+    "arms": ((0.322, 0.114, -0.053), (-0.496, 0.868, 0), (0.209, 0.119, 0.971)),
+    "fan": ((0.353, 0.153, 0.202), (-0.5, 0.866, 0), (-0.497, -0.287, 0.819)),
     "far": ((-0.3, 0.62, 0.14), (-0.883, -0.47, 0), (0.092, -0.173, 0.981)),
 }
 #: Two more stay on the animal. One looks at the mantle that comes along, the other one at the poses on the ground.
