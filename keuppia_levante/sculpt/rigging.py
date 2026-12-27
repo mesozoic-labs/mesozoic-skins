@@ -434,7 +434,7 @@ def _free_wall(p):
     """Which places lie on the free wall of the mantle, how much of the lift of its edge they follow, and how many
     degrees from the middle of the belly they lie, less than 0 on the right."""
     closed, lifted = body.outline(p)
-    closed = closed + body.uneven(p) + body.flat_end(p) + body.rims(p) + body.fold(p) + body.rolled(p)
+    closed = closed + body.softened(p)
     _, off, _ = body.opened(p, closed, lifted)
     ahead, angle = body.beside_edge(p)
     outer = step(closed, -0.7, -0.2)

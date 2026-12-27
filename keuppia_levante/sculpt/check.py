@@ -13,6 +13,7 @@ from scipy.spatial import cKDTree
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools"))
 
+import mending
 import skeleton
 from sculptkit import cups, mesh, steps
 from sculptkit.crossing import edges, pierced
@@ -374,7 +375,7 @@ def fins(form):
     left = v[side == 0]
     probe = Probe(left, f[side[f[:, 0]] == 0])
     skin = cups.Skin(form["hide_v"], form["hide_f"], form["hide_v"][:, 0] < -90, 6, 0.02)
-    gap = skin.gap(v, k=12)[0]
+    gap, out = skin.gap(v, k=12)
     root = left[(gap[side == 0] > 0.8) & (gap[side == 0] < 2)]
     way = np.array([19.5, 7.0, 3.3]) / np.linalg.norm([19.5, 7.0, 3.3])
     row("root of a fin above its foot", np.ptp(root @ way), 20.7, "mm", 18.5, 25)
@@ -394,9 +395,21 @@ def fins(form):
     row("deepest place of a fin under the skin", gap.min(), -1, "mm", -2.2, -0.1)
     # The skirt that spreads on the skin is not part of the fin that the evidence measures.
     a, b, c = (v[f[:, i]] for i in range(3))
-    seen = gap[f].min(1) > 0.8
-    area = 0.25 * np.linalg.norm(np.cross(b - a, c - a), axis=1)[seen].sum()
-    row("area of both fins, one side", area, 416, "mm2", 354, 478)
+    face, over = np.cross(b - a, c - a), out[f].mean(1)
+    size, high = np.linalg.norm(face, axis=1), gap[f]
+    row("area of both fins, one side", 0.25 * size[high.min(1) > 0.8].sum(), 416, "mm2", 354, 478)
+    # Where two skins lie on each other they flicker through each other in every renderer.
+    angle = np.degrees(np.arccos((face * over).sum(1) / size / np.linalg.norm(over, axis=1)))
+    row(
+        "least angle between the foot of a fin and the skin",
+        angle[high.min(1) * high.max(1) < 0].min(),
+        15,
+        "deg",
+        10,
+        30,
+    )
+    near = np.abs(skin.gap((a + b + c) / 3, k=12)[0]) < 0.05
+    row("area of the feet less than 0.05 mm from the skin", 0.5 * size[near].sum(), 50, "mm2", 0, 100)
 
 
 def joints(probe):
@@ -438,6 +451,7 @@ def main(out):
     # The evidence has 195.7 with the water in the funnel and behind the edge of the mantle, about 2.
     row("volume of the flesh", volume(v, f) * 1e6 + small + 0.6, 193.7, "cm3", 186, 201)
     closed(v, f, row)
+    row("triangles that are only lines", mending.lines(v, f).sum(), 0, "", 0, 0)
     # Most of these lie at the thin rims of the lids, the web and the pocket.
     row("skin shaded over 25 degrees off", 100 * (off_shading(v, f) > 25).mean(), 0, "%", 0, 6)
     count = {n: len(form[f"{n}_f"]) for n in ("hide", "suckers", "fins", "eyes")}

@@ -42,6 +42,8 @@ CELLS = {
 FULL = 235
 #: How many mm away something is that is nowhere near.
 AWAY = 99.0
+#: Up to about this height in mm over the skin the foot of a fin is shaded like the skin itself.
+FOOT = 0.25
 
 
 def _encoded(light):
@@ -78,7 +80,7 @@ def prepare(hide):
     x, y, z = v.T
     normal, fine, _ = surface.cavities(v, f)
     graph = surface.neighbors(f, len(v))
-    out = _round(v) | {"fin": 0 * x, "out": 0 * x}
+    out = _round(v) | {"fin": 0 * x, "out": 0 * x, "high": 0 * x}
 
     # The arms and the web. On the head behind them they fade out.
     front = np.flatnonzero(x > -14)
@@ -141,7 +143,8 @@ def on_fins(form):
     ground = cups.Skin(form["hide_v"], form["hide_f"], form["hide_v"][:, 0] < -90, 6, 0.02)
     normal = surface.normals(v, f)
     out = _round(v) | {name: np.full(len(v), value) for name, value in NOWHERE.items()}
-    out |= {"out": form["fins_far"], "open": np.ones(len(v)), "fin": step(ground.gap(v, k=12)[0], 0.0, 3.5)}
+    high = ground.gap(v, k=12)[0]
+    out |= {"out": form["fins_far"], "open": np.ones(len(v)), "high": high, "fin": step(high, 0.0, 3.5)}
     # Fine rays fan out from the root to the edge.
     side = np.where(form["fins_side"] == 0, 1.0, -1.0)
     root = np.column_stack([0 * side - 112.0, 12.0 * side, 0 * side + 3.0])
@@ -184,7 +187,7 @@ class Painter:
         end = 1 - step(x + 9 * loose, -126, -112)
         c = _mix(c, t["mantle_end"], end * (0.35 + 0.65 * step(up, -0.85, 0.1)))
         if (s.fin > 0).any():
-            c = _mix(c, self.blade(s, loose), s.fin)
+            c = _mix(c, self.blade(s, loose, c), s.fin)
         c = _mix(c, self.front(s, up, loose), s.arm)
         # The bulges of the eyes are as dark as the head between them, and the narrow ring round the lids shines.
         near = 1 - step(s.eye + 9 * loose, 2.5, 8.5)
@@ -200,11 +203,13 @@ class Painter:
         c = _mix(c, t["mantle_inside"], s.within)
         return _mix(c, 0.35 * t["eye_bar"], s.socket)
 
-    def blade(self, s, loose):
-        """The fins. Their cells get fewer toward the edge, where light shines through, and rays run out to it."""
+    def blade(self, s, loose, beside):
+        """The fins. The color of the skin beside them runs on over the blade and thins out toward the edge, where light
+        shines through. The underside is paler, and rays run out on both."""
         t = self.tone
-        c = _mix(t["fin_upper"], t["fin_outer"], 0.8 * step(s.out + 0.5 * loose, 0.25, 0.95))
-        c = _mix(c, t["fin_lower"], step(-s.n[:, 2] + 0.3 * loose, -0.25, 0.35))
+        c = _mix(beside, t["fin_upper"], 0.35 * step(s.out, 0.0, 0.3))
+        c = _mix(c, t["fin_outer"], 0.35 * step(s.out + 0.5 * loose, 0.3, 1.0))
+        c = _mix(c, t["fin_lower"], 0.5 * step(-s.n[:, 2] + 0.3 * loose, -0.25, 0.35))
         c[:, 0] -= 3.0 * np.clip(self.lines.smear(s.p, 0.7, 44, steps=24), -1.5, 2) * step(s.out, 0.1, 0.4)
         return c
 
@@ -246,13 +251,16 @@ class Painter:
     def pattern(self, s, c):
         """Soft dark clouds, pale spots, and the small differences that every skin has."""
         t, p = self.tone, s.p
-        colored = (1 - s.inner) * (1 - s.within) * (1 - s.bore) * (1 - s.socket) * (1 - 0.8 * s.fin)
+        colored = (1 - s.inner) * (1 - s.within) * (1 - s.bore) * (1 - s.socket) * (1 - 0.3 * s.fin)
         above = colored * step(s.up, -0.55, 0.25) * (1 - 0.7 * s.low)
-        # On an arm the clouds are smaller and stand in a row.
-        cloud = np.maximum(
-            step(cells.freckled(p, 17, 21), 0.35, 1.5) * (1 - s.arm), step(cells.freckled(p, 11, 27), 0.5, 1.6) * s.arm
-        )
+        cloud = step(cells.freckled(p, 17, 21), 0.35, 1.5) * (1 - s.arm)
         c = _mix(c, t["clouds"], 0.42 * above * cloud * (1 - s.web))
+        # Along the arms they stand in a row as uneven bands with paler skin between them, and fade toward the tips.
+        band = cells.freckled(p * (1, 0.6, 0.6), 13, 27)
+        strong = above * s.arm * (1 - s.web) * (1 - 0.8 * step(s.far, 80, 165))
+        c = _mix(c, t["clouds"], 0.62 * strong * step(band, 0.1, 1.2))
+        c = _mix(c, t["pale_spots"], 0.32 * strong * step(-band, 0.2, 1.3))
+        cloud = np.maximum(cloud, s.arm * step(band, 0.1, 1.2))
         spot = step(cells.freckled(p, 5.5, 31), 1.25, 2.4) * (1 - cloud)
         c = _mix(c, t["pale_spots"], 0.3 * above * spot * (1 - step(s.far, 40, 120)))
         c[:, 0] += 0.9 * creases.grain(p, 1.6, 5) + 1.2 * creases.grain(p, 5, 6)
@@ -299,8 +307,11 @@ class Painter:
         pleat = np.sin(2 * np.pi * 5.0 / spacing * around + 1.5 * creases.grain(p, 1.5, 77))
         ring = step(s.eye, 0.0, 0.4) * (1 - step(s.eye, 1.2, 2.0)) * (s.eye < 5)
         out.relief += 0.4 * height * ring * pleat * np.clip(0.6 + 0.5 * creases.grain(p, 2.0, 78), 0, 1.2)
-        lip = (1 - step(np.abs(s.slit + 0.6), 0.6, 2.4)) * (1 - step(s.angle, 70, 95)) * body_
-        out.relief += 0.05 * lip * creases.grain(p * (0.35, 1, 1), 0.8, 79)
+        # They come in groups and are not equally long, or the edge would look sewn.
+        reach = 2.2 + 0.9 * creases.grain(p, 2.6, 80)
+        lip = (1 - step(np.abs(s.slit + 0.6), 0.5, np.maximum(reach, 1.0))) * (1 - step(s.angle, 70, 95)) * body_
+        fine, broad = (creases.grain(p * (0.35, 1, 1), size, seed) for size, seed in ((0.8, 79), (1.9, 89)))
+        out.relief += lip * np.clip(0.55 + 0.6 * creases.grain(p, 5.0, 90), 0, 1.4) * (0.034 * fine + 0.030 * broad)
 
         outer, free = 1 - s.inner, s.arm * (1 - s.web)
         slim = 1 - step(s.far, 90, 165)
@@ -314,6 +325,8 @@ class Painter:
         self._run(out, s, s.web * s.inner, "web_inside", 85, 0.7, steps=30, wide=1.4)
         # Rays run out over the fins, and a few folds along their roots.
         self._run(out, s, s.fin * step(s.out, 0.12, 0.4), "fin_upper", 86, 0.4, steps=24, close=creases.CLOSER)
+        # Their feet dive into the skin at an angle. The relief leans back there, so that no edge catches the light.
+        out.relief -= FOOT * np.tanh(s.high / FOOT)
         return out
 
     def __call__(self, s):
@@ -329,7 +342,8 @@ class Painter:
 
 def flesh(hide, carry):
     """How much light soaks into the skin at each vertex, where it is so thin that it comes out on the other side, and
-    where it is stretched so tight that it mirrors the lamps clearly."""
+    how it shines: 1 where it is stretched tight, 0 elsewhere, and less in soft patches, or the gleam would run over the
+    round of the mantle as one white bar, as on plastic."""
     x = hide["v"][:, 0]
     much = {name: adult.value("glow", name)[0] for name in ("body", "arms", "tips", "web")}
     out = much["body"] + (much["arms"] - much["body"]) * carry["arm"]
@@ -339,7 +353,8 @@ def flesh(hide, carry):
     # Two meshes meet at this ring. Light that goes in on one side does not come out on the other one.
     out = out * step(np.abs(x - charts.RING), 0.0, 4.0)
     tight = np.maximum(1 - step(carry["eye"], 1.0, 5.0), 0.6 * carry["tube"] * (1 - step(carry["tube_end"], 0.5, 4)))
-    return out, np.maximum(thin, 1 - step(carry["end"], 15, 50)), tight
+    dull = 1.2 * step(cells.freckled(hide["v"], 7, 51), -0.5, 1.2)
+    return out, np.maximum(thin, 1 - step(carry["end"], 15, 50)), tight - (1 - tight) * dull
 
 
 def _smaller(image, most):
@@ -369,8 +384,7 @@ def paint(form, out, share=1.0, only=None, say=print):
     for name, (f, piece, fine) in charts.cut(hide).items():
         if only and name not in only:
             continue
-        uv, piece = atlas.lay_out(hide["v"], f, piece, fine, 60, 0.03, 6, 0.002, 0.2)
-        uv = packing.packed(uv, piece)
+        uv = packing.packed(atlas.lay_out(hide["v"], f, piece, fine, 60, 0.03, 6, 0.002, 0.2)[0])
         size = int(SIZES[name] * share)
         images = atlas.bake(hide["v"], f, uv, size, painter, normal, carry, carry["open"], chunk=1_500_000)
         made |= {f"{name}_f": f, f"{name}_uv": uv, f"{name}_depth": _save(folder, name, images)}

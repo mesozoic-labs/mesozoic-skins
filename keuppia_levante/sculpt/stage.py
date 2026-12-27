@@ -13,22 +13,24 @@ from mathutils import Vector
 
 import adult
 import body
+import sand
 import skeleton
 import suckers
+import swim
 from sculptkit import atlas, sea, studio, swimming
 
 SKIN = ("body", "arms")
 #: Color of the water when one looks up, level and down, as sRGB from 0 to 255, and how bright it is.
-WATER, BRIGHT = ((108, 184, 208), (26, 104, 146), (96, 146, 154)), 0.65
+WATER, BRIGHT = ((108, 184, 208), (26, 104, 146), (66, 126, 150)), 0.55
 #: The daylight that comes down through the surface: its height and direction in degrees, how strong it is, its color as
 #: red, green and blue light, and how many degrees of the sky it fills.
-DAY = {"height": 72, "direction": 150, "power": 1.4, "color": (0.62, 0.93, 1.0), "width": 75}
+DAY = {"height": 55, "direction": 165, "power": 2.0, "color": (0.62, 0.93, 1.0), "width": 45}
 #: The share of red, green and blue light that is lost on every meter from the animal to the camera, and how many meters
 #: of that count. Beyond them stands nothing but water. With a long way a blurred edge, which is half animal and half
 #: water, would get a green fringe.
 LOST, REACH = (0.32, 0.068, 0.033), 1.2
-#: How far the lamps stand from what they light at most, in m.
-AWAY = 0.25
+#: How far the lamps stand from what they light at most, in m. From closer by they would burn out the arms.
+AWAY = 0.5
 #: The finest grain of the skin: how far apart its creases are and how deep, in m.
 NET = (0.0004, 0.00003)
 #: How the skin shines: its roughness in the hollows and on top of the folds, and how much it mirrors. The last pair is
@@ -36,27 +38,31 @@ NET = (0.0004, 0.00003)
 SHINE = {"rough": (0.60, 0.45), "specular": 0.25, "shine": (0.12, 0.25)}
 #: The film of slime on it, which mirrors the lamps: how strong it is and how rough, first on most of the skin, where it
 #: makes a broad soft gleam, then on the lids and other rims, where it lies tight.
-SLIME = (0.32, 0.21), (0.50, 0.13)
-#: So many mm a black color cell would stand out from white skin. That breaks up the gleam.
-CELLS = 0.02
-#: Fine flakes in the water, see swimming.snow(): how many stand in a cubic meter in front of the cameras, how far that
-#: reaches and how many there are elsewhere, their sizes, how far they stay from the animal and from the lenses, the
-#: height of the way they keep free, and how far their cloud reaches. In m.
-SNOW = (30000, 0.45, 8000), (0.0002, 0.0008, 0.0025), (0.11, 0.05), 0.0, (0.06, 0.25, 0.22)
+SLIME = (0.38, 0.19), (0.56, 0.12)
+#: So many mm a black color cell would stand out from white skin, and from the film on it. That breaks up the gleam.
+CELLS = 0.02, 0.010
+#: The folds of the film are so many times as high as those of the skin.
+LEVEL = 0.7
+#: The color of the flecks in the water, as red, green and blue light, and how bright they are by themselves.
+FLECKS = (0.80, 0.84, 0.84), 0.6
 #: What a camera has unless CAMERAS says otherwise: the lens in mm, how bright the lamps are, their color as red, green
 #: and blue light, and where the main lamp and the weaker second one stand, to the side of the camera and above it in
 #: degrees.
 USUAL = {
-    "lens": 60, "power": 0.62, "color": (1.0, 0.97, 0.92), "aside": 34, "above": 26, "fill": (-30, 6), "blur": None,
+    "lens": 60, "power": 1.05, "color": (1.0, 0.97, 0.92), "aside": 34, "above": 26, "fill": (-30, 6), "blur": None,
 }  # fmt: skip
 #: The cameras of the .blend, which travel with the animal: the point looked at in m, the distance in m, and azimuth and
-#: elevation in degrees.
+#: elevation in degrees. "gliding" is meant for the pose of that name.
 CAMERAS = {
-    "suckers": ((0.044, -0.026, 0.009), 0.072, 52, -10, {"blur": 22}),
-    "crown": ((0.012, 0.0, 0.0), 0.27, 9, 5, {"blur": 11, "aside": 14, "above": 10}),
-    "face": ((-0.018, 0.012, 0.004), 0.20, 58, 5, {"blur": 16}),
-    "whole": ((0.030, 0.0, -0.004), 0.62, 62, 4, {"blur": 8}),
+    "gliding": ((0.050, -0.006, -0.004), 0.47, 44, 8, {"blur": 28, "aside": 42, "above": 40}),
+    "suckers": ((0.044, -0.026, 0.009), 0.072, 52, -10, {"blur": 22, "aside": 45, "above": 30}),
+    "crown": ((0.022, 0.0, 0.002), 0.30, -20, 14, {"blur": 40, "aside": 30, "above": 20}),
+    "face": ((-0.018, 0.012, 0.004), 0.20, 58, 5, {"blur": 16, "aside": 34, "above": 36}),
+    "side": ((0.033, 0.0, 0.005), 0.62, 90, 3, {"blur": 11, "aside": -30, "above": 48}),
+    "whole": ((0.055, -0.019, -0.028), 0.60, 38, 16, {"blur": 22, "aside": 48, "above": 42}),
 }
+#: The one that stands on the ground beside the pose "resting", counted from the ground below the mouth.
+RESTING = (0.012, -0.008, 0.036), 0.44, 54, 6, {"blur": 18, "aside": 44, "above": 40}
 
 
 def _slimy(material):
@@ -82,12 +88,19 @@ def _soft(name, folder, depth, size=NET):
     thin = adult.value("glow", "web")[1:] / 1000
     made = sea.soft_skin(name, color, relief, depth, (much, *np.divide(reach, 1000)), tuple(thin), size, **SHINE)
     studio.texture_node(made, studio.picture(folder / f"{name}_mujoco.jpg"), (-700, 650), "MuJoCo")
+    # The finest creases lie on the painted folds, and the cells on both. The film of slime fills the finest creases and
+    # levels the others.
     nodes, links = made.node_tree.nodes, made.node_tree.links
-    shader, cells = nodes["Principled BSDF"], nodes.new("ShaderNodeBump")
-    cells.invert, cells.inputs["Distance"].default_value = True, CELLS / 1000
-    links.new(shader.inputs["Base Color"].links[0].from_socket, cells.inputs["Height"])
-    links.new(shader.inputs["Normal"].links[0].from_socket, cells.inputs["Normal"])
-    for socket in ("Normal", "Coat Normal"):
+    shader = nodes["Principled BSDF"]
+    skin, painted = shader.inputs["Normal"].links[0].from_socket, shader.inputs["Base Color"].links[0].from_socket
+    folds, film = skin.node.inputs["Normal"].links[0].from_node, nodes.new("ShaderNodeBump")
+    links.new(folds.inputs["Height"].links[0].from_socket, film.inputs["Height"])
+    film.inputs["Distance"].default_value = LEVEL * folds.inputs["Distance"].default_value
+    for socket, under, high in (("Normal", skin, CELLS[0]), ("Coat Normal", film.outputs[0], CELLS[1])):
+        cells = nodes.new("ShaderNodeBump")
+        cells.invert, cells.inputs["Distance"].default_value = True, high / 1000
+        links.new(painted, cells.inputs["Height"])
+        links.new(under, cells.inputs["Normal"])
         links.new(cells.outputs[0], shader.inputs[socket])
     return _slimy(made)
 
@@ -137,49 +150,108 @@ def _small(name, folder):
     return _slimy(studio.skin_material(name, image, flesh=flesh, bleed=tuple(np.divide(reach, 1000)), **SHINE))
 
 
-def light_eyes(lamps, camera):
+def _alone(eyes, state):
+    """The eyes as a group for a lamp that lights only them, "INCLUDE", or all but them, "EXCLUDE"."""
+    name = f"{eyes.name}: {state.lower()}"
+    group = bpy.data.collections.get(name)
+    if group is None:
+        group = bpy.data.collections.new(name)
+        group.objects.link(eyes)
+        group.collection_objects[0].light_linking.link_state = state
+    return group
+
+
+def _twin(lamp, eyes, share):
+    """A weaker copy of a lamp that lights nothing but the eyes and is not mirrored in them."""
+    twin = lamp.copy()
+    twin.data = lamp.data.copy()
+    twin.data.energy *= share
+    twin.name, twin.visible_glossy = f"{lamp.name} of the eyes", False
+    twin.light_linking.receiver_collection = _alone(eyes, "INCLUDE")
+    studio.stage().objects.link(twin)
+    return twin
+
+
+def _eyes(moved=None):
+    """The middle of each eye in m and the way it looks, for the left one, 1, and the right one, -1. moved says how the
+    joints have moved each of them."""
+    places = {
+        side: (Vector(skeleton.EYE * (1, side, 1) / 1000), Vector(body.sight()[2] * (1, side, 1))) for side in (1, -1)
+    }
+    if moved is None:
+        return places
+    return {side: (moved[side] @ at, moved[side].to_3x3() @ look) for side, (at, look) in places.items()}
+
+
+def light_eyes(lamps, camera, places, start=(0.0, 0.0, 0.0)):
     """Light for the eyes, once the other lamps stand, because those leave the eyes out: they are so large that an eye
-    would mirror them as white discs. So each has a weaker twin here that lights nothing but the eyes and is not
-    mirrored. What an eye mirrors is one small lamp, a little above the middle of its front."""
-    side = 1 if camera[1] > 0 else -1
-    look = body.sight()[2] * (1, side, 1)
-    facing = Vector(look + np.array([0.10, 0.0, 0.24])).normalized()
-    alone = bpy.data.collections.get("lit eyes") or bpy.data.collections.new("lit eyes")
-    if not alone.objects:
-        alone.objects.link(lamps.eyes)
-    others = list(lamps.made)
-    lamps.glint(camera, Vector(skeleton.EYE * (1, side, 1)) / 1000, facing)
-    for lamp in others:
-        twin = lamp.copy()
-        twin.data = lamp.data.copy()
-        twin.data.energy *= 0.55
-        twin.name, twin.visible_glossy = f"{lamp.name} of the eyes", False
-        twin.light_linking.receiver_collection = alone
-        studio.stage().objects.link(twin)
-        lamps.made.append(twin)
+    would mirror them as white discs. So each has a twin here. What an eye mirrors is one small lamp, a little above the
+    middle of its front. places are those of _eyes(), and the camera is counted from start."""
+    at, look = places[1 if camera[1] > 0 else -1]
+    twins = [_twin(lamp, lamps.eyes, 0.55) for lamp in lamps.made]
+    lamps.glint(camera, at - Vector(start), (look + Vector((0.10, 0.0, 0.24))).normalized())
+    lamps.made.extend(twins)
 
 
-def sea_by_day():
-    """The water on all sides, the light in it, and the haze."""
+def sea_by_day(eyes):
+    """The water on all sides, the light in it, and the haze. The daylight, too, is mirrored by the skin but not by the
+    eyes."""
     sea.water(WATER, BRIGHT)
-    # The eyes do not mirror it. Under water they mirror next to nothing.
-    studio.sun(**DAY, name="day").visible_glossy = False
+    day = studio.sun(**DAY, name="day")
+    _twin(day, eyes, 1.0)
+    day.light_linking.receiver_collection = _alone(eyes, "EXCLUDE")
     sea.haze(LOST, REACH)
 
 
-def scenery(eyes, anchor=None, way=-0.67):
+def _camera(eyes, name, view, places, anchor=None, start=(0.0, 0.0, 0.0)):
+    """A camera and its lamps, and where it stands and which ways the right and the upper side of its picture point."""
+    target, *view, more = view
+    shot, target = USUAL | more, np.subtract(target, start)
+    camera = studio.camera(f"camera_{name}", target, *view, shot["lens"], shot["blur"], anchor)
+    turned, lamps = np.array(camera.rotation_euler.to_matrix()), sea.Lamps(eyes, AWAY)
+    lamps.beside(target, *view, shot["power"], shot["aside"], shot["above"], shot["fill"], shot["color"])
+    light_eyes(lamps, camera.location, places, start)
+    return camera, lamps, (np.add(camera.location, start), turned[:, 0], turned[:, 1])
+
+
+def sitting(armature):
+    """How the animal sits in the pose that it has now: points of its skin, and its eyes as in _eyes()."""
+    graph, points = bpy.context.evaluated_depsgraph_get(), []
+    for name in ("arms", "suckers"):
+        mesh = bpy.data.objects[name].evaluated_get(graph).data
+        points.append(np.empty(3 * len(mesh.vertices), np.float32))
+        mesh.vertices.foreach_get("co", points[-1])
+    bones = {1: "left_eye", -1: "right_eye"}
+    moved = {
+        k: armature.pose.bones[n].matrix @ armature.data.bones[n].matrix_local.inverted() for k, n in bones.items()
+    }
+    return np.concatenate(points).reshape(-1, 3), _eyes(moved)
+
+
+def scenery(eyes, anchor=None, start=(0.0, 0.0, 0.0), seat=None):
     """The water, the marine snow in it, and the cameras. Each of these has lamps of its own, as if a diver held it, and
-    they shine while it is the active one. All travel with the anchor. The last camera renders. way is that of one loop
-    of swimming."""
-    views = []
-    for i, (name, (target, *view, more)) in enumerate(CAMERAS.items()):
-        shot = USUAL | more
-        camera = studio.camera(f"camera_{name}", target, *view, shot["lens"], shot["blur"], anchor)
-        turned, lamps = np.array(camera.rotation_euler.to_matrix()), sea.Lamps(eyes, AWAY)
-        views.append((np.array(camera.location), turned[:, 0], turned[:, 1]))
-        lamps.beside(target, *view, shot["power"], shot["aside"], shot["above"], shot["fill"], shot["color"])
-        light_eyes(lamps, camera.location)
-        lamps.belong(camera, i, len(CAMERAS) - 1)
-    sea_by_day()
-    flakes = swimming.snow(views, way, *SNOW)
-    sea.snow(*flakes, way, range(-2, 3), (0.80, 0.84, 0.84), 0.6)
+    they shine while it is the active one. All travel with the anchor, which stands at start in the sculpture, in m. The
+    last camera renders.
+
+    seat is what sitting() gives for the pose on the ground. That gets a camera of its own, which does not travel, and
+    the sand is only there for this one."""
+    last, views = len(CAMERAS) - 1 + (seat is not None), []
+    if seat is not None:
+        skin, places = seat
+        ground = np.array([0, 0, -adult.value("movement", "floor")])
+        camera, lamps, view = _camera(eyes, "resting", (ground + RESTING[0], *RESTING[1:]), places)
+        there = set(studio.stage().objects)
+        dense, sizes, clear, space = (
+            adult.value("movement", name) for name in ("snow", "snow_size", "snow_clear", "snow_space")
+        )
+        flecks = swimming.snow([view], swim.loop_way(), dense, sizes, clear, ground[2] + 0.03, space)
+        sea.snow(*flecks, swim.loop_way(), (0,), *FLECKS)
+        lamps.made += [obj for obj in studio.stage().objects if obj not in there]
+        lamps.made += sand.ground(skin, ground[2], LOST, REACH)
+        lamps.belong(camera, 0, last)
+    for name, view in CAMERAS.items():
+        camera, lamps, view = _camera(eyes, name, view, _eyes(), anchor, start)
+        lamps.belong(camera, len(views) + (seat is not None), last)
+        views.append(view)
+    sea_by_day(eyes)
+    sea.snow(*swim.snow(views), swim.loop_way(), range(-1, 3), *FLECKS)

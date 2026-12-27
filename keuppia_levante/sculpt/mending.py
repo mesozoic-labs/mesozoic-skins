@@ -11,8 +11,9 @@ from scipy.sparse.csgraph import breadth_first_order, minimum_spanning_tree
 
 from sculptkit import surface
 
-#: A tunnel that is longer round than this, in mm, is no accident of the grid. Edges shorter than CRUMB are.
-TINY, CRUMB = 4.0, 0.1
+#: A tunnel that is longer round than this, in mm, is no accident of the grid. Edges shorter than CRUMB are. A triangle
+#: with a smaller area than SLIVER, in mm2, is only a line.
+TINY, CRUMB, SLIVER = 4.0, 0.1, 1e-4
 
 
 def _spanning(pairs, long, count):
@@ -97,7 +98,8 @@ def _around(f, some):
 
 def _merge(v, f, at, a, b, place):
     """Merge the ends a and b of an edge at a place, unless the skin would grow together elsewhere or a triangle turn
-    over. Returns whether it was done. v, f and the triangles at each vertex change, and those that vanish become -1."""
+    over, which one that is only a line cannot. Returns whether it was done. v, f and the triangles at each vertex
+    change, and those that vanish become -1."""
     both, rest = at[a] & at[b], list(at[a] ^ at[b])
     one, two = (set(f[list(at[c])].ravel().tolist()) - {a, b} for c in (a, b))
     if len(one & two) != len(both):
@@ -105,7 +107,7 @@ def _merge(v, f, at, a, b, place):
     old = v[f[rest]]
     new = np.where(np.isin(f[rest], (a, b))[..., None], place, old)
     before, after = (np.cross(c[:, 1] - c[:, 0], c[:, 2] - c[:, 0]) for c in (old, new))
-    if ((before * after).sum(1) <= 0).any():
+    if (((before * after).sum(1) <= 0) & (np.linalg.norm(before, axis=1) > 2 * SLIVER)).any():
         return False
     v[a] = place
     for t in both:
@@ -124,10 +126,10 @@ def _rest(v, f):
     return surface.keep(v, f, np.isin(np.arange(len(v)), f))
 
 
-def without_crumbs(v, f):
-    """The mesh with the ends of its very short edges merged. Open borders stay as they are."""
+def _merged(v, f, some):
+    """The mesh with the ends of the very short edges of some triangles merged. Open borders stay as they are."""
     v, f = v.copy(), f.copy()
-    edge = np.unique(np.sort(np.vstack([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]]), axis=1), axis=0)
+    edge = np.unique(np.sort(np.vstack([some[:, [0, 1]], some[:, [1, 2]], some[:, [2, 0]]]), axis=1), axis=0)
     edge = edge[~np.isin(edge, np.concatenate([[-1], *surface.loops(f)])).any(1)]
     long = np.linalg.norm(v[edge[:, 0]] - v[edge[:, 1]], axis=1)
     edge = edge[np.argsort(long)][: (long < CRUMB).sum()]
@@ -136,6 +138,25 @@ def without_crumbs(v, f):
         if a in at and b in at and np.linalg.norm(v[a] - v[b]) < CRUMB:
             _merge(v, f, at, a, b, 0.5 * (v[a] + v[b]))
     return _rest(v, f)
+
+
+def without_crumbs(v, f):
+    """The mesh with the ends of all its very short edges merged."""
+    return _merged(v, f, f)
+
+
+def lines(v, f):
+    """Which triangles are only lines."""
+    return np.linalg.norm(np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]]), axis=1) < 2 * SLIVER
+
+
+def without_lines(v, f):
+    """The mesh without such triangles, which mesh.unfold() leaves in narrow corners."""
+    count = 0
+    while len(f) != count:
+        count = len(f)
+        v, f = _merged(v, f, f[lines(v, f)])
+    return v, f
 
 
 def evened(v, f, shortest, longest, error):

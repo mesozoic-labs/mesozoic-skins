@@ -7,6 +7,8 @@ with the falling blocks, and many orders and turns are tried.
 
 import numpy as np
 from numba import njit
+from scipy.sparse import coo_matrix
+from scipy.sparse.csgraph import connected_components
 
 from sculptkit.atlas import covered
 
@@ -84,9 +86,18 @@ def _search(tries, seed, pieces, ways, columns, wide, start, count, low, high):
     return best, kept
 
 
-def packed(uv, label, gap=0.002, tries=20000, seeds=4):
+def islands(uv):
+    """Which triangles lie flat in one piece: a number for each."""
+    corner = np.unique(uv.reshape(-1, 2).round(6), axis=0, return_inverse=True)[1].ravel()
+    some, count = np.repeat(np.arange(len(uv)), 3), len(uv) + corner.max() + 1
+    joined = coo_matrix((np.ones(len(some), bool), (some, len(uv) + corner)), (count, count))
+    return connected_components(joined, directed=False)[1][: len(uv)]
+
+
+def packed(uv, gap=0.002, tries=20000, seeds=4):
     """The pieces of an image pushed together. uv, (triangles, 3, 2), are the pieces lying anywhere, each in its right
-    size, label names the piece of each triangle, and gap is the space between them as a share of the image."""
+    size, and gap is the space between them as a share of the image."""
+    label = islands(uv)
     names, pieces = np.unique(label), []
     for name in names:
         p = uv[label == name].reshape(-1, 2).astype(float)

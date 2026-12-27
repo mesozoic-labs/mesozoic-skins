@@ -37,7 +37,7 @@ class Hide(Field):
         d = self.web.joined(points, body.smallest(d, arm, crown.FLOW), arm)
         close = np.flatnonzero(np.abs(d) < 16)
         p = points[close]
-        soft = body.uneven(p) + body.flat_end(p) + body.rims(p) + body.fold(p) + body.rolled(p)
+        soft = body.softened(p)
         lower, wall, below = body.opened(p, closed[close] + soft, lifted[close])
         shut = d[close] + soft
         d[close] = shut + lower
@@ -158,8 +158,10 @@ def mended(v, f):
     v, f = mending.evened(v, f[~beyond], *RING)
     v, f = mending.without_crumbs(*mending.without_tunnels(v, f))
     # Where a gap ends, as at the bottom of the pocket behind the edge of the mantle, triangles lie folded over each
-    # other.
-    return mesh.unfold(v, f, passes=24), f
+    # other. Unfolding draws a few of them out to mere lines.
+    for passes in (24, 8):
+        v, f = mending.without_lines(mesh.unfold(v, f, passes=passes), f)
+    return v, f
 
 
 @dataclass

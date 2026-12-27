@@ -4,6 +4,7 @@ build/keuppia_levante, which git ignores.
 python make.py form OUT     sculpt the animal and measure it      OUT/form.npz
 python make.py skin OUT     lay the skin out flat and paint it    OUT/skin.npz, OUT/textures/
 python make.py rig OUT      joints, a loop of swimming, a sweep   OUT/bones.xml, OUT/rig.npz, OUT/swim.npz
+python make.py blend OUT    skin, joints and stage in one file    OUT/animal.blend
 
 After exporting OUT/animal.blend with tools/export_skin.py:
 
@@ -15,6 +16,7 @@ The first build after a fresh checkout compiles the kit's functions and may diff
 """
 
 import os
+import re
 import sys
 from pathlib import Path
 
@@ -56,6 +58,11 @@ def make_skin(options, say):
 
 
 SPECIES = "keuppia_levante"
+#: The bones that the .blend shows together: how their names look, and whether one sees them when it is opened.
+GROUPS = {
+    "Arms": ("_arm_", True), "Fins": ("_fin(_tip)?$", True), "Eyes and funnel": ("_eye$|^funnel_[12]$", True),
+    "Mantle and head": ("^(mantle|head)(_[123]|_rear|_front)?$", True), "Helpers": ("", False),
+}  # fmt: skip
 
 
 def make_rig(options, say):
@@ -72,6 +79,44 @@ def make_rig(options, say):
         options.out, model, motion, swim.loop_way(), SPECIES, "adult, 32 cm long", "swim",
         along=rigging.along, together=groups, fps=swim.FPS,
     )  # fmt: skip
+
+
+def make_blend(options, say):
+    import bpy
+
+    import build_starter
+    import rigging
+    import skeleton
+    import stage
+    import swim
+    from sculptkit import build, rig, studio
+
+    form, skin = (steps.load(options.out / f"{name}.npz") for name in ("form", "skin"))
+    bodies = list(rigging.bones())
+    weights = rigging.everything(form, bodies)
+    say("weights")
+    armature, meta, table = build.start(options.out / "rig.npz", (form["hide_v"] / 1000, weights["hide"]))
+    for name, part in stage.animal(form, skin, options.out / "textures", bpy.data.collections["Skin"]).items():
+        # The skin is cut into two meshes, one for each large image.
+        rows = weights["hide"][np.unique(skin[f"{name}_f"])] if name in stage.SKIN else weights[name]
+        build.bind(part, rows, bodies, armature)
+    build.whole_skin(form["hide_v"] / 1000, form["hide_f"], weights["hide"], bodies, armature)
+    for bone in armature.data.bones:
+        name = next(name for name, (pattern, _) in GROUPS.items() if re.search(pattern, bone.name))
+        group = armature.data.collections.get(name) or armature.data.collections.new(name)
+        group.assign(bone)
+        group.is_visible = GROUPS[name][1]
+    # The poses of the display model, one in each frame.
+    model = rig.load(options.out / "bones.xml")
+    names, stills = zip(*swim.stills(model))
+    build_starter.key_poses("poses", meta, table, armature, *rig.frames(model, stills))
+    scene = studio.cycles((1920, 1080), 128)
+    scene.cycles.use_adaptive_sampling, scene.cycles.adaptive_threshold = True, 0.03
+    scene.frame_set(1 + names.index("resting"))
+    seat, start = stage.sitting(armature), skeleton.bodies()["mantle"][1] * (1, 1, 0) / 1000
+    stage.scenery(bpy.data.objects["eyes"], studio.follow(armature, "mantle"), start, seat)
+    say("meshes and stage")
+    build.finish(options.out / "animal.blend", armature, meta, table)
 
 
 def make_model(options, say):
@@ -93,7 +138,7 @@ def make_model(options, say):
     build.display_model(options.pack, options.out / "swim.npz", write)
 
 
-STEPS = {"form": make_form, "skin": make_skin, "rig": make_rig, "model": make_model}
+STEPS = {"form": make_form, "skin": make_skin, "rig": make_rig, "blend": make_blend, "model": make_model}
 
 if __name__ == "__main__":
     steps.run(__doc__, STEPS, SKIN)

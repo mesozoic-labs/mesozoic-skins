@@ -14,15 +14,16 @@ from sculptkit import cups
 from sculptkit.surface import step
 
 #: Vertices along each face of a ring and round its two edges, and rows between the foot and the round tip, and on that.
-FACE, BEND, ROWS, ROUND = 17, 13, 15, 9
+FACE, BEND, ROWS, ROUND = 21, 13, 15, 9
 #: The foot: how high it reaches on the fin, and how far it spreads on the skin beside the faces and at both ends, in
 #: mm.
 HIGH, BESIDE, ENDS = 3.0, 3.8, 5.0
 #: It rises from the skin like a quarter of an ellipse, in rows at these angles.
-BOWS = np.deg2rad([0, 10, 22, 35, 48, 60, 72, 90])
-#: Farther out it lies flush on the skin and ends beneath it, so that no edge shows: how far out in shares of its
-#: breadth, and how high in mm.
-FLUSH = np.array([(0.8, -0.9), (1.55, -0.25), (1.38, -0.025), (1.18, 0.006), (1.0, 0.012)])
+BOWS = np.deg2rad([19, 28, 38, 49, 60, 73, 90])
+#: Its lowest row leads out over the skin and dives into it, and three rows lie beneath, as a flush foot would flicker
+#: through the skin: how far out from that row and how high, in mm. The two skins cross at 15 degrees or so, but the
+#: long faces on both sides of the crossing keep the shading there nearly level.
+SKIRT = np.array([(0.8, -1.0), (3.4, -0.5), (3.0, -0.12), (1.4, -0.03), (1.0, 0.08)])
 #: Soft edges are nowhere straight: a little hollow near the root and full toward the tip. Share of the length, and how
 #: far the front and the rear edge lie outside the straight ones, in mm.
 SOFT = np.array([(0.0, 0.0, 0.0), (0.3, -0.6, -0.55), (0.55, 0.0, 0.1), (0.78, 0.3, 0.35), (1.0, 0.0, 0.1)])
@@ -143,6 +144,11 @@ def _rings(t, side):
     return ring * mirror, face * mirror
 
 
+def _evened(ring):
+    """The vertices of a ring, each drawn halfway to the middle of its two neighbors."""
+    return 0.5 * ring + 0.25 * (np.roll(ring, 1, 0) + np.roll(ring, -1, 0))
+
+
 def one(skin, side):
     """One fin on a cups.Skin: vertices, triangles, and how far out each vertex lies as a share of the length."""
     fine = np.linspace(-0.4, 1, 300)
@@ -150,14 +156,13 @@ def one(skin, side):
     many, around = p.shape[:2]
     high, normal = skin.gap(p[:150].reshape(-1, 3), k=12)
     high, normal = high.reshape(150, around), normal.reshape(150, around, 3)
-    rise = np.concatenate([FLUSH[:, 1], HIGH * (1 - np.cos(BOWS))[1:]])
-    spread = np.concatenate([FLUSH[:, 0], 1 - np.sin(BOWS)[1:]])
-    start = np.empty(around)
+    rise, spread = HIGH * (1 - np.cos(BOWS)), 1 - np.sin(BOWS)
+    start, outward = np.empty(around), np.empty((around, 3))
     foot = np.empty((len(rise), around, 3))
     share = np.empty((len(rise), around))
     for j in range(around):
         up = np.maximum.accumulate(high[:, j] + 1e-6 * np.arange(150))
-        for i, level in enumerate(rise):
+        for i, level in list(enumerate(rise))[::-1]:
             t = np.interp(level, up, fine[:150])
             at = np.array([np.interp(t, fine, p[:, j, c]) for c in range(3)])
             n = np.array([np.interp(t, fine[:150], normal[:, j, c]) for c in range(3)])
@@ -165,8 +170,18 @@ def one(skin, side):
             way -= (way @ n) * n
             way /= np.linalg.norm(way)
             wide = BESIDE + (ENDS - BESIDE) * way[0] ** 2
-            foot[i, j], share[i, j] = at + spread[i] * wide * way, t
+            foot[i, j], share[i, j], outward[j] = at + spread[i] * wide * way, t, way
         start[j] = np.interp(rise[-1], up, fine[:150])
+    # Vertices crowd beside the edges of the fin. Farther down they spread evenly, or they would cross on their way out.
+    for i in range(len(rise)):
+        for _ in range(len(rise) - 1 - i):
+            foot[i] = _evened(foot[i])
+    for _ in range(len(rise)):
+        outward = _evened(outward)
+    outward /= np.linalg.norm(outward, axis=1, keepdims=True)
+    foot = np.concatenate([foot[0] + SKIRT[:, :1, None] * outward, foot])
+    share = np.concatenate([np.repeat(share[:1], len(SKIRT), 0), share])
+    rise = np.append(SKIRT[:, 1], rise)
     for _ in range(3):
         off, n = skin.gap(foot.reshape(-1, 3), k=12)
         foot += ((np.repeat(rise, around) - off)[:, None] * n).reshape(foot.shape)
@@ -191,7 +206,7 @@ def one(skin, side):
     ])  # fmt: skip
     bottom = v[0].mean(0, keepdims=True)
     off, n = skin.gap(bottom, k=12)
-    v = np.vstack([v.reshape(-1, 3), bottom + (FLUSH[0, 1] - off)[:, None] * n, v[-1].mean(0)])
+    v = np.vstack([v.reshape(-1, 3), bottom + (SKIRT[0, 1] - off)[:, None] * n, v[-1].mean(0)])
     # On the left the rings go round the other way.
     return v, f if side < 0 else f[:, ::-1], np.clip(np.append(share.ravel(), [0, 1]), 0, 1)
 

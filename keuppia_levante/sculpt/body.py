@@ -234,3 +234,8 @@ def flat_end(points):
     long = adult.value("body", "flat_end")
     back = step(z, 2, 9) * (1 - step(np.abs(y), 9, 17))
     return 0.45 * back * step(x, -128, -123) * (1 - step(x, -128 + 0.7 * long, -128 + 1.5 * long))
+
+
+def softened(points):
+    """How much deeper the skin of mantle and head lies than their plain outline, by all that makes it look soft."""
+    return uneven(points) + flat_end(points) + rims(points) + fold(points) + rolled(points)
