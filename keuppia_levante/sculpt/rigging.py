@@ -52,12 +52,12 @@ SHARE = 0.57
 #: Without that a knob would be left there. And where it runs out at the head, which stays as wide as it is.
 TAIL, TIP, NECK = (-128, -100), 0.5, (-40, -24)
 #: The edge of the mantle lifts off the head over so many mm behind it: the inside of its wall as deep as the pocket
-#: goes, the outside over a longer way, so that it widens like a bell and not like a collar.
-EDGE, BELL = (-13, -1), (-26, -1)
-#: The two halves of the edge pass into each other in the middle of the belly, and from its widest place on each side
-#: the gap narrows again like a lens, until it ends where head and mantle are one skin: from where to where, in degrees
-#: from that middle. HELD is the share of such a place that the two bodies take.
-HALVES, ENDS, HELD = (-30, 30), (body.SHUT[0] - 30, body.SHUT[0]), 0.4
+#: goes, the outside over a longer way and ever more toward the edge, by this power, so that it flares like a bell.
+EDGE, BELL, FLARE = (-13, -1), (-40, -1), 1.7
+#: The two halves of the edge pass into each other in the middle of the belly. From beside the funnel on the gap runs
+#: out in one long curve, until it ends where head and mantle are one skin: from where to where, in degrees from that
+#: middle. A shorter one would lift a flat flap with a corner. HELD is the share of such a place that both bodies take.
+HALVES, ENDS, HELD = (-30, 30), (30, body.SHUT[0]), 0.4
 #: The edge goes out in this direction, in degrees from straight down.
 OUTWARD = 45
 #: The skin of the funnel follows its two joints. They reach this far, as a share of the way between them, and its root
@@ -101,14 +101,16 @@ def _wall_size():
     return dict(zip(WALLS, np.repeat([wide.max(), tall.max()], 2)))
 
 
-def breath(factor):
-    """How far the walls slide, in meters, for a mantle that is so many times as wide and as high as at rest."""
+def breath(wide, back=None, belly=None):
+    """How far the walls slide, in meters, for a mantle that is so many times as wide as at rest. It is as many times
+    as high, unless back and belly say something else, because it sags on the ground."""
+    shares = dict(zip(WALLS, (wide, wide, back or wide, belly or wide)))
     out = {
-        f"{name}_{wall}_breath": (factor - 1) * size / SHARE / 1000
+        f"{name}_{wall}_breath": (shares[wall] - 1) * size / SHARE / 1000
         for name in WALLED
         for wall, size in _wall_size().items()
     }
-    return out | {f"{name}_breath": (factor - 1) * _riding(name)[1] / 1000 for name in ("left_fin", "right_fin")}
+    return out | {f"{name}_breath": (wide - 1) * _riding(name)[1] / 1000 for name in ("left_fin", "right_fin")}
 
 
 def _riding(name):
@@ -440,7 +442,8 @@ def _free_wall(p):
     outer = step(closed, -0.7, -0.2)
     # Behind the pocket only the outside is left of that wall.
     own = np.maximum(1 - step(np.abs(off), 0.15, 0.45), outer * (1 - step(ahead, -12, -8)))
-    return own, outer * step(ahead, *BELL) + (1 - outer) * step(ahead, *EDGE), angle * np.sign(p[:, 1])
+    flare = np.clip((ahead - BELL[0]) / (BELL[1] - BELL[0]), 0, 1) ** FLARE
+    return own, outer * flare + (1 - outer) * step(ahead, *EDGE), angle * np.sign(p[:, 1])
 
 
 def _give(out, some, source, taken):
@@ -487,12 +490,12 @@ def _add_walls(v, out, column):
 
 def _add_edge(v, out, column):
     """The free edge of the mantle lifts off the head."""
-    some = np.flatnonzero((v[:, 0] > -66) & (v[:, 0] < -26))
+    some = np.flatnonzero((v[:, 0] > -80) & (v[:, 0] < -26))
     own, lift, angle = _free_wall(v[some])
     held = HELD * own * lift * (1 - step(np.abs(angle), *ENDS))
     left = step(angle, *HALVES)
     # The walls keep their share, so that the edge follows the squeeze as before.
-    trunk = np.ix_(some, [column[name] for name in ("mantle", "head_rear", "head")])
+    trunk = np.ix_(some, [column[name] for name in ("mantle_1", "mantle", "head_rear", "head")])
     out[trunk] *= (1 - held / np.maximum(out[trunk].sum(1), held + 1e-9))[:, None]
     out[some, column["mantle_edge_left"]] += held * left
     out[some, column["mantle_edge_right"]] += held * (1 - left)

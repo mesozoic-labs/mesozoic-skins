@@ -1,4 +1,4 @@
-"""How it swims and how it sits: with gentle jets, the mantle ahead and the arms trailing in a slim bundle, and in some
+"""How it swims and how it sits: with gentle jets, the mantle ahead and the arms trailing in a loose fan, and in some
 poses that living octopuses take on the ground.
 
 Nobody has seen this animal move. The jets are timed on living octopuses and scaled to its size, all of it under
@@ -29,6 +29,8 @@ CAMERAS = {
 AHEAD = (-0.2, 0.14, 0.066), (-0.555, -0.832, 0), (0.211, -0.14, 0.967)
 GROUND = (0.224, 0.267, 0.151), (-0.82, 0.572, 0), (-0.319, -0.457, 0.83)
 PAIRS = {"left": 1, "right": -1}
+#: How far an arm on the ground has tipped onto its side at which of its sections, as a share of what its end does.
+TIPS = [1, 4, 8], [0, 0.29, 1]
 
 
 def _number(name):
@@ -124,12 +126,12 @@ def fins(root, tip, twist=0.0, fold=0.0, side=1):
 
 def _beat(now, side):
     """One soft beat of a fin with every jet."""
-    late, apart, larger = _number("fins_differ")
+    late, (apart, larger) = _number("fin_wave"), _number("fins_differ")
     phase, size = now.phase + 0.5 * side * apart, now.strong * (1 + 0.5 * side * larger)
     root, tip = _cycle("fin_root"), _cycle("fin_tip")
     # The animal swims mantle first. So the edge toward the arms trails and does everything later.
     behind = tip(phase - 0.5 * late) - tip(phase + 0.5 * late)
-    return fins(size * root(phase), size * tip(phase), 0.5 * size * behind, 0 * phase, side)
+    return fins(size * root(phase), size * tip(phase), size * behind, 0 * phase, side)
 
 
 def places(name):
@@ -168,49 +170,74 @@ def laid(name, goals, held=None, backs=None):
     return out
 
 
+def _apart(now, name, along):
+    """How far an arm runs from the middle of the bundle, in mm, and in which direction round it, in radians from the
+    back, for every moment and every place along it."""
+    way, phase, side = now.way[:, None], now.phase[:, None], PAIRS[name.split("_")[0]]
+    around, wider, own = _number("arms_differ")[name]
+    (outer, inner, *halves), (ring, slowly, start, *turned) = _number("bundle_halves"), _number("bundle_turned")
+    at, shut, open_ = _number("bundle").T
+    shut, open_ = (np.interp(along, at, wide) for wide in (shut, open_))
+    # The arms close with the jet and open while the mantle fills, the tips last. A strong jet opens them farther.
+    half = _number("fan")[:, 1]
+    spread = (_cycle("fan")(phase - _number("arm_late") * along) - half.min()) / np.ptp(half)
+    far = shut + (open_ - shut) * spread * 0.5 * (1 + now.strong[:, None])
+    # Near the mouth they stand as they are sculpted. Behind the web some keep closer to the middle than others, and
+    # those of each side draw together.
+    behind = step(along, *halves)
+    far = far * (1 + (wider - 1) * behind)
+    draw = np.interp(around, [22.5, 67.5, 112.5, 157.5], [outer, inner, -inner, -outer])
+    turn = around + draw * behind + side * step(along, *turned) * (ring + slowly * wave(way, 1, start))
+    # A push runs down each arm as a wave, and every arm drifts a little on its own, less while the jet draws it tight.
+    # That takes it only outward, away from the others. The base has to follow the head.
+    (swing, slow), drifts = _number("arm_wave"), _number("arm_drift")
+    loose = along**1.5 * (1 - _number("arm_tight") * (1 - np.clip(spread, 0, 1)))
+    out = swing * wave(phase - slow * along, 1, 0.25 - 0.4 * own)
+    for many, (mm, degrees) in enumerate(drifts, 1):
+        out = out + mm * wave(many * way - 0.25 * along, 1, 0.25 - many * own - 0.37 * (many - 1))
+        turn = turn + degrees * along * wave(way, many, -0.05 - many * own)
+    room = swing + sum(mm for mm, _ in drifts)
+    return far + loose * 0.5 * (room + out), np.radians(turn)
+
+
+def _curl(way, name, along):
+    """How far the sections of an arm turn aside, in radians for every moment. Most tips curl up once in a loop, each at
+    its own time, hold for a while, and let go again."""
+    middle, long, begins, most, _ = _number("curls")[name]
+    stays, up, down = _number("curl_course")
+    time = (way[:, None] - middle + 0.5) % 1 - 0.5
+    much = step(time, -long / 2, (up - 0.5) * long) * (1 - step(time, (0.5 - down) * long, long / 2))
+    place = np.clip((0.5 * (along[1:] + along[:-1]) - begins) / (1 - begins), 0, 1)
+    return np.radians(most) * place**1.3 * (stays + (1 - stays) * much)
+
+
 def _bundle(now, name):
     """The directions of the sections of an arm that trails, for every moment: (moments, sections, 3).
 
     All arms lie round one middle line. It bends from the axis of the body into the path, and it sways, ever later
-    toward its end. The arms close round it with the jet and loosen while the mantle fills, the tips last.
+    toward its end. Round it they open and close like a fan, and each one has some movement of its own.
     """
-    way, phase = now.way[:, None], now.phase[:, None]
-    along, many = places(name) / skeleton.arms()[name].length, len(_number("jets"))
-    around, wider, own = _number("arms_differ")[name]
-    late, (swing, slow), (drift, round_) = _number("arm_late"), _number("arm_wave"), _number("arm_drift")
-    at, shut, open_ = _number("bundle").T
-    shut, open_ = (np.interp(along, at, wide) for wide in (shut, open_))
-    fan = _cycle("fan")
-    least, most = _number("fan")[:, 1].min(), _number("fan")[:, 1].max()
-    spread = (fan(phase - late * along) - least) / (most - least)
-    far = shut + wider * (open_ - shut) * spread
-    # A push runs down each arm as a wave, and every arm drifts a little on its own. That takes it only outward, away
-    # from the others. The base has to follow the head.
-    loose = along**1.5
-    own_wave = 0.5 + 0.5 * np.sin(2 * np.pi * (phase - slow * along + 0.4 * own))
-    far = far + loose * (swing * own_wave + drift * (0.5 + 0.5 * np.sin(2 * np.pi * (way - 0.25 * along + own))))
-    turn = around + round_ * along * np.sin(2 * np.pi * (way + own + 0.3))
-    # The whole ring is turned as well. So from the side the arms of one half fill the slots between those of the other.
-    side, (ring, slowly, start, *where) = PAIRS[name.split("_")[0]], _number("bundle_turned")
-    turn = np.radians(turn + side * step(along, *where) * (ring + slowly * wave(way, 1, start)))
+    phase, side, many = now.phase[:, None], PAIRS[name.split("_")[0]], len(_number("jets"))
+    along, slow = places(name) / skeleton.arms()[name].length, _number("arm_wave")[1]
+    far, turn = _apart(now, name, along)
     out = np.stack([side * np.sin(turn), np.cos(turn)], -1)
     # The path as the head sees it: the arms stream away from the way it goes. No two of them are equally long, but at
     # the same distance from the mouth the middle line has to be the same for all.
     ahead = np.radians(np.stack([-now.yaw - now.swing, now.pitch + now.nod - sum(_number("crown_up"))], -1))[:, None]
     share, long = places(name) / skeleton.USUAL, np.diff(places(name))[:, None]
     into = step(0.5 * (share[1:] + share[:-1]), *_number("into_path"))[:, None]
-    line = np.concatenate([np.zeros((len(way), 1, 2)), np.cumsum(ahead * into * long, 1)], 1)
+    line = np.concatenate([np.zeros((len(phase), 1, 2)), np.cumsum(ahead * into * long, 1)], 1)
     line = line + np.stack([
         sum(size * share**1.5 * wave((phase - slow * share) / many, times, start) for size, times, start in swings)
         for swings in _number("bundle_sways").values()
     ], -1)  # fmt: skip
     aside = np.diff(line + far[..., None] * out, axis=1) / long
     goals = np.concatenate([np.sqrt(np.maximum(1 - (aside**2).sum(-1, keepdims=True), 0.05)), aside], -1)
-    if name in _number("hooks"):
-        # Two of the tips are lightly hooked outward.
-        hook = np.radians(_number("hooks")[name]) * (0.8 + 0.2 * np.sin(2 * np.pi * (way + own)))
-        away = np.concatenate([0 * goals[..., :1], out[:, 1:]], -1)
-        goals = np.cos(hook)[..., None] * goals + np.sin(hook)[..., None] * away
+    if name in _number("curls"):
+        curl = _curl(now.way, name, along)
+        toward = 0.5 * (turn[:, 1:] + turn[:, :-1]) + np.radians(_number("curls")[name][-1])
+        away = np.stack([0 * toward, side * np.sin(toward), np.cos(toward)], -1)
+        goals = np.cos(curl)[..., None] * goals + np.sin(curl)[..., None] * away
     return goals / np.linalg.norm(goals, axis=-1, keepdims=True)
 
 
@@ -266,6 +293,8 @@ def _spread(pose, name):
     lean = wide * np.minimum(late, lean[6]) + tight * np.maximum(late - lean[6], 0)
     first, next_ = adult.value("arms", "first")
     around = first + next_ * (int(name[-1]) - 1) + apart + swirl * (count / 13) ** 2
+    if "around" in pose:
+        around = around + pose["around"][name]
     return laid(name, _leaning(name, lean, around))
 
 
@@ -279,7 +308,7 @@ def _seated(pose, name, held):
         goals.append((end - now) / np.linalg.norm(end - now))
         now = now + step_ * goals[-1]
     # The suckers look down. Toward the tip an arm lies on its side, and its suckers are on the outside of the coil.
-    up, tipped = np.array([0, 0, 1.0]), np.radians(pose["tipped"][name]) * np.interp(np.arange(14), [5, 9], [0, 1])
+    up, tipped = np.array([0, 0, 1.0]), np.radians(pose["tipped"][name]) * np.interp(np.arange(14), *TIPS)
     left = np.cross(up, goals)
     left /= np.linalg.norm(left, axis=1, keepdims=True)
     return laid(name, np.array(goals), held, np.cos(tipped)[:, None] * up + np.sin(tipped)[:, None] * left)
@@ -288,19 +317,25 @@ def _seated(pose, name, held):
 def _posed(model, data, pose):
     """The joint positions of a named pose."""
     wide, left, right, mouth = pose["breath"]
-    joints = rigging.breath(wide) | rigging.gape(left, right) | rigging.lips(mouth) | pose["trunk"]
+    joints = rigging.breath(wide, *pose.get("sags", ())) | rigging.gape(left, right) | rigging.lips(mouth)
+    joints |= pose["trunk"]
+    for name, fin in pose.get("fins", {}).items():
+        joints |= fins(*fin, PAIRS[name])
     down = [pose["trunk"].get(f"{name}_nod", 0) for name in ("head_rear", "head", "head_front")]
     joints |= level(pose["pitch"] + sum(down[:2]))
-    held, seated = rig.turn("y", pose["pitch"] + sum(down)), "ends" in pose
+    turned, middle, seated = rig.turn("y", pose["pitch"]), swimming.middle(model), "ends" in pose
+    # Arms on the ground lie where they lie, however the head has turned and tipped. So first the trunk alone.
+    swimming.placed(model, data, joints, turned, middle)
+    held = data.body("head_front").xmat.reshape(3, 3).copy()
     for name in skeleton.ARMS:
         joints |= _seated(pose, name, held) if seated else _spread(pose, name)
-    q = swimming.placed(model, data, joints, rig.turn("y", pose["pitch"]), swimming.middle(model))
+    q = swimming.placed(model, data, joints, turned, middle)
     if seated:
         # The mouth, where the frame of the last joint of the head began, stands over the middle of the floor.
         mujoco.mj_kinematics(model, data)
         head = data.body("head_front")
         mouth = head.xpos - head.xmat.reshape(3, 3) @ skeleton.bodies()["head_front"][1] / 1000
-        q[:3] += (0, 0, pose["mouth_high"] / 1000 - _number("floor")) - mouth
+        q[:3] += (0, 0, (pose["mouth_high"] - _number("sinks")) / 1000 - _number("floor")) - mouth
     return q
 
 
