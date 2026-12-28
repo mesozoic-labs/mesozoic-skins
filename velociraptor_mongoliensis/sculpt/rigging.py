@@ -12,7 +12,7 @@ from scipy.spatial import cKDTree
 
 import legs
 from adult import FINGERS, FOOT, FOREARM, HAND, JOINTS, SHANK, THIGH, TOES, UPPER_ARM, along, number
-from sculptkit import surface
+from sculptkit import joints, surface
 from sculptkit.field import Field
 from sculptkit.surface import from_segments, step
 from skeleton import TOE_BONES
@@ -75,19 +75,6 @@ def _fold(p, at, one, other, opens, closes, core):
     angle = np.degrees(np.arctan2(y, x)) % 360
     share = np.maximum(step(angle, *opens) * (1 - step(angle, *closes)), step(angle - 360, *opens))
     return 0.5 + (share - 0.5) * step(np.hypot(x, y), 0, core)
-
-
-def _away(p, places, radius):
-    """How far places lie outside a limb that is as thick as given around a line."""
-    places = np.asarray(places, float)
-    return (from_segments(p, places[:-1], places[1:])[0] - np.asarray(radius)).min(1)
-
-
-def _near(p, lines, soft):
-    """How much each of several limbs that lie close together counts at each place. lines are (places, radii)."""
-    away = np.array([_away(p, *line) for line in lines])
-    share = np.exp((away.min(0) - away) / soft)
-    return share / share.sum(0)
 
 
 def _past(p, at, one, other, back, front):
@@ -175,7 +162,7 @@ def arm(p, bones):
     fore = np.maximum(fore, step(FOREARM.share(q), 0.6, 1.05))
     hand = fore * _turn(q, JOINTS["wrist"], FOREARM.a - FOREARM.b, HAND.along * 100, 0.5, 8)
     one, two, three = (HAND(FINGERS[k]) for k in (1, 2, 3))
-    first = _near(q, [(one[1:], 6.5), (two, 7.5), (three, 7.5)], 2.5)[0]
+    first = joints.among(q, [(one[1:], 6.5), (two, 7.5), (three, 7.5)], 2.5)[0]
     first = first * _past(q, one[1], along(one[0], one[1]), along(one[1], one[2]), 7, 8)
     tips = _knuckles(q)
     far = _shoulder(q)[0]
@@ -226,11 +213,11 @@ def foot(p, bones):
     q, sides = _sides(p)
     shaft = [FOOT(0.0), FOOT(0.5), FOOT(0.93)]
     lines = [(shaft, (13, 12)), (TOES[1], 5), (TOES[3], (10.5, 9, 8.5, 7)), (TOES[4], (9.5, 8, 7.5, 7, 6))]
-    near = _near(q, lines, 2.2)
+    near = joints.among(q, lines, 2.2)
     # The second toe is folded against the front of the foot, so the border around it is sharp. Beside the third toe it
     # runs halfway between the flesh of both, where a narrow cleft divides them.
     second = [TOES[2][0] - 60 * FOOT.axis, TOES[2][0]]
-    others = [_away(q, *lines[i]) for i in (0, 1, 3)] + [_away(q, second, 6), _flesh(q, 3)]
+    others = [joints.outside(q, *lines[i]) for i in (0, 1, 3)] + [joints.outside(q, second, 6), _flesh(q, 3)]
     two = 1 / (1 + np.exp((_flesh(q, 2) - np.min(others, 0)) / 1.2))
     near *= 1 - two
     inner, outer, horn = np.diff(TOES[2], axis=0)

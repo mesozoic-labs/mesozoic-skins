@@ -6,6 +6,7 @@ How single scales are sown and share the skin is in scales.py. All lengths are i
 from typing import NamedTuple
 
 import numpy as np
+from scipy.ndimage import gaussian_filter1d, median_filter
 from scipy.spatial import cKDTree
 from scipy.special import ndtri
 
@@ -33,7 +34,7 @@ class Placed(NamedTuple):
 
 def folds(field, least, widest):
     """The lines on which all folds were pressed into the sculpt, on both sides: points a few mm apart, one list each.
-    They lie on the skin as it was before the fold. Its bottom lies deeper, by up to the depth of the fold.
+    They lie on the skin as it was before the fold. Its bottom lies deeper, by up to the depth of the fold (bottoms).
 
     A fold counts where it is deeper than least. Broad soft furrows between muscles are no folds of the skin and are
     left out: those with more than widest as half their width, which is how Field.crease() takes it.
@@ -49,6 +50,24 @@ def folds(field, least, widest):
         both = (1, -1) if row[PAIR] == 1 and row[ONLY] == 0 else (np.sign(row[ONLY]),)
         found += [line[:, :3] * (1, side, 1) for side in both]
     return found
+
+
+def bottoms(field, lines, v, normal, deepest):
+    """The bottoms of deep folds, which lie far under the lines that folds() gives. Take them in place of those lines.
+
+    v and normal are the vertices of the finished skin and its directions. A bottom is looked for less than deepest mm
+    under its line. Where other flesh covers a line by 6 mm or more, as between two spikes, it ends.
+    """
+    near, out, down = cKDTree(v), [], np.arange(-6.0, deepest)
+    for line in lines:
+        way = normal[near.query(line, k=80)[1]].sum(1)
+        way /= np.maximum(np.linalg.norm(way, axis=1, keepdims=True), 1e-9)
+        flesh = field((line[:, None] - down[:, None] * way[:, None]).reshape(-1, 3)).reshape(len(line), -1) < 0
+        deep = np.where(flesh.any(1), down[flesh.argmax(1)], 0.0).clip(0)
+        low, free = line - gaussian_filter1d(median_filter(deep, 5), 1.0)[:, None] * way, ~flesh[:, 0]
+        runs = np.split(np.arange(len(line)), np.flatnonzero(np.diff(free)) + 1)
+        out += [low[run] for run in runs if free[run[0]] and len(run) > 3]
+    return out
 
 
 def _beside_folds(ground, skin, lines, rng):

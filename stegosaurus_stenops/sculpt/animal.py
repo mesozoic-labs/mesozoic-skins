@@ -29,7 +29,7 @@ from adult import SPEC, head_frame
 from sculptkit import horns, jaws, limbs, mesh, parts, surface
 from sculptkit.field import Field
 
-#: The corners in mm of the space that the body may fill. What reaches farther would be missing: see _fits().
+#: The corners in mm of the space that the body may fill. What reaches farther would be missing: see mesh.fits().
 LOW, HIGH = (-3000, -700, -4), (2880, 700, 2000)
 #: The finished hide starts from a grid of this size in mm on trunk and legs, and from half of it elsewhere.
 COARSE = 20.0
@@ -244,29 +244,6 @@ def eyes():
     return face.eyes(head_frame())
 
 
-def _fits(field, boxes, apart=40.0):
-    """Stop before the long work if the body reaches out of the boxes. Its mesh would end there without a word."""
-    low, high = (np.array([box[end] for box in boxes], float) for end in (0, 1))
-    finer = np.arange(-apart / 2, apart / 2, 5.0)
-    for i in range(len(boxes)):
-        for axis in range(3):
-            for end in (low, high):
-                at = [np.arange(a, b + apart, apart) for a, b in zip(low[i], high[i])]
-                at[axis] = end[i, axis : axis + 1]
-                p = np.stack(np.meshgrid(*at, indexing="ij"), -1).reshape(-1, 3)
-                # Something as thin as the tip of the tail passes between two of these places. Look closer beside it.
-                beside = [finer if k != axis else np.zeros(1) for k in range(3)]
-                beside = np.stack(np.meshgrid(*beside, indexing="ij"), -1).reshape(-1, 3)
-                p = np.vstack([p, (p[field(p) < apart][:, None] + beside).reshape(-1, 3)])
-                # On its way from one box into the next the body runs on.
-                on = ((p[:, None] > low - apart) & (p[:, None] < high + apart)).all(2)
-                p = p[~np.delete(on, i, 1).any(1)]
-                out = p[field(p) < 0] if len(p) else p
-                if len(out):
-                    where = ", ".join(f"{value:.0f}" for value in out.mean(0))
-                    raise SystemExit(f"The body reaches out of box {i} of skin() in animal.py near ({where}) mm")
-
-
 def skin(field, say):
     """The hide and the lining of the mouth, and how much each of their vertices goes with the jaw.
 
@@ -281,7 +258,7 @@ def skin(field, say):
         ((*LOW[:2], FOOT_CUT), (TAIL_CUT - fine, *HIGH[1:]), fine),
     ]
     opened = mouth.opened(field)
-    _fits(opened, boxes)
+    mesh.fits(opened, boxes)
     return jaws.skin(
         opened,
         boxes,

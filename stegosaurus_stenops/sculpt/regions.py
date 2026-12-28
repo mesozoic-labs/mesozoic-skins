@@ -73,18 +73,15 @@ def _from_line(p, line):
 
 def _round_eye(head):
     """Distance in mm to the edge of the lids, less than 0 between them, for places in front of the left eye."""
-    place, ahead, up, out = face.dome()
-    away = head - place(0, 0, 0) + SPEC["eye"]["diameter"] / 2 * out
-    a, b, deep = away @ ahead, away @ up, away @ out
+    eye = face.EYE
+    away = head - eye.place(0, 0, 0) + eye.radius * eye.out
+    a, b, deep = away @ eye.ahead, away @ eye.up, away @ eye.out
     near, made = np.flatnonzero((deep > -8) & (np.hypot(a, b) < 90)), np.full(len(head), FAR)
     turn = np.concatenate([np.linspace(1, -1, 60), np.linspace(-1, 1, 60)])
-    line = np.column_stack([np.concatenate(k) for k in zip(face.lid(turn[:60], 1), face.lid(turn[60:], -1))])
+    line = np.column_stack([np.concatenate(k) for k in zip(eye.lid(turn[:60], 1), eye.lid(turn[60:], -1))])
     p = np.column_stack([a[near], b[near]])
-    low, high = (
-        np.interp(p[:, 0], *face.lid(np.linspace(-1, 1, 60), -1)),
-        np.interp(p[:, 0], *face.lid(np.linspace(-1, 1, 60), 1)),
-    )
-    inside = (np.abs(p[:, 0]) < SPEC["eye"]["opening"][0] / 2) & (p[:, 1] > low) & (p[:, 1] < high)
+    low, high = (np.interp(p[:, 0], *eye.lid(np.linspace(-1, 1, 60), sign)) for sign in (-1, 1))
+    inside = (np.abs(p[:, 0]) < eye.opening[0] / 2) & (p[:, 1] > low) & (p[:, 1] < high)
     made[near] = _from_line(p, line) * np.where(inside, -1, 1)
     return made
 

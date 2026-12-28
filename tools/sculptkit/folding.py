@@ -5,9 +5,27 @@ given as f, or as h where the frame of a part may stand for it. rng is a random 
 the animal one of its own, so that left and right differ.
 """
 
+import copy
+
 import numpy as np
+from scipy.ndimage import gaussian_filter1d
 
 from .surface import step
+
+
+class Unfolded:
+    """A field that looks for the skin as it was before the first fold, and takes the folds itself.
+
+    Hand it over in place of the field. The functions here draw everything on the left side, the folds of the right side
+    too. There they would sink into those of the left one and come out up to twice as deep.
+    """
+
+    def __init__(self, field):
+        self.field, before = field, copy.deepcopy(field)
+        self.edge, self.trace = before.edge, before.trace
+
+    def __getattr__(self, name):
+        return getattr(self.field, name)
 
 
 def fold(
@@ -33,7 +51,7 @@ def fold(
     from one end to the other, sag how far the middle hangs below the ends, wave how much the line wavers. A short fold
     wavers less: where a line bends more sharply than its groove is wide, the skin beside it would break. The skin is
     looked for up to reach mm from the axis. The folds of both sides are drawn on the left one, so both need an h that
-    finds the skin as it was before the first fold: else those of the second side sink into the others.
+    finds the skin as it was before the first fold (Unfolded): else those of the second side sink into the others.
     """
     axis = np.asarray(axis, float)
     axis = axis / np.linalg.norm(axis)
@@ -133,6 +151,33 @@ def spread(f, rng, edge, folds, side, above, waver, reach):
         points = f.trace(line * (1, side, 1), (0, side, 0), reach=reach) * (1, side, 1)
         fade = np.array([0, 0.25, 0.6, 0.85, 1, 1, 0.8, 0.45, 0.1])
         f.crease(points, width * np.linspace(1.35, 0.7, 9), depth * fade, side, 0.1)
+
+
+def flank(f, rng, c, side, inside, reach):
+    """A large fold down the side of the body, as before the thigh or behind the arm: a hollow with a narrow bottom that
+    fades at both ends, and a rounded crest beside it. For the shallow ones between muscles there is furrows().
+
+    c is a dictionary. line is x and z of places on the left side, from the upper end down, width half that of the
+    hollow. crest says on which side of it the skin swells, 1 ahead and -1 behind, and by what share of depth, waver how
+    far the line strays, sharp how pointed the bottom is, from 0 to 1. ends, which may be missing, says over what share
+    of its length the fold fades in and out, and what share of its depth is left at its lower end. A fold that runs on
+    into a web of skin does not end there. The skin is looked for from inside mm beside the midline outward, up to reach
+    mm away. As with fold, both sides need the skin as it was before the first fold.
+    """
+    line = np.array(c["line"], float)
+    way = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(line, axis=0), axis=1))])
+    share = np.linspace(0, 1, 15)
+    x, z = (np.interp(share * way[-1], way, line[:, k]) for k in (0, 1))
+    x = x + gaussian_filter1d(rng.normal(0, 2.2 * c["waver"], 15), 2.0, mode="nearest")
+    first, last, low = c.get("ends", (0.22, 0.25, 0.0))
+    fade = np.interp(share, (0, first, 1 - last, 1), (0, 1, 1, low))
+    fade *= 1 + 0.10 * np.sin(2 * np.pi * (share + rng.uniform()))
+    width, depth = rng.uniform(0.92, 1.1) * c["width"], rng.uniform(0.85, 1.1) * c["depth"]
+    toward, high = c["crest"]
+    within = np.column_stack([x, np.full(15, float(inside)), z])
+    crest = f.trace(within + (toward * 1.9 * width, 0, 0), (0, 1, 0), reach=reach)
+    f.crease(f.trace(within, (0, 1, 0), reach=reach), width * (0.7 + 0.3 * fade), depth * fade, side, sharp=c["sharp"])
+    f.crease(crest, 1.15 * width, -high * depth * fade, side)
 
 
 def furrows(f, rng, lines, side, waver, reach):

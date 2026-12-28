@@ -47,7 +47,7 @@ images, or `--only plumage` to paint one part again.
 | --- | --- |
 | `adult.json`, `adult.py` | The numbers with their sources, and where they put every joint |
 | `skeleton.py`, `rigging.py`, `gait.py` | The joints, how the skin follows them, and the walk |
-| `body.py`, `legs.py`, `arms.py`, `head.py`, `claws.py` | The body under the feathers |
+| `body.py`, `legs.py`, `arms.py`, `head.py`, `claws.py` | The body under the feathers. The horn of the claws comes from the `claws.py` of the shared tools |
 | `plumage.py`, `coat.py`, `wings.py`, `layers.py`, `backs.py`, `pokes.py` | The feathers: which grow where, which way they point and where the skin stays bare, the coat, the long feathers of wings and tail, a bend for those that would pass through each other, a back for those seen from behind, and what leaves out the few that would still poke through |
 | `markings.py`, `vanes.py`, `bare.py`, `horn.py`, `eyes.py`, `shade.py`, `skin.py` | Where the animal is dark or pale, the paint for feathers, bare skin, claws and eyes, the soft shade between the feathers, and the images of all parts |
 | `bones.py`, `bones.npz` | The skeleton inside the body, to check that it fits |

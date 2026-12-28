@@ -108,7 +108,7 @@ FLESH, BESIDE_RIBS = 0.5, {"hind": 0.17, "fore": 0.24}
 LIDS = 0.008, 0.045
 #: How many bones may hold one place of the skin, because the website shows no more. When one of them has to go, a bone of
 #: a leg or the jaw counts so many times as much as a piece of the backbone, because it moves so much farther. The last
-#: number is what each family in _few() counts as a whole, that of the backbone too.
+#: number is what each family in joints.few() counts as a whole, that of the backbone too.
 MOST, LEG, WHOLE = 4, 8, 10
 #: Where more than one bone of the legs pulls at the skin, as between the thighs, two pieces of the backbone hold it at
 #: most. This is complete where all but the strongest of these bones have this share together. Under the belly the borders
@@ -315,36 +315,6 @@ def _off_the_lids(p, jaw):
     return jaw * step(away, *LIDS)
 
 
-def _few(table, bones):
-    """The same weights with at most MOST bones for each place.
-
-    Bones of one family move much alike: each leg, the jaw, and all the others. The smallest share in a family is the
-    first to go and falls to its relatives. A whole family goes only where it hardly holds the skin at all. Every share
-    shrinks by as much as the first one too many has. So each is down to 0 where it is dropped, and nothing jumps.
-    """
-    names = list(bones)
-    kin = [[f"{side}_{name}" for name in leg] for side in ("left", "right") for leg in (HIND_LEG, FORE_LEG)]
-    kin.append(["dentary"])
-    legs = sum(kin, [])
-    kin.append([name for name in names if name not in legs])
-    families = [np.array([names.index(name) for name in own]) for own in kin]
-    counts = np.array([LEG if name in legs else 1 for name in names])
-    every, rest = np.arange(len(table)), table * counts
-    whole, first = (np.empty((len(table), len(families)), kind) for kind in (float, int))
-    for i, family in enumerate(families):
-        first[:, i], whole[:, i] = family[table[:, family].argmax(1)], table[:, family].sum(1)
-        rest[every, first[:, i]] = 0
-    # In this row each family stands once as a whole, and its smaller members stand beside it.
-    row = np.hstack([WHOLE * whole, rest])
-    over = -np.partition(-row, MOST, axis=1)[:, [MOST]]
-    out, whole = np.clip(table - over / counts, 0, None), np.clip(whole - over / WHOLE, 0, None)
-    for i, family in enumerate(families):
-        alone = np.flatnonzero(out[:, family].sum(1) == 0)
-        out[alone, first[alone, i]] = 1
-        out[:, family] *= whole[:, [i]] / out[:, family].sum(1, keepdims=True)
-    return out / out.sum(1, keepdims=True)
-
-
 def hide(p, jaw, bones, rows, spikes):
     """One row for each vertex of the hide and one column for each bone. jaw tells how much each goes with the jaw."""
     column = {name: i for i, name in enumerate(bones)}
@@ -367,9 +337,8 @@ def hide(p, jaw, bones, rows, spikes):
     jaw = _off_the_lids(p, jaw)
     out *= 1 - jaw[:, None]
     out[:, column["dentary"]] += jaw
-    out = _few(out, bones)
-    out[out < 2e-3] = 0
-    return out / out.sum(1, keepdims=True)
+    limbs = [[f"{side}_{name}" for name in leg] for side in ("left", "right") for leg in (HIND_LEG, FORE_LEG)]
+    return joints.few(out, bones, [*limbs, ["dentary"]], MOST, LEG, WHOLE, least=2e-3)
 
 
 def _horns():

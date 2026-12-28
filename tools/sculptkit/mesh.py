@@ -470,6 +470,33 @@ def start(field, boxes):
     return surface.largest(v, f)
 
 
+def fits(field, boxes, apart=40.0):
+    """Stop before the long work if the body reaches out of the boxes of start(). Its mesh would end there unnoticed.
+
+    apart is how far from each other the places on the faces of the boxes lie where that is looked for. Close to the
+    body it looks every 5 mm.
+    """
+    low, high = (np.array([box[end] for box in boxes], float) for end in (0, 1))
+    finer = np.arange(-apart / 2, apart / 2, 5.0)
+    for i in range(len(boxes)):
+        for axis in range(3):
+            for end in (low, high):
+                at = [np.arange(a, b + apart, apart) for a, b in zip(low[i], high[i])]
+                at[axis] = end[i, axis : axis + 1]
+                p = np.stack(np.meshgrid(*at, indexing="ij"), -1).reshape(-1, 3)
+                # Something as thin as the tip of the tail passes between two of these places. Look closer beside it.
+                beside = [finer if k != axis else np.zeros(1) for k in range(3)]
+                beside = np.stack(np.meshgrid(*beside, indexing="ij"), -1).reshape(-1, 3)
+                p = np.vstack([p, (p[field(p) < apart][:, None] + beside).reshape(-1, 3)])
+                # On its way from one box into the next the body runs on.
+                on = ((p[:, None] > low - apart) & (p[:, None] < high + apart)).all(2)
+                p = p[~np.delete(on, i, 1).any(1)]
+                out = p[field(p) < 0] if len(p) else p
+                if len(out):
+                    where = ", ".join(f"{value:.0f}" for value in out.mean(0))
+                    raise ValueError(f"The body reaches out of box {i} near ({where}) mm")
+
+
 def carve(field, boxes, size, error, shortest, rounds=3, say=lambda line: None):
     """From a field to its finished mesh in one piece. It is closed unless the body goes on beyond the boxes.
 

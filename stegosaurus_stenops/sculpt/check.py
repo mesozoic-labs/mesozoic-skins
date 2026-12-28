@@ -396,15 +396,15 @@ def beak(made, numbers, angles=(0, 3, 6, 9, 12, 16)):
 
 def eye():
     """The left eye: length and height of the opening between the lids, and how high they stand over the ball, in mm."""
-    c, (place, *_) = SPEC["eye"], face.dome()
+    ball = face.EYE
     at = np.arange(-30, 30.1, 0.5)
     a, b = np.meshgrid(at, at, indexing="ij")
     skin, h = flesh(), head_frame()
-    free = skin(h(place(a, b, 0.3)).reshape(-1, 3)).reshape(a.shape) > 0
-    free &= np.hypot(a, b) < 0.4 * c["diameter"] + 6
+    free = skin(h(ball.place(a, b, 0.3)).reshape(-1, 3)).reshape(a.shape) > 0
+    free &= np.hypot(a, b) < 0.8 * ball.radius + 6
     edge = binary_dilation(free, iterations=4) & ~binary_dilation(free, iterations=2)
     high = np.arange(0.3, 9, 0.25)
-    inside = np.stack([skin(h(place(a[edge], b[edge], up))) < 0 for up in high], 1)
+    inside = np.stack([skin(h(ball.place(a[edge], b[edge], up))) < 0 for up in high], 1)
     return np.ptp(a[free]), np.ptp(b[free]), np.quantile(np.where(inside, high, 0).max(1), (0.1, 0.5, 0.9))
 
 

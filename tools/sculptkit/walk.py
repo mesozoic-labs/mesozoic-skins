@@ -4,7 +4,7 @@ The pattern is that of walking elephants: a hind foot lands first, then the hand
 are always down. The work goes from the ground up. First the prints, and the feet that roll over them. Then the load,
 which passes from foot to foot, and with it the place where the ground pushes. This place decides the path of the body:
 it falls away from it at every moment, and it has to sway just so much that the next foot catches it. The legs come
-last. They connect the body with the feet.
+last. They connect the body with the feet. biped.py makes the walk of a heavy animal on two legs out of the same parts.
 
 Times are in strides, places in meters with x ahead, y to the left and z up from the ground, angles in degrees until
 they reach the joints. A positive turn about y lowers what lies ahead. The animal gives the names of its bones, its
@@ -23,11 +23,13 @@ hind, fore: ahead, aside: where the joint of the toes lands, from the joint of h
         for one that bends to that side, such as the elbow.
     lag, stray: how far the toes may hang behind an even course and leave the line between two prints.
     lead: how far they may run ahead of it. Without this number a foot may be thrown forward and coast to its print.
+    outward: how far that line bends outward, for a foot that has to pass close by the other leg. It may be left out.
     blade: how far the shoulder blade swings to each side, for fore only.
 body: hip, shoulder: the mean height of these joints. bob: half the way that each of them rises and falls in a step.
     yaw, roll: how far the body turns to the right and rolls to the left, and when in the stride it does so most.
 head: look: how far it turns aside once in the loop. nod: how far, and how long after a hand has landed it is lowest.
     neck_nods: the share of the neck in this. steady: which share of the way of the body aside and up it takes back.
+    turns: which share of the turns of the body it takes back. Without this number all of them.
 tail: swing: for each piece how far it goes aside and up and how late. level: which share of the pitch of the body the
     tail takes back. lift: when it would bend up most without delay, and which share of the delay counts for this.
     drift: how far each piece wanders aside and up over the loop.
@@ -83,7 +85,7 @@ class Names:
     neck: tuple
     tail: tuple
     head: str
-    blade: str  # The joint that swings a shoulder blade, without its side.
+    blade: str = ""  # The joint that swings a shoulder blade, without its side.
     trunk: str = "trunk"
 
 
@@ -166,6 +168,35 @@ class Sole:
         return np.interp(pitch, self.pitch, self.ahead), np.interp(pitch, self.pitch, self.up)
 
 
+class Foot:
+    """A left foot that rolls from its heel over the tips of its hooves, with all toes in one piece.
+
+    leg is its Leg, at tells where the joints of the sculpture are, skin holds places of the sculpture all over the
+    foot, and c the numbers of the foot in the walk. joints are those of the toes, and skin tells what goes with each
+    bone.
+    """
+
+    def __init__(self, leg, at, skin, c):
+        self.c, self.joints = c, (f"{leg.toes}_bend",)
+        joint = at[f"left_{leg.toes}"]
+        front, self.roll = skin[:, 0] > joint[0], Sole(skin, joint)
+        self.skin = {leg.bones[2]: skin[~front], leg.toes: skin[front]}
+
+    def __call__(self, share):
+        """The foot after such shares of its time on the ground: how far the joint of the toes has come ahead, how high
+        it is, the pitch of the toes in radians, and the turns of the joints of the toes.
+
+        It comes down softly on the edge of its heel, lies flat, lifts the heel and rolls over the tips of its hooves.
+        """
+        c = self.c
+        lands = c["lands"] * (1 - surface.ease(share / c["flat"]))
+        pitch, toes = (
+            np.deg2rad(lands + most * surface.ease((share - leaves) / (rests - leaves)))
+            for leaves, rests, most in (c["heel"], c["tips"])
+        )
+        return *self.roll(toes), toes, {self.joints[0]: toes - pitch}
+
+
 def _missed(foot, miss):
     """What to say when a foot cannot reach its place. miss is in m, as Reach returns it."""
     off = f"{1000 * miss:.1f} mm, or stands askew by {np.degrees(miss / ASKEW):.1f} degrees"
@@ -183,6 +214,9 @@ class Walk:
     joints that this module does not know. Add their course there before calling the Walk, and the legs follow.
     """
 
+    #: What a foot of this animal does on the ground, and the foot after whose landing the head nods.
+    FOOT, BEAT = Foot, "left_fore"
+
     def __init__(self, model, bones, names, c, skin, sole):
         self.model, self.data, self.names, self.c = model, mujoco.MjData(model), names, c
         self.legs, self.order, self.down = names.legs, c["order"], c["down"]
@@ -194,26 +228,23 @@ class Walk:
         t, slow = np.arange(c["strides"] * c["frames"]) / c["frames"], c["uneven"]["tempo"] * c["strides"] / TURN
         self.t = t + slow * (np.sin(TURN * t / c["strides"] + 1) - np.sin(1))
         self.at = {name: np.asarray(bone.at, float) for name, bone in bones.items()}
-        self.soles = {kind: Sole(points, self.at[f"left_{self.legs[kind].toes}"]) for kind, points in skin.items()}
-        self.lowest = {foot: self.underside(foot, skin[foot.split("_")[1]], sole) for foot in self.order}
+        self.feet = {kind: self.FOOT(self.legs[kind], self.at, places, c[kind]) for kind, places in skin.items()}
+        self.lowest = {foot: self.underside(foot, sole) for foot in self.order}
         self.way = np.outer(c["stride"] * self.t, (1, 0))
-        self.feet = {foot: self.step(foot, after) for foot, after in self.order.items()}
+        self.courses = {foot: self.step(foot, after) for foot, after in self.order.items()}
         self.upper()
 
-    def underside(self, foot, skin, sole):
-        """The outermost points of the sole in all directions in which it can meet the ground, seen from their joint.
-
-        Those behind the joint of the toes move with the foot, the others with the toes.
-        """
+    def underside(self, foot, sole):
+        """The outermost points of the sole in all directions in which it can meet the ground, seen from the joint of
+        the bone that they move with: the number of its body and the points, for each bone that has any."""
         side, kind = foot.split("_")
-        toes, foot = (f"{side}_{name}" for name in self.legs[kind].bones[:1:-1])
-        skin, front = skin * (1, 1 if side == "left" else -1, 1), skin[:, 0] > self.at[toes][0]
         pitch, roll = np.deg2rad(np.meshgrid(np.arange(-40, 111, 10), np.arange(-30, 31, 10))).reshape(2, -1)
         down = np.stack([np.sin(pitch) * np.cos(roll), np.sin(roll), -np.cos(pitch) * np.cos(roll)])
         parts = []
-        for body, points in ((foot, skin[~front]), (toes, skin[front])):
-            points = points[points[:, 2] < sole]
-            parts.append((self.model.body(body).id, points[np.unique((points @ down).argmax(0))] - self.at[body]))
+        for name, points in self.feet[kind].skin.items():
+            body, points = f"{side}_{name}", points[points[:, 2] < sole] * (1, 1 if side == "left" else -1, 1)
+            if len(points):
+                parts.append((self.model.body(body).id, points[np.unique((points @ down).argmax(0))] - self.at[body]))
         return parts
 
     def number(self, foot):
@@ -244,20 +275,12 @@ class Walk:
         return self.prints(foot, count) + np.column_stack([x, y])
 
     def step(self, foot, after):
-        """The course of a foot while it stands: the joint of its toes, the pitch of the toes and that of the foot in
-        radians, and in which frames it does.
-
-        It comes down softly on the edge of its heel, lies flat, lifts the heel and rolls over the tips of its hooves.
-        """
+        """The course of a foot while it stands: the joint of its toes, the pitch of the toes in radians, the turns of
+        their joints, and in which frames it does."""
         kind = foot.split("_")[1]
-        c, share = self.c[kind], (self.t - after - self.number(foot)) / self.down[kind]
-        lands = c["lands"] * (1 - surface.ease(share / c["flat"]))
-        pitch, toes = (
-            np.deg2rad(lands + most * surface.ease((share - leaves) / (rests - leaves)))
-            for leaves, rests, most in (c["heel"], c["tips"])
-        )
-        rolled, up = self.soles[kind](toes)
-        return np.column_stack([self.within(foot, rolled), up]), toes, pitch, share <= 1
+        share = (self.t - after - self.number(foot)) / self.down[kind]
+        ahead, up, toes, turns = self.feet[kind](share)
+        return np.column_stack([self.within(foot, ahead), up]), toes, turns, share <= 1
 
     def push(self, share):
         """Where the ground pushes, x and y, when the hands carry this share of the weight."""
@@ -278,19 +301,28 @@ class Walk:
         t = self.t
         return np.interp(t - by, np.r_[t - self.c["strides"], t, t + self.c["strides"]], np.r_[x, x, x])
 
+    def rise(self, kind, mean, bob):
+        """The height of the hips or the shoulders. They are lowest while both of their legs carry them."""
+        when = self.t - self.order[f"left_{kind}"] - (self.down[kind] - 0.5) / 2
+        return mean - self.lively * bob * np.cos(2 * TURN * when)
+
+    def trunk(self):
+        """The height of the hips, and by how many degrees the front of the trunk goes down because the shoulders have a
+        height of their own."""
+        c = self.c["body"]
+        height, high = (
+            self.rise(kind, c[k], bob) for k, kind, bob in zip(("hip", "shoulder"), ("hind", "fore"), c["bob"])
+        )
+        hip, shoulder = (self.at[f"left_{self.legs[kind].bones[0]}"] for kind in ("hind", "fore"))
+        apart = (shoulder - hip)[[0, 2]]
+        return height, np.degrees(np.arctan2(apart[1], apart[0]) - np.arcsin((high - height) / np.hypot(*apart)))
+
     def upper(self):
         """How the trunk turns, and the tail, the blades and the toes."""
         t, c, loop = self.t, self.c["body"], TURN * self.t / self.c["strides"]
-        hip, shoulder = (self.at[f"left_{self.legs[kind].bones[0]}"] for kind in ("hind", "fore"))
         #: How far the body goes in each frame, as a share of the usual: no two strides are quite alike.
         self.lively = lively = 1 + self.c["uneven"]["body"] * np.cos(loop + 2.2)
-        # Hips and shoulders are lowest while both of their legs carry them.
-        self.height, high = (
-            c[k] - lively * bob * np.cos(2 * TURN * (t - self.order[f"left_{kind}"] - (self.down[kind] - 0.5) / 2))
-            for k, kind, bob in zip(("hip", "shoulder"), ("hind", "fore"), c["bob"])
-        )
-        apart = (shoulder - hip)[[0, 2]]
-        pitch = np.degrees(np.arctan2(apart[1], apart[0]) - np.arcsin((high - self.height) / np.hypot(*apart)))
+        self.height, pitch = self.trunk()
         yaw, roll = (-most * lively * np.cos(TURN * (t - when)) for most, when in (c["yaw"], c["roll"]))
         self.angles = np.deg2rad(np.stack([yaw, pitch, roll], 1))
         self.turned = Rotation.from_euler("ZYX", self.angles).as_matrix()
@@ -304,13 +336,13 @@ class Walk:
             a[f"{name}_yaw"] = aside * np.cos(TURN * (t - c["yaw"][1] - by)) + tail["drift"][0] * slow[0]
             lift = up * np.cos(2 * TURN * (t - top - share * by)) + tail["drift"][1] * slow[1]
             a[f"{name}_pitch"] = lift - tail["level"] / len(pieces) * self.late(pitch - pitch.mean(), share * by)
-        for side in ("left", "right"):
-            swing = _saw(t - self.order[f"{side}_fore"], self.down["fore"])
-            a[f"{side}_{self.names.blade}"] = self.c["fore"]["blade"] * swing
-        self.turns = {name: np.deg2rad(x) for name, x in a.items()}
-        for foot, (_, toes, pitch, _) in self.feet.items():
+        for foot, after in self.order.items():
             side, kind = foot.split("_")
-            self.turns[f"{side}_{self.legs[kind].toes}_bend"] = toes - pitch
+            if kind == "fore":
+                a[f"{side}_{self.names.blade}"] = self.c[kind]["blade"] * _saw(t - after, self.down[kind])
+        self.turns = {name: np.deg2rad(x) for name, x in a.items()}
+        for foot, (_, _, toes, _) in self.courses.items():
+            self.turns |= {f"{foot.split('_')[0]}_{joint}": x for joint, x in toes.items()}
 
     def neck(self, at):
         """The turns of neck and head while the trunk goes through these places.
@@ -321,14 +353,14 @@ class Walk:
         pieces of the neck turn alike.
         """
         c, loop, head, pieces = self.c["head"], TURN * self.t / self.c["strides"], self.names.head, self.names.neck
-        yaw, pitch, roll = (self.angles - self.angles.mean(0)).T
+        yaw, pitch, roll = (self.angles - self.angles.mean(0)).T * c.get("turns", 1)
         root, count = self.at[pieces[0]], len(pieces)
         way = (at + self.turned @ (root - self.at[self.names.trunk]))[:, 1:]
         # So far the head goes aside for each radian by which the whole neck bends.
         reach = np.linalg.norm(self.at[head] - root) * (count + 1) / (2 * count)
         aside, up = (way - way.mean(0)).T * np.array(c["steady"])[:, None] / reach
         most, after = c["nod"]
-        nod = np.cos(2 * TURN * (self.t - self.order["left_fore"] - after)) + 0.55 * np.cos(loop + 2)
+        nod = np.cos(2 * TURN * (self.t - self.order[self.BEAT] - after)) + 0.55 * np.cos(loop + 2)
         look, nod = np.deg2rad(c["look"]) * (1 - np.cos(loop + 0.3)) / 2, np.deg2rad(most) * nod
         bends = 0.5 * look - self.late(yaw + aside, 0.02), c["neck_nods"] * nod - self.late(pitch - up, 0.02)
         turns = {f"{name}_{way}": x / count for name in pieces for way, x in zip(("yaw", "pitch"), bends)}
@@ -347,8 +379,8 @@ class Walk:
             rig.pose(self.model, {name: x[i] for name, x in turns.items()}, at[i], self.turned[i], start[i])
             for i in range(len(at))
         ]
-        q, worst = np.array(q), dict.fromkeys(self.feet, 0)
-        for foot, (course, toes, _, down) in self.feet.items():
+        q, worst = np.array(q), dict.fromkeys(self.courses, 0)
+        for foot, (course, toes, _, down) in self.courses.items():
             side, kind = foot.split("_")
             leg, turned = self.legs[kind], self.heading(foot, self.number(foot))
             body, reach = f"{side}_{leg.toes}", rig.Reach(self.model, [f"{side}_{name}" for name in leg.joints])
@@ -366,9 +398,10 @@ class Walk:
         it, while the sole stays above an arch and some joints fold at least so far. The toes stay near the line between
         two prints, and they keep up with a course that ends at rest. Else the foot would fly in fast and stop dead."""
         side, kind = foot.split("_")
-        m, d, down, c, uneven = self.model, self.data, self.feet[foot][3], self.c[kind], self.c["uneven"]
+        m, d, down, c, uneven = self.model, self.data, self.courses[foot][3], self.c[kind], self.c["uneven"]
         leg = self.legs[kind]
-        ids = [m.joint(f"{side}_{name}").id for name in (*leg.joints, f"{leg.toes}_bend")]
+        names = [*leg.joints, *self.feet[kind].joints]
+        ids = [m.joint(f"{side}_{name}").id for name in names]
         toes, loop = m.body(f"{side}_{leg.toes}").id, np.array((self.along, 0))
         columns, (low, high) = m.jnt_qposadr[ids], m.jnt_range[ids].T
         low, high, hinges = low + ROOM, high - ROOM, len(ids)
@@ -380,18 +413,25 @@ class Walk:
             clear = c["clear"] * (
                 1 + uneven["lift"] * np.sin(TURN * (step / self.c["strides"] + uneven["own"][foot] + 0.1))
             )
-            least, most = np.tile(low, (frames, 1)), np.tile(high, (frames, 1))
+            part, least, most = np.arange(1, frames + 1) / (frames + 1), *(np.tile(x, (frames, 1)) for x in (low, high))
             for name, fold in c["fold"].items():  # A knee folds to angles above 0, an elbow to angles below 0.
-                (least if fold > 0 else most)[:, leg.joints.index(name)] = np.deg2rad(fold) * arch
-            course = self.feet[foot][0][window, :2] + around[:, None] * loop
-            share = surface.ease(np.arange(1, frames + 1) / (frames + 1))[:, None]
+                i, way = names.index(name), np.sign(fold)
+                # A toe is still bent the other way when it leaves the ground. It has half of the time to get over that.
+                leaves, lands = (way * min(way * x, 0) for x in q[window[[2, -3]], columns[i]])
+                other = leaves * (1 - surface.ease(2 * part)) + lands * surface.ease(2 * part - 1)
+                (least if fold > 0 else most)[:, i] = np.deg2rad(fold) * arch + other
+            course = self.courses[foot][0][window, :2] + around[:, None] * loop
+            share = surface.ease(part)[:, None]
             x, y = ((1 - share) * course[2] + share * course[-3] - around[air, None] * loop).T
+            if "outward" in c:
+                y = y + (1 if side == "left" else -1) * c["outward"] * arch
             # Each rule: a body, places on it, a direction, and how far these have to be at least in this direction.
             rules = [(body, points, (0, 0, 1), clear * arch) for body, points in self.lowest[foot]]
             near = [((1, 0, 0), x - c["lag"]), ((0, 1, 0), y - c["stray"]), ((0, -1, 0), -y - c["stray"])]
             if "lead" in c:
                 near.append(((-1, 0, 0), -x - c["lead"]))
             rules += [(toes, np.zeros((1, 3)), way, goal) for way, goal in near]
+            carries = {body: [self.above(body, joint) for joint in m.jnt_bodyid[ids]] for body, *_ in rules}
 
             def judge(y):
                 rows, short = [np.eye(frames * hinges), -np.eye(frames * hinges)], [least - y[air], y[air] - most]
@@ -403,11 +443,18 @@ class Walk:
                         place = d.xpos[body] + points @ d.xmat[body].reshape(3, 3).T
                         row = np.zeros((len(points), frames, hinges))
                         row[:, i] = np.cross(d.xaxis[ids], place[:, None] - d.xanchor[ids]) @ way
-                        row[:, i] *= m.jnt_bodyid[ids] <= body
+                        row[:, i] *= carries[body]
                         rows.append(row.reshape(len(points), -1)), short.append(goal[i] - place @ way)
                 return np.vstack(rows), np.hstack([np.ravel(x) for x in short])
 
-            q[np.ix_(window, columns)] = _softest(q[np.ix_(window, columns)], judge, np.array(leg.effort, float))
+            effort = [*leg.effort[: len(leg.joints)], *leg.effort[-1:] * len(self.feet[kind].joints)]
+            q[np.ix_(window, columns)] = _softest(q[np.ix_(window, columns)], judge, np.array(effort, float))
+
+    def above(self, body, other):
+        """Whether a body moves with another one: that is itself or carries it."""
+        while body > other:
+            body = self.model.body_parentid[body]
+        return body == other
 
     def balance(self, poses):
         """Where the ground has to push so that the body moves like this, and the path of the center of mass."""
@@ -431,21 +478,39 @@ class Walk:
             raise ValueError(
                 f"The weight lies {ahead:.2f} m ahead of the hips. No share on the hands from {hands} bears it"
             )
-        goal, poses = self.push(share), None
-        path = self.way + self.carried(goal - self.way, middle[:, 2].mean()) - (middle[:, :2] - self.way)
-        for i in range(rounds):
-            poses, misses = self.poses(np.column_stack([path, self.height]), poses)
+        return self.settle(self.push(share), middle, rounds, say, f"the hands carry {share:.0%} of the weight")
+
+    def settle(self, goal, middle, rounds, say, told):
+        """Move the body until the ground pushes where it should, round by round, and return the poses of the best
+        round. That is not always the last: now and then the search for a swing ends a little off the softest one.
+
+        goal is where it should push in each frame, and middle the path of the center of mass while the body goes evenly
+        straight ahead. told is the first half of what is said at the end.
+        """
+        path, done = self.way + self.carried(goal - self.way, middle[:, 2].mean()) - (middle[:, :2] - self.way), []
+        for _ in range(rounds):
+            poses, misses = self.poses(np.column_stack([path, self.height]), done[-1][1] if done else None)
             push, middle = self.balance(poses)
-            off = goal - push
-            if i < rounds - 1:
-                path = path + self.carried(off, middle[:, 2].mean())
+            done.append((np.abs(goal - push).max(), poses, misses, np.ptp(middle[:, 1])))
+            path = path + self.carried(goal - push, middle[:, 2].mean())
+        off, poses, misses, sway = min(done, key=lambda row: row[0])
         foot, miss = max(misses.items(), key=lambda row: row[1])
         if miss > MISS:
             raise ValueError(_missed(foot, miss))
-        say(f"the hands carry {share:.0%} of the weight, and the body sways by {1000 * np.ptp(middle[:, 1]):.0f} mm")
-        miss, off = 1000 * miss, 1000 * np.abs(off).max()
-        say(f"feet within {miss:.2f} mm of their places, push within {off:.0f} mm of the load")
+        say(f"{told}, and the body sways by {1000 * sway:.0f} mm")
+        say(f"feet within {1000 * miss:.2f} mm of their places, push within {1000 * off:.0f} mm of the load")
         return poses
+
+
+def stand(model, start, goals):
+    """The pose with every foot in its place. goals has for each foot the joints that carry it there, and the points and
+    directions that rig.Reach wants."""
+    joints, points, ways = (sum(rows, []) for rows in zip(*goals.values()))
+    pose, miss = rig.Reach(model, joints)(start, points, ways)
+    if miss > MISS:
+        alone = {foot: rig.Reach(model, own)(pose, *goal)[1] for foot, (own, *goal) in goals.items()}
+        raise ValueError(_missed(*max(alone.items(), key=lambda row: row[1])))
+    return pose
 
 
 def still(model, bones, names, c):
@@ -461,10 +526,5 @@ def still(model, bones, names, c):
         place = np.asarray(bones[body].at) + (ahead, out if side == "left" else -out, 0)
         ways = [(body, (1, 0, 0), (1, 0, 0), ASKEW), (body, (0, 1, 0), (0, 1, 0), ASKEW)]
         goals[foot] = [f"{side}_{joint}" for joint in names.legs[kind].joints], [(body, (0, 0, 0), place, 1)], ways
-    joints, points, ways = (sum(rows, []) for rows in zip(*goals.values()))
     start = rig.pose(model, turns, np.asarray(bones[names.trunk].at) - (0, 0, c["lower"]), rig.turn("y", c["pitch"]))
-    pose, miss = rig.Reach(model, joints)(start, points, ways)
-    if miss > MISS:
-        alone = {foot: rig.Reach(model, own)(pose, *goal)[1] for foot, (own, *goal) in goals.items()}
-        raise ValueError(_missed(*max(alone.items(), key=lambda row: row[1])))
-    return pose
+    return stand(model, start, goals)

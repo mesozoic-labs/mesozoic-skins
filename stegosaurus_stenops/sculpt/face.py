@@ -5,42 +5,12 @@ import numpy as np
 import mouth
 from adult import SPEC
 from sculptkit import parts
+from sculptkit.eyes import Eye
 
 #: The two sides as the kit counts them, and the names of their rows in adult.json.
 SIDES = (1, "left"), (-1, "right")
-
-
-def _look():
-    """The direction in which the left eye looks."""
-    axis = np.array(SPEC["eye"]["axis"], float)
-    return axis / np.linalg.norm(axis)
-
-
-def dome():
-    """A function that gives places over the left eyeball: a forward and b up from the line of sight in mm, and a height
-    over the ball. Then these three directions: forward, up and out."""
-    c, out = SPEC["eye"], _look()
-    ahead = np.cross(out, (0, 0, 1))
-    ahead /= np.linalg.norm(ahead)
-    up, slant = np.cross(ahead, out), np.deg2rad(c["slant"])
-    ahead, up = np.cos(slant) * ahead + np.sin(slant) * up, np.cos(slant) * up - np.sin(slant) * ahead
-
-    def place(a, b, height):
-        r = c["diameter"] / 2 + height
-        a, b = np.broadcast_arrays(np.asarray(a, float), np.asarray(b, float))
-        far = np.hypot(a, b)
-        # Beside the eyeball the lids run out onto the face.
-        deep = np.where(far < 0.8 * r, np.sqrt(np.maximum(r * r - far * far, 0)), 0.6 * r - 0.75 * (far - 0.8 * r))
-        return np.array(c["center"], float) + a[..., None] * ahead + b[..., None] * up + deep[..., None] * out
-
-    return place, ahead, up, out
-
-
-def lid(share, sign):
-    """The edge of the upper (1) or the lower (-1) lid, from the front corner at 1 to the rear corner at -1."""
-    wide, high = SPEC["eye"]["opening"]
-    curve = np.clip(1 - np.abs(share) ** (2.2 if sign > 0 else 2.5), 0, 1)
-    return share * wide / 2, sign * high / 2 * curve * (0.92 if sign > 0 else 1.0) - 0.05 * wide * share
+#: The left eye.
+EYE = Eye(SPEC["eye"])
 
 
 def _brow(h):
@@ -71,33 +41,10 @@ def _brow(h):
 
 def _eye(h):
     """Thick lids on an eyeball about as wide as the bony socket is high. The upper one comes from under the brow."""
-    c, (place, _, up, out) = SPEC["eye"], dome()
-    r, wide, high = c["diameter"] / 2, *c["opening"]
-    h.ellipsoid(
-        place(0, 0, -r - 3), (r + c["lid"] + 3, r + 9, r + 8), blend=12, yaw=np.rad2deg(np.arctan2(out[1], out[0]))
-    )
-    # The thick skin sinks to a thin lid round the opening, so that the brow begins behind a fold.
-    s = np.linspace(-0.9, 0.9, 21)
-    line, tall = (
-        place(s * (wide / 2 + 5.5), -0.05 * wide * s, 19.4),
-        (high / 2 + 6) * np.clip(1 - np.abs(s) ** 2.6, 0, 1),
-    )
-    h.tube(line, 14.2 * (1 - np.abs(s) ** 5), blend=7, flat=np.maximum(tall, 2.5), flat_axis=up, cut=True)
-    s = np.linspace(-0.95, 0.95, 21)
-    top, low = lid(s, 1)[1], lid(s, -1)[1]
-    deep = 2 + 7 * (1 - np.abs(s) ** 1.7)  # So shallow that the lids lie on the eyeball all round.
-    line, tall = place(s * wide / 2, (top + low) / 2, 3.6), np.maximum((top - low) / 2, 0.8)
-    h.tube(line, deep, blend=2.2, flat=tall, flat_axis=up, cut=True)
-    h.ellipsoid(place(0.47 * wide, -0.025 * wide, -1.8), (4.6, 3.6, 3.4), blend=3)  # The third lid in the front corner.
+    EYE.lids(h)
+    c = SPEC["eye"]
     for side, name in SIDES:
-        rng = np.random.default_rng(c["seed"] + side)
-        for sign, gap, start, end, width, depth in c["folds"][name]:
-            t = np.linspace(start, end, 9)
-            a, b = lid(np.clip(t, -1, 1), sign)
-            a = a + (t - np.clip(t, -1, 1)) * wide / 2
-            b = b + sign * gap * (1 - 0.35 * t**2 + rng.normal(0, 0.10) * t + rng.normal(0, 0.10) * np.sin(3 * t))
-            path = h.trace(place(a, b, -10), out, reach=60)
-            h.crease(path, width, depth * np.sin(np.linspace(0.15, np.pi - 0.1, 9)) ** 0.6, side, sharp=0.35)
+        EYE.folds(h, c["folds"][name], np.random.default_rng(c["seed"] + side), side)
 
 
 def _nostril(h):
@@ -167,8 +114,5 @@ def add(h):
 
 def eyes(frame):
     """Both eyeballs as one mesh in the animal's axes, and the places of the vertices of the left one in the image."""
-    c = SPEC["eye"]
-    v, f, uv = parts.eyeball(
-        frame(np.array(c["center"], float)), c["diameter"] / 2, frame.turn(_look()), rings=30, around=56
-    )
+    v, f, uv = parts.eyeball(frame(EYE.center), EYE.radius, frame.turn(EYE.out), rings=30, around=56)
     return parts.mirrored(v, f), uv

@@ -7,8 +7,6 @@ from types import SimpleNamespace
 
 import numpy as np
 from PIL import Image
-from scipy.ndimage import gaussian_filter1d, median_filter
-from scipy.spatial import cKDTree
 
 import accents
 import animal
@@ -32,22 +30,8 @@ SHADED, SHADED_HIDE = 0.80, 0.42
 #: Folds have scales in rows beside them if they are deeper than the first number and half their width is no more than
 #: the second, both in mm.
 FOLDS = 0.8, 20.0
-
-
-def _bottoms(field, lines, v, normal):
-    """The bottom of each fold on the finished skin. The kit gives the line on which it was drawn, on the skin as it was
-    before. A deep fold lies up to 25 mm under its line. Where other flesh covers a line, as between two spikes, it ends.
-    """
-    near, out, down = cKDTree(v), [], np.arange(-6.0, 45.0)
-    for line in lines:
-        way = normal[near.query(line, k=80)[1]].sum(1)
-        way /= np.maximum(np.linalg.norm(way, axis=1, keepdims=True), 1e-9)
-        flesh = field((line[:, None] - down[:, None] * way[:, None]).reshape(-1, 3)).reshape(len(line), -1) < 0
-        deep = np.where(flesh.any(1), down[flesh.argmax(1)], 0.0).clip(0)
-        low, free = line - gaussian_filter1d(median_filter(deep, 5), 1.0)[:, None] * way, ~flesh[:, 0]
-        runs = np.split(np.arange(len(line)), np.flatnonzero(np.diff(free)) + 1)
-        out += [low[run] for run in runs if free[run[0]] and len(run) > 3]
-    return out
+#: The bottoms of the folds lie up to 25 mm under the skin as it was before. They are looked for above this depth in mm.
+DEEPEST = 45.0
 
 
 def facts(form, say=print):
@@ -56,7 +40,7 @@ def facts(form, say=print):
     field = animal.hide()
     say("the field")
     v, normal = form["hide_v"], surface.normals(form["hide_v"], form["hide_f"])
-    lines = _bottoms(field, layout.folds(field, *FOLDS), v, normal)
+    lines = layout.bottoms(field, layout.folds(field, *FOLDS), v, normal, DEEPEST)
     seen = surface.shelter(field, v, normal)
     say(f"{len(lines)} folds, and how much light reaches into them")
     return lines, seen

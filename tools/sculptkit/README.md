@@ -36,16 +36,17 @@ that is half as long.
 | --- | --- |
 | `frames.py` | Describe a skull, a foot or a horn level in its own `Frame`, and add it to the animal where it belongs |
 | `limbs.py` | The flesh of a leg (`limb`, `relief`), the `column` of a foot, its toes, hooves and pads |
-| `folding.py` | Folds of thick skin: around a limb or a tail (`rings`), in the bend of a joint, in a web of loose skin, around the vent |
+| `folding.py` | Folds of thick skin: around a limb or a tail (`rings`), down the side of the body (`flank`), in the bend of a joint, in a web of loose skin, around the vent |
 | `horns.py` | Horns, spikes and thin plates (`Cone`): their mesh, the skin at their foot, and the skin that they hide |
 | `jaws.py` | A mouth that opens: the cut between the lips, the hollow behind it, and how the skin goes with the jaw |
-| `mesh.py` | Lay a mesh on the form (`carve`), cut it, thin it out, and tell the distance to it (`Solid`) |
+| `eyes.py` | An eye between thick lids (`Eye`), and the folds along them. It suits a ball that about fills its socket. The Triceratops, with a small ball in a wide socket, has lids of its own in its `face.py` |
+| `mesh.py` | Lay a mesh on the form (`carve`) once its boxes hold the whole body (`fits`), cut it, thin it out, and tell the distance to it (`Solid`) |
 | `patches.py` | Which kind of skin covers each place. Where two kinds meet, their numbers mix |
 | `scales.py`, `layout.py` | Scales that are drawn one by one: how they share the skin, where they lie along folds, in rows and around larger ones, and how they stand out (`Relief`) |
 | `fibers.py` | The paint of horns, beaks and hooves |
-| `joints.py`, `masses.py` | Joints, how the skin goes with them (`divided`, `leg`, `chain`), and how heavy each part is |
+| `joints.py`, `masses.py` | Joints, how the skin goes with them (`divided`, `leg`, `chain`, `among`) and with no more than four bones at a place (`few`), and how heavy each part is |
 | `walk.py` | The walk: feet that roll over the ground, and a body that keeps its balance over them. Also poses at rest |
-| `plants.py`, `mud.py` | Ferns, twigs, trees and dead wood for the stage, and damp ground that takes prints |
+| `plants.py`, `mud.py` | Ferns, horsetails, cycads, conifers, twigs and dead wood for the stage, and damp ground that takes prints |
 
 Sculpt the skin in one field, and each horn, beak and hoof in a field of its own, because they become meshes of their
 own. `jaws.skin` lays the mesh of the skin with the mouth wide open and closes it again. If the mouth stays closed, take
@@ -74,14 +75,44 @@ Some of these tools have a relative among the others:
 | `atlas.save_images` writes PNG files | `atlas.save_small` writes smaller files, as JPEG and with a relief in fixed steps |
 | `studio.clay` takes pictures of one size, all in the same light | `studio.clay_page` takes rows of several sizes, and the light goes with the camera |
 
+## Animals on two legs
+
+A heavy animal on two legs with scaly skin takes most of the modules above as they are. Its arms count as forelegs. From
+`limbs.py` it takes `limb` and `relief`, the flesh of a leg. The rest of that module makes feet like columns with
+hooves. Two more modules are for it:
+
+| Module | What it does |
+| --- | --- |
+| `biped.py` | The walk of a heavy animal that stands on its toes, made from the parts of `walk.py`, and poses at rest |
+| `claws.py` | A curved claw (`Claw`), as a mesh and as a `Cone`, so that `horns.collar` lays the skin at its foot and `fibers.Horn` can paint it. A tooth is a claw with a sharper `keel` and no `groove`, and one like a blade has a `size` of its own |
+
+`biped.Walk` wants what its leg and the two bones of each toe are called (`Leg`), the numbers of the walk, and the skin
+of the left foot, which `underfoot` picks out by the weights. `joints.among` shares the skin of a foot among its toes,
+and `joints.chain` that of one toe among its bones. The toe that you name first leads, so take the middle one. The
+others stay in their prints and leave the ground a little sooner. All of them roll off well if their middle joints lie
+on one line across the foot and their roots at one height.
+
+How far ahead of the hips a foot lands is not among the numbers. It follows from where the weight lies, and the walk
+prints it. If a foot misses its print, lower the hips, or make the stride or the time on the ground shorter. Arms and a
+jaw have no course in here: add theirs to `turns` before you call the walk. A leg with seven joints, three each at hip
+and ankle, can hold its foot in many ways and stays near the turns that you give it there. That keeps the knees clear of
+the belly.
+
+The Velociraptor has relatives of both in its own folder:
+
+| For a heavy animal | For a small quick one with feathers |
+| --- | --- |
+| `biped.py` moves the body as the ground pushes, and finds the softest way of a leg through the air. The head goes along | Its `gait.py` lets every joint follow waves and poses that were drawn for this one animal, on two toes and with 60 poses a second. The head stays still in space, as in many birds |
+| `horns.collar` makes the skin at the foot of a claw a part of the whole skin | Its `claws.py` lays a rolled edge 1 to 2 mm thick around each claw, a mesh of its own. The mesh of the skin would be too coarse for it |
+
 ## How the skin gets its weights
 
 The `rigging.py` of each animal says how much each place of the skin moves with each bone. The Velociraptor, the
 Stegosaurus and the two octopuses work that out from where a place lies. The Triceratops first gives every place to a
 part of the body and marks the skin between two parts as free. There `weigh` lets the skin share the movement of both,
 evenly over the surface and never through the air. So a leg cannot pull at the belly that it only comes close to. `blur`
-makes the result softer. `joints.divided` does both for any animal on four legs. Where two sides of the skin lie close
-together, as in a thin web or in the pocket behind it, work from places instead, as the Stegosaurus does.
+makes the result softer. `joints.divided` does both for any animal with four limbs, legs or arms. Where two sides of the
+skin lie close together, as in a thin web or in the pocket behind it, work from places instead, as the Stegosaurus does.
 
 A bone can list its flesh as cylinders. `owners` tells for any point which of these bones has the nearest flesh. The
 Velociraptor and the Triceratops find out with it how heavy each bone is.

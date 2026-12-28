@@ -1,7 +1,8 @@
-"""The joints of an animal on four legs: the axis of each, which of them move together, and how the skin follows them.
+"""The joints of an animal on legs: the axis of each, which of them move together, and how the skin follows them.
 
 The skin is shared out in two steps. First each vertex belongs to a part of the body: divided(). Then each part is
-shared among its own bones: leg() for a leg, chain() for a neck or a tail of several pieces.
+shared among its own bones: leg() for a leg like a column with hooves, chain() for a neck, a tail or a toe of several
+pieces, and among() for toes or fingers next to each other. few() then leaves only the bones that matter most.
 
 Names of joints begin with that of their bone, because MuJoCo wants every name only once: hind_lower_knee. Those of a
 pair begin with left_ or right_. Places are in meters with x ahead, y to the left and z up. Angles are in degrees.
@@ -10,7 +11,7 @@ pair begin with left_ or right_. Places are in meters with x ahead, y to the lef
 import numpy as np
 
 from . import rig
-from .surface import step
+from .surface import from_segments, step
 
 #: The axis of every kind of joint. A positive turn lowers what lies ahead and carries what hangs down backward.
 AXES = dict.fromkeys(("pitch", "open", "swing", "elbow", "wrist", "bend", "knee", "ankle"), "y")
@@ -103,6 +104,25 @@ def chain(v, at, ways, spans):
     return np.stack([*out, rest], 1)
 
 
+def outside(v, places, radius):
+    """How far each place lies outside a limb that is as thick as given around a line, for all in one unit."""
+    places = np.asarray(places, float)
+    return (from_segments(v, places[:-1], places[1:])[0] - np.asarray(radius)).min(1)
+
+
+def among(v, limbs, soft):
+    """How much each of several limbs that lie close together, such as toes, counts at each place: one row for each of
+    them, each column adding up to 1.
+
+    limbs are pairs for outside(): the places along a limb, and how thick it is, one number or one for each stretch. Of
+    two limbs, one that is farther off by soft counts 2.7 times less. So a small soft keeps the cleft between them
+    sharp.
+    """
+    out = np.array([outside(v, *limb) for limb in limbs])
+    share = np.exp((out.min(0) - out) / soft)
+    return share / share.sum(0)
+
+
 def past(v, a, b, c, before, after):
     """0 before the joint b of a leg and 1 after it, across a plane that halves the angle between its bones.
 
@@ -137,3 +157,36 @@ def leg(v, at, spans, size=1.0):
     """
     a, b, c, d = at
     return shared(past(v, a, b, c, *spans[0]), past(v, b, c, d, *spans[1]), toes(v, d, size))
+
+
+def few(w, bones, limbs, most, limb, family, least):
+    """The same weights with at most so many bones for each place. The .glb for the website holds no more than four.
+
+    w has a row for each place and a column for each bone, and bones are the names in this order. limbs lists the names
+    of each leg and arm and of the jaw. The bones of one of these move much alike, and so do all others, those of the
+    backbone. The smallest share in such a family is the first to go and falls to its relatives. A whole family goes
+    only where it hardly holds the skin at all. Every share shrinks by as much as the first one too many has. So each is
+    down to 0 where it is dropped, and nothing jumps.
+
+    To find the smallest, a share of the backbone counts once, one of a limb as many times as limb says, because it
+    moves so much farther, and a family as a whole as many times as family says. In the end shares below least go too.
+    """
+    names, free = list(bones), {name for own in limbs for name in own}
+    kin = [np.array([names.index(name) for name in own]) for own in (*limbs, [n for n in names if n not in free])]
+    counts = np.array([limb if name in free else 1 for name in names])
+    every, rest = np.arange(len(w)), w * counts
+    whole, first = (np.empty((len(w), len(kin)), kind) for kind in (float, int))
+    for i, own in enumerate(kin):
+        first[:, i], whole[:, i] = own[w[:, own].argmax(1)], w[:, own].sum(1)
+        rest[every, first[:, i]] = 0
+    # In this row each family stands once as a whole, and its smaller members stand beside it.
+    row = np.hstack([family * whole, rest])
+    over = -np.partition(-row, most, axis=1)[:, [most]]
+    out, whole = np.clip(w - over / counts, 0, None), np.clip(whole - over / family, 0, None)
+    for i, own in enumerate(kin):
+        alone = np.flatnonzero(out[:, own].sum(1) == 0)
+        out[alone, first[alone, i]] = 1
+        out[:, own] *= whole[:, [i]] / out[:, own].sum(1, keepdims=True)
+    out /= out.sum(1, keepdims=True)
+    out[out < least] = 0
+    return out / out.sum(1, keepdims=True)
