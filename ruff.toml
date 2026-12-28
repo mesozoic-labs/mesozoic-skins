@@ -8,6 +8,7 @@ src = [
     "nanaimoteuthis_haggarti/sculpt",
     "keuppia_levante/sculpt",
     "stegosaurus_stenops/sculpt",
+    "allosaurus_fragilis/sculpt",
 ]
 
 [lint]
