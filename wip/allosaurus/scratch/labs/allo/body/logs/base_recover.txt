@@ -1,0 +1,3 @@
+/tmp/claude-0/s/175075497205/scratchpad/labs/allo/body/base/tree/environments recover {}
+  stays up 15/40; reward 2478.28 +- 469.50 (min 1644.4, max 2991.6); shortest episode 589 steps; largest tilt 0.4135 rad; 13.1 s
+  push {'root_body_id': 1.0, 'subtree_mass_kg': 1482.2, 'com_height_m': 1.8384, 'support_radius_m': 0.077, 'capture_velocity_mps': 0.1779, 'capture_velocity_multiple': 0.75, 'delta_v_mps': 0.1334, 'impulse_ns': 197.7817, 'force_n': 988.9084, 'duration_s': 0.2, 'interval_s': 2.6, 'jitter_s': 0.25, 'direction': 'uniform_horizontal'}

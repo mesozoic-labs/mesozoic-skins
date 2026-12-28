@@ -1,0 +1,2 @@
+/tmp/claude-0/s/175075497205/scratchpad/labs/allo_balance/tree/environments hold {}
+  stays up 40/40; reward 2994.24 +- 1.73 (min 2990.2, max 2998.5); shortest episode 1000 steps; largest tilt 0.0188 rad; 16.0 s

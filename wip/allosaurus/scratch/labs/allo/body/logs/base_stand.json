@@ -1,0 +1,138 @@
+{
+  "mode": "stand",
+  "mujoco_version": "3.10.0",
+  "xml_sha256": "434ee1b95dcfb6a9ea2bc45b984ec939803fa97d45ae25a9d5e65522ee52af37",
+  "duration_s": 20.0,
+  "timestep_s": 0.002,
+  "mass_kg": 1482.2,
+  "measurement_start_s": 3.0,
+  "measurement_end_s": 20.0,
+  "travel_x_m": 3.362985026221857e-05,
+  "mean_forward_speed_mps": 1.9784592459241422e-06,
+  "lateral_drift_m": 1.3661656890433281e-16,
+  "pelvis_height_m": [
+    1.8993715360516314,
+    1.8993767797495171
+  ],
+  "pelvis_yaw_deg": [
+    -2.968857185238418e-14,
+    3.110546674132755e-14
+  ],
+  "pelvis_pitch_deg": [
+    0.0058188795901230345,
+    0.005822262926738167
+  ],
+  "pelvis_roll_deg": [
+    -1.488017915193211e-14,
+    1.4490579209658283e-14
+  ],
+  "head_tip_height_m": [
+    2.5546620006466116,
+    2.554667370517683
+  ],
+  "tail_tip_height_m": [
+    1.9489246619889813,
+    1.9489297896351188
+  ],
+  "hallux_site_height_m": [
+    0.11574582506791647,
+    0.1157587391854979
+  ],
+  "com_ahead_of_pelvis_m": [
+    0.1650840779293035,
+    0.16508641433832572
+  ],
+  "double_support_fraction": 1.0,
+  "no_foot_support_fraction": 0.0,
+  "min_static_support_margin_m": 0.09017571386088706,
+  "alternating_transitions": 0,
+  "total_touchdown_transitions": 0,
+  "opposite_step_length_m_median": null,
+  "track_width_m_median": null,
+  "loaded_patch_slip_speed_mps_mean": 7.177226910105847e-06,
+  "loaded_patch_slip_speed_mps_p95": 1.4551285500167268e-05,
+  "peak_floor_load_bodyweights": 1.0000003622908378,
+  "floor_impulse_fraction": {
+    "l_pad": 0.08914615357366508,
+    "l_pad_d2": 0.13762814196353726,
+    "l_pad_d3": 0.12841656156213244,
+    "l_pad_d4": 0.1448091429006649,
+    "r_pad": 0.08914615357366514,
+    "r_pad_d2": 0.1376281419635378,
+    "r_pad_d3": 0.12841656156213327,
+    "r_pad_d4": 0.14480914290066438,
+    "other": 0.0
+  },
+  "feet": {
+    "l": {
+      "touchdowns": 0,
+      "raw_threshold_crossings": 0,
+      "stance_fraction": 1.0,
+      "cycle_duty_median": null,
+      "stride_period_s_median": null,
+      "stride_advance_m_median": null,
+      "swing_clearance_m_median": null,
+      "normal_impulse_share": 0.4999999999999999
+    },
+    "r": {
+      "touchdowns": 0,
+      "raw_threshold_crossings": 0,
+      "stance_fraction": 1.0,
+      "cycle_duty_median": null,
+      "stride_period_s_median": null,
+      "stride_advance_m_median": null,
+      "swing_clearance_m_median": null,
+      "normal_impulse_share": 0.5000000000000002
+    }
+  },
+  "hinge_angles_from_home_deg": {
+    "tail_base_yaw": [
+      -4.0095321731985994e-14,
+      4.8050309435655146e-14
+    ],
+    "tail_distal_yaw": [
+      -6.85610305016294e-14,
+      7.409516543082115e-14
+    ],
+    "l_hip_roll": [
+      -0.005434647710563908,
+      -0.0017556552484277316
+    ],
+    "l_hip_pitch": [
+      0.37775914147876133,
+      0.3787180981688011
+    ],
+    "l_knee": [
+      0.10576041027075278,
+      0.1067659793632539
+    ],
+    "l_ankle": [
+      0.010500192797802189,
+      0.011801703696171286
+    ],
+    "l_mtp": [
+      -0.5416655941681905,
+      -0.5393714186961343
+    ],
+    "r_hip_roll": [
+      0.0017556552484297066,
+      0.0054346477105778985
+    ],
+    "r_hip_pitch": [
+      0.37775914147872375,
+      0.37871809816879093
+    ],
+    "r_knee": [
+      0.10576041027078341,
+      0.10676597936325202
+    ],
+    "r_ankle": [
+      0.01050019279778397,
+      0.011801703696166614
+    ],
+    "r_mtp": [
+      -0.5416655941681779,
+      -0.5393714186962058
+    ]
+  }
+}

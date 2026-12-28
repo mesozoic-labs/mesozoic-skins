@@ -1,0 +1,181 @@
+{
+  "mode": "walk",
+  "mujoco_version": "3.10.0",
+  "xml_sha256": "434ee1b95dcfb6a9ea2bc45b984ec939803fa97d45ae25a9d5e65522ee52af37",
+  "duration_s": 30.0,
+  "timestep_s": 0.002,
+  "mass_kg": 1482.2,
+  "measurement_start_s": 3.0,
+  "measurement_end_s": 30.0,
+  "travel_x_m": 9.408422001517295,
+  "mean_forward_speed_mps": 0.3484858878997442,
+  "lateral_drift_m": 0.003551677228207255,
+  "pelvis_height_m": [
+    1.8969788696734666,
+    1.90304672294946
+  ],
+  "pelvis_yaw_deg": [
+    -0.6609906964113595,
+    0.6264493876940569
+  ],
+  "pelvis_pitch_deg": [
+    -0.022573779220342198,
+    0.049674802659729886
+  ],
+  "pelvis_roll_deg": [
+    -0.42729729422339974,
+    0.45633791593736484
+  ],
+  "head_tip_height_m": [
+    2.5543806553579804,
+    2.5585209189456646
+  ],
+  "tail_tip_height_m": [
+    1.9437113093314262,
+    1.9545193469008295
+  ],
+  "hallux_site_height_m": [
+    0.09721247982140685,
+    0.15954250531733388
+  ],
+  "com_ahead_of_pelvis_m": [
+    0.1531381961565531,
+    0.16478907471770832
+  ],
+  "double_support_fraction": 0.567925925925926,
+  "no_foot_support_fraction": 0.0,
+  "min_static_support_margin_m": null,
+  "alternating_transitions": 53,
+  "total_touchdown_transitions": 53,
+  "opposite_step_length_m_median": 0.17493910422443548,
+  "track_width_m_median": 0.4246912332989853,
+  "loaded_patch_slip_speed_mps_mean": 0.01092883293125013,
+  "loaded_patch_slip_speed_mps_p95": 0.021291816586637407,
+  "peak_floor_load_bodyweights": 1.9739104340278042,
+  "floor_impulse_fraction": {
+    "l_pad": 0.15723676312184812,
+    "l_pad_d2": 0.12260331129988457,
+    "l_pad_d3": 0.07145665046336425,
+    "l_pad_d4": 0.16030519157934928,
+    "r_pad": 0.13145622206911559,
+    "r_pad_d2": 0.09934817627792061,
+    "r_pad_d3": 0.06290497322641447,
+    "r_pad_d4": 0.194688711962103,
+    "other": 0.0
+  },
+  "feet": {
+    "l": {
+      "touchdowns": 27,
+      "raw_threshold_crossings": 27,
+      "stance_fraction": 0.784,
+      "cycle_duty_median": 0.784,
+      "stride_period_s_median": 1.0,
+      "stride_advance_m_median": 0.3500254677819914,
+      "swing_clearance_m_median": 0.04874669801098853,
+      "normal_impulse_share": 0.5116019164644469
+    },
+    "r": {
+      "touchdowns": 27,
+      "raw_threshold_crossings": 27,
+      "stance_fraction": 0.7839259259259259,
+      "cycle_duty_median": 0.784,
+      "stride_period_s_median": 1.0,
+      "stride_advance_m_median": 0.3500359022885484,
+      "swing_clearance_m_median": 0.04866552108303493,
+      "normal_impulse_share": 0.48839808353555303
+    }
+  },
+  "hinge_angles_from_home_deg": {
+    "tail_base_yaw": [
+      -1.5343948916698804,
+      1.5739606659175294
+    ],
+    "tail_distal_yaw": [
+      -3.303160366359752,
+      3.2699010114930855
+    ],
+    "l_hip_roll": [
+      -0.41020531848035835,
+      1.821666560875257
+    ],
+    "l_hip_pitch": [
+      -3.430357950046748,
+      9.146674987293583
+    ],
+    "l_knee": [
+      -3.2151006981174293,
+      6.8242442128227
+    ],
+    "l_ankle": [
+      -8.690849458366959,
+      -0.06873909872369308
+    ],
+    "l_mtp": [
+      -2.629699319243801,
+      3.4561160628806586
+    ],
+    "r_hip_roll": [
+      -1.9861774967188985,
+      0.4921745118275222
+    ],
+    "r_hip_pitch": [
+      -3.466485334343607,
+      9.193917321301226
+    ],
+    "r_knee": [
+      -3.2290874779155536,
+      7.090831563777934
+    ],
+    "r_ankle": [
+      -8.915110030749608,
+      0.06265684283440502
+    ],
+    "r_mtp": [
+      -3.4042608557028147,
+      3.891922839587514
+    ]
+  },
+  "min_rendered_surface_clearance_m": {
+    "axial_hide": 1.3834444284439087,
+    "l_gape": 2.4155097007751465,
+    "r_gape": 2.4159319400787354,
+    "l_hindlimb_hide": 0.02218915894627571,
+    "l_hallux_hide": 0.10899542272090912,
+    "l_hallux_claw": 0.09304317831993103,
+    "l_digit_2": -0.0005144385504536331,
+    "l_ungual_2": 0.01015641912817955,
+    "l_digit_3": 0.0012379687977954745,
+    "l_ungual_3": 0.009239772334694862,
+    "l_digit_4": 0.0005352286389097571,
+    "l_ungual_4": 0.009651456959545612,
+    "l_brachium": 1.5457223653793335,
+    "l_antebrachium": 1.328574538230896,
+    "l_manus": 1.2665883302688599,
+    "l_finger_1": 1.2436789274215698,
+    "l_hand_claw_1": 1.199634313583374,
+    "l_finger_2": 1.1968567371368408,
+    "l_hand_claw_2": 1.1357207298278809,
+    "l_finger_3": 1.2056113481521606,
+    "l_hand_claw_3": 1.1604273319244385,
+    "r_hindlimb_hide": 0.023353638127446175,
+    "r_hallux_hide": 0.10986383259296417,
+    "r_hallux_claw": 0.09374334663152695,
+    "r_digit_2": -0.0010504781967028975,
+    "r_ungual_2": 0.009334570728242397,
+    "r_digit_3": 0.00011630769586190581,
+    "r_ungual_3": 0.010977569036185741,
+    "r_digit_4": 0.00014814836322329938,
+    "r_ungual_4": 0.010637453757226467,
+    "r_brachium": 1.5460807085037231,
+    "r_antebrachium": 1.328935980796814,
+    "r_manus": 1.2669613361358643,
+    "r_finger_1": 1.2440708875656128,
+    "r_hand_claw_1": 1.2000517845153809,
+    "r_finger_2": 1.1972399950027466,
+    "r_hand_claw_2": 1.136128306388855,
+    "r_finger_3": 1.2059842348098755,
+    "r_hand_claw_3": 1.1608234643936157,
+    "l_plantar_hide": -0.006539255569519786,
+    "r_plantar_hide": -0.005747758007081022
+  }
+}

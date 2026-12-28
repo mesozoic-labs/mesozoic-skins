@@ -1,0 +1,1848 @@
+diff --git a/stegosaurus_stenops/sculpt/animal.py b/stegosaurus_stenops/sculpt/animal.py
+index b2e6815..f3a7a88 100644
+--- a/stegosaurus_stenops/sculpt/animal.py
++++ b/stegosaurus_stenops/sculpt/animal.py
+@@ -29,7 +29,7 @@ from adult import SPEC, head_frame
+ from sculptkit import horns, jaws, limbs, mesh, parts, surface
+ from sculptkit.field import Field
+ 
+-#: The corners in mm of the space that the body may fill. What reaches farther would be missing: see _fits().
++#: The corners in mm of the space that the body may fill. What reaches farther would be missing: see mesh.fits().
+ LOW, HIGH = (-3000, -700, -4), (2880, 700, 2000)
+ #: The finished hide starts from a grid of this size in mm on trunk and legs, and from half of it elsewhere.
+ COARSE = 20.0
+@@ -244,29 +244,6 @@ def eyes():
+     return face.eyes(head_frame())
+ 
+ 
+-def _fits(field, boxes, apart=40.0):
+-    """Stop before the long work if the body reaches out of the boxes. Its mesh would end there without a word."""
+-    low, high = (np.array([box[end] for box in boxes], float) for end in (0, 1))
+-    finer = np.arange(-apart / 2, apart / 2, 5.0)
+-    for i in range(len(boxes)):
+-        for axis in range(3):
+-            for end in (low, high):
+-                at = [np.arange(a, b + apart, apart) for a, b in zip(low[i], high[i])]
+-                at[axis] = end[i, axis : axis + 1]
+-                p = np.stack(np.meshgrid(*at, indexing="ij"), -1).reshape(-1, 3)
+-                # Something as thin as the tip of the tail passes between two of these places. Look closer beside it.
+-                beside = [finer if k != axis else np.zeros(1) for k in range(3)]
+-                beside = np.stack(np.meshgrid(*beside, indexing="ij"), -1).reshape(-1, 3)
+-                p = np.vstack([p, (p[field(p) < apart][:, None] + beside).reshape(-1, 3)])
+-                # On its way from one box into the next the body runs on.
+-                on = ((p[:, None] > low - apart) & (p[:, None] < high + apart)).all(2)
+-                p = p[~np.delete(on, i, 1).any(1)]
+-                out = p[field(p) < 0] if len(p) else p
+-                if len(out):
+-                    where = ", ".join(f"{value:.0f}" for value in out.mean(0))
+-                    raise SystemExit(f"The body reaches out of box {i} of skin() in animal.py near ({where}) mm")
+-
+-
+ def skin(field, say):
+     """The hide and the lining of the mouth, and how much each of their vertices goes with the jaw.
+ 
+@@ -281,7 +258,7 @@ def skin(field, say):
+         ((*LOW[:2], FOOT_CUT), (TAIL_CUT - fine, *HIGH[1:]), fine),
+     ]
+     opened = mouth.opened(field)
+-    _fits(opened, boxes)
++    mesh.fits(opened, boxes)
+     return jaws.skin(
+         opened,
+         boxes,
+diff --git a/stegosaurus_stenops/sculpt/check.py b/stegosaurus_stenops/sculpt/check.py
+index 2d09ffa..2b9ca63 100644
+--- a/stegosaurus_stenops/sculpt/check.py
++++ b/stegosaurus_stenops/sculpt/check.py
+@@ -396,15 +396,15 @@ def beak(made, numbers, angles=(0, 3, 6, 9, 12, 16)):
+ 
+ def eye():
+     """The left eye: length and height of the opening between the lids, and how high they stand over the ball, in mm."""
+-    c, (place, *_) = SPEC["eye"], face.dome()
++    ball = face.EYE
+     at = np.arange(-30, 30.1, 0.5)
+     a, b = np.meshgrid(at, at, indexing="ij")
+     skin, h = flesh(), head_frame()
+-    free = skin(h(place(a, b, 0.3)).reshape(-1, 3)).reshape(a.shape) > 0
+-    free &= np.hypot(a, b) < 0.4 * c["diameter"] + 6
++    free = skin(h(ball.place(a, b, 0.3)).reshape(-1, 3)).reshape(a.shape) > 0
++    free &= np.hypot(a, b) < 0.8 * ball.radius + 6
+     edge = binary_dilation(free, iterations=4) & ~binary_dilation(free, iterations=2)
+     high = np.arange(0.3, 9, 0.25)
+-    inside = np.stack([skin(h(place(a[edge], b[edge], up))) < 0 for up in high], 1)
++    inside = np.stack([skin(h(ball.place(a[edge], b[edge], up))) < 0 for up in high], 1)
+     return np.ptp(a[free]), np.ptp(b[free]), np.quantile(np.where(inside, high, 0).max(1), (0.1, 0.5, 0.9))
+ 
+ 
+diff --git a/stegosaurus_stenops/sculpt/face.py b/stegosaurus_stenops/sculpt/face.py
+index 62195ff..1c06196 100644
+--- a/stegosaurus_stenops/sculpt/face.py
++++ b/stegosaurus_stenops/sculpt/face.py
+@@ -5,42 +5,12 @@ import numpy as np
+ import mouth
+ from adult import SPEC
+ from sculptkit import parts
++from sculptkit.eyes import Eye
+ 
+ #: The two sides as the kit counts them, and the names of their rows in adult.json.
+ SIDES = (1, "left"), (-1, "right")
+-
+-
+-def _look():
+-    """The direction in which the left eye looks."""
+-    axis = np.array(SPEC["eye"]["axis"], float)
+-    return axis / np.linalg.norm(axis)
+-
+-
+-def dome():
+-    """A function that gives places over the left eyeball: a forward and b up from the line of sight in mm, and a height
+-    over the ball. Then these three directions: forward, up and out."""
+-    c, out = SPEC["eye"], _look()
+-    ahead = np.cross(out, (0, 0, 1))
+-    ahead /= np.linalg.norm(ahead)
+-    up, slant = np.cross(ahead, out), np.deg2rad(c["slant"])
+-    ahead, up = np.cos(slant) * ahead + np.sin(slant) * up, np.cos(slant) * up - np.sin(slant) * ahead
+-
+-    def place(a, b, height):
+-        r = c["diameter"] / 2 + height
+-        a, b = np.broadcast_arrays(np.asarray(a, float), np.asarray(b, float))
+-        far = np.hypot(a, b)
+-        # Beside the eyeball the lids run out onto the face.
+-        deep = np.where(far < 0.8 * r, np.sqrt(np.maximum(r * r - far * far, 0)), 0.6 * r - 0.75 * (far - 0.8 * r))
+-        return np.array(c["center"], float) + a[..., None] * ahead + b[..., None] * up + deep[..., None] * out
+-
+-    return place, ahead, up, out
+-
+-
+-def lid(share, sign):
+-    """The edge of the upper (1) or the lower (-1) lid, from the front corner at 1 to the rear corner at -1."""
+-    wide, high = SPEC["eye"]["opening"]
+-    curve = np.clip(1 - np.abs(share) ** (2.2 if sign > 0 else 2.5), 0, 1)
+-    return share * wide / 2, sign * high / 2 * curve * (0.92 if sign > 0 else 1.0) - 0.05 * wide * share
++#: The left eye.
++EYE = Eye(SPEC["eye"])
+ 
+ 
+ def _brow(h):
+@@ -71,33 +41,10 @@ def _brow(h):
+ 
+ def _eye(h):
+     """Thick lids on an eyeball about as wide as the bony socket is high. The upper one comes from under the brow."""
+-    c, (place, _, up, out) = SPEC["eye"], dome()
+-    r, wide, high = c["diameter"] / 2, *c["opening"]
+-    h.ellipsoid(
+-        place(0, 0, -r - 3), (r + c["lid"] + 3, r + 9, r + 8), blend=12, yaw=np.rad2deg(np.arctan2(out[1], out[0]))
+-    )
+-    # The thick skin sinks to a thin lid round the opening, so that the brow begins behind a fold.
+-    s = np.linspace(-0.9, 0.9, 21)
+-    line, tall = (
+-        place(s * (wide / 2 + 5.5), -0.05 * wide * s, 19.4),
+-        (high / 2 + 6) * np.clip(1 - np.abs(s) ** 2.6, 0, 1),
+-    )
+-    h.tube(line, 14.2 * (1 - np.abs(s) ** 5), blend=7, flat=np.maximum(tall, 2.5), flat_axis=up, cut=True)
+-    s = np.linspace(-0.95, 0.95, 21)
+-    top, low = lid(s, 1)[1], lid(s, -1)[1]
+-    deep = 2 + 7 * (1 - np.abs(s) ** 1.7)  # So shallow that the lids lie on the eyeball all round.
+-    line, tall = place(s * wide / 2, (top + low) / 2, 3.6), np.maximum((top - low) / 2, 0.8)
+-    h.tube(line, deep, blend=2.2, flat=tall, flat_axis=up, cut=True)
+-    h.ellipsoid(place(0.47 * wide, -0.025 * wide, -1.8), (4.6, 3.6, 3.4), blend=3)  # The third lid in the front corner.
++    EYE.lids(h)
++    c = SPEC["eye"]
+     for side, name in SIDES:
+-        rng = np.random.default_rng(c["seed"] + side)
+-        for sign, gap, start, end, width, depth in c["folds"][name]:
+-            t = np.linspace(start, end, 9)
+-            a, b = lid(np.clip(t, -1, 1), sign)
+-            a = a + (t - np.clip(t, -1, 1)) * wide / 2
+-            b = b + sign * gap * (1 - 0.35 * t**2 + rng.normal(0, 0.10) * t + rng.normal(0, 0.10) * np.sin(3 * t))
+-            path = h.trace(place(a, b, -10), out, reach=60)
+-            h.crease(path, width, depth * np.sin(np.linspace(0.15, np.pi - 0.1, 9)) ** 0.6, side, sharp=0.35)
++        EYE.folds(h, c["folds"][name], np.random.default_rng(c["seed"] + side), side)
+ 
+ 
+ def _nostril(h):
+@@ -167,8 +114,5 @@ def add(h):
+ 
+ def eyes(frame):
+     """Both eyeballs as one mesh in the animal's axes, and the places of the vertices of the left one in the image."""
+-    c = SPEC["eye"]
+-    v, f, uv = parts.eyeball(
+-        frame(np.array(c["center"], float)), c["diameter"] / 2, frame.turn(_look()), rings=30, around=56
+-    )
++    v, f, uv = parts.eyeball(frame(EYE.center), EYE.radius, frame.turn(EYE.out), rings=30, around=56)
+     return parts.mirrored(v, f), uv
+diff --git a/stegosaurus_stenops/sculpt/folds.py b/stegosaurus_stenops/sculpt/folds.py
+index 17331ee..3da3f0d 100644
+--- a/stegosaurus_stenops/sculpt/folds.py
++++ b/stegosaurus_stenops/sculpt/folds.py
+@@ -4,10 +4,7 @@ Only a few folds of the trunk are large. Between them the skin lies smooth, as o
+ neck, round the root of the tail and above the feet, short folds in the bends of knee and elbow.
+ """
+ 
+-import copy
+-
+ import numpy as np
+-from scipy.ndimage import gaussian_filter1d
+ 
+ import feet
+ from adult import SPEC, joint
+@@ -19,21 +16,6 @@ SEEDS = {1: 41, -1: 57}
+ REACH = {"trunk": 900, "ring": 600, "bend": 330, "forearm": 300}
+ 
+ 
+-class Unfolded:
+-    """A field that looks for the skin as it was before the first fold, and takes the folds itself.
+-
+-    Everything is drawn on the left side, the folds of the right side too. There they would sink into those of the left
+-    one and come out up to twice as deep.
+-    """
+-
+-    def __init__(self, field):
+-        self.field, before = field, copy.deepcopy(field)
+-        self.edge, self.trace = before.edge, before.trace
+-
+-    def __getattr__(self, name):
+-        return getattr(self.field, name)
+-
+-
+ def webs(f):
+     """Soft pads in the bends and the skin that hangs from the belly to the thigh and from the chest to the upper arm."""
+     c = SPEC["folds"]
+@@ -43,35 +25,13 @@ def webs(f):
+         f.sheet(web["grid"], np.array(web["thick"], float)[:, None], blend=web["blend"])
+ 
+ 
+-def _furrow(f, rng, c, side):
+-    """A soft wave of skin: a hollow with a narrow bottom that fades at both ends, and a rounded crest beside it.
+-
+-    ends: over what share of its length it fades in and out, and what share of its depth is left at its lower end. A
+-    fold that runs on into a web of skin does not end there.
+-    """
+-    line = np.array(c["line"], float)
+-    way = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(line, axis=0), axis=1))])
+-    share = np.linspace(0, 1, 15)
+-    x, z = (np.interp(share * way[-1], way, line[:, k]) for k in (0, 1))
+-    x = x + gaussian_filter1d(rng.normal(0, 2.2 * c["waver"], 15), 2.0, mode="nearest")
+-    first, last, low = c.get("ends", (0.22, 0.25, 0.0))
+-    fade = np.interp(share, (0, first, 1 - last, 1), (0, 1, 1, low))
+-    fade *= 1 + 0.10 * np.sin(2 * np.pi * (share + rng.uniform()))
+-    width, depth = rng.uniform(0.92, 1.1) * c["width"], rng.uniform(0.85, 1.1) * c["depth"]
+-    toward, high = c["crest"]
+-    inside, reach = np.column_stack([x, np.full(15, 60.0), z]), REACH["trunk"]
+-    crest = f.trace(inside + (toward * 1.9 * width, 0, 0), (0, 1, 0), reach=reach)
+-    f.crease(f.trace(inside, (0, 1, 0), reach=reach), width * (0.7 + 0.3 * fade), depth * fade, side, sharp=c["sharp"])
+-    f.crease(crest, 1.15 * width, -high * depth * fade, side)
+-
+-
+ def add(field):
+     """All folds. The rows of random numbers run on from one to the next, so a change of one moves those after it."""
+-    c, f = SPEC["folds"], Unfolded(field)
++    c, f = SPEC["folds"], folding.Unfolded(field)
+     for side, seed in SEEDS.items():
+         rng = np.random.default_rng(seed)
+         for one in c["furrows"].values():
+-            _furrow(f, rng, one, side)
++            folding.flank(f, rng, one, side, inside=60, reach=REACH["trunk"])
+         for name, ahead in (("knee", -1), ("elbow", 1)):
+             own, rows = c[name], c[name]["left" if side > 0 else "right"]
+             folding.bend(f, rng, joint(name), rows, own["tilt"], own["fan"], side, ahead, REACH["bend"])
+diff --git a/stegosaurus_stenops/sculpt/regions.py b/stegosaurus_stenops/sculpt/regions.py
+index 8ac992a..db66edc 100644
+--- a/stegosaurus_stenops/sculpt/regions.py
++++ b/stegosaurus_stenops/sculpt/regions.py
+@@ -73,18 +73,15 @@ def _from_line(p, line):
+ 
+ def _round_eye(head):
+     """Distance in mm to the edge of the lids, less than 0 between them, for places in front of the left eye."""
+-    place, ahead, up, out = face.dome()
+-    away = head - place(0, 0, 0) + SPEC["eye"]["diameter"] / 2 * out
+-    a, b, deep = away @ ahead, away @ up, away @ out
++    eye = face.EYE
++    away = head - eye.place(0, 0, 0) + eye.radius * eye.out
++    a, b, deep = away @ eye.ahead, away @ eye.up, away @ eye.out
+     near, made = np.flatnonzero((deep > -8) & (np.hypot(a, b) < 90)), np.full(len(head), FAR)
+     turn = np.concatenate([np.linspace(1, -1, 60), np.linspace(-1, 1, 60)])
+-    line = np.column_stack([np.concatenate(k) for k in zip(face.lid(turn[:60], 1), face.lid(turn[60:], -1))])
++    line = np.column_stack([np.concatenate(k) for k in zip(eye.lid(turn[:60], 1), eye.lid(turn[60:], -1))])
+     p = np.column_stack([a[near], b[near]])
+-    low, high = (
+-        np.interp(p[:, 0], *face.lid(np.linspace(-1, 1, 60), -1)),
+-        np.interp(p[:, 0], *face.lid(np.linspace(-1, 1, 60), 1)),
+-    )
+-    inside = (np.abs(p[:, 0]) < SPEC["eye"]["opening"][0] / 2) & (p[:, 1] > low) & (p[:, 1] < high)
++    low, high = (np.interp(p[:, 0], *eye.lid(np.linspace(-1, 1, 60), sign)) for sign in (-1, 1))
++    inside = (np.abs(p[:, 0]) < eye.opening[0] / 2) & (p[:, 1] > low) & (p[:, 1] < high)
+     made[near] = _from_line(p, line) * np.where(inside, -1, 1)
+     return made
+ 
+diff --git a/stegosaurus_stenops/sculpt/rigging.py b/stegosaurus_stenops/sculpt/rigging.py
+index 065f648..eacee5c 100644
+--- a/stegosaurus_stenops/sculpt/rigging.py
++++ b/stegosaurus_stenops/sculpt/rigging.py
+@@ -108,7 +108,7 @@ FLESH, BESIDE_RIBS = 0.5, {"hind": 0.17, "fore": 0.24}
+ LIDS = 0.008, 0.045
+ #: How many bones may hold one place of the skin, because the website shows no more. When one of them has to go, a bone of
+ #: a leg or the jaw counts so many times as much as a piece of the backbone, because it moves so much farther. The last
+-#: number is what each family in _few() counts as a whole, that of the backbone too.
++#: number is what each family in joints.few() counts as a whole, that of the backbone too.
+ MOST, LEG, WHOLE = 4, 8, 10
+ #: Where more than one bone of the legs pulls at the skin, as between the thighs, two pieces of the backbone hold it at
+ #: most. This is complete where all but the strongest of these bones have this share together. Under the belly the borders
+@@ -315,36 +315,6 @@ def _off_the_lids(p, jaw):
+     return jaw * step(away, *LIDS)
+ 
+ 
+-def _few(table, bones):
+-    """The same weights with at most MOST bones for each place.
+-
+-    Bones of one family move much alike: each leg, the jaw, and all the others. The smallest share in a family is the
+-    first to go and falls to its relatives. A whole family goes only where it hardly holds the skin at all. Every share
+-    shrinks by as much as the first one too many has. So each is down to 0 where it is dropped, and nothing jumps.
+-    """
+-    names = list(bones)
+-    kin = [[f"{side}_{name}" for name in leg] for side in ("left", "right") for leg in (HIND_LEG, FORE_LEG)]
+-    kin.append(["dentary"])
+-    legs = sum(kin, [])
+-    kin.append([name for name in names if name not in legs])
+-    families = [np.array([names.index(name) for name in own]) for own in kin]
+-    counts = np.array([LEG if name in legs else 1 for name in names])
+-    every, rest = np.arange(len(table)), table * counts
+-    whole, first = (np.empty((len(table), len(families)), kind) for kind in (float, int))
+-    for i, family in enumerate(families):
+-        first[:, i], whole[:, i] = family[table[:, family].argmax(1)], table[:, family].sum(1)
+-        rest[every, first[:, i]] = 0
+-    # In this row each family stands once as a whole, and its smaller members stand beside it.
+-    row = np.hstack([WHOLE * whole, rest])
+-    over = -np.partition(-row, MOST, axis=1)[:, [MOST]]
+-    out, whole = np.clip(table - over / counts, 0, None), np.clip(whole - over / WHOLE, 0, None)
+-    for i, family in enumerate(families):
+-        alone = np.flatnonzero(out[:, family].sum(1) == 0)
+-        out[alone, first[alone, i]] = 1
+-        out[:, family] *= whole[:, [i]] / out[:, family].sum(1, keepdims=True)
+-    return out / out.sum(1, keepdims=True)
+-
+-
+ def hide(p, jaw, bones, rows, spikes):
+     """One row for each vertex of the hide and one column for each bone. jaw tells how much each goes with the jaw."""
+     column = {name: i for i, name in enumerate(bones)}
+@@ -367,9 +337,8 @@ def hide(p, jaw, bones, rows, spikes):
+     jaw = _off_the_lids(p, jaw)
+     out *= 1 - jaw[:, None]
+     out[:, column["dentary"]] += jaw
+-    out = _few(out, bones)
+-    out[out < 2e-3] = 0
+-    return out / out.sum(1, keepdims=True)
++    limbs = [[f"{side}_{name}" for name in leg] for side in ("left", "right") for leg in (HIND_LEG, FORE_LEG)]
++    return joints.few(out, bones, [*limbs, ["dentary"]], MOST, LEG, WHOLE, least=2e-3)
+ 
+ 
+ def _horns():
+diff --git a/stegosaurus_stenops/sculpt/skin.py b/stegosaurus_stenops/sculpt/skin.py
+index 1cebe67..89ec2e2 100644
+--- a/stegosaurus_stenops/sculpt/skin.py
++++ b/stegosaurus_stenops/sculpt/skin.py
+@@ -7,8 +7,6 @@ from types import SimpleNamespace
+ 
+ import numpy as np
+ from PIL import Image
+-from scipy.ndimage import gaussian_filter1d, median_filter
+-from scipy.spatial import cKDTree
+ 
+ import accents
+ import animal
+@@ -32,22 +30,8 @@ SHADED, SHADED_HIDE = 0.80, 0.42
+ #: Folds have scales in rows beside them if they are deeper than the first number and half their width is no more than
+ #: the second, both in mm.
+ FOLDS = 0.8, 20.0
+-
+-
+-def _bottoms(field, lines, v, normal):
+-    """The bottom of each fold on the finished skin. The kit gives the line on which it was drawn, on the skin as it was
+-    before. A deep fold lies up to 25 mm under its line. Where other flesh covers a line, as between two spikes, it ends.
+-    """
+-    near, out, down = cKDTree(v), [], np.arange(-6.0, 45.0)
+-    for line in lines:
+-        way = normal[near.query(line, k=80)[1]].sum(1)
+-        way /= np.maximum(np.linalg.norm(way, axis=1, keepdims=True), 1e-9)
+-        flesh = field((line[:, None] - down[:, None] * way[:, None]).reshape(-1, 3)).reshape(len(line), -1) < 0
+-        deep = np.where(flesh.any(1), down[flesh.argmax(1)], 0.0).clip(0)
+-        low, free = line - gaussian_filter1d(median_filter(deep, 5), 1.0)[:, None] * way, ~flesh[:, 0]
+-        runs = np.split(np.arange(len(line)), np.flatnonzero(np.diff(free)) + 1)
+-        out += [low[run] for run in runs if free[run[0]] and len(run) > 3]
+-    return out
++#: The bottoms of the folds lie up to 25 mm under the skin as it was before. They are looked for above this depth in mm.
++DEEPEST = 45.0
+ 
+ 
+ def facts(form, say=print):
+@@ -56,7 +40,7 @@ def facts(form, say=print):
+     field = animal.hide()
+     say("the field")
+     v, normal = form["hide_v"], surface.normals(form["hide_v"], form["hide_f"])
+-    lines = _bottoms(field, layout.folds(field, *FOLDS), v, normal)
++    lines = layout.bottoms(field, layout.folds(field, *FOLDS), v, normal, DEEPEST)
+     seen = surface.shelter(field, v, normal)
+     say(f"{len(lines)} folds, and how much light reaches into them")
+     return lines, seen
+diff --git a/stegosaurus_stenops/sculpt/stage.py b/stegosaurus_stenops/sculpt/stage.py
+index 26b5256..37b94c1 100644
+--- a/stegosaurus_stenops/sculpt/stage.py
++++ b/stegosaurus_stenops/sculpt/stage.py
+@@ -86,88 +86,6 @@ def _color(name, dark, light, size=0.4, rough=0.7, bump=0.0, stretch=(1, 1, 1),
+     return studio.hazy(studio.noisy_material(name, dark, light, size, rough, bump, stretch, specular=specular), *AIR)
+ 
+ 
+-#: A thin twig that bends upward, a narrow stiff leaflet, and the thick foot of an old leaf: along, across and up.
+-TWIG, TWIG_FACES = np.array([(0, 0, 0), (0.5, -0.5, -0.05), (0.5, 0.5, -0.05), (1, 0, 0.06)]), ((0, 2, 1), (1, 2, 3))
+-LEAFLET = np.array([(0, 0, 0), (0.28, -0.5, 0.05), (0.32, 0, 0), (0.28, 0.5, 0.05), (1, 0, -0.03)])
+-LEAFLET_FACES = ((0, 2, 1), (0, 3, 2), (1, 2, 4), (2, 3, 4))
+-FOOT = np.array([(-0.3, -0.5, 0), (-0.3, 0, 0.42), (-0.3, 0.5, 0), (-0.3, 0, -0.42), (0.8, -0.34, 0.12), (0.7, 0, 0.42),
+-                 (0.8, 0.34, 0.12), (0.9, 0, -0.10)])  # fmt: skip
+-FOOT_FACES = ((0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7), (4, 5, 6, 7))
+-
+-
+-def _horsetails(rng):
+-    """A stand of horsetails, about 0.8 across and up to 1.1 high: green stems with twigs, and their dark collars.
+-
+-    The stems begin 0.12 under the ground, so they can stand in shallow water.
+-    """
+-    green, dark = [], []
+-    for _ in range(rng.integers(26, 40)):
+-        foot, high = rng.normal(0, 0.17, 2), 0.12 + rng.uniform(0.3, 1.0) ** 0.8
+-        t = np.linspace(0, 1, int(high / 0.052) + 3) ** 0.88
+-        lean, thick = (0.45 * foot + rng.normal(0, 0.07, 2)) * high, rng.uniform(0.0036, 0.0062) * high**0.4
+-        path = np.column_stack([foot + t[:, None] ** 1.6 * lean, high * t - 0.12])
+-        green.append(plants.tube(path, thick * (1.02 - 0.72 * t), 5))
+-        for k in range(2, len(t) - 1):
+-            way = (path[k + 1] - path[k]) / np.linalg.norm(path[k + 1] - path[k])
+-            wide = thick * (1.02 - 0.72 * t[k])
+-            dark.append(plants.tube([path[k] - 0.004 * way, path[k] + 0.009 * way], (1.18 * wide, 1.42 * wide), 5))
+-        if rng.random() < 0.55:
+-            nodes = np.flatnonzero((t > rng.uniform(0.3, 0.6)) & (t < 0.97))
+-            count = rng.integers(7, 11)
+-            turn = np.linspace(0, 2 * np.pi, count, endpoint=False) + rng.uniform(0, 1, (len(nodes), 1))
+-            rise = rng.uniform(0.45, 0.75, turn.shape)
+-            ways = np.stack([np.cos(turn) * np.cos(rise), np.sin(turn) * np.cos(rise), np.sin(rise)], -1).reshape(-1, 3)
+-            long = np.repeat(0.115 * high * np.sin(np.pi * (0.25 + 0.72 * t[nodes])) + 0.012, count)
+-            twigs = long * rng.uniform(0.7, 1.15, len(long)), 0.0028, rng.uniform(-1.5, 1.5, len(long))
+-            green.append(plants.leaves(np.repeat(path[nodes], count, axis=0), ways, *twigs, TWIG, TWIG_FACES))
+-        elif rng.random() < 0.5:
+-            cone = path[-1] + np.linspace(-0.006, 0.030, 6)[:, None] * (0, 0, 1)
+-            dark.append(plants.tube(cone, 0.0062 * np.array([0.3, 0.85, 1, 0.95, 0.7, 0.1]), 6))
+-    return plants.joined(green), plants.joined(dark)
+-
+-
+-def _fronds(rng, count, start, rise, bend, long):
+-    """Stiff feathered leaves round one middle: their middle ribs and their leaflets."""
+-    ribs, places, ways, sizes = [], [], [], []
+-    for k in range(count):
+-        turn, size, first = 2.4 * k + rng.normal(0, 0.15), rng.uniform(*long), rng.uniform(*rise)
+-        out = np.array([np.cos(turn), np.sin(turn), 0])
+-        t = np.linspace(0, 1, 46)
+-        angle = first - rng.uniform(*bend) * t**1.4
+-        along = out * np.cos(angle)[:, None] + (0, 0, 1) * np.sin(angle)[:, None]
+-        spine = start * out * (1, 1, 0) + (0, 0, rng.uniform(-0.03, 0.02)) + np.cumsum(along, axis=0) * size / 46
+-        ribs.append(plants.tube(spine[::5], np.linspace(0.0075, 0.0018, 10), 4))
+-        across = np.array([-out[1], out[0], 0]) + rng.normal(0, 0.06, 3)
+-        up = np.cross(along, across)
+-        for sign in (1, -1):
+-            places.append(spine[6:])
+-            ways.append((sign * across + 0.45 * along + 0.28 * up + rng.normal(0, 0.04, (46, 3)))[6:])
+-            sizes.append((size * (0.135 * np.sin(np.pi * (0.10 + 0.86 * t)) ** 0.6 + 0.01))[6:])
+-    places, ways, sizes = np.vstack(places), np.vstack(ways), np.concatenate(sizes)
+-    return plants.joined(ribs), plants.leaves(places, ways, sizes, 0.0115, None, LEAFLET, LEAFLET_FACES)
+-
+-
+-def _cycad(rng):
+-    """A low cycad, about 1.6 across: its barrel of a trunk with old leaf feet and dead leaves, and its crown."""
+-    high, thick = rng.uniform(0.24, 0.44), rng.uniform(0.15, 0.21)
+-    z = np.linspace(-0.08, 1, 9)
+-    trunk = plants.tube(
+-        np.column_stack([0 * z, 0 * z, high * z]), thick * np.sqrt((1.02 - z.clip(0) ** 3.2).clip(0.02)), 14
+-    )
+-    count = int(560 * (high + 0.1))
+-    t, turn = (np.arange(count) + 0.5) / count, 2.39996 * np.arange(count)
+-    around = thick * np.sqrt((1.02 - t**3.2).clip(0.02))
+-    out = np.column_stack([np.cos(turn), np.sin(turn), 0 * t])
+-    places = out * around[:, None] + (0, 0, 1) * (high * t)[:, None]
+-    ways = out + (0, 0, 1) * (0.35 + 1.1 * t**3)[:, None] + rng.normal(0, 0.10, (count, 3))
+-    old = plants.leaves(places, ways, rng.uniform(0.030, 0.052, count), 0.052, None, FOOT, FOOT_FACES)
+-    up = (0, 0, high)
+-    dead = _fronds(rng, rng.integers(5, 9), 0.7 * thick, (-0.5, 0.25), (0.7, 1.1), (0.45, 0.65))
+-    green = _fronds(rng, rng.integers(20, 28), 0.25 * thick, (0.45, 1.42), (0.45, 0.95), (0.65, 0.95))
+-    wood = [trunk, old, *((v + up, f) for v, f in dead)]
+-    return plants.joined(wood), plants.joined([(v + up, f) for v, f in green])
+-
+-
+ def _dry(shore, x, y):
+     """Open the cracks of the mud in front, where it has dried for longest: there it is less than not wet."""
+     x, y = np.stack(np.meshgrid(x, y, indexing="ij")).reshape(2, -1)
+@@ -207,8 +125,8 @@ def ground(seed=5, full=1.0):
+ 
+     strew, several = partial(plants.strew, rng, height), partial(plants.several, rng)
+     ferns = several("_fern", plants.fern, 5, (fern, False))
+-    horsetails = several("_horsetails", _horsetails, 3, (stems, True), ([collars], True))
+-    cycads = several("_cycad", _cycad, 3, ([old], False), (stiff, False))
++    horsetails = several("_horsetails", plants.horsetails, 3, (stems, True), ([collars], True))
++    cycads = several("_cycad", plants.cycad, 3, ([old], False), (stiff, False))
+     giants = several(
+         "_araucaria", lambda r: plants.conifer(r, 35, 0.60, 9.5, 0.11), 3, ([bark], True), ([needles], True)
+     )
+diff --git a/tools/sculptkit/README.md b/tools/sculptkit/README.md
+index befabd9..236b2d0 100644
+--- a/tools/sculptkit/README.md
++++ b/tools/sculptkit/README.md
+@@ -36,16 +36,17 @@ that is half as long.
+ | --- | --- |
+ | `frames.py` | Describe a skull, a foot or a horn level in its own `Frame`, and add it to the animal where it belongs |
+ | `limbs.py` | The flesh of a leg (`limb`, `relief`), the `column` of a foot, its toes, hooves and pads |
+-| `folding.py` | Folds of thick skin: around a limb or a tail (`rings`), in the bend of a joint, in a web of loose skin, around the vent |
++| `folding.py` | Folds of thick skin: around a limb or a tail (`rings`), down the side of the body (`flank`), in the bend of a joint, in a web of loose skin, around the vent |
+ | `horns.py` | Horns, spikes and thin plates (`Cone`): their mesh, the skin at their foot, and the skin that they hide |
+ | `jaws.py` | A mouth that opens: the cut between the lips, the hollow behind it, and how the skin goes with the jaw |
+-| `mesh.py` | Lay a mesh on the form (`carve`), cut it, thin it out, and tell the distance to it (`Solid`) |
++| `eyes.py` | An eye between thick lids (`Eye`), and the folds along them. It suits a ball that about fills its socket. The Triceratops, with a small ball in a wide socket, has lids of its own in its `face.py` |
++| `mesh.py` | Lay a mesh on the form (`carve`) once its boxes hold the whole body (`fits`), cut it, thin it out, and tell the distance to it (`Solid`) |
+ | `patches.py` | Which kind of skin covers each place. Where two kinds meet, their numbers mix |
+ | `scales.py`, `layout.py` | Scales that are drawn one by one: how they share the skin, where they lie along folds, in rows and around larger ones, and how they stand out (`Relief`) |
+ | `fibers.py` | The paint of horns, beaks and hooves |
+-| `joints.py`, `masses.py` | Joints, how the skin goes with them (`divided`, `leg`, `chain`), and how heavy each part is |
++| `joints.py`, `masses.py` | Joints, how the skin goes with them (`divided`, `leg`, `chain`, `among`) and with no more than four bones at a place (`few`), and how heavy each part is |
+ | `walk.py` | The walk: feet that roll over the ground, and a body that keeps its balance over them. Also poses at rest |
+-| `plants.py`, `mud.py` | Ferns, twigs, trees and dead wood for the stage, and damp ground that takes prints |
++| `plants.py`, `mud.py` | Ferns, horsetails, cycads, conifers, twigs and dead wood for the stage, and damp ground that takes prints |
+ 
+ Sculpt the skin in one field, and each horn, beak and hoof in a field of its own, because they become meshes of their
+ own. `jaws.skin` lays the mesh of the skin with the mouth wide open and closes it again. If the mouth stays closed, take
+@@ -74,14 +75,44 @@ Some of these tools have a relative among the others:
+ | `atlas.save_images` writes PNG files | `atlas.save_small` writes smaller files, as JPEG and with a relief in fixed steps |
+ | `studio.clay` takes pictures of one size, all in the same light | `studio.clay_page` takes rows of several sizes, and the light goes with the camera |
+ 
++## Animals on two legs
++
++A heavy animal on two legs with scaly skin takes most of the modules above as they are. Its arms count as forelegs. From
++`limbs.py` it takes `limb` and `relief`, the flesh of a leg. The rest of that module makes feet like columns with
++hooves. Two more modules are for it:
++
++| Module | What it does |
++| --- | --- |
++| `biped.py` | The walk of a heavy animal that stands on its toes, made from the parts of `walk.py`, and poses at rest |
++| `claws.py` | A curved claw (`Claw`), as a mesh and as a `Cone`, so that `horns.collar` lays the skin at its foot and `fibers.Horn` can paint it. A tooth is a claw with a sharper `keel` and no `groove`, and one like a blade has a `size` of its own |
++
++`biped.Walk` wants what its leg and the two bones of each toe are called (`Leg`), the numbers of the walk, and the skin
++of the left foot, which `underfoot` picks out by the weights. `joints.among` shares the skin of a foot among its toes,
++and `joints.chain` that of one toe among its bones. The toe that you name first leads, so take the middle one. The
++others stay in their prints and leave the ground a little sooner. All of them roll off well if their middle joints lie
++on one line across the foot and their roots at one height.
++
++How far ahead of the hips a foot lands is not among the numbers. It follows from where the weight lies, and the walk
++prints it. If a foot misses its print, lower the hips, or make the stride or the time on the ground shorter. Arms and a
++jaw have no course in here: add theirs to `turns` before you call the walk. A leg with seven joints, three each at hip
++and ankle, can hold its foot in many ways and stays near the turns that you give it there. That keeps the knees clear of
++the belly.
++
++The Velociraptor has relatives of both in its own folder:
++
++| For a heavy animal | For a small quick one with feathers |
++| --- | --- |
++| `biped.py` moves the body as the ground pushes, and finds the softest way of a leg through the air. The head goes along | Its `gait.py` lets every joint follow waves and poses that were drawn for this one animal, on two toes and with 60 poses a second. The head stays still in space, as in many birds |
++| `horns.collar` makes the skin at the foot of a claw a part of the whole skin | Its `claws.py` lays a rolled edge 1 to 2 mm thick around each claw, a mesh of its own. The mesh of the skin would be too coarse for it |
++
+ ## How the skin gets its weights
+ 
+ The `rigging.py` of each animal says how much each place of the skin moves with each bone. The Velociraptor, the
+ Stegosaurus and the two octopuses work that out from where a place lies. The Triceratops first gives every place to a
+ part of the body and marks the skin between two parts as free. There `weigh` lets the skin share the movement of both,
+ evenly over the surface and never through the air. So a leg cannot pull at the belly that it only comes close to. `blur`
+-makes the result softer. `joints.divided` does both for any animal on four legs. Where two sides of the skin lie close
+-together, as in a thin web or in the pocket behind it, work from places instead, as the Stegosaurus does.
++makes the result softer. `joints.divided` does both for any animal with four limbs, legs or arms. Where two sides of the
++skin lie close together, as in a thin web or in the pocket behind it, work from places instead, as the Stegosaurus does.
+ 
+ A bone can list its flesh as cylinders. `owners` tells for any point which of these bones has the nearest flesh. The
+ Velociraptor and the Triceratops find out with it how heavy each bone is.
+diff --git a/tools/sculptkit/biped.py b/tools/sculptkit/biped.py
+new file mode 100644
+index 0000000..ca38b12
+--- /dev/null
++++ b/tools/sculptkit/biped.py
+@@ -0,0 +1,239 @@
++"""The walk of a heavy animal on two legs that stands on its toes, and the poses in which it rests.
++
++It is the walk of walk.py with another foot under it. The feet roll over the skin that is really there, the load passes
++from one to the other, the body falls away from the place where the ground pushes, and the softest swing carries each
++leg to its next print. The numbers of the walk have the names, units and axes that walk.py gives them, without those of
++the forelegs. order is {"left_hind": 0, "right_hind": 0.5}. These are new or mean something else:
++
++hind: ahead: not given. The feet land so far ahead of the hips that both together bear the weight, see Walk.
++    lands, flat: how steep all toes come down, less than 0 with raised tips, and when they lie flat.
++    lean: rows of a time and by how many degrees the foot above the toes leans farther ahead than in the sculpture: less
++        than 0 when it lands, and most when it leaves the ground. It takes the place of heel.
++    roots, tips: when the first and the last bone of the leading toe begin to rise, when they would have finished, and
++        by how many degrees. The last one has to begin later and rise less. The other toes follow by themselves.
++    push: rows of a time and how far ahead of the root of the leading toe the ground pushes.
++    fold: toes that curl in the air belong here too, {"toe_bend": 18}.
++body: hip, bob: one number each. The hips are highest over the standing leg.
++    pitch: by how many degrees the front goes down, and when in a step it does so most.
++head: turns, steady: a heavy head goes along with a part of what the body does. 0.5 is a good start for each share.
++    With 1 it stays nearly still in space, as that of a small quick animal. nod counts from the landing of a foot.
++"""
++
++from dataclasses import dataclass
++
++import mujoco
++import numpy as np
++from scipy.interpolate import CubicSpline
++
++from . import rig, surface, walk
++
++
++@dataclass(frozen=True)
++class Leg(walk.Leg):
++    """The parts of a leg that stands on its toes, without their side.
++
++    bones are thigh, shin and foot, and digits names the two bones of each toe. The toe that comes first in it leads: it
++    leaves the ground last. Each bone of a toe has a joint BONE_bend, a hinge about y straight across the foot. effort
++    is as in walk.Leg, and its last number holds for all joints of the toes. An ankle that costs less than a knee lets
++    the foot fly up flat ahead of its landing.
++    """
++
++    digits: tuple
++
++    @property
++    def toes(self):
++        return self.digits[0][0]
++
++
++def _turned(way, pitch):
++    """The way ahead and up between two places after a turn about the axis that points left."""
++    ahead, up = way
++    return ahead * np.cos(pitch) + up * np.sin(pitch), up * np.cos(pitch) - ahead * np.sin(pitch)
++
++
++def _held(path, start, middle, skin, around):
++    """A toe that stays in its print while its root goes along path, rows of a place ahead and a height. Three numbers
++    for each row: that height, and the pitches of the first and of the last bone.
++
++    start and middle are its joints in the sculpture and skin that of its last bone, which rolls over the ground. When
++    the print gets out of its reach, the toe leaves it softly and points at it. Its pitch would jump where the claw
++    takes over from the pad and where the toe is nearly straight. So it is averaged over as many rows on either side as
++    around says.
++    """
++    way, pitch, sole = (middle - start)[[0, 2]], np.deg2rad(np.arange(0, 80, 0.05)), walk.Sole(skin, middle)
++    claw = skin[_turned((skin - middle)[:, [0, 2]].T, np.pi / 4)[1].argmin()]  # On this it stands in the end.
++    long, back = np.hypot(*way), path - (claw[0], 0)
++    far, reach = np.hypot(*back.T), long + np.hypot(*(claw - middle)[[0, 2]])
++    # The last 5 percent of its reach the toe straightens ever more slowly, but it begins flat, however straight it is.
++    last, soon = np.maximum(far / reach - 0.95, 0), surface.ease(np.arange(len(path)) / around)
++    goal = path - back * (soon * (last - 0.05 * (1 - np.exp(-last / 0.05))) * reach / far)[:, None]
++    # The least pitch of the last bone for which the first one reaches from there to the middle joint.
++    rolled, up = sole(pitch)
++    gap = np.hypot(middle[0] + rolled - goal[:, :1], up - goal[:, 1:]) - long
++    least = pitch[np.where((gap <= 0).any(1), (gap <= 0).argmax(1), gap.argmin(1))]
++    window = np.hanning(2 * around + 3)[1:-1]
++    least = soon * np.convolve(np.pad(least, around, mode="edge"), window / window.sum(), mode="valid")
++    # A root that is too near for this pitch pushes the toe a little ahead, and one that is too far lifts it.
++    rolled, high = sole(least)
++    ahead, down = middle[0] + rolled - goal[:, 0], goal[:, 1] - high
++    slope = np.where(np.hypot(ahead, down) < long, np.arcsin(np.clip(down / long, -1, 1)), np.arctan2(down, ahead))
++    # Before all this the root may also lie a little too low.
++    low = np.deg2rad(np.arange(-30, 0))
++    rows = np.column_stack([path[:, 1], slope - np.arctan2(-way[1], way[0]), least])
++    rows = np.vstack([np.column_stack([up[0] - _turned(way, low)[1], low, 0 * low]), rows])
++    rows[:, 0] = np.maximum.accumulate(rows[:, 0])
++    return rows
++
++
++class Foot:
++    """A left foot that comes down on its toes and rolls off over their tips.
++
++    One toe leads. While its last bone lies flat, the ground holds its middle joint. Then that bone rolls over the skin
++    of its tip. Each of the other toes stays in its own print meanwhile and leaves it when it cannot reach it any
++    longer. How far it has got follows from how high its root is, so it does not sink into the ground.
++
++    The roots of the toes turn with the foot above them. So a toe that lies flat slides by a few mm if its root is
++    higher than that of the leading one. Middle joints on one line across the foot let all toes roll off together.
++    """
++
++    def __init__(self, leg, at, skin, c):
++        self.c, self.skin, self.joints = c, skin, tuple(f"{bone}_bend" for toe in leg.digits for bone in toe)
++        rows, places = np.array(c["lean"], float), [[at[f"left_{bone}"] for bone in toe] for toe in leg.digits]
++        self.lean = CubicSpline(rows[:, 0], np.deg2rad(rows[:, 1]))
++        (root, knuckle), *others = places
++        self.first, self.roll = (knuckle - root)[[0, 2]], walk.Sole(np.vstack([*skin.values()]), knuckle)
++        # A foot that leans back presses its pad down. For each lean the root of the toes has to be at least so high.
++        pad, leans = skin[leg.bones[2]] - root, np.deg2rad(np.arange(-60, 91))
++        self.pad = leans, (pad[:, :1] * np.sin(leans) - pad[:, 2:] * np.cos(leans)).max(0)
++        # The leading toe while the foot rolls off, and the others beside it.
++        share = np.linspace(c["roots"][0], 1, 400)
++        lean, bend, curl = self.lean(share), self._rising("roots", share), self._rising("tips", share)
++        if (curl > bend + 1e-9).any():
++            raise ValueError("The tips of the toes rise before their roots")
++        ahead, high, _ = self._led(lean, bend, curl)
++        self.others, flat = [], self.roll(0)[1] - self.first[1]
++        around = round(0.08 * len(share) / (1 - share[0]))  # In all a sixth of the time on the ground.
++        for (start, middle), (_, last) in zip(others, leg.digits[1:]):
++            off = (start - root)[[0, 2]]
++            x, z = _turned(off, lean)
++            path = np.column_stack([root[0] + ahead + x, high + z])
++            heights, *bends = _held(path, start, middle, skin[last], around).T
++            self.others.append((off, heights - flat - off[1], *bends))
++
++    def _rising(self, name, share):
++        begins, ends, most = self.c[name]
++        return np.deg2rad(most) * surface.ease((share - begins) / (ends - begins))
++
++    def _led(self, lean, root, tip):
++        """How far the root of the leading toe has come ahead, how high it is, and the pitch of the bone that begins
++        there."""
++        rolled, up = self.roll(tip)
++        # The bone slopes down from its root as far as the pad behind it demands.
++        needed = (np.interp(lean, *self.pad) - up) / np.hypot(*self.first)
++        root = np.maximum(root, np.arcsin(np.clip(needed, -1, 1)) + np.arctan2(self.first[1], self.first[0]))
++        ahead, high = _turned(self.first, root)
++        return rolled + self.first[0] - ahead, up - high, root
++
++    def __call__(self, share):
++        """The foot after such shares of its time on the ground, see walk.Foot."""
++        share = np.clip(share, 0, 1)
++        flat = np.deg2rad(self.c["lands"]) * (1 - surface.ease(share / self.c["flat"]))
++        return self.placed(self.lean(share), flat, *(flat + self._rising(name, share) for name in ("roots", "tips")))
++
++    def placed(self, lean, flat=0.0, root=0.0, tip=0.0):
++        """How far the root of the leading toe has come ahead, how high it is, its pitch, and the turns of all joints of
++        the toes, {joint: radians}.
++
++        lean is the pitch of the foot above the toes, flat that of the whole sole while it comes down, and root and tip
++        are those of the two bones of the leading toe.
++        """
++        ahead, high, root = self._led(lean, root, tip)
++        lying, pitches = self.roll(flat)[1] - _turned(self.first, flat)[1], [root, tip]
++        for off, heights, *bends in self.others:
++            # So much higher is its root than in a foot that lies flat.
++            more = high - lying + _turned(off, lean)[1] - _turned(off, flat)[1]
++            pitches += [flat + np.interp(more, heights, bend) for bend in bends]
++        before = [x for first in pitches[::2] for x in (lean, first)]
++        return ahead, high, root, {name: x - y for name, x, y in zip(self.joints, pitches, before)}
++
++
++def underfoot(places, table, bones, leg):
++    """The skin of the left foot as Walk() wants it: {bone: places} for the foot and every bone of its toes.
++
++    places are those of the skin and the claws in meters, and table holds their weights, a column for each of the bones.
++    Each place goes to the bone that moves it most.
++    """
++    names, most = list(bones), table.argmax(1)
++    return {bone: places[most == names.index(f"left_{bone}")] for bone in (leg.bones[2], *sum(leg.digits, ()))}
++
++
++class Walk(walk.Walk):
++    """The whole walk of a model on two legs.
++
++    names holds one Leg, as "hind", and no blade. skin is that of the left foot, as underfoot() gives it. What lies less
++    than sole over the ground in it can touch the ground. Arms and a jaw have no course in here: add theirs to turns.
++
++    With a seventh joint, such as a turn of the foot against the shin, a leg can hold its foot in many ways. It stays
++    near the turns that turns gives its joints, here and in still(). So they decide how far outside the knee passes.
++
++    An animal on two legs has no hands that could take a part of the weight. So the place where a foot lands is not
++    free: on average the ground has to push right under the center of mass. A foot lands farther ahead the farther ahead
++    of the hips the weight lies, the longer the stride is and the longer a foot stays down.
++    """
++
++    FOOT, BEAT = Foot, "left_hind"
++
++    def __init__(self, model, bones, names, c, skin, sole):
++        if not 0.5 < c["down"]["hind"] < 1:
++            raise ValueError("In a walk each foot is down for more than half of a stride and for less than all of it")
++        super().__init__(model, bones, names, c | {"hind": c["hind"] | {"ahead": 0.0}}, {"hind": skin}, sole)
++        weight = self.center(model.qpos0)[0] - model.qpos0[0]
++        self.c["hind"]["ahead"] = weight - (self.push(0) - self.way)[:, 0].mean()
++        self.courses = {foot: self.step(foot, after) for foot, after in self.order.items()}
++
++    def center(self, pose):
++        """Where the center of mass is in a pose."""
++        self.data.qpos[:] = pose
++        mujoco.mj_kinematics(self.model, self.data)
++        mujoco.mj_comPos(self.model, self.data)
++        return self.data.subtree_com[1].copy()
++
++    def trunk(self):
++        """The height of the hips, and by how many degrees the front of the trunk goes down."""
++        c, (most, when) = self.c["body"], self.c["body"]["pitch"]
++        return self.rise("hind", c["hip"], c["bob"]), most * self.lively * np.cos(2 * walk.TURN * (self.t - when))
++
++    def __call__(self, rounds=6, say=print):
++        """One pose for each frame of the loop."""
++        _, middle = self.balance(self.poses(np.column_stack([self.way, self.height]))[0])
++        lands = self.c["hind"]["ahead"]
++        leaves = self.c["stride"] * self.down["hind"] - lands
++        told = f"a foot lands {lands:.2f} m ahead of the hips and leaves the ground {leaves:.2f} m behind them"
++        return self.settle(self.push(0), middle, rounds, say, told)
++
++    def still(self, c):
++        """A pose at rest, with flat toes and the weight over both feet.
++
++        c holds feet, {"left_hind": (ahead, out, turned, lean), "right_hind": ...}: how far ahead of its place in the
++        sculpture and outward of it each foot stands, in meters, and by how many degrees it is turned outward and leans
++        farther ahead over its toes. weight is the share that the left foot carries, and push how many meters ahead of
++        the roots of the leading toes the ground bears it. lower is how many meters the body sinks, pitch how many
++        degrees its front goes down, and turns are the other joints: {name: degrees}.
++        """
++        leg, foot = self.legs["hind"], self.feet["hind"]
++        turns, goals, bears = {joint: np.deg2rad(x) for joint, x in c["turns"].items()}, {}, 0
++        for name, (ahead, out, turned, lean) in c["feet"].items():
++            side, share = name.split("_")[0], c["weight"] if name == "left_hind" else 1 - c["weight"]
++            way, body = 1 if side == "left" else -1, f"{side}_{leg.toes}"
++            _, high, pitch, toes = foot.placed(np.deg2rad(lean))
++            turns |= {f"{side}_{joint}": float(x) for joint, x in toes.items()}
++            place, axes = np.array((*(self.at[body][:2] + (ahead, way * out)), high)), rig.turn("z", way * turned)
++            sloped = axes @ rig.turn("y", np.degrees(pitch))
++            ways = [(body, axis, sloped @ axis, walk.ASKEW) for axis in np.eye(3)[:2]]
++            goals[name] = [f"{side}_{joint}" for joint in leg.joints], [(body, (0, 0, 0), place, 1)], ways
++            bears = bears + share * (place + axes @ (c["push"], 0, 0))[:2]
++        at, pose = self.at[self.names.trunk] - (0, 0, c["lower"]), None
++        for _ in range(8):
++            pose = walk.stand(self.model, rig.pose(self.model, turns, at, rig.turn("y", c["pitch"]), pose), goals)
++            at[:2] += bears - self.center(pose)[:2]
++        return pose
+diff --git a/tools/sculptkit/claws.py b/tools/sculptkit/claws.py
+new file mode 100644
+index 0000000..e9bcaf7
+--- /dev/null
++++ b/tools/sculptkit/claws.py
+@@ -0,0 +1,95 @@
++"""Claws: the horn over the last bones of toes and fingers. A curved tooth is the same without the grooves.
++
++All lengths are in one unit, mm while sculpting. None of them is hidden in here, so a claw may have any size. It gets
++thinner all the way. A tooth like a blade stays broad almost to its tip: make a class of its own from Claw for it, with
++another size().
++"""
++
++import numpy as np
++
++from . import horns
++
++
++class Claw:
++    """A claw that follows a circle along its upper edge. Places on it are a share of its length from base to tip.
++
++    base is a place in the middle of its root, tip any place in the direction in which its end lies from there, and up
++    the side of its back. More exactly, the upper edge leads in this direction, and it begins 0.42 of the height above
++    base. So aim a claw that has to touch the ground a little lower. length is that of the horn along the back, and arc
++    by how many degrees it bends on the way.
++
++    height and width are those of the root, where the horn leaves the skin. If it is higher than the radius of its bend,
++    it runs through itself there. The rest are shares: blunt says how high the worn tip is, against the root, keel how
++    much narrower the claw is along its lower edge, and groove how deep the one along each side is, against the width.
++    """
++
++    def __init__(self, base, tip, up, length, arc, height, width, blunt=0.05, keel=0.30, groove=0.10):
++        chord = np.asarray(tip, float) - np.asarray(base, float)
++        chord = chord / np.linalg.norm(chord)
++        up = np.asarray(up, float) - (np.asarray(up, float) @ chord) * chord
++        up /= np.linalg.norm(up)
++        half = np.deg2rad(arc) / 2
++        self.along = np.cos(half) * chord + np.sin(half) * up  # The way it leaves the toe.
++        self.up = np.cos(half) * up - np.sin(half) * chord
++        self.side = np.cross(self.up, self.along)
++        self.radius, self.arc = length / (2 * half), 2 * half
++        self.height, self.width, self.blunt, self.keel, self.groove = height, width, blunt, keel, groove
++        self.top = np.asarray(base, float) + 0.42 * height * self.up
++
++    def ridge(self, t):
++        """The upper edge, the way the claw runs there and its upward side."""
++        a = np.asarray(t, float) * self.arc
++        c, s = np.cos(a)[..., None], np.sin(a)[..., None]
++        middle = self.top - self.radius * self.up
++        up = c * self.up + s * self.along
++        return middle + self.radius * up, c * self.along - s * self.up, up
++
++    def size(self, t):
++        """Height and width at a share of the length. The end is a small round point."""
++        t = np.asarray(t, float)
++        taper = np.clip(1 - np.clip(t, 0, 1), 0, 1)
++        high = self.height * (self.blunt + (1 - self.blunt) * taper**0.86)
++        wide = self.width * (1.25 * self.blunt + (1 - 1.25 * self.blunt) * taper**0.72)
++        return high, wide
++
++    def middle(self, t):
++        top, _, up = self.ridge(t)
++        return top - self.size(t)[0][..., None] * 0.5 * up
++
++    def mesh(self, rows=22, around=22):
++        """The horn as a closed mesh, with u around it and v from base to tip."""
++        t = np.concatenate([[-0.06], np.linspace(0, 1, rows) ** 0.92])
++        top, _, up = self.ridge(t)
++        high, wide = self.size(t)
++        turn = np.linspace(0, 2 * np.pi, around, endpoint=False)
++        level, out = np.cos(turn), np.sin(turn)
++        # Thick above, drawn to a narrow keel below, with a groove along each side.
++        shape = out * (1 - self.keel * (1 - level) / 2) * (1 - self.groove * np.exp(-(((level - 0.12) / 0.22) ** 2)))
++        p = (top[:, None] - up[:, None] * (high[:, None] * (1 - level) / 2)[..., None]
++             + self.side * (wide[:, None] / 2 * shape)[..., None])  # fmt: skip
++        end = self.ridge(1.0)
++        tip = end[0] - 0.5 * high[-1] * end[2] + 0.45 * high[-1] * end[1]
++        start = self.middle(t[:1])[0]
++        v = np.vstack([p.reshape(-1, 3), tip, start])
++        n, k = len(t), around
++        a = np.arange(n * k).reshape(n, k)
++        b = np.roll(a, -1, 1)
++        f = np.vstack([np.stack([a[:-1], a[1:], b[1:]], -1).reshape(-1, 3),
++                       np.stack([a[:-1], b[1:], b[:-1]], -1).reshape(-1, 3),
++                       np.stack([a[-1], np.full(k, n * k), b[-1]], -1),
++                       np.stack([b[0], np.full(k, n * k + 1), a[0]], -1)])  # fmt: skip
++        uv = np.stack(np.broadcast_arrays(turn / (2 * np.pi), np.clip(t, 0, 1)[:, None]), -1).reshape(-1, 2)
++        return v, f, np.vstack([uv, [0.5, 1], [0.5, 0]])
++
++    def cone(self, inside=0.6, count=49):
++        """The same claw with plain oval sections, as the Cone that all else in horns.py works with: horns.collar() lays
++        the skin at its foot, and find() tells the painter in fibers.py where a place lies on it.
++
++        Its at is the length along the back from the root. Below 0 it goes on straight into the toe, by the share inside
++        of the length. An angle round it is 0 toward its side and a quarter turn toward its back.
++        """
++        t = np.linspace(-inside, 1, count)
++        length = self.radius * self.arc
++        middle = self.middle(np.maximum(t, 0)) + np.minimum(t, 0)[:, None] * length * self.along
++        high, wide = self.size(t)
++        return horns.Cone(t * length, middle, wide / 2, high / 2, self.side, self.ridge(np.maximum(t, 0))[2])
+diff --git a/tools/sculptkit/eyes.py b/tools/sculptkit/eyes.py
+new file mode 100644
+index 0000000..eea21fc
+--- /dev/null
++++ b/tools/sculptkit/eyes.py
+@@ -0,0 +1,74 @@
++"""An eye between its lids, sculpted into the skin of a head. parts.eyeball() makes the ball that lies in it.
++
++It suits a ball that about fills its socket. All numbers are in mm and in the frame of the head, for the left eye.
++"""
++
++import numpy as np
++
++
++class Eye:
++    """An eyeball under thick lids.
++
++    c gives the center and diameter of the ball, the direction in which it looks (axis), the length and height of the
++    opening between the edges of the lids, by how many degrees its front corner is raised (slant), and how thick the
++    skin round the ball is (lid). The opening runs along ahead, its height along up, and out is where the eye looks.
++    How deep the lids are cut follows size, which is 1 for a ball of 50 mm.
++    """
++
++    def __init__(self, c):
++        self.center, self.radius = np.array(c["center"], float), c["diameter"] / 2
++        self.opening, self.skin, self.size = c["opening"], c["lid"], c["diameter"] / 50
++        axis = np.array(c["axis"], float)
++        self.out = axis / np.linalg.norm(axis)
++        ahead = np.cross(self.out, (0, 0, 1))
++        ahead /= np.linalg.norm(ahead)
++        up, slant = np.cross(ahead, self.out), np.deg2rad(c["slant"])
++        self.ahead, self.up = np.cos(slant) * ahead + np.sin(slant) * up, np.cos(slant) * up - np.sin(slant) * ahead
++
++    def place(self, a, b, height):
++        """Places over the ball: a forward and b up from the line of sight, and so high over the ball."""
++        r = self.radius + height
++        a, b = np.broadcast_arrays(np.asarray(a, float), np.asarray(b, float))
++        far = np.hypot(a, b)
++        # Beside the eyeball the lids run out onto the face.
++        deep = np.where(far < 0.8 * r, np.sqrt(np.maximum(r * r - far * far, 0)), 0.6 * r - 0.75 * (far - 0.8 * r))
++        return self.center + a[..., None] * self.ahead + b[..., None] * self.up + deep[..., None] * self.out
++
++    def lid(self, share, sign):
++        """The edge of the upper (1) or lower (-1) lid as a and b, from the front corner at 1 to the rear one at -1."""
++        wide, high = self.opening
++        curve = np.clip(1 - np.abs(share) ** (2.2 if sign > 0 else 2.5), 0, 1)
++        return share * wide / 2, sign * high / 2 * curve * (0.92 if sign > 0 else 1.0) - 0.05 * wide * share
++
++    def lids(self, h):
++        """Lay the lids over the ball and open them, on both sides of the head. h is the field in the head's frame."""
++        r, k, (wide, high) = self.radius, self.size, self.opening
++        yaw = np.rad2deg(np.arctan2(self.out[1], self.out[0]))
++        around = (r + self.skin + 3 * k, r + 9 * k, r + 8 * k)
++        h.ellipsoid(self.place(0, 0, -r - 3 * k), around, blend=12 * k, yaw=yaw)
++        # The thick skin sinks to a thin lid round the opening, so that the brow begins behind a fold.
++        s = np.linspace(-0.9, 0.9, 21)
++        line = self.place(s * (wide / 2 + 5.5 * k), -0.05 * wide * s, 19.4 * k)
++        tall = np.maximum((high / 2 + 6 * k) * np.clip(1 - np.abs(s) ** 2.6, 0, 1), 2.5 * k)
++        h.tube(line, 14.2 * k * (1 - np.abs(s) ** 5), blend=7 * k, flat=tall, flat_axis=self.up, cut=True)
++        s = np.linspace(-0.95, 0.95, 21)
++        top, low = self.lid(s, 1)[1], self.lid(s, -1)[1]
++        line, tall = self.place(s * wide / 2, (top + low) / 2, 3.6 * k), np.maximum((top - low) / 2, 0.8 * k)
++        deep = k * (2 + 7 * (1 - np.abs(s) ** 1.7))  # So shallow that the lids lie on the eyeball all round.
++        h.tube(line, deep, blend=2.2 * k, flat=tall, flat_axis=self.up, cut=True)
++        # The third lid in the front corner.
++        h.ellipsoid(self.place(0.47 * wide, -0.025 * wide, -1.8 * k), np.array((4.6, 3.6, 3.4)) * k, blend=3 * k)
++
++    def folds(self, h, rows, rng, side):
++        """Folds along the lids on one side (1 left, -1 right, 0 both), a little uneven by the random numbers of rng.
++
++        A row says whether a fold runs above (1) or below (-1), how far from the opening, from where to where as in
++        lid(), and its half width and depth.
++        """
++        for sign, gap, start, end, width, depth in rows:
++            t = np.linspace(start, end, 9)
++            a, b = self.lid(np.clip(t, -1, 1), sign)
++            a = a + (t - np.clip(t, -1, 1)) * self.opening[0] / 2
++            b = b + sign * gap * (1 - 0.35 * t**2 + rng.normal(0, 0.10) * t + rng.normal(0, 0.10) * np.sin(3 * t))
++            path = h.trace(self.place(a, b, -10 * self.size), self.out, reach=60 * self.size)
++            h.crease(path, width, depth * np.sin(np.linspace(0.15, np.pi - 0.1, 9)) ** 0.6, side, sharp=0.35)
+diff --git a/tools/sculptkit/folding.py b/tools/sculptkit/folding.py
+index 4194d47..1643b67 100644
+--- a/tools/sculptkit/folding.py
++++ b/tools/sculptkit/folding.py
+@@ -5,11 +5,29 @@ given as f, or as h where the frame of a part may stand for it. rng is a random
+ the animal one of its own, so that left and right differ.
+ """
+ 
++import copy
++
+ import numpy as np
++from scipy.ndimage import gaussian_filter1d
+ 
+ from .surface import step
+ 
+ 
++class Unfolded:
++    """A field that looks for the skin as it was before the first fold, and takes the folds itself.
++
++    Hand it over in place of the field. The functions here draw everything on the left side, the folds of the right side
++    too. There they would sink into those of the left one and come out up to twice as deep.
++    """
++
++    def __init__(self, field):
++        self.field, before = field, copy.deepcopy(field)
++        self.edge, self.trace = before.edge, before.trace
++
++    def __getattr__(self, name):
++        return getattr(self.field, name)
++
++
+ def fold(
+     h,
+     rng,
+@@ -33,7 +51,7 @@ def fold(
+     from one end to the other, sag how far the middle hangs below the ends, wave how much the line wavers. A short fold
+     wavers less: where a line bends more sharply than its groove is wide, the skin beside it would break. The skin is
+     looked for up to reach mm from the axis. The folds of both sides are drawn on the left one, so both need an h that
+-    finds the skin as it was before the first fold: else those of the second side sink into the others.
++    finds the skin as it was before the first fold (Unfolded): else those of the second side sink into the others.
+     """
+     axis = np.asarray(axis, float)
+     axis = axis / np.linalg.norm(axis)
+@@ -135,6 +153,33 @@ def spread(f, rng, edge, folds, side, above, waver, reach):
+         f.crease(points, width * np.linspace(1.35, 0.7, 9), depth * fade, side, 0.1)
+ 
+ 
++def flank(f, rng, c, side, inside, reach):
++    """A large fold down the side of the body, as before the thigh or behind the arm: a hollow with a narrow bottom that
++    fades at both ends, and a rounded crest beside it. For the shallow ones between muscles there is furrows().
++
++    c is a dictionary. line is x and z of places on the left side, from the upper end down, width half that of the
++    hollow. crest says on which side of it the skin swells, 1 ahead and -1 behind, and by what share of depth, waver how
++    far the line strays, sharp how pointed the bottom is, from 0 to 1. ends, which may be missing, says over what share
++    of its length the fold fades in and out, and what share of its depth is left at its lower end. A fold that runs on
++    into a web of skin does not end there. The skin is looked for from inside mm beside the midline outward, up to reach
++    mm away. As with fold, both sides need the skin as it was before the first fold.
++    """
++    line = np.array(c["line"], float)
++    way = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(line, axis=0), axis=1))])
++    share = np.linspace(0, 1, 15)
++    x, z = (np.interp(share * way[-1], way, line[:, k]) for k in (0, 1))
++    x = x + gaussian_filter1d(rng.normal(0, 2.2 * c["waver"], 15), 2.0, mode="nearest")
++    first, last, low = c.get("ends", (0.22, 0.25, 0.0))
++    fade = np.interp(share, (0, first, 1 - last, 1), (0, 1, 1, low))
++    fade *= 1 + 0.10 * np.sin(2 * np.pi * (share + rng.uniform()))
++    width, depth = rng.uniform(0.92, 1.1) * c["width"], rng.uniform(0.85, 1.1) * c["depth"]
++    toward, high = c["crest"]
++    within = np.column_stack([x, np.full(15, float(inside)), z])
++    crest = f.trace(within + (toward * 1.9 * width, 0, 0), (0, 1, 0), reach=reach)
++    f.crease(f.trace(within, (0, 1, 0), reach=reach), width * (0.7 + 0.3 * fade), depth * fade, side, sharp=c["sharp"])
++    f.crease(crest, 1.15 * width, -high * depth * fade, side)
++
++
+ def furrows(f, rng, lines, side, waver, reach):
+     """Soft furrows between muscles down the side of the body, and low ridges where the depth is below 0.
+ 
+diff --git a/tools/sculptkit/joints.py b/tools/sculptkit/joints.py
+index 85bd21c..e4de162 100644
+--- a/tools/sculptkit/joints.py
++++ b/tools/sculptkit/joints.py
+@@ -1,7 +1,8 @@
+-"""The joints of an animal on four legs: the axis of each, which of them move together, and how the skin follows them.
++"""The joints of an animal on legs: the axis of each, which of them move together, and how the skin follows them.
+ 
+ The skin is shared out in two steps. First each vertex belongs to a part of the body: divided(). Then each part is
+-shared among its own bones: leg() for a leg, chain() for a neck or a tail of several pieces.
++shared among its own bones: leg() for a leg like a column with hooves, chain() for a neck, a tail or a toe of several
++pieces, and among() for toes or fingers next to each other. few() then leaves only the bones that matter most.
+ 
+ Names of joints begin with that of their bone, because MuJoCo wants every name only once: hind_lower_knee. Those of a
+ pair begin with left_ or right_. Places are in meters with x ahead, y to the left and z up. Angles are in degrees.
+@@ -10,7 +11,7 @@ pair begin with left_ or right_. Places are in meters with x ahead, y to the lef
+ import numpy as np
+ 
+ from . import rig
+-from .surface import step
++from .surface import from_segments, step
+ 
+ #: The axis of every kind of joint. A positive turn lowers what lies ahead and carries what hangs down backward.
+ AXES = dict.fromkeys(("pitch", "open", "swing", "elbow", "wrist", "bend", "knee", "ankle"), "y")
+@@ -103,6 +104,25 @@ def chain(v, at, ways, spans):
+     return np.stack([*out, rest], 1)
+ 
+ 
++def outside(v, places, radius):
++    """How far each place lies outside a limb that is as thick as given around a line, for all in one unit."""
++    places = np.asarray(places, float)
++    return (from_segments(v, places[:-1], places[1:])[0] - np.asarray(radius)).min(1)
++
++
++def among(v, limbs, soft):
++    """How much each of several limbs that lie close together, such as toes, counts at each place: one row for each of
++    them, each column adding up to 1.
++
++    limbs are pairs for outside(): the places along a limb, and how thick it is, one number or one for each stretch. Of
++    two limbs, one that is farther off by soft counts 2.7 times less. So a small soft keeps the cleft between them
++    sharp.
++    """
++    out = np.array([outside(v, *limb) for limb in limbs])
++    share = np.exp((out.min(0) - out) / soft)
++    return share / share.sum(0)
++
++
+ def past(v, a, b, c, before, after):
+     """0 before the joint b of a leg and 1 after it, across a plane that halves the angle between its bones.
+ 
+@@ -137,3 +157,36 @@ def leg(v, at, spans, size=1.0):
+     """
+     a, b, c, d = at
+     return shared(past(v, a, b, c, *spans[0]), past(v, b, c, d, *spans[1]), toes(v, d, size))
++
++
++def few(w, bones, limbs, most, limb, family, least):
++    """The same weights with at most so many bones for each place. The .glb for the website holds no more than four.
++
++    w has a row for each place and a column for each bone, and bones are the names in this order. limbs lists the names
++    of each leg and arm and of the jaw. The bones of one of these move much alike, and so do all others, those of the
++    backbone. The smallest share in such a family is the first to go and falls to its relatives. A whole family goes
++    only where it hardly holds the skin at all. Every share shrinks by as much as the first one too many has. So each is
++    down to 0 where it is dropped, and nothing jumps.
++
++    To find the smallest, a share of the backbone counts once, one of a limb as many times as limb says, because it
++    moves so much farther, and a family as a whole as many times as family says. In the end shares below least go too.
++    """
++    names, free = list(bones), {name for own in limbs for name in own}
++    kin = [np.array([names.index(name) for name in own]) for own in (*limbs, [n for n in names if n not in free])]
++    counts = np.array([limb if name in free else 1 for name in names])
++    every, rest = np.arange(len(w)), w * counts
++    whole, first = (np.empty((len(w), len(kin)), kind) for kind in (float, int))
++    for i, own in enumerate(kin):
++        first[:, i], whole[:, i] = own[w[:, own].argmax(1)], w[:, own].sum(1)
++        rest[every, first[:, i]] = 0
++    # In this row each family stands once as a whole, and its smaller members stand beside it.
++    row = np.hstack([family * whole, rest])
++    over = -np.partition(-row, most, axis=1)[:, [most]]
++    out, whole = np.clip(w - over / counts, 0, None), np.clip(whole - over / family, 0, None)
++    for i, own in enumerate(kin):
++        alone = np.flatnonzero(out[:, own].sum(1) == 0)
++        out[alone, first[alone, i]] = 1
++        out[:, own] *= whole[:, [i]] / out[:, own].sum(1, keepdims=True)
++    out /= out.sum(1, keepdims=True)
++    out[out < least] = 0
++    return out / out.sum(1, keepdims=True)
+diff --git a/tools/sculptkit/layout.py b/tools/sculptkit/layout.py
+index 235137f..613d898 100644
+--- a/tools/sculptkit/layout.py
++++ b/tools/sculptkit/layout.py
+@@ -6,6 +6,7 @@ How single scales are sown and share the skin is in scales.py. All lengths are i
+ from typing import NamedTuple
+ 
+ import numpy as np
++from scipy.ndimage import gaussian_filter1d, median_filter
+ from scipy.spatial import cKDTree
+ from scipy.special import ndtri
+ 
+@@ -33,7 +34,7 @@ class Placed(NamedTuple):
+ 
+ def folds(field, least, widest):
+     """The lines on which all folds were pressed into the sculpt, on both sides: points a few mm apart, one list each.
+-    They lie on the skin as it was before the fold. Its bottom lies deeper, by up to the depth of the fold.
++    They lie on the skin as it was before the fold. Its bottom lies deeper, by up to the depth of the fold (bottoms).
+ 
+     A fold counts where it is deeper than least. Broad soft furrows between muscles are no folds of the skin and are
+     left out: those with more than widest as half their width, which is how Field.crease() takes it.
+@@ -51,6 +52,24 @@ def folds(field, least, widest):
+     return found
+ 
+ 
++def bottoms(field, lines, v, normal, deepest):
++    """The bottoms of deep folds, which lie far under the lines that folds() gives. Take them in place of those lines.
++
++    v and normal are the vertices of the finished skin and its directions. A bottom is looked for less than deepest mm
++    under its line. Where other flesh covers a line by 6 mm or more, as between two spikes, it ends.
++    """
++    near, out, down = cKDTree(v), [], np.arange(-6.0, deepest)
++    for line in lines:
++        way = normal[near.query(line, k=80)[1]].sum(1)
++        way /= np.maximum(np.linalg.norm(way, axis=1, keepdims=True), 1e-9)
++        flesh = field((line[:, None] - down[:, None] * way[:, None]).reshape(-1, 3)).reshape(len(line), -1) < 0
++        deep = np.where(flesh.any(1), down[flesh.argmax(1)], 0.0).clip(0)
++        low, free = line - gaussian_filter1d(median_filter(deep, 5), 1.0)[:, None] * way, ~flesh[:, 0]
++        runs = np.split(np.arange(len(line)), np.flatnonzero(np.diff(free)) + 1)
++        out += [low[run] for run in runs if free[run[0]] and len(run) > 3]
++    return out
++
++
+ def _beside_folds(ground, skin, lines, rng):
+     """A row of scales on each side of every fold, equally far from it, so that the fold runs between them.
+ 
+diff --git a/tools/sculptkit/mesh.py b/tools/sculptkit/mesh.py
+index df54cd7..d416a03 100644
+--- a/tools/sculptkit/mesh.py
++++ b/tools/sculptkit/mesh.py
+@@ -470,6 +470,33 @@ def start(field, boxes):
+     return surface.largest(v, f)
+ 
+ 
++def fits(field, boxes, apart=40.0):
++    """Stop before the long work if the body reaches out of the boxes of start(). Its mesh would end there unnoticed.
++
++    apart is how far from each other the places on the faces of the boxes lie where that is looked for. Close to the
++    body it looks every 5 mm.
++    """
++    low, high = (np.array([box[end] for box in boxes], float) for end in (0, 1))
++    finer = np.arange(-apart / 2, apart / 2, 5.0)
++    for i in range(len(boxes)):
++        for axis in range(3):
++            for end in (low, high):
++                at = [np.arange(a, b + apart, apart) for a, b in zip(low[i], high[i])]
++                at[axis] = end[i, axis : axis + 1]
++                p = np.stack(np.meshgrid(*at, indexing="ij"), -1).reshape(-1, 3)
++                # Something as thin as the tip of the tail passes between two of these places. Look closer beside it.
++                beside = [finer if k != axis else np.zeros(1) for k in range(3)]
++                beside = np.stack(np.meshgrid(*beside, indexing="ij"), -1).reshape(-1, 3)
++                p = np.vstack([p, (p[field(p) < apart][:, None] + beside).reshape(-1, 3)])
++                # On its way from one box into the next the body runs on.
++                on = ((p[:, None] > low - apart) & (p[:, None] < high + apart)).all(2)
++                p = p[~np.delete(on, i, 1).any(1)]
++                out = p[field(p) < 0] if len(p) else p
++                if len(out):
++                    where = ", ".join(f"{value:.0f}" for value in out.mean(0))
++                    raise ValueError(f"The body reaches out of box {i} near ({where}) mm")
++
++
+ def carve(field, boxes, size, error, shortest, rounds=3, say=lambda line: None):
+     """From a field to its finished mesh in one piece. It is closed unless the body goes on beyond the boxes.
+ 
+diff --git a/tools/sculptkit/plants.py b/tools/sculptkit/plants.py
+index 392d17f..0e67f6d 100644
+--- a/tools/sculptkit/plants.py
++++ b/tools/sculptkit/plants.py
+@@ -14,6 +14,13 @@ LEAF = np.array([(0, 0, 0), (0.3, -0.46, 0.07), (0.33, 0, 0), (0.3, 0.46, 0.07),
+ LEAF_FACES = ((0, 2, 1), (0, 3, 2), (1, 2, 5, 4), (2, 3, 6, 5), (4, 5, 7), (5, 6, 7))
+ #: The same in two triangles, for trees that stand far away.
+ FAR_LEAF, FAR_FACES = np.array([(0, 0, 0), (0.5, -0.5, 0.05), (0.5, 0.5, 0.05), (1, 0, -0.18)]), ((0, 2, 1), (1, 2, 3))
++#: A thin twig that bends upward, a narrow stiff leaflet, and the thick foot of an old leaf: along, across and up.
++TWIG, TWIG_FACES = np.array([(0, 0, 0), (0.5, -0.5, -0.05), (0.5, 0.5, -0.05), (1, 0, 0.06)]), ((0, 2, 1), (1, 2, 3))
++LEAFLET = np.array([(0, 0, 0), (0.28, -0.5, 0.05), (0.32, 0, 0), (0.28, 0.5, 0.05), (1, 0, -0.03)])
++LEAFLET_FACES = ((0, 2, 1), (0, 3, 2), (1, 2, 4), (2, 3, 4))
++LEAF_FOOT = np.array([(-0.3, -0.5, 0), (-0.3, 0, 0.42), (-0.3, 0.5, 0), (-0.3, 0, -0.42), (0.8, -0.34, 0.12),
++                      (0.7, 0, 0.42), (0.8, 0.34, 0.12), (0.9, 0, -0.10)])  # fmt: skip
++LEAF_FOOT_FACES = ((0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7), (4, 5, 6, 7))
+ 
+ 
+ def leaves(places, ways, long, wide, turn=None, leaf=LEAF, faces=LEAF_FACES):
+@@ -79,6 +86,77 @@ def fern(rng):
+     return joined([*parts, leaves(np.vstack(places), np.vstack(ways), np.concatenate(long), np.concatenate(wide))])
+ 
+ 
++def horsetails(rng):
++    """A stand of horsetails, about 0.8 across and up to 1.1 high: green stems with twigs, and their dark collars.
++
++    The stems begin 0.12 under the ground, so they can stand in shallow water.
++    """
++    green, dark = [], []
++    for _ in range(rng.integers(26, 40)):
++        foot, high = rng.normal(0, 0.17, 2), 0.12 + rng.uniform(0.3, 1.0) ** 0.8
++        t = np.linspace(0, 1, int(high / 0.052) + 3) ** 0.88
++        lean, thick = (0.45 * foot + rng.normal(0, 0.07, 2)) * high, rng.uniform(0.0036, 0.0062) * high**0.4
++        path = np.column_stack([foot + t[:, None] ** 1.6 * lean, high * t - 0.12])
++        green.append(tube(path, thick * (1.02 - 0.72 * t), 5))
++        for k in range(2, len(t) - 1):
++            way = (path[k + 1] - path[k]) / np.linalg.norm(path[k + 1] - path[k])
++            wide = thick * (1.02 - 0.72 * t[k])
++            dark.append(tube([path[k] - 0.004 * way, path[k] + 0.009 * way], (1.18 * wide, 1.42 * wide), 5))
++        if rng.random() < 0.55:
++            nodes = np.flatnonzero((t > rng.uniform(0.3, 0.6)) & (t < 0.97))
++            count = rng.integers(7, 11)
++            turn = np.linspace(0, 2 * np.pi, count, endpoint=False) + rng.uniform(0, 1, (len(nodes), 1))
++            rise = rng.uniform(0.45, 0.75, turn.shape)
++            ways = np.stack([np.cos(turn) * np.cos(rise), np.sin(turn) * np.cos(rise), np.sin(rise)], -1).reshape(-1, 3)
++            long = np.repeat(0.115 * high * np.sin(np.pi * (0.25 + 0.72 * t[nodes])) + 0.012, count)
++            twigs = long * rng.uniform(0.7, 1.15, len(long)), 0.0028, rng.uniform(-1.5, 1.5, len(long))
++            green.append(leaves(np.repeat(path[nodes], count, axis=0), ways, *twigs, TWIG, TWIG_FACES))
++        elif rng.random() < 0.5:
++            cone = path[-1] + np.linspace(-0.006, 0.030, 6)[:, None] * (0, 0, 1)
++            dark.append(tube(cone, 0.0062 * np.array([0.3, 0.85, 1, 0.95, 0.7, 0.1]), 6))
++    return joined(green), joined(dark)
++
++
++def _fronds(rng, count, start, rise, bend, long):
++    """Stiff feathered leaves round one middle: their middle ribs and their leaflets."""
++    ribs, places, ways, sizes = [], [], [], []
++    for k in range(count):
++        turn, size, first = 2.4 * k + rng.normal(0, 0.15), rng.uniform(*long), rng.uniform(*rise)
++        out = np.array([np.cos(turn), np.sin(turn), 0])
++        t = np.linspace(0, 1, 46)
++        angle = first - rng.uniform(*bend) * t**1.4
++        along = out * np.cos(angle)[:, None] + (0, 0, 1) * np.sin(angle)[:, None]
++        spine = start * out * (1, 1, 0) + (0, 0, rng.uniform(-0.03, 0.02)) + np.cumsum(along, axis=0) * size / 46
++        ribs.append(tube(spine[::5], np.linspace(0.0075, 0.0018, 10), 4))
++        across = np.array([-out[1], out[0], 0]) + rng.normal(0, 0.06, 3)
++        up = np.cross(along, across)
++        for sign in (1, -1):
++            places.append(spine[6:])
++            ways.append((sign * across + 0.45 * along + 0.28 * up + rng.normal(0, 0.04, (46, 3)))[6:])
++            sizes.append((size * (0.135 * np.sin(np.pi * (0.10 + 0.86 * t)) ** 0.6 + 0.01))[6:])
++    places, ways, sizes = np.vstack(places), np.vstack(ways), np.concatenate(sizes)
++    return joined(ribs), leaves(places, ways, sizes, 0.0115, None, LEAFLET, LEAFLET_FACES)
++
++
++def cycad(rng):
++    """A low cycad, about 1.6 across: its barrel of a trunk with old leaf feet and dead leaves, and its crown."""
++    high, thick = rng.uniform(0.24, 0.44), rng.uniform(0.15, 0.21)
++    z = np.linspace(-0.08, 1, 9)
++    trunk = tube(np.column_stack([0 * z, 0 * z, high * z]), thick * np.sqrt((1.02 - z.clip(0) ** 3.2).clip(0.02)), 14)
++    count = int(560 * (high + 0.1))
++    t, turn = (np.arange(count) + 0.5) / count, 2.39996 * np.arange(count)
++    around = thick * np.sqrt((1.02 - t**3.2).clip(0.02))
++    out = np.column_stack([np.cos(turn), np.sin(turn), 0 * t])
++    places = out * around[:, None] + (0, 0, 1) * (high * t)[:, None]
++    ways = out + (0, 0, 1) * (0.35 + 1.1 * t**3)[:, None] + rng.normal(0, 0.10, (count, 3))
++    old = leaves(places, ways, rng.uniform(0.030, 0.052, count), 0.052, None, LEAF_FOOT, LEAF_FOOT_FACES)
++    up = (0, 0, high)
++    dead = _fronds(rng, rng.integers(5, 9), 0.7 * thick, (-0.5, 0.25), (0.7, 1.1), (0.45, 0.65))
++    green = _fronds(rng, rng.integers(20, 28), 0.25 * thick, (0.45, 1.42), (0.45, 0.95), (0.65, 0.95))
++    wood = [trunk, old, *((v + up, f) for v, f in dead)]
++    return joined(wood), joined([(v + up, f) for v, f in green])
++
++
+ def branches(rng, start, way, long, thick, levels, spread, ends, parts, bend=0.12):
+     """A stem that forks again and again. The outer half of the last twigs is collected in ends: place and way."""
+     points = [np.array(start, float)]
+diff --git a/tools/sculptkit/walk.py b/tools/sculptkit/walk.py
+index 589f1c0..4668659 100644
+--- a/tools/sculptkit/walk.py
++++ b/tools/sculptkit/walk.py
+@@ -4,7 +4,7 @@ The pattern is that of walking elephants: a hind foot lands first, then the hand
+ are always down. The work goes from the ground up. First the prints, and the feet that roll over them. Then the load,
+ which passes from foot to foot, and with it the place where the ground pushes. This place decides the path of the body:
+ it falls away from it at every moment, and it has to sway just so much that the next foot catches it. The legs come
+-last. They connect the body with the feet.
++last. They connect the body with the feet. biped.py makes the walk of a heavy animal on two legs out of the same parts.
+ 
+ Times are in strides, places in meters with x ahead, y to the left and z up from the ground, angles in degrees until
+ they reach the joints. A positive turn about y lowers what lies ahead. The animal gives the names of its bones, its
+@@ -23,11 +23,13 @@ hind, fore: ahead, aside: where the joint of the toes lands, from the joint of h
+         for one that bends to that side, such as the elbow.
+     lag, stray: how far the toes may hang behind an even course and leave the line between two prints.
+     lead: how far they may run ahead of it. Without this number a foot may be thrown forward and coast to its print.
++    outward: how far that line bends outward, for a foot that has to pass close by the other leg. It may be left out.
+     blade: how far the shoulder blade swings to each side, for fore only.
+ body: hip, shoulder: the mean height of these joints. bob: half the way that each of them rises and falls in a step.
+     yaw, roll: how far the body turns to the right and rolls to the left, and when in the stride it does so most.
+ head: look: how far it turns aside once in the loop. nod: how far, and how long after a hand has landed it is lowest.
+     neck_nods: the share of the neck in this. steady: which share of the way of the body aside and up it takes back.
++    turns: which share of the turns of the body it takes back. Without this number all of them.
+ tail: swing: for each piece how far it goes aside and up and how late. level: which share of the pitch of the body the
+     tail takes back. lift: when it would bend up most without delay, and which share of the delay counts for this.
+     drift: how far each piece wanders aside and up over the loop.
+@@ -83,7 +85,7 @@ class Names:
+     neck: tuple
+     tail: tuple
+     head: str
+-    blade: str  # The joint that swings a shoulder blade, without its side.
++    blade: str = ""  # The joint that swings a shoulder blade, without its side.
+     trunk: str = "trunk"
+ 
+ 
+@@ -166,6 +168,35 @@ class Sole:
+         return np.interp(pitch, self.pitch, self.ahead), np.interp(pitch, self.pitch, self.up)
+ 
+ 
++class Foot:
++    """A left foot that rolls from its heel over the tips of its hooves, with all toes in one piece.
++
++    leg is its Leg, at tells where the joints of the sculpture are, skin holds places of the sculpture all over the
++    foot, and c the numbers of the foot in the walk. joints are those of the toes, and skin tells what goes with each
++    bone.
++    """
++
++    def __init__(self, leg, at, skin, c):
++        self.c, self.joints = c, (f"{leg.toes}_bend",)
++        joint = at[f"left_{leg.toes}"]
++        front, self.roll = skin[:, 0] > joint[0], Sole(skin, joint)
++        self.skin = {leg.bones[2]: skin[~front], leg.toes: skin[front]}
++
++    def __call__(self, share):
++        """The foot after such shares of its time on the ground: how far the joint of the toes has come ahead, how high
++        it is, the pitch of the toes in radians, and the turns of the joints of the toes.
++
++        It comes down softly on the edge of its heel, lies flat, lifts the heel and rolls over the tips of its hooves.
++        """
++        c = self.c
++        lands = c["lands"] * (1 - surface.ease(share / c["flat"]))
++        pitch, toes = (
++            np.deg2rad(lands + most * surface.ease((share - leaves) / (rests - leaves)))
++            for leaves, rests, most in (c["heel"], c["tips"])
++        )
++        return *self.roll(toes), toes, {self.joints[0]: toes - pitch}
++
++
+ def _missed(foot, miss):
+     """What to say when a foot cannot reach its place. miss is in m, as Reach returns it."""
+     off = f"{1000 * miss:.1f} mm, or stands askew by {np.degrees(miss / ASKEW):.1f} degrees"
+@@ -183,6 +214,9 @@ class Walk:
+     joints that this module does not know. Add their course there before calling the Walk, and the legs follow.
+     """
+ 
++    #: What a foot of this animal does on the ground, and the foot after whose landing the head nods.
++    FOOT, BEAT = Foot, "left_fore"
++
+     def __init__(self, model, bones, names, c, skin, sole):
+         self.model, self.data, self.names, self.c = model, mujoco.MjData(model), names, c
+         self.legs, self.order, self.down = names.legs, c["order"], c["down"]
+@@ -194,26 +228,23 @@ class Walk:
+         t, slow = np.arange(c["strides"] * c["frames"]) / c["frames"], c["uneven"]["tempo"] * c["strides"] / TURN
+         self.t = t + slow * (np.sin(TURN * t / c["strides"] + 1) - np.sin(1))
+         self.at = {name: np.asarray(bone.at, float) for name, bone in bones.items()}
+-        self.soles = {kind: Sole(points, self.at[f"left_{self.legs[kind].toes}"]) for kind, points in skin.items()}
+-        self.lowest = {foot: self.underside(foot, skin[foot.split("_")[1]], sole) for foot in self.order}
++        self.feet = {kind: self.FOOT(self.legs[kind], self.at, places, c[kind]) for kind, places in skin.items()}
++        self.lowest = {foot: self.underside(foot, sole) for foot in self.order}
+         self.way = np.outer(c["stride"] * self.t, (1, 0))
+-        self.feet = {foot: self.step(foot, after) for foot, after in self.order.items()}
++        self.courses = {foot: self.step(foot, after) for foot, after in self.order.items()}
+         self.upper()
+ 
+-    def underside(self, foot, skin, sole):
+-        """The outermost points of the sole in all directions in which it can meet the ground, seen from their joint.
+-
+-        Those behind the joint of the toes move with the foot, the others with the toes.
+-        """
++    def underside(self, foot, sole):
++        """The outermost points of the sole in all directions in which it can meet the ground, seen from the joint of
++        the bone that they move with: the number of its body and the points, for each bone that has any."""
+         side, kind = foot.split("_")
+-        toes, foot = (f"{side}_{name}" for name in self.legs[kind].bones[:1:-1])
+-        skin, front = skin * (1, 1 if side == "left" else -1, 1), skin[:, 0] > self.at[toes][0]
+         pitch, roll = np.deg2rad(np.meshgrid(np.arange(-40, 111, 10), np.arange(-30, 31, 10))).reshape(2, -1)
+         down = np.stack([np.sin(pitch) * np.cos(roll), np.sin(roll), -np.cos(pitch) * np.cos(roll)])
+         parts = []
+-        for body, points in ((foot, skin[~front]), (toes, skin[front])):
+-            points = points[points[:, 2] < sole]
+-            parts.append((self.model.body(body).id, points[np.unique((points @ down).argmax(0))] - self.at[body]))
++        for name, points in self.feet[kind].skin.items():
++            body, points = f"{side}_{name}", points[points[:, 2] < sole] * (1, 1 if side == "left" else -1, 1)
++            if len(points):
++                parts.append((self.model.body(body).id, points[np.unique((points @ down).argmax(0))] - self.at[body]))
+         return parts
+ 
+     def number(self, foot):
+@@ -244,20 +275,12 @@ class Walk:
+         return self.prints(foot, count) + np.column_stack([x, y])
+ 
+     def step(self, foot, after):
+-        """The course of a foot while it stands: the joint of its toes, the pitch of the toes and that of the foot in
+-        radians, and in which frames it does.
+-
+-        It comes down softly on the edge of its heel, lies flat, lifts the heel and rolls over the tips of its hooves.
+-        """
++        """The course of a foot while it stands: the joint of its toes, the pitch of the toes in radians, the turns of
++        their joints, and in which frames it does."""
+         kind = foot.split("_")[1]
+-        c, share = self.c[kind], (self.t - after - self.number(foot)) / self.down[kind]
+-        lands = c["lands"] * (1 - surface.ease(share / c["flat"]))
+-        pitch, toes = (
+-            np.deg2rad(lands + most * surface.ease((share - leaves) / (rests - leaves)))
+-            for leaves, rests, most in (c["heel"], c["tips"])
+-        )
+-        rolled, up = self.soles[kind](toes)
+-        return np.column_stack([self.within(foot, rolled), up]), toes, pitch, share <= 1
++        share = (self.t - after - self.number(foot)) / self.down[kind]
++        ahead, up, toes, turns = self.feet[kind](share)
++        return np.column_stack([self.within(foot, ahead), up]), toes, turns, share <= 1
+ 
+     def push(self, share):
+         """Where the ground pushes, x and y, when the hands carry this share of the weight."""
+@@ -278,19 +301,28 @@ class Walk:
+         t = self.t
+         return np.interp(t - by, np.r_[t - self.c["strides"], t, t + self.c["strides"]], np.r_[x, x, x])
+ 
++    def rise(self, kind, mean, bob):
++        """The height of the hips or the shoulders. They are lowest while both of their legs carry them."""
++        when = self.t - self.order[f"left_{kind}"] - (self.down[kind] - 0.5) / 2
++        return mean - self.lively * bob * np.cos(2 * TURN * when)
++
++    def trunk(self):
++        """The height of the hips, and by how many degrees the front of the trunk goes down because the shoulders have a
++        height of their own."""
++        c = self.c["body"]
++        height, high = (
++            self.rise(kind, c[k], bob) for k, kind, bob in zip(("hip", "shoulder"), ("hind", "fore"), c["bob"])
++        )
++        hip, shoulder = (self.at[f"left_{self.legs[kind].bones[0]}"] for kind in ("hind", "fore"))
++        apart = (shoulder - hip)[[0, 2]]
++        return height, np.degrees(np.arctan2(apart[1], apart[0]) - np.arcsin((high - height) / np.hypot(*apart)))
++
+     def upper(self):
+         """How the trunk turns, and the tail, the blades and the toes."""
+         t, c, loop = self.t, self.c["body"], TURN * self.t / self.c["strides"]
+-        hip, shoulder = (self.at[f"left_{self.legs[kind].bones[0]}"] for kind in ("hind", "fore"))
+         #: How far the body goes in each frame, as a share of the usual: no two strides are quite alike.
+         self.lively = lively = 1 + self.c["uneven"]["body"] * np.cos(loop + 2.2)
+-        # Hips and shoulders are lowest while both of their legs carry them.
+-        self.height, high = (
+-            c[k] - lively * bob * np.cos(2 * TURN * (t - self.order[f"left_{kind}"] - (self.down[kind] - 0.5) / 2))
+-            for k, kind, bob in zip(("hip", "shoulder"), ("hind", "fore"), c["bob"])
+-        )
+-        apart = (shoulder - hip)[[0, 2]]
+-        pitch = np.degrees(np.arctan2(apart[1], apart[0]) - np.arcsin((high - self.height) / np.hypot(*apart)))
++        self.height, pitch = self.trunk()
+         yaw, roll = (-most * lively * np.cos(TURN * (t - when)) for most, when in (c["yaw"], c["roll"]))
+         self.angles = np.deg2rad(np.stack([yaw, pitch, roll], 1))
+         self.turned = Rotation.from_euler("ZYX", self.angles).as_matrix()
+@@ -304,13 +336,13 @@ class Walk:
+             a[f"{name}_yaw"] = aside * np.cos(TURN * (t - c["yaw"][1] - by)) + tail["drift"][0] * slow[0]
+             lift = up * np.cos(2 * TURN * (t - top - share * by)) + tail["drift"][1] * slow[1]
+             a[f"{name}_pitch"] = lift - tail["level"] / len(pieces) * self.late(pitch - pitch.mean(), share * by)
+-        for side in ("left", "right"):
+-            swing = _saw(t - self.order[f"{side}_fore"], self.down["fore"])
+-            a[f"{side}_{self.names.blade}"] = self.c["fore"]["blade"] * swing
+-        self.turns = {name: np.deg2rad(x) for name, x in a.items()}
+-        for foot, (_, toes, pitch, _) in self.feet.items():
++        for foot, after in self.order.items():
+             side, kind = foot.split("_")
+-            self.turns[f"{side}_{self.legs[kind].toes}_bend"] = toes - pitch
++            if kind == "fore":
++                a[f"{side}_{self.names.blade}"] = self.c[kind]["blade"] * _saw(t - after, self.down[kind])
++        self.turns = {name: np.deg2rad(x) for name, x in a.items()}
++        for foot, (_, _, toes, _) in self.courses.items():
++            self.turns |= {f"{foot.split('_')[0]}_{joint}": x for joint, x in toes.items()}
+ 
+     def neck(self, at):
+         """The turns of neck and head while the trunk goes through these places.
+@@ -321,14 +353,14 @@ class Walk:
+         pieces of the neck turn alike.
+         """
+         c, loop, head, pieces = self.c["head"], TURN * self.t / self.c["strides"], self.names.head, self.names.neck
+-        yaw, pitch, roll = (self.angles - self.angles.mean(0)).T
++        yaw, pitch, roll = (self.angles - self.angles.mean(0)).T * c.get("turns", 1)
+         root, count = self.at[pieces[0]], len(pieces)
+         way = (at + self.turned @ (root - self.at[self.names.trunk]))[:, 1:]
+         # So far the head goes aside for each radian by which the whole neck bends.
+         reach = np.linalg.norm(self.at[head] - root) * (count + 1) / (2 * count)
+         aside, up = (way - way.mean(0)).T * np.array(c["steady"])[:, None] / reach
+         most, after = c["nod"]
+-        nod = np.cos(2 * TURN * (self.t - self.order["left_fore"] - after)) + 0.55 * np.cos(loop + 2)
++        nod = np.cos(2 * TURN * (self.t - self.order[self.BEAT] - after)) + 0.55 * np.cos(loop + 2)
+         look, nod = np.deg2rad(c["look"]) * (1 - np.cos(loop + 0.3)) / 2, np.deg2rad(most) * nod
+         bends = 0.5 * look - self.late(yaw + aside, 0.02), c["neck_nods"] * nod - self.late(pitch - up, 0.02)
+         turns = {f"{name}_{way}": x / count for name in pieces for way, x in zip(("yaw", "pitch"), bends)}
+@@ -347,8 +379,8 @@ class Walk:
+             rig.pose(self.model, {name: x[i] for name, x in turns.items()}, at[i], self.turned[i], start[i])
+             for i in range(len(at))
+         ]
+-        q, worst = np.array(q), dict.fromkeys(self.feet, 0)
+-        for foot, (course, toes, _, down) in self.feet.items():
++        q, worst = np.array(q), dict.fromkeys(self.courses, 0)
++        for foot, (course, toes, _, down) in self.courses.items():
+             side, kind = foot.split("_")
+             leg, turned = self.legs[kind], self.heading(foot, self.number(foot))
+             body, reach = f"{side}_{leg.toes}", rig.Reach(self.model, [f"{side}_{name}" for name in leg.joints])
+@@ -366,9 +398,10 @@ class Walk:
+         it, while the sole stays above an arch and some joints fold at least so far. The toes stay near the line between
+         two prints, and they keep up with a course that ends at rest. Else the foot would fly in fast and stop dead."""
+         side, kind = foot.split("_")
+-        m, d, down, c, uneven = self.model, self.data, self.feet[foot][3], self.c[kind], self.c["uneven"]
++        m, d, down, c, uneven = self.model, self.data, self.courses[foot][3], self.c[kind], self.c["uneven"]
+         leg = self.legs[kind]
+-        ids = [m.joint(f"{side}_{name}").id for name in (*leg.joints, f"{leg.toes}_bend")]
++        names = [*leg.joints, *self.feet[kind].joints]
++        ids = [m.joint(f"{side}_{name}").id for name in names]
+         toes, loop = m.body(f"{side}_{leg.toes}").id, np.array((self.along, 0))
+         columns, (low, high) = m.jnt_qposadr[ids], m.jnt_range[ids].T
+         low, high, hinges = low + ROOM, high - ROOM, len(ids)
+@@ -380,18 +413,25 @@ class Walk:
+             clear = c["clear"] * (
+                 1 + uneven["lift"] * np.sin(TURN * (step / self.c["strides"] + uneven["own"][foot] + 0.1))
+             )
+-            least, most = np.tile(low, (frames, 1)), np.tile(high, (frames, 1))
++            part, least, most = np.arange(1, frames + 1) / (frames + 1), *(np.tile(x, (frames, 1)) for x in (low, high))
+             for name, fold in c["fold"].items():  # A knee folds to angles above 0, an elbow to angles below 0.
+-                (least if fold > 0 else most)[:, leg.joints.index(name)] = np.deg2rad(fold) * arch
+-            course = self.feet[foot][0][window, :2] + around[:, None] * loop
+-            share = surface.ease(np.arange(1, frames + 1) / (frames + 1))[:, None]
++                i, way = names.index(name), np.sign(fold)
++                # A toe is still bent the other way when it leaves the ground. It has half of the time to get over that.
++                leaves, lands = (way * min(way * x, 0) for x in q[window[[2, -3]], columns[i]])
++                other = leaves * (1 - surface.ease(2 * part)) + lands * surface.ease(2 * part - 1)
++                (least if fold > 0 else most)[:, i] = np.deg2rad(fold) * arch + other
++            course = self.courses[foot][0][window, :2] + around[:, None] * loop
++            share = surface.ease(part)[:, None]
+             x, y = ((1 - share) * course[2] + share * course[-3] - around[air, None] * loop).T
++            if "outward" in c:
++                y = y + (1 if side == "left" else -1) * c["outward"] * arch
+             # Each rule: a body, places on it, a direction, and how far these have to be at least in this direction.
+             rules = [(body, points, (0, 0, 1), clear * arch) for body, points in self.lowest[foot]]
+             near = [((1, 0, 0), x - c["lag"]), ((0, 1, 0), y - c["stray"]), ((0, -1, 0), -y - c["stray"])]
+             if "lead" in c:
+                 near.append(((-1, 0, 0), -x - c["lead"]))
+             rules += [(toes, np.zeros((1, 3)), way, goal) for way, goal in near]
++            carries = {body: [self.above(body, joint) for joint in m.jnt_bodyid[ids]] for body, *_ in rules}
+ 
+             def judge(y):
+                 rows, short = [np.eye(frames * hinges), -np.eye(frames * hinges)], [least - y[air], y[air] - most]
+@@ -403,11 +443,18 @@ class Walk:
+                         place = d.xpos[body] + points @ d.xmat[body].reshape(3, 3).T
+                         row = np.zeros((len(points), frames, hinges))
+                         row[:, i] = np.cross(d.xaxis[ids], place[:, None] - d.xanchor[ids]) @ way
+-                        row[:, i] *= m.jnt_bodyid[ids] <= body
++                        row[:, i] *= carries[body]
+                         rows.append(row.reshape(len(points), -1)), short.append(goal[i] - place @ way)
+                 return np.vstack(rows), np.hstack([np.ravel(x) for x in short])
+ 
+-            q[np.ix_(window, columns)] = _softest(q[np.ix_(window, columns)], judge, np.array(leg.effort, float))
++            effort = [*leg.effort[: len(leg.joints)], *leg.effort[-1:] * len(self.feet[kind].joints)]
++            q[np.ix_(window, columns)] = _softest(q[np.ix_(window, columns)], judge, np.array(effort, float))
++
++    def above(self, body, other):
++        """Whether a body moves with another one: that is itself or carries it."""
++        while body > other:
++            body = self.model.body_parentid[body]
++        return body == other
+ 
+     def balance(self, poses):
+         """Where the ground has to push so that the body moves like this, and the path of the center of mass."""
+@@ -431,23 +478,41 @@ class Walk:
+             raise ValueError(
+                 f"The weight lies {ahead:.2f} m ahead of the hips. No share on the hands from {hands} bears it"
+             )
+-        goal, poses = self.push(share), None
+-        path = self.way + self.carried(goal - self.way, middle[:, 2].mean()) - (middle[:, :2] - self.way)
+-        for i in range(rounds):
+-            poses, misses = self.poses(np.column_stack([path, self.height]), poses)
++        return self.settle(self.push(share), middle, rounds, say, f"the hands carry {share:.0%} of the weight")
++
++    def settle(self, goal, middle, rounds, say, told):
++        """Move the body until the ground pushes where it should, round by round, and return the poses of the best
++        round. That is not always the last: now and then the search for a swing ends a little off the softest one.
++
++        goal is where it should push in each frame, and middle the path of the center of mass while the body goes evenly
++        straight ahead. told is the first half of what is said at the end.
++        """
++        path, done = self.way + self.carried(goal - self.way, middle[:, 2].mean()) - (middle[:, :2] - self.way), []
++        for _ in range(rounds):
++            poses, misses = self.poses(np.column_stack([path, self.height]), done[-1][1] if done else None)
+             push, middle = self.balance(poses)
+-            off = goal - push
+-            if i < rounds - 1:
+-                path = path + self.carried(off, middle[:, 2].mean())
++            done.append((np.abs(goal - push).max(), poses, misses, np.ptp(middle[:, 1])))
++            path = path + self.carried(goal - push, middle[:, 2].mean())
++        off, poses, misses, sway = min(done, key=lambda row: row[0])
+         foot, miss = max(misses.items(), key=lambda row: row[1])
+         if miss > MISS:
+             raise ValueError(_missed(foot, miss))
+-        say(f"the hands carry {share:.0%} of the weight, and the body sways by {1000 * np.ptp(middle[:, 1]):.0f} mm")
+-        miss, off = 1000 * miss, 1000 * np.abs(off).max()
+-        say(f"feet within {miss:.2f} mm of their places, push within {off:.0f} mm of the load")
++        say(f"{told}, and the body sways by {1000 * sway:.0f} mm")
++        say(f"feet within {1000 * miss:.2f} mm of their places, push within {1000 * off:.0f} mm of the load")
+         return poses
+ 
+ 
++def stand(model, start, goals):
++    """The pose with every foot in its place. goals has for each foot the joints that carry it there, and the points and
++    directions that rig.Reach wants."""
++    joints, points, ways = (sum(rows, []) for rows in zip(*goals.values()))
++    pose, miss = rig.Reach(model, joints)(start, points, ways)
++    if miss > MISS:
++        alone = {foot: rig.Reach(model, own)(pose, *goal)[1] for foot, (own, *goal) in goals.items()}
++        raise ValueError(_missed(*max(alone.items(), key=lambda row: row[1])))
++    return pose
++
++
+ def still(model, bones, names, c):
+     """A pose at rest. The trunk and the free joints are set, and the legs reach the ground.
+ 
+@@ -461,10 +526,5 @@ def still(model, bones, names, c):
+         place = np.asarray(bones[body].at) + (ahead, out if side == "left" else -out, 0)
+         ways = [(body, (1, 0, 0), (1, 0, 0), ASKEW), (body, (0, 1, 0), (0, 1, 0), ASKEW)]
+         goals[foot] = [f"{side}_{joint}" for joint in names.legs[kind].joints], [(body, (0, 0, 0), place, 1)], ways
+-    joints, points, ways = (sum(rows, []) for rows in zip(*goals.values()))
+     start = rig.pose(model, turns, np.asarray(bones[names.trunk].at) - (0, 0, c["lower"]), rig.turn("y", c["pitch"]))
+-    pose, miss = rig.Reach(model, joints)(start, points, ways)
+-    if miss > MISS:
+-        alone = {foot: rig.Reach(model, own)(pose, *goal)[1] for foot, (own, *goal) in goals.items()}
+-        raise ValueError(_missed(*max(alone.items(), key=lambda row: row[1])))
+-    return pose
++    return stand(model, start, goals)
+diff --git a/velociraptor_mongoliensis/sculpt/README.md b/velociraptor_mongoliensis/sculpt/README.md
+index d9ece97..b8bae53 100644
+--- a/velociraptor_mongoliensis/sculpt/README.md
++++ b/velociraptor_mongoliensis/sculpt/README.md
+@@ -47,7 +47,7 @@ images, or `--only plumage` to paint one part again.
+ | --- | --- |
+ | `adult.json`, `adult.py` | The numbers with their sources, and where they put every joint |
+ | `skeleton.py`, `rigging.py`, `gait.py` | The joints, how the skin follows them, and the walk |
+-| `body.py`, `legs.py`, `arms.py`, `head.py`, `claws.py` | The body under the feathers |
++| `body.py`, `legs.py`, `arms.py`, `head.py`, `claws.py` | The body under the feathers. The horn of the claws comes from the `claws.py` of the shared tools |
+ | `plumage.py`, `coat.py`, `wings.py`, `layers.py`, `backs.py`, `pokes.py` | The feathers: which grow where, which way they point and where the skin stays bare, the coat, the long feathers of wings and tail, a bend for those that would pass through each other, a back for those seen from behind, and what leaves out the few that would still poke through |
+ | `markings.py`, `vanes.py`, `bare.py`, `horn.py`, `eyes.py`, `shade.py`, `skin.py` | Where the animal is dark or pale, the paint for feathers, bare skin, claws and eyes, the soft shade between the feathers, and the images of all parts |
+ | `bones.py`, `bones.npz` | The skeleton inside the body, to check that it fits |
+diff --git a/velociraptor_mongoliensis/sculpt/claws.py b/velociraptor_mongoliensis/sculpt/claws.py
+index 3c70aea..db41d73 100644
+--- a/velociraptor_mongoliensis/sculpt/claws.py
++++ b/velociraptor_mongoliensis/sculpt/claws.py
+@@ -1,10 +1,11 @@
+-"""Claws: the horn sheaths over the last bones of the toes and fingers, each a curved cone of its own."""
++"""Claws: which there are, how the skin ends on them and its rolled edge. Their horn is that of the kit's claws.py."""
+ 
+ from functools import lru_cache
+ 
+ import numpy as np
+ 
+ from adult import FINGERS, HAND, TOES, along, number
++from sculptkit.claws import Claw
+ 
+ #: Which joints carry each claw, and how blunt its tip is worn: its height there as a share of the base.
+ NAMES = {"toe_1": ("toe", 1, 0.07), "sickle": ("toe", 2, 0.035), "toe_3": ("toe", 3, 0.13), "toe_4": ("toe", 4, 0.13),
+@@ -12,70 +13,6 @@ NAMES = {"toe_1": ("toe", 1, 0.07), "sickle": ("toe", 2, 0.035), "toe_3": ("toe"
+          "finger_3": ("finger", 3, 0.04)}  # fmt: skip
+ 
+ 
+-class Claw:
+-    """A claw that follows a circle along its upper edge. Places on it are a share of its length from base to tip."""
+-
+-    def __init__(self, base, tip, up, length, arc, height, width, blunt=0.05):
+-        chord = along(base, tip)
+-        up = np.asarray(up, float) - (np.asarray(up, float) @ chord) * chord
+-        up /= np.linalg.norm(up)
+-        half = np.deg2rad(arc) / 2
+-        self.along = np.cos(half) * chord + np.sin(half) * up  # The way it leaves the toe.
+-        self.up = np.cos(half) * up - np.sin(half) * chord
+-        self.side = np.cross(self.up, self.along)
+-        self.radius, self.arc = length / (2 * half), 2 * half
+-        self.height, self.width, self.blunt = height, width, blunt
+-        self.top = np.asarray(base, float) + 0.42 * height * self.up
+-
+-    def ridge(self, t):
+-        """The upper edge, the way the claw runs there and its upward side."""
+-        a = np.asarray(t, float) * self.arc
+-        c, s = np.cos(a)[..., None], np.sin(a)[..., None]
+-        middle = self.top - self.radius * self.up
+-        up = c * self.up + s * self.along
+-        return middle + self.radius * up, c * self.along - s * self.up, up
+-
+-    def size(self, t):
+-        """Height and width at a share of the length. The end is a small round point."""
+-        t = np.asarray(t, float)
+-        taper = np.clip(1 - np.clip(t, 0, 1), 0, 1)
+-        high = self.height * (self.blunt + (1 - self.blunt) * taper**0.86)
+-        wide = self.width * (1.25 * self.blunt + (1 - 1.25 * self.blunt) * taper**0.72)
+-        return high, wide
+-
+-    def middle(self, t):
+-        top, _, up = self.ridge(t)
+-        return top - self.size(t)[0][..., None] * 0.5 * up
+-
+-    def mesh(self, rows=22, around=22):
+-        """The horn as a closed mesh, with u around it and v from base to tip."""
+-        t = np.concatenate([[-0.06], np.linspace(0, 1, rows) ** 0.92])
+-        top, _, up = self.ridge(t)
+-        high, wide = self.size(t)
+-        turn = np.linspace(0, 2 * np.pi, around, endpoint=False)
+-        level, out = np.cos(turn), np.sin(turn)
+-        # Thick above, drawn to a narrow keel below, with a groove along each side.
+-        shape = out * (1 - 0.30 * (1 - level) / 2) * (1 - 0.10 * np.exp(-(((level - 0.12) / 0.22) ** 2)))
+-        p = (top[:, None] - up[:, None] * (high[:, None] * (1 - level) / 2)[..., None]
+-             + self.side * (wide[:, None] / 2 * shape)[..., None])  # fmt: skip
+-        end = self.ridge(1.0)
+-        tip = end[0] - 0.5 * high[-1] * end[2] + 0.45 * high[-1] * end[1]
+-        start = self.middle(t[:1])[0]
+-        v = np.vstack([p.reshape(-1, 3), tip, start])
+-        n, k = len(t), around
+-        a = np.arange(n * k).reshape(n, k)
+-        b = np.roll(a, -1, 1)
+-        f = np.vstack([np.stack([a[:-1], a[1:], b[1:]], -1).reshape(-1, 3),
+-                       np.stack([a[:-1], b[1:], b[:-1]], -1).reshape(-1, 3),
+-                       np.stack([a[-1], np.full(k, n * k), b[-1]], -1),
+-                       np.stack([b[0], np.full(k, n * k + 1), a[0]], -1)])  # fmt: skip
+-        uv = np.stack(np.broadcast_arrays(turn / (2 * np.pi), np.clip(t, 0, 1)[:, None]), -1).reshape(-1, 2)
+-        uv = np.vstack([uv, [0.5, 1], [0.5, 0]])
+-        if _volume(v, f) < 0:
+-            f = f[:, ::-1]
+-        return v, f, uv
+-
+-
+ def rim(name, around=40):
+     """Where the skin ends on a claw: places around it, the way out from the horn there, and the way along it.
+ 
+diff --git a/velociraptor_mongoliensis/sculpt/rigging.py b/velociraptor_mongoliensis/sculpt/rigging.py
+index 67a6fc3..3173484 100644
+--- a/velociraptor_mongoliensis/sculpt/rigging.py
++++ b/velociraptor_mongoliensis/sculpt/rigging.py
+@@ -12,7 +12,7 @@ from scipy.spatial import cKDTree
+ 
+ import legs
+ from adult import FINGERS, FOOT, FOREARM, HAND, JOINTS, SHANK, THIGH, TOES, UPPER_ARM, along, number
+-from sculptkit import surface
++from sculptkit import joints, surface
+ from sculptkit.field import Field
+ from sculptkit.surface import from_segments, step
+ from skeleton import TOE_BONES
+@@ -77,19 +77,6 @@ def _fold(p, at, one, other, opens, closes, core):
+     return 0.5 + (share - 0.5) * step(np.hypot(x, y), 0, core)
+ 
+ 
+-def _away(p, places, radius):
+-    """How far places lie outside a limb that is as thick as given around a line."""
+-    places = np.asarray(places, float)
+-    return (from_segments(p, places[:-1], places[1:])[0] - np.asarray(radius)).min(1)
+-
+-
+-def _near(p, lines, soft):
+-    """How much each of several limbs that lie close together counts at each place. lines are (places, radii)."""
+-    away = np.array([_away(p, *line) for line in lines])
+-    share = np.exp((away.min(0) - away) / soft)
+-    return share / share.sum(0)
+-
+-
+ def _past(p, at, one, other, back, front):
+     """From 0 to 1 along a finger or toe, across the joint where one direction gives way to the other."""
+     return step((p - at) @ along(np.zeros(3), np.asarray(one) + np.asarray(other)), -back, front)
+@@ -175,7 +162,7 @@ def arm(p, bones):
+     fore = np.maximum(fore, step(FOREARM.share(q), 0.6, 1.05))
+     hand = fore * _turn(q, JOINTS["wrist"], FOREARM.a - FOREARM.b, HAND.along * 100, 0.5, 8)
+     one, two, three = (HAND(FINGERS[k]) for k in (1, 2, 3))
+-    first = _near(q, [(one[1:], 6.5), (two, 7.5), (three, 7.5)], 2.5)[0]
++    first = joints.among(q, [(one[1:], 6.5), (two, 7.5), (three, 7.5)], 2.5)[0]
+     first = first * _past(q, one[1], along(one[0], one[1]), along(one[1], one[2]), 7, 8)
+     tips = _knuckles(q)
+     far = _shoulder(q)[0]
+@@ -226,11 +213,11 @@ def foot(p, bones):
+     q, sides = _sides(p)
+     shaft = [FOOT(0.0), FOOT(0.5), FOOT(0.93)]
+     lines = [(shaft, (13, 12)), (TOES[1], 5), (TOES[3], (10.5, 9, 8.5, 7)), (TOES[4], (9.5, 8, 7.5, 7, 6))]
+-    near = _near(q, lines, 2.2)
++    near = joints.among(q, lines, 2.2)
+     # The second toe is folded against the front of the foot, so the border around it is sharp. Beside the third toe it
+     # runs halfway between the flesh of both, where a narrow cleft divides them.
+     second = [TOES[2][0] - 60 * FOOT.axis, TOES[2][0]]
+-    others = [_away(q, *lines[i]) for i in (0, 1, 3)] + [_away(q, second, 6), _flesh(q, 3)]
++    others = [joints.outside(q, *lines[i]) for i in (0, 1, 3)] + [joints.outside(q, second, 6), _flesh(q, 3)]
+     two = 1 / (1 + np.exp((_flesh(q, 2) - np.min(others, 0)) / 1.2))
+     near *= 1 - two
+     inner, outer, horn = np.diff(TOES[2], axis=0)

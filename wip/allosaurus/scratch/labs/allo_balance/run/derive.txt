@@ -1,0 +1,9 @@
+Traceback (most recent call last):
+  File "/tmp/claude-0/s/175075497205/scratchpad/labs/allo_map/derive_numbers.py", line 44, in <module>
+    out = derive(sys.argv[1])
+          ^^^^^^^^^^^^^^^^^^^
+  File "/tmp/claude-0/s/175075497205/scratchpad/labs/allo_map/derive_numbers.py", line 32, in derive
+    assert np.abs(q[:6]).max() < 1e-6, q[:6]  # the root is in balance
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: [ 0.00000000e+00  0.00000000e+00  1.81898940e-12 -4.98936600e-01
+ -6.82121026e-13  0.00000000e+00]

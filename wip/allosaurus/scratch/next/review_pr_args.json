@@ -1,0 +1,8 @@
+{
+ "tree": "/tmp/claude-0/s/175075497205/scratchpad/next/rehearsal",
+ "head": "b191d4130eb8ea3e5f3af2f603d9074b62cb8fdd",
+ "base": "c2636e790e0556d82e89d873b3ed0b8a288c5f0d",
+ "draft": "/tmp/claude-0/s/175075497205/scratchpad/pr/skins_2/draft.md",
+ "out": "/tmp/claude-0/s/175075497205/scratchpad/review/pull_request",
+ "notes": "Known and settled: training models in the repository mesozoic-labs are corrected by a pull request of their own, which is merged first, so the statement in the Keuppia's guide about its training model (186 g) is right by then. The working folder wip/ is not part of the change. The version line in adult.xml is written by tools/release.py. Two reviewers are testing changed values and the finished files of the Stegosaurus at this moment, so small corrections in stegosaurus_stenops/ may still come."
+}

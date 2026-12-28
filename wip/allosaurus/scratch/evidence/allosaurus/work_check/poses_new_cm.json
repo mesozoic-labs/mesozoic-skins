@@ -1,0 +1,107 @@
+{
+ "standing alert": {
+  "cm": [
+   0.089,
+   -0.0,
+   1.559
+  ],
+  "ahead_of_toe_bases": [
+   0.039,
+   0.039
+  ],
+  "aside_of_toe_bases": [
+   -0.19,
+   0.19
+  ]
+ },
+ "threat, jaws wide open": {
+  "cm": [
+   0.086,
+   -0.015,
+   1.576
+  ],
+  "ahead_of_toe_bases": [
+   -0.094,
+   0.186
+  ],
+  "aside_of_toe_bases": [
+   -0.205,
+   0.165
+  ]
+ },
+ "feeding low": {
+  "cm": [
+   0.064,
+   0.0,
+   1.315
+  ],
+  "ahead_of_toe_bases": [
+   -0.096,
+   0.094
+  ],
+  "aside_of_toe_bases": [
+   -0.19,
+   0.18
+  ]
+ },
+ "looking back to the left": {
+  "cm": [
+   0.068,
+   0.012,
+   1.556
+  ],
+  "ahead_of_toe_bases": [
+   -0.022,
+   0.098
+  ],
+  "aside_of_toe_bases": [
+   -0.168,
+   0.182
+  ]
+ },
+ "neck drawn back before the strike": {
+  "cm": [
+   0.089,
+   0.0,
+   1.522
+  ],
+  "ahead_of_toe_bases": [
+   -0.081,
+   0.179
+  ],
+  "aside_of_toe_bases": [
+   -0.18,
+   0.17
+  ]
+ },
+ "resting on the ground": {
+  "cm": [
+   0.142,
+   -0.0,
+   0.616
+  ],
+  "ahead_of_toe_bases": [
+   -0.478,
+   -0.478
+  ],
+  "aside_of_toe_bases": [
+   -0.2,
+   0.2
+  ]
+ },
+ "leg: thigh 83 forward, knee 110, ankle 60": 0.024,
+ "leg: thigh 83 forward, knee 20": 0.043,
+ "leg: thigh 40 back, knee 40": -0.053,
+ "tail half sideways": [
+  [
+   0.121,
+   -0.104,
+   1.559
+  ],
+  [
+   -3.08,
+   -3.08,
+   1.67
+  ]
+ ]
+}

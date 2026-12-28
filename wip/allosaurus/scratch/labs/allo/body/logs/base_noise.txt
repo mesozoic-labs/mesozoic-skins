@@ -1,0 +1,4 @@
+/tmp/claude-0/s/175075497205/scratchpad/labs/allo/body/base/tree/environments
+  sigma 0.10: reaches the horizon 20/20, reward 2897.8 +- 3.9, 8.7 s
+  sigma 0.15: reaches the horizon 19/20, reward 2616.8 +- 98.9, 9.2 s
+  sigma 0.20: reaches the horizon 4/20, reward 1521.7 +- 381.6, 6.5 s

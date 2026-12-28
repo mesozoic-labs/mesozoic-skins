@@ -1,0 +1,43 @@
+{
+ "animal": "Allosaurus fragilis",
+ "tree": "/home/user/mesozoic-labs/proportions",
+ "site": "/home/user/website",
+ "siteBase": "bb75131",
+ "scratch": "/tmp/claude-0/s/175075497205/scratchpad/labs/allo",
+ "brief": "/tmp/claude-0/s/175075497205/scratchpad/labs/pass2/allosaurus.md",
+ "stage": "the pictures and record files, the documents, the changelog and the decision row of the main repository (parts P and T of the brief) and the website (part W). The body, its skin, its settings, its tests and its recordings were finished, reviewed, corrected and committed in an earlier run and passed their final check (last commit of the body: @@BODY@@). Whoever wants to see the body's change reads `git diff daf4bb43..@@BODY@@`.",
+ "base": "@@BODY@@",
+ "groups": [
+  [
+   {
+    "label": "allosaurus:pictures and records",
+    "prompt": "YOUR PART IS PART P OF THE BRIEF: render_review.py, the figures of the review, the two pictures in the animal's data folder, the validation record, and the media of the website (film, poster, card, turntables, 3D file, dimensions). Your scratch folder is S/labs/allo/pictures. Another worker writes the texts of the main repository in the same tree at the same time: commit only your own files, by name.\nStart with the validation record and the numbers file, because the other worker needs the numbers early. Then the figures in the main repository, then the website's media. Look at every picture at full size with the Read tool and mend what is not clear: a figure has to explain itself to somebody who has never heard of this work. Texts in pictures are English, large enough to read at the width of a web page, and use the words of the review (hip, knee, ankle, base of the middle toe).\nCommit in the main repository when the tests that know the pictures and scripts, lint, format and types pass, and on the website when npm test passes with the new dimensions as far as your files go (part W changes the tests' expected numbers afterwards; say in your report which tests still wait for that)."
+   },
+   {
+    "label": "allosaurus:texts",
+    "prompt": "YOUR PART IS PART T OF THE BRIEF: every text of the main repository. Your scratch folder is S/labs/allo/texts. Another worker makes the pictures and the validation record in the same tree at the same time: commit only your own files, by name.\nMeasure first, write then. Work through the rows of the map one by one. At the end read all your texts once more as a stranger who has never heard of this work: plain words, short sentences, no boasting, nothing said twice, and what is measured, estimated, scaled from another animal and chosen kept apart. Go through the ten points at the end of the brief and the ten in COMMON_3.md. Look at the finished figures and write alternative texts that say what they show.\nCommit when the tests that read documents, the model's tests, lint, format and types pass."
+   }
+  ],
+  [
+   {
+    "label": "allosaurus:website",
+    "prompt": "YOUR PART IS PART W OF THE BRIEF: the texts, data, tests and changelog of the website, after the media are committed there. Your scratch folder is S/labs/allo/website. Read the website's README.md and its last commits first: the look is new, and the pages of the Velociraptor, the Stegosaurus and the Triceratops are the pattern.\nVisitors know nothing about this project. The pages have to be plain, short and true, and they must keep apart what the skeleton shows, what is scaled from other animals and what is chosen. Do not tell the history of our mistakes. Look at the built pages at 1280 and 390 pixels width, light and dark, after you have dismissed the cookie question, and play turntables and film frame by frame in contact sheets. Everything heavy goes behind S/scripts/heavy.sh; the build and the browser tests have to run once at the end on the committed state.\nCommit when types, tests, build and the browser tests pass."
+   }
+  ]
+ ],
+ "reviews": [
+  {
+   "key": "numbers and texts",
+   "prompt": "YOUR PART: NUMBERS AND TEXTS. Take every number, unit, side, date, file name, command and claim about the Allosaurus in the changed texts of both repositories and compare each with a run of your own on the committed model, with evidence.json, or with the source. Old values are measured on a clean copy of daf4bb43 with the same script as the new ones. Go through the ten points in COMMON_3.md under \"What reviewers found\" and the ten at the end of the brief. Follow every link and look up every DOI (python3 -I S/scripts/doi_exist.py). Is anything called measured that is estimated, scaled or chosen? Is every point that the brief wants said honestly really there? Then read all texts once as a stranger: what is unclear, too long, boastful, or true only for somebody who followed the work?"
+  },
+  {
+   "key": "website and pictures",
+   "prompt": "YOUR PART: WEBSITE AND PICTURES. Build the site yourself behind S/scripts/heavy.sh into a folder of your own (copy the tree without node_modules and link it; delete the copy when you are done, the disk is small), look at every changed page at 1280 and 390 pixels, light and dark, play turntables and film frame by frame in contact sheets, compare the pictures with the model and the 3D file with the dimensions, check alternative texts, file sizes, SOURCES.md, CHANGELOG.md, and that nothing else on the site changed. Look at every figure of the review document and at the two pictures in the animal's data folder in the main repository in the same way: is the scale the same where the text says so, do the drawn joints sit on the model's joints, are the printed numbers right, is the text readable? Do the browser tests pass?"
+  },
+  {
+   "key": "whole change",
+   "prompt": "YOUR PART: THE WHOLE CHANGE, read as the maintainer of the main repository. Read `git diff daf4bb43..HEAD` there completely, the body included: leftovers, files that nobody uses, tests that prove nothing, rows of the map that nobody touched, texts that contradict each other or the code, generated files out of step with their generator, comments that name the course of the work instead of the thing, other animals changed by mistake. Run the animal's tests, the shared tests that name it, the tests that read documents, the four --check commands, lint, format and types. Would an unrelated reader learn from the changelog what breaks for them and what to do? Is the decision row complete and true?"
+  }
+ ],
+ "checkNotes": "Run in the main-repository tree: ruff check, ruff format --check and mypy with the lists in the rules; the animal's own tests, every shared test that names it and every test that reads documents; plant_contract --check with main's manifest as baseline, symmetry --check, species_catalog --check, digest_snapshot --block-optional-backends --check; the generator and the validation record once more, and compare them with the committed files. In the website tree: npx tsc --noEmit, npm test, pull-labs-data.mjs --check, and once, behind S/scripts/heavy.sh, the build and the browser tests as the rules say. Take fifteen numbers at random from the changed texts of both repositories and measure or look them up yourself. Look at every new picture."
+}

@@ -1,0 +1,3325 @@
+{
+ "species": "Allosaurus fragilis",
+ "model": "/home/user/mesozoic-labs/proportions/environments/allosaurus_fragilis/anatomical/assets/allosaurus_fragilis_anatomical.xml",
+ "model_sha256": "434ee1b95dcfb6a9ea2bc45b984ec939803fa97d45ae25a9d5e65522ee52af37",
+ "mujoco": "3.10.0",
+ "pose": "home keyframe; every joint reads 0 there, the trunk is level",
+ "axes": "x forward with x = 0 under the hip joints, y to the animal's left, z up from the floor; meters",
+ "kinds": {
+  "joint": "center of a hinge of the simulated skeleton, or a distance or angle between such centers. These stand for bones: compare them with joint centers, not with whole bone lengths",
+  "body frame, no joint": "origin of a body that is welded to its neighbor (neck, head)",
+  "marker": "a named point (site) without mass or contact",
+  "skin": "the visible surface: skin meshes and drawn ellipsoids. No mass, no contact, no bone drawn in it",
+  "contact shape": "the hidden ellipsoids and capsules that touch the floor",
+  "mass / servo / joint limit": "numbers written in the model",
+  "simulated": "result of a 10 s run"
+ },
+ "missing": "The model has no bones, no skull, no lower jaw that opens, no neck or head joint, no arm bodies and no separate toe joints. Lengths of bones can not be read from it.",
+ "made_by": "/tmp/claude-0/s/175075497205/scratchpad/labs/allo_map/measure_model.py",
+ "count": 279,
+ "quantities": [
+  {
+   "id": "joint_l_hip_pitch",
+   "kind": "joint",
+   "what": "Position of the left hip joint (roll and pitch hinges share this center)",
+   "value": [
+    0.0,
+    0.25,
+    1.8995
+   ],
+   "unit": "m",
+   "how": "read from the compiled model at the `home` keyframe, data.xanchor"
+  },
+  {
+   "id": "joint_r_hip_pitch",
+   "kind": "joint",
+   "what": "Position of the right hip joint (roll and pitch hinges share this center)",
+   "value": [
+    0.0,
+    -0.25,
+    1.8995
+   ],
+   "unit": "m",
+   "how": "read from the compiled model at the `home` keyframe, data.xanchor"
+  },
+  {
+   "id": "joint_l_knee",
+   "kind": "joint",
+   "what": "Position of the left knee joint",
+   "value": [
+    0.3,
+    0.235,
+    1.0645
+   ],
+   "unit": "m",
+   "how": "read from the compiled model at the `home` keyframe, data.xanchor"
+  },
+  {
+   "id": "joint_r_knee",
+   "kind": "joint",
+   "what": "Position of the right knee joint",
+   "value": [
+    0.3,
+    -0.235,
+    1.0645
+   ],
+   "unit": "m",
+   "how": "read from the compiled model at the `home` keyframe, data.xanchor"
+  },
+  {
+   "id": "joint_l_ankle",
+   "kind": "joint",
+   "what": "Position of the left ankle joint",
+   "value": [
+    -0.04,
+    0.2,
+    0.4045
+   ],
+   "unit": "m",
+   "how": "read from the compiled model at the `home` keyframe, data.xanchor"
+  },
+  {
+   "id": "joint_r_ankle",
+   "kind": "joint",
+   "what": "Position of the right ankle joint",
+   "value": [
+    -0.04,
+    -0.2,
+    0.4045
+   ],
+   "unit": "m",
+   "how": "read from the compiled model at the `home` keyframe, data.xanchor"
+  },
+  {
+   "id": "joint_l_mtp",
+   "kind": "joint",
+   "what": "Position of the left toe base: the one hinge on which toes II, III and IV pitch together (metatarsophalangeal joint)",
+   "value": [
+    0.075,
+    0.19,
+    0.0445
+   ],
+   "unit": "m",
+   "how": "read from the compiled model at the `home` keyframe, data.xanchor"
+  },
+  {
+   "id": "joint_r_mtp",
+   "kind": "joint",
+   "what": "Position of the right toe base: the one hinge on which toes II, III and IV pitch together (metatarsophalangeal joint)",
+   "value": [
+    0.075,
+    -0.19,
+    0.0445
+   ],
+   "unit": "m",
+   "how": "read from the compiled model at the `home` keyframe, data.xanchor"
+  },
+  {
+   "id": "joint_tail_base",
+   "kind": "joint",
+   "what": "Position of the first tail joint (passive yaw hinge, spring and damper)",
+   "value": [
+    -0.52,
+    0.0,
+    2.0495
+   ],
+   "unit": "m",
+   "how": "read from the compiled model at the `home` keyframe, data.xanchor"
+  },
+  {
+   "id": "joint_tail_distal",
+   "kind": "joint",
+   "what": "Position of the second tail joint (passive yaw hinge, spring and damper)",
+   "value": [
+    -2.05,
+    0.0,
+    1.9145
+   ],
+   "unit": "m",
+   "how": "read from the compiled model at the `home` keyframe, data.xanchor"
+  },
+  {
+   "id": "frame_neck_base",
+   "kind": "body frame, no joint",
+   "what": "Origin of the neck body: the place where neck and trunk would meet. The model has NO joint here, neck and trunk are one rigid piece",
+   "value": [
+    1.2,
+    0.0,
+    2.1095
+   ],
+   "unit": "m",
+   "how": "read from the compiled model at the `home` keyframe, data.xpos"
+  },
+  {
+   "id": "frame_head",
+   "kind": "body frame, no joint",
+   "what": "Origin of the head body: the place where skull and neck meet (occipital condyle). The model has NO joint here",
+   "value": [
+    2.02,
+    0.0,
+    2.5295
+   ],
+   "unit": "m",
+   "how": "read from the compiled model at the `home` keyframe, data.xpos"
+  },
+  {
+   "id": "hip_knee",
+   "kind": "joint spacing",
+   "what": "Hip joint to knee joint",
+   "value": 0.88738,
+   "unit": "m",
+   "how": "distance between the two joint centers in space, home pose (left; the right side is its mirror image)"
+  },
+  {
+   "id": "knee_ankle",
+   "kind": "joint spacing",
+   "what": "Knee joint to ankle joint",
+   "value": 0.74325,
+   "unit": "m",
+   "how": "distance between the two joint centers in space, home pose (left; the right side is its mirror image)"
+  },
+  {
+   "id": "ankle_mtp",
+   "kind": "joint spacing",
+   "what": "Ankle joint to toe base (MTP) joint",
+   "value": 0.37805,
+   "unit": "m",
+   "how": "distance between the two joint centers in space, home pose (left; the right side is its mirror image)"
+  },
+  {
+   "id": "hip_knee_side",
+   "kind": "joint spacing",
+   "what": "hip to knee, as seen from the side",
+   "value": 0.88726,
+   "unit": "m",
+   "how": "the same distance in the x-z plane"
+  },
+  {
+   "id": "knee_ankle_side",
+   "kind": "joint spacing",
+   "what": "knee to ankle, as seen from the side",
+   "value": 0.74243,
+   "unit": "m",
+   "how": "the same distance in the x-z plane"
+  },
+  {
+   "id": "ankle_mtp_side",
+   "kind": "joint spacing",
+   "what": "ankle to mtp, as seen from the side",
+   "value": 0.37792,
+   "unit": "m",
+   "how": "the same distance in the x-z plane"
+  },
+  {
+   "id": "leg_sum",
+   "kind": "joint spacing",
+   "what": "Hip-knee + knee-ankle + ankle-toe base",
+   "value": 2.00869,
+   "unit": "m",
+   "how": "sum of the three joint spacings"
+  },
+  {
+   "id": "hip_knee_over_femur",
+   "kind": "ratio, joint spacing to whole bone",
+   "what": "Joint spacing divided by the WHOLE length of the femur of UUVP 6000r that the model's own test quotes (0.880 m)",
+   "value": 1.00839,
+   "unit": "1",
+   "how": "spacing above / Persons and Currie 2016, Table 2, as quoted in environments/allosaurus_fragilis/tests/test_anatomy.py line 22-26. A joint spacing should be shorter than the bone, so a value at or above 1 is the error in question"
+  },
+  {
+   "id": "knee_ankle_over_tibia",
+   "kind": "ratio, joint spacing to whole bone",
+   "what": "Joint spacing divided by the WHOLE length of the tibia of UUVP 6000r that the model's own test quotes (0.730 m)",
+   "value": 1.01815,
+   "unit": "1",
+   "how": "spacing above / Persons and Currie 2016, Table 2, as quoted in environments/allosaurus_fragilis/tests/test_anatomy.py line 22-26. A joint spacing should be shorter than the bone, so a value at or above 1 is the error in question"
+  },
+  {
+   "id": "ankle_mtp_over_mt3",
+   "kind": "ratio, joint spacing to whole bone",
+   "what": "Joint spacing divided by the WHOLE length of the metatarsal III of UUVP 6000r that the model's own test quotes (0.375 m)",
+   "value": 1.00814,
+   "unit": "1",
+   "how": "spacing above / Persons and Currie 2016, Table 2, as quoted in environments/allosaurus_fragilis/tests/test_anatomy.py line 22-26. A joint spacing should be shorter than the bone, so a value at or above 1 is the error in question"
+  },
+  {
+   "id": "tibia_over_femur",
+   "kind": "ratio of joint spacings",
+   "what": "Knee-ankle divided by hip-knee",
+   "value": 0.83758,
+   "unit": "1",
+   "how": "from the joint spacings"
+  },
+  {
+   "id": "metatarsus_over_femur",
+   "kind": "ratio of joint spacings",
+   "what": "Ankle-toe base divided by hip-knee",
+   "value": 0.42603,
+   "unit": "1",
+   "how": "from the joint spacings"
+  },
+  {
+   "id": "width_hip_pitch",
+   "kind": "joint spacing",
+   "what": "Left to right distance between the hip joints (hip width)",
+   "value": 0.5,
+   "unit": "m",
+   "how": "difference of y of the two joint centers"
+  },
+  {
+   "id": "width_knee",
+   "kind": "joint spacing",
+   "what": "Left to right distance between the knee joints",
+   "value": 0.47,
+   "unit": "m",
+   "how": "difference of y of the two joint centers"
+  },
+  {
+   "id": "width_ankle",
+   "kind": "joint spacing",
+   "what": "Left to right distance between the ankle joints",
+   "value": 0.4,
+   "unit": "m",
+   "how": "difference of y of the two joint centers"
+  },
+  {
+   "id": "width_mtp",
+   "kind": "joint spacing",
+   "what": "Left to right distance between the toe base joints (track width between the middles of the feet)",
+   "value": 0.38,
+   "unit": "m",
+   "how": "difference of y of the two joint centers"
+  },
+  {
+   "id": "hips_to_tail_joint",
+   "kind": "joint spacing",
+   "what": "Middle of the hips to the first tail joint",
+   "value": 0.5412,
+   "unit": "m",
+   "how": "distance in space"
+  },
+  {
+   "id": "tail_joint_1_to_2",
+   "kind": "joint spacing",
+   "what": "First to second tail joint",
+   "value": 1.53594,
+   "unit": "m",
+   "how": "distance in space"
+  },
+  {
+   "id": "hips_to_neck_base",
+   "kind": "body frames",
+   "what": "Trunk length: middle of the hips to the origin of the neck body, in space",
+   "value": 1.21824,
+   "unit": "m",
+   "how": "distance between body origins; no joint at the front end"
+  },
+  {
+   "id": "hips_to_neck_base_x",
+   "kind": "body frames",
+   "what": "The same, measured forward only",
+   "value": 1.2,
+   "unit": "m",
+   "how": "difference of x"
+  },
+  {
+   "id": "neck_chord",
+   "kind": "body frames",
+   "what": "Neck length, straight line from the neck body's origin to the head body's origin",
+   "value": 0.9213,
+   "unit": "m",
+   "how": "distance between body origins; no joints"
+  },
+  {
+   "id": "neck_chord_angle",
+   "kind": "body frames",
+   "what": "Slope of that line above the horizontal",
+   "value": 27.1213,
+   "unit": "deg",
+   "how": "atan2 of the height and forward difference"
+  },
+  {
+   "id": "angle_thigh_from_vertical",
+   "kind": "joint angle",
+   "what": "Standing angle of the thigh (hip to knee) from the vertical, side view; positive = lower end in front of upper end",
+   "value": 19.76242,
+   "unit": "deg",
+   "how": "atan2(dx, -dz) between joint centers, home pose"
+  },
+  {
+   "id": "angle_thigh_inward",
+   "kind": "joint angle",
+   "what": "Lean of the thigh (hip to knee) seen from the front; positive = lower end nearer the midline",
+   "value": 1.02915,
+   "unit": "deg",
+   "how": "atan2(-dy, -dz), left leg"
+  },
+  {
+   "id": "angle_shank_from_vertical",
+   "kind": "joint angle",
+   "what": "Standing angle of the shank (knee to ankle) from the vertical, side view; positive = lower end in front of upper end",
+   "value": -27.25533,
+   "unit": "deg",
+   "how": "atan2(dx, -dz) between joint centers, home pose"
+  },
+  {
+   "id": "angle_shank_inward",
+   "kind": "joint angle",
+   "what": "Lean of the shank (knee to ankle) seen from the front; positive = lower end nearer the midline",
+   "value": 3.03557,
+   "unit": "deg",
+   "how": "atan2(-dy, -dz), left leg"
+  },
+  {
+   "id": "angle_metatarsus_from_vertical",
+   "kind": "joint angle",
+   "what": "Standing angle of the foot (ankle to toe base) from the vertical, side view; positive = lower end in front of upper end",
+   "value": 17.71579,
+   "unit": "deg",
+   "how": "atan2(dx, -dz) between joint centers, home pose"
+  },
+  {
+   "id": "angle_metatarsus_inward",
+   "kind": "joint angle",
+   "what": "Lean of the foot (ankle to toe base) seen from the front; positive = lower end nearer the midline",
+   "value": 1.59114,
+   "unit": "deg",
+   "how": "atan2(-dy, -dz), left leg"
+  },
+  {
+   "id": "angle_knee_inside",
+   "kind": "joint angle",
+   "what": "Angle inside the knee, side view (180 = straight)",
+   "value": 132.98225,
+   "unit": "deg",
+   "how": "between the hip-knee and ankle-knee lines"
+  },
+  {
+   "id": "angle_ankle_inside",
+   "kind": "joint angle",
+   "what": "Angle inside the ankle, side view (180 = straight)",
+   "value": 135.02888,
+   "unit": "deg",
+   "how": "between the knee-ankle and toe base-ankle lines"
+  },
+  {
+   "id": "angle_toes",
+   "kind": "joint angle",
+   "what": "Slope of the toes: they lie flat on the floor",
+   "value": 0.0,
+   "unit": "deg",
+   "how": "the foot body is not rotated at home; the toe capsules are parallel to the floor"
+  },
+  {
+   "id": "hip_height_over_leg_sum",
+   "kind": "ratio",
+   "what": "Hip height divided by the sum of the three leg spacings (1 = straight leg)",
+   "value": 0.94564,
+   "unit": "1",
+   "how": "from the joints"
+  },
+  {
+   "id": "height_hip",
+   "kind": "joint",
+   "what": "Height of the hip joints above the floor",
+   "value": 1.8995,
+   "unit": "m",
+   "how": "z of the joint center"
+  },
+  {
+   "id": "height_knee",
+   "kind": "joint",
+   "what": "Height of the knee joint",
+   "value": 1.0645,
+   "unit": "m",
+   "how": "z of the joint center"
+  },
+  {
+   "id": "height_ankle",
+   "kind": "joint",
+   "what": "Height of the ankle joint",
+   "value": 0.4045,
+   "unit": "m",
+   "how": "z of the joint center"
+  },
+  {
+   "id": "height_mtp",
+   "kind": "joint",
+   "what": "Height of the toe base joint",
+   "value": 0.0445,
+   "unit": "m",
+   "how": "z of the joint center"
+  },
+  {
+   "id": "height_back_over_hips",
+   "kind": "skin",
+   "what": "Height of the back over the hips (x = 0)",
+   "value": 2.51092,
+   "unit": "m",
+   "how": "highest point of the trunk skin cut at x = 0"
+  },
+  {
+   "id": "height_back_max",
+   "kind": "skin",
+   "what": "Highest point of the back (behind the neck)",
+   "value": 2.5135,
+   "unit": "m",
+   "how": "highest trunk skin vertex with x < 1.3 m; it lies at x = 0.070"
+  },
+  {
+   "id": "height_belly_min",
+   "kind": "skin",
+   "what": "Lowest point of belly and chest",
+   "value": 1.3855,
+   "unit": "m",
+   "how": "lowest trunk skin vertex between x = -0.4 and 1.2; it lies at x = 0.550"
+  },
+  {
+   "id": "height_head_top",
+   "kind": "skin",
+   "what": "Highest point of the head: the paired crests in front of the eyes, and of the whole animal",
+   "value": 2.83015,
+   "unit": "m",
+   "how": "highest skin vertex with x > 1.9; at x = 2.225, y = 0.094"
+  },
+  {
+   "id": "height_eye",
+   "kind": "skin",
+   "what": "Height of the eye",
+   "value": 2.6145,
+   "unit": "m",
+   "how": "center of the drawn eye (ellipsoid l_eye)"
+  },
+  {
+   "id": "height_head_site",
+   "kind": "marker",
+   "what": "Height of the marker head_tip at the snout",
+   "value": 2.5545,
+   "unit": "m",
+   "how": "read from the compiled model at the `home` keyframe, site"
+  },
+  {
+   "id": "height_snout_skin",
+   "kind": "skin",
+   "what": "Height of the foremost point of the snout",
+   "value": 2.506,
+   "unit": "m",
+   "how": "foremost skin ring"
+  },
+  {
+   "id": "height_tail_tip",
+   "kind": "skin",
+   "what": "Height of the tail tip",
+   "value": 1.9465,
+   "unit": "m",
+   "how": "center of the last skin ring; the marker tail_tip stands at 1.9495"
+  },
+  {
+   "id": "height_lowest_skin",
+   "kind": "skin",
+   "what": "Lowest visible point (sole)",
+   "value": -0.0005,
+   "unit": "m",
+   "how": "all skins and drawn ellipsoids; slightly below 0 is the sole pressed into the floor"
+  },
+  {
+   "id": "total_length",
+   "kind": "skin",
+   "what": "Total length, snout to tail tip, straight along x",
+   "value": 7.274,
+   "unit": "m",
+   "how": "extent of everything visible"
+  },
+  {
+   "id": "x_snout",
+   "kind": "skin",
+   "what": "Foremost point of the snout",
+   "value": 2.874,
+   "unit": "m",
+   "how": "extent of the skin"
+  },
+  {
+   "id": "x_tail_tip",
+   "kind": "skin",
+   "what": "Rearmost point of the tail",
+   "value": -4.4,
+   "unit": "m",
+   "how": "extent of the skin"
+  },
+  {
+   "id": "total_height",
+   "kind": "skin",
+   "what": "Total height",
+   "value": 2.83015,
+   "unit": "m",
+   "how": "highest visible point above the floor"
+  },
+  {
+   "id": "total_width",
+   "kind": "skin",
+   "what": "Greatest width (over arms, thighs and feet)",
+   "value": 0.97998,
+   "unit": "m",
+   "how": "extent of everything visible in y"
+  },
+  {
+   "id": "tail_length_from_hips",
+   "kind": "skin",
+   "what": "Tail, hips to tail tip, along x",
+   "value": 4.4,
+   "unit": "m",
+   "how": "x of the hips (0) minus x of the last skin point"
+  },
+  {
+   "id": "tail_length_from_joint",
+   "kind": "skin to joint",
+   "what": "Tail, first tail joint to tail tip, along x",
+   "value": 3.88,
+   "unit": "m",
+   "how": "from the joint to the last skin point"
+  },
+  {
+   "id": "tail_length_along_curve",
+   "kind": "skin",
+   "what": "Tail along the middle line of its skin, first tail joint to tip",
+   "value": 3.88867,
+   "unit": "m",
+   "how": "sum over 120 cuts; the tail hangs in a slight arc"
+  },
+  {
+   "id": "tail_share_of_length",
+   "kind": "skin",
+   "what": "Tail behind its first joint as a share of total length",
+   "value": 0.53341,
+   "unit": "1",
+   "how": "quotient of two lengths above"
+  },
+  {
+   "id": "hip_height_over_length",
+   "kind": "ratio, joint to skin",
+   "what": "Hip height divided by total length",
+   "value": 0.26114,
+   "unit": "1",
+   "how": "quotient"
+  },
+  {
+   "id": "head_length_to_neck_joint",
+   "kind": "skin to body frame",
+   "what": "Head: snout to the origin of the head body (where the skull meets the neck)",
+   "value": 0.854,
+   "unit": "m",
+   "how": "x of the snout skin minus x of the head body"
+  },
+  {
+   "id": "head_length_marker",
+   "kind": "marker to body frame",
+   "what": "The same to the marker head_tip",
+   "value": 0.84037,
+   "unit": "m",
+   "how": "distance in space"
+  },
+  {
+   "id": "x_head_swelling_begins",
+   "kind": "skin",
+   "what": "Place where the head starts to swell out of the neck (narrowest neck)",
+   "value": 1.92,
+   "unit": "m",
+   "how": "narrowest cut between x = 1.6 and 2.05"
+  },
+  {
+   "id": "head_length_visible",
+   "kind": "skin",
+   "what": "Head: snout to that place, the closest thing to 'back of the skull' that the skin shows. The model draws no skull and marks no occiput",
+   "value": 0.954,
+   "unit": "m",
+   "how": "difference of x"
+  },
+  {
+   "id": "x_ear",
+   "kind": "skin",
+   "what": "x of the drawn ear",
+   "value": 1.988,
+   "unit": "m",
+   "how": "center of the ellipsoid l_ear"
+  },
+  {
+   "id": "head_length_to_ear",
+   "kind": "skin",
+   "what": "Snout to ear",
+   "value": 0.886,
+   "unit": "m",
+   "how": "difference of x"
+  },
+  {
+   "id": "snout_to_eye",
+   "kind": "skin",
+   "what": "Snout to the middle of the eye",
+   "value": 0.767,
+   "unit": "m",
+   "how": "difference of x"
+  },
+  {
+   "id": "snout_to_nostril",
+   "kind": "skin",
+   "what": "Snout to the middle of the nostril",
+   "value": 0.138,
+   "unit": "m",
+   "how": "difference of x"
+  },
+  {
+   "id": "eye_width_height",
+   "kind": "skin",
+   "what": "Drawn eye: length and height of the visible iris",
+   "value": [
+    0.044,
+    0.038
+   ],
+   "unit": "m",
+   "how": "full axes of the ellipsoid l_eye"
+  },
+  {
+   "id": "eyes_apart",
+   "kind": "skin",
+   "what": "Outer face of the left eye to outer face of the right eye",
+   "value": 0.372,
+   "unit": "m",
+   "how": "from the ellipsoids"
+  },
+  {
+   "id": "head_height_1",
+   "kind": "skin",
+   "what": "Head height at 5 % of the way from snout to head-neck joint, x = 2.831",
+   "value": 0.22651,
+   "unit": "m",
+   "how": "cut of the head skin; jaw closed, crests included. The model has no separate lower jaw"
+  },
+  {
+   "id": "head_width_1",
+   "kind": "skin",
+   "what": "Head width at 5 % of the way from snout to head-neck joint, x = 2.831",
+   "value": 0.15544,
+   "unit": "m",
+   "how": "cut of the head skin; jaw closed, crests included. The model has no separate lower jaw"
+  },
+  {
+   "id": "head_height_2",
+   "kind": "skin",
+   "what": "Head height at 25 % of the way from snout to head-neck joint, x = 2.661",
+   "value": 0.29924,
+   "unit": "m",
+   "how": "cut of the head skin; jaw closed, crests included. The model has no separate lower jaw"
+  },
+  {
+   "id": "head_width_2",
+   "kind": "skin",
+   "what": "Head width at 25 % of the way from snout to head-neck joint, x = 2.661",
+   "value": 0.22048,
+   "unit": "m",
+   "how": "cut of the head skin; jaw closed, crests included. The model has no separate lower jaw"
+  },
+  {
+   "id": "head_height_3",
+   "kind": "skin",
+   "what": "Head height at 50 % of the way from snout to head-neck joint, x = 2.447",
+   "value": 0.36853,
+   "unit": "m",
+   "how": "cut of the head skin; jaw closed, crests included. The model has no separate lower jaw"
+  },
+  {
+   "id": "head_width_3",
+   "kind": "skin",
+   "what": "Head width at 50 % of the way from snout to head-neck joint, x = 2.447",
+   "value": 0.23842,
+   "unit": "m",
+   "how": "cut of the head skin; jaw closed, crests included. The model has no separate lower jaw"
+  },
+  {
+   "id": "head_height_4",
+   "kind": "skin",
+   "what": "Head height at 75 % of the way from snout to head-neck joint, x = 2.234",
+   "value": 0.51593,
+   "unit": "m",
+   "how": "cut of the head skin; jaw closed, crests included. The model has no separate lower jaw"
+  },
+  {
+   "id": "head_width_4",
+   "kind": "skin",
+   "what": "Head width at 75 % of the way from snout to head-neck joint, x = 2.234",
+   "value": 0.32854,
+   "unit": "m",
+   "how": "cut of the head skin; jaw closed, crests included. The model has no separate lower jaw"
+  },
+  {
+   "id": "head_height_5",
+   "kind": "skin",
+   "what": "Head height at 95 % of the way from snout to head-neck joint, x = 2.063",
+   "value": 0.44693,
+   "unit": "m",
+   "how": "cut of the head skin; jaw closed, crests included. The model has no separate lower jaw"
+  },
+  {
+   "id": "head_width_5",
+   "kind": "skin",
+   "what": "Head width at 95 % of the way from snout to head-neck joint, x = 2.063",
+   "value": 0.38091,
+   "unit": "m",
+   "how": "cut of the head skin; jaw closed, crests included. The model has no separate lower jaw"
+  },
+  {
+   "id": "head_height_max",
+   "kind": "skin",
+   "what": "Greatest head height, crests included",
+   "value": 0.51865,
+   "unit": "m",
+   "how": "at x = 2.225"
+  },
+  {
+   "id": "head_width_max",
+   "kind": "skin",
+   "what": "Greatest head width",
+   "value": 0.38216,
+   "unit": "m",
+   "how": "at x = 2.065"
+  },
+  {
+   "id": "mouth_line_length",
+   "kind": "skin",
+   "what": "Drawn mouth line, corner to front",
+   "value": 0.832,
+   "unit": "m",
+   "how": "extent of the skin l_gape along x"
+  },
+  {
+   "id": "mouth_line_height",
+   "kind": "skin",
+   "what": "Height of the mouth line at the corner and at the front",
+   "value": [
+    2.4225,
+    2.4845
+   ],
+   "unit": "m",
+   "how": "skin l_gape"
+  },
+  {
+   "id": "neck_curve_points",
+   "kind": "skin",
+   "what": "Middle line of the neck, 9 points [x, z] from the neck base to the head",
+   "value": [
+    [
+     1.2,
+     1.97177
+    ],
+    [
+     1.3025,
+     2.01875
+    ],
+    [
+     1.405,
+     2.08566
+    ],
+    [
+     1.5075,
+     2.1742
+    ],
+    [
+     1.61,
+     2.27445
+    ],
+    [
+     1.7125,
+     2.36398
+    ],
+    [
+     1.815,
+     2.43941
+    ],
+    [
+     1.9175,
+     2.49592
+    ],
+    [
+     2.02,
+     2.52606
+    ]
+   ],
+   "unit": "m",
+   "how": "middle between the top and the bottom of the neck skin at 9 cuts"
+  },
+  {
+   "id": "neck_length_along_curve",
+   "kind": "skin",
+   "what": "Neck length along that middle line",
+   "value": 1.00492,
+   "unit": "m",
+   "how": "sum over 200 cuts"
+  },
+  {
+   "id": "neck_bow",
+   "kind": "skin",
+   "what": "Greatest distance of the middle line below (-) and above (+) its chord",
+   "value": [
+    -0.02394,
+    0.04337
+   ],
+   "unit": "m",
+   "how": "the curve is an S: it sags at the base and rises to the head"
+  },
+  {
+   "id": "neck_slope",
+   "kind": "skin",
+   "what": "Slope of the middle line at the base, its steepest and at the head",
+   "value": [
+    19.6817,
+    44.73838,
+    4.30322
+   ],
+   "unit": "deg",
+   "how": "from the same cuts"
+  },
+  {
+   "id": "neck_base_height_width",
+   "kind": "skin",
+   "what": "Neck cut upright at x = 1.200 (base): height and width",
+   "value": [
+    0.81115,
+    0.57985
+   ],
+   "unit": "m",
+   "how": "vertical cut; the neck slopes, so the thickness square to its axis is smaller"
+  },
+  {
+   "id": "neck_middle_height_width",
+   "kind": "skin",
+   "what": "Neck cut upright at x = 1.610 (middle): height and width",
+   "value": [
+    0.54718,
+    0.38836
+   ],
+   "unit": "m",
+   "how": "vertical cut; the neck slopes, so the thickness square to its axis is smaller"
+  },
+  {
+   "id": "neck_behind_head_height_width",
+   "kind": "skin",
+   "what": "Neck cut upright at x = 1.920 (behind head): height and width",
+   "value": [
+    0.413,
+    0.294
+   ],
+   "unit": "m",
+   "how": "vertical cut; the neck slopes, so the thickness square to its axis is smaller"
+  },
+  {
+   "id": "station_-4.38",
+   "kind": "skin",
+   "what": "Body cut at x = -4.38: [top, bottom, half width] of trunk, neck, head or tail, without the limbs",
+   "value": [
+    1.95425,
+    1.9375,
+    0.007
+   ],
+   "unit": "m",
+   "how": "highest, lowest and outermost point where the plane x = const cuts the skin axial_hide"
+  },
+  {
+   "id": "station_-4.20",
+   "kind": "skin",
+   "what": "Body cut at x = -4.20: [top, bottom, half width] of trunk, neck, head or tail, without the limbs",
+   "value": [
+    1.9665,
+    1.91,
+    0.025
+   ],
+   "unit": "m",
+   "how": "highest, lowest and outermost point where the plane x = const cuts the skin axial_hide"
+  },
+  {
+   "id": "station_-4.00",
+   "kind": "skin",
+   "what": "Body cut at x = -4.00: [top, bottom, half width] of trunk, neck, head or tail, without the limbs",
+   "value": [
+    1.972,
+    1.886,
+    0.038
+   ],
+   "unit": "m",
+   "how": "highest, lowest and outermost point where the plane x = const cuts the skin axial_hide"
+  },
+  {
+   "id": "station_-3.75",
+   "kind": "skin",
+   "what": "Body cut at x = -3.75: [top, bottom, half width] of trunk, neck, head or tail, without the limbs",
+   "value": [
+    1.97667,
+    1.85961,
+    0.05031
+   ],
+   "unit": "m",
+   "how": "highest, lowest and outermost point where the plane x = const cuts the skin axial_hide"
+  },
+  {
+   "id": "station_-3.50",
+   "kind": "skin",
+   "what": "Body cut at x = -3.50: [top, bottom, half width] of trunk, neck, head or tail, without the limbs",
+   "value": [
+    1.98083,
+    1.83739,
+    0.05794
+   ],
+   "unit": "m",
+   "how": "highest, lowest and outermost point where the plane x = const cuts the skin axial_hide"
+  },
+  {
+   "id": "station_-3.25",
+   "kind": "skin",
+   "what": "Body cut at x = -3.25: [top, bottom, half width] of trunk, neck, head or tail, without the limbs",
+   "value": [
+    1.98375,
+    1.81975,
+    0.066
+   ],
+   "unit": "m",
+   "how": "highest, lowest and outermost point where the plane x = const cuts the skin axial_hide"
+  },
+  {
+   "id": "station_-3.00",
+   "kind": "skin",
+   "what": "Body cut at x = -3.00: [top, bottom, half width] of trunk, neck, head or tail, without the limbs",
+   "value": [
+    1.98728,
+    1.80617,
+    0.07478
+   ],
+   "unit": "m",
+   "how": "highest, lowest and outermost point where the plane x = const cuts the skin axial_hide"
+  },
+  {
+   "id": "station_-2.75",
+   "kind": "skin",
+   "what": "Body cut at x = -2.75: [top, bottom, half width] of trunk, neck, head or tail, without the limbs",
+   "value": [
+    1.99839,
+    1.79783,
+    0.08589
+   ],
+   "unit": "m",
+   "how": "highest, lowest and outermost point where the plane x = const cuts the skin axial_hide"
+  },
+  {
+   "id": "station_-2.50",
+   "kind": "skin",
+   "what": "Body cut at x = -2.50: [top, bottom, half width] of trunk, neck, head or tail, without the limbs",
+   "value": [
+    2.0175,
+    1.7925,
+    0.098
+   ],
+   "unit": "m",
+   "how": "highest, lowest and outermost point where the plane x = const cuts the skin axial_hide"
+  },
+  {
+   "id": "station_-2.25",
+   "kind": "skin",
+   "what": "Body cut at x = -2.25: [top, bottom, half width] of trunk, neck, head or tail, without the limbs",
+   "value": [
+    2.04181,
+    1.78687,
+    0.11269
+   ],
+   "unit": "m",
+   "how": "highest, lowest and outermost point where the plane x = const cuts the skin axial_hide"
+  },
+  {
+   "id": "station_-2.05",
+   "kind": "skin",
+   "what": "Body cut at x = -2.05: [top, bottom, half width] of trunk, neck, head or tail, without the limbs",
+   "value": [
+    2.07175,
+    1.78075,
+    0.13008
+   ],
+   "unit": "m",
+   "how": "highest, lowest and outermost point where the plane x = const cuts the skin axial_hide"
+  },
+  {
+   "id": "station_-1.80",
+   "kind": "skin",
+   "what": "Body cut at x = -1.80: [top, bottom, half width] of trunk, neck, head or tail, without the limbs",
+   "value": [
+    2.10507,
+    1.77614,
+    0.15514
+   ],
+   "unit": "m",
+   "how": "highest, lowest and outermost point where the plane x = const cuts the skin axial_hide"
+  },
+  {
+   "id": "station_-1.60",
+   "kind": "skin",
+   "what": "Body cut at x = -1.60: [top, bottom, half width] of trunk, neck, head or tail, without the limbs",
+   "value": [
+    2.1215,
+    1.7675,
+    0.177
+   ],
+   "unit": "m",
+   "how": "highest, lowest and outermost point where the plane x = const cuts the skin axial_hide"
+  },
+  {
+   "id": "station_-1.40",
+   "kind": "skin",
+   "what": "Body cut at x = -1.40: [top, bottom, half width] of trunk, neck, head or tail, without the limbs",
+   "value": [
+    2.1502,
+    1.76663,
+    0.2083
+   ],
+   "unit": "m",
+   "how": "highest, lowest and outermost point where the plane x = const cuts the skin axial_hide"
+  },
+  {
+   "id": "station_-1.20",
+   "kind": "skin",
+   "what": "Body cut at x = -1.20: [top, bottom, half width] of trunk, neck, head or tail, without the limbs",
+   "value": [
+    2.17858,
+    1.7665,
+    0.23354
+   ],
+   "unit": "m",
+   "how": "highest, lowest and outermost point where the plane x = const cuts the skin axial_hide"
+  },
+  {
+   "id": "station_-1.00",
+   "kind": "skin",
+   "what": "Body cut at x = -1.00: [top, bottom, half width] of trunk, neck, head or tail, without the limbs",
+   "value": [
+    2.22887,
+    1.76171,
+    0.26116
+   ],
+   "unit": "m",
+   "how": "highest, lowest and outermost point where the plane x = const cuts the skin axial_hide"
+  },
+  {
+   "id": "station_-0.80",
+   "kind": "skin",
+   "what": "Body cut at x = -0.80: [top, bottom, half width] of trunk, neck, head or tail, without the limbs",
+   "value": [
+    2.29982,
+    1.75582,
+    0.29137
+   ],
+   "unit": "m",
+   "how": "highest, lowest and outermost point where the plane x = const cuts the skin axial_hide"
+  },
+  {
+   "id": "station_-0.65",
+   "kind": "skin",
+   "what": "Body cut at x = -0.65: [top, bottom, half width] of trunk, neck, head or tail, without the limbs",
+   "value": [
+    2.35064,
+    1.74021,
+    0.32043
+   ],
+   "unit": "m",
+   "how": "highest, lowest and outermost point where the plane x = const cuts the skin axial_hide"
+  },
+  {
+   "id": "station_-0.52",
+   "kind": "skin",
+   "what": "Body cut at x = -0.52: [top, bottom, half width] of trunk, neck, head or tail, without the limbs",
+   "value": [
+    2.404,
+    1.7102,
+    0.3524
+   ],
+   "unit": "m",
+   "how": "highest, lowest and outermost point where the plane x = const cuts the skin axial_hide"
+  },
+  {
+   "id": "station_-0.40",
+   "kind": "skin",
+   "what": "Body cut at x = -0.40: [top, bottom, half width] of trunk, neck, head or tail, without the limbs",
+   "value": [
+    2.44742,
+    1.66012,
+    0.39054
+   ],
+   "unit": "m",
+   "how": "highest, lowest and outermost point where the plane x = const cuts the skin axial_hide"
+  },
+  {
+   "id": "station_-0.25",
+   "kind": "skin",
+   "what": "Body cut at x = -0.25: [top, bottom, half width] of trunk, neck, head or tail, without the limbs",
+   "value": [
+    2.48793,
+    1.596,
+    0.43179
+   ],
+   "unit": "m",
+   "how": "highest, lowest and outermost point where the plane x = const cuts the skin axial_hide"
+  },
+  {
+   "id": "station_-0.10",
+   "kind": "skin",
+   "what": "Body cut at x = -0.10: [top, bottom, half width] of trunk, neck, head or tail, without the limbs",
+   "value": [
+    2.50724,
+    1.54345,
+    0.45658
+   ],
+   "unit": "m",
+   "how": "highest, lowest and outermost point where the plane x = const cuts the skin axial_hide"
+  },
+  {
+   "id": "station_+0.00",
+   "kind": "skin",
+   "what": "Body cut at x = 0.00: [top, bottom, half width] of trunk, neck, head or tail, without the limbs",
+   "value": [
+    2.51092,
+    1.50818,
+    0.46447
+   ],
+   "unit": "m",
+   "how": "highest, lowest and outermost point where the plane x = const cuts the skin axial_hide"
+  },
+  {
+   "id": "station_+0.15",
+   "kind": "skin",
+   "what": "Body cut at x = 0.15: [top, bottom, half width] of trunk, neck, head or tail, without the limbs",
+   "value": [
+    2.50332,
+    1.4595,
+    0.47145
+   ],
+   "unit": "m",
+   "how": "highest, lowest and outermost point where the plane x = const cuts the skin axial_hide"
+  },
+  {
+   "id": "station_+0.30",
+   "kind": "skin",
+   "what": "Body cut at x = 0.30: [top, bottom, half width] of trunk, neck, head or tail, without the limbs",
+   "value": [
+    2.48385,
+    1.41627,
+    0.47342
+   ],
+   "unit": "m",
+   "how": "highest, lowest and outermost point where the plane x = const cuts the skin axial_hide"
+  },
+  {
+   "id": "station_+0.45",
+   "kind": "skin",
+   "what": "Body cut at x = 0.45: [top, bottom, half width] of trunk, neck, head or tail, without the limbs",
+   "value": [
+    2.45904,
+    1.39781,
+    0.46477
+   ],
+   "unit": "m",
+   "how": "highest, lowest and outermost point where the plane x = const cuts the skin axial_hide"
+  },
+  {
+   "id": "station_+0.60",
+   "kind": "skin",
+   "what": "Body cut at x = 0.60: [top, bottom, half width] of trunk, neck, head or tail, without the limbs",
+   "value": [
+    2.4356,
+    1.38574,
+    0.45138
+   ],
+   "unit": "m",
+   "how": "highest, lowest and outermost point where the plane x = const cuts the skin axial_hide"
+  },
+  {
+   "id": "station_+0.75",
+   "kind": "skin",
+   "what": "Body cut at x = 0.75: [top, bottom, half width] of trunk, neck, head or tail, without the limbs",
+   "value": [
+    2.41488,
+    1.38645,
+    0.42852
+   ],
+   "unit": "m",
+   "how": "highest, lowest and outermost point where the plane x = const cuts the skin axial_hide"
+  },
+  {
+   "id": "station_+0.90",
+   "kind": "skin",
+   "what": "Body cut at x = 0.90: [top, bottom, half width] of trunk, neck, head or tail, without the limbs",
+   "value": [
+    2.40028,
+    1.41606,
+    0.392
+   ],
+   "unit": "m",
+   "how": "highest, lowest and outermost point where the plane x = const cuts the skin axial_hide"
+  },
+  {
+   "id": "station_+1.00",
+   "kind": "skin",
+   "what": "Body cut at x = 1.00: [top, bottom, half width] of trunk, neck, head or tail, without the limbs",
+   "value": [
+    2.39163,
+    1.4485,
+    0.35988
+   ],
+   "unit": "m",
+   "how": "highest, lowest and outermost point where the plane x = const cuts the skin axial_hide"
+  },
+  {
+   "id": "station_+1.10",
+   "kind": "skin",
+   "what": "Body cut at x = 1.10: [top, bottom, half width] of trunk, neck, head or tail, without the limbs",
+   "value": [
+    2.3835,
+    1.4885,
+    0.323
+   ],
+   "unit": "m",
+   "how": "highest, lowest and outermost point where the plane x = const cuts the skin axial_hide"
+  },
+  {
+   "id": "station_+1.20",
+   "kind": "skin",
+   "what": "Body cut at x = 1.20: [top, bottom, half width] of trunk, neck, head or tail, without the limbs",
+   "value": [
+    2.37735,
+    1.56619,
+    0.28992
+   ],
+   "unit": "m",
+   "how": "highest, lowest and outermost point where the plane x = const cuts the skin axial_hide"
+  },
+  {
+   "id": "station_+1.30",
+   "kind": "skin",
+   "what": "Body cut at x = 1.30: [top, bottom, half width] of trunk, neck, head or tail, without the limbs",
+   "value": [
+    2.38186,
+    1.65314,
+    0.25964
+   ],
+   "unit": "m",
+   "how": "highest, lowest and outermost point where the plane x = const cuts the skin axial_hide"
+  },
+  {
+   "id": "station_+1.40",
+   "kind": "skin",
+   "what": "Body cut at x = 1.40: [top, bottom, half width] of trunk, neck, head or tail, without the limbs",
+   "value": [
+    2.4095,
+    1.75441,
+    0.23436
+   ],
+   "unit": "m",
+   "how": "highest, lowest and outermost point where the plane x = const cuts the skin axial_hide"
+  },
+  {
+   "id": "station_+1.50",
+   "kind": "skin",
+   "what": "Body cut at x = 1.50: [top, bottom, half width] of trunk, neck, head or tail, without the limbs",
+   "value": [
+    2.4615,
+    1.8725,
+    0.2135
+   ],
+   "unit": "m",
+   "how": "highest, lowest and outermost point where the plane x = const cuts the skin axial_hide"
+  },
+  {
+   "id": "station_+1.60",
+   "kind": "skin",
+   "what": "Body cut at x = 1.60: [top, bottom, half width] of trunk, neck, head or tail, without the limbs",
+   "value": [
+    2.53895,
+    1.99014,
+    0.19582
+   ],
+   "unit": "m",
+   "how": "highest, lowest and outermost point where the plane x = const cuts the skin axial_hide"
+  },
+  {
+   "id": "station_+1.70",
+   "kind": "skin",
+   "what": "Body cut at x = 1.70: [top, bottom, half width] of trunk, neck, head or tail, without the limbs",
+   "value": [
+    2.61565,
+    2.09327,
+    0.18292
+   ],
+   "unit": "m",
+   "how": "highest, lowest and outermost point where the plane x = const cuts the skin axial_hide"
+  },
+  {
+   "id": "station_+1.80",
+   "kind": "skin",
+   "what": "Body cut at x = 1.80: [top, bottom, half width] of trunk, neck, head or tail, without the limbs",
+   "value": [
+    2.66912,
+    2.19,
+    0.17362
+   ],
+   "unit": "m",
+   "how": "highest, lowest and outermost point where the plane x = const cuts the skin axial_hide"
+  },
+  {
+   "id": "station_+1.90",
+   "kind": "skin",
+   "what": "Body cut at x = 1.90: [top, bottom, half width] of trunk, neck, head or tail, without the limbs",
+   "value": [
+    2.6999,
+    2.2769,
+    0.151
+   ],
+   "unit": "m",
+   "how": "highest, lowest and outermost point where the plane x = const cuts the skin axial_hide"
+  },
+  {
+   "id": "station_+2.02",
+   "kind": "skin",
+   "what": "Body cut at x = 2.02: [top, bottom, half width] of trunk, neck, head or tail, without the limbs",
+   "value": [
+    2.74022,
+    2.3119,
+    0.17803
+   ],
+   "unit": "m",
+   "how": "highest, lowest and outermost point where the plane x = const cuts the skin axial_hide"
+  },
+  {
+   "id": "station_+2.15",
+   "kind": "skin",
+   "what": "Body cut at x = 2.15: [top, bottom, half width] of trunk, neck, head or tail, without the limbs",
+   "value": [
+    2.77516,
+    2.3005,
+    0.18341
+   ],
+   "unit": "m",
+   "how": "highest, lowest and outermost point where the plane x = const cuts the skin axial_hide"
+  },
+  {
+   "id": "station_+2.30",
+   "kind": "skin",
+   "what": "Body cut at x = 2.30: [top, bottom, half width] of trunk, neck, head or tail, without the limbs",
+   "value": [
+    2.78176,
+    2.32524,
+    0.14601
+   ],
+   "unit": "m",
+   "how": "highest, lowest and outermost point where the plane x = const cuts the skin axial_hide"
+  },
+  {
+   "id": "station_+2.45",
+   "kind": "skin",
+   "what": "Body cut at x = 2.45: [top, bottom, half width] of trunk, neck, head or tail, without the limbs",
+   "value": [
+    2.7018,
+    2.3345,
+    0.11898
+   ],
+   "unit": "m",
+   "how": "highest, lowest and outermost point where the plane x = const cuts the skin axial_hide"
+  },
+  {
+   "id": "station_+2.60",
+   "kind": "skin",
+   "what": "Body cut at x = 2.60: [top, bottom, half width] of trunk, neck, head or tail, without the limbs",
+   "value": [
+    2.665,
+    2.34987,
+    0.11041
+   ],
+   "unit": "m",
+   "how": "highest, lowest and outermost point where the plane x = const cuts the skin axial_hide"
+  },
+  {
+   "id": "station_+2.75",
+   "kind": "skin",
+   "what": "Body cut at x = 2.75: [top, bottom, half width] of trunk, neck, head or tail, without the limbs",
+   "value": [
+    2.64417,
+    2.36917,
+    0.107
+   ],
+   "unit": "m",
+   "how": "highest, lowest and outermost point where the plane x = const cuts the skin axial_hide"
+  },
+  {
+   "id": "station_+2.86",
+   "kind": "skin",
+   "what": "Body cut at x = 2.86: [top, bottom, half width] of trunk, neck, head or tail, without the limbs",
+   "value": [
+    2.59532,
+    2.41524,
+    0.05241
+   ],
+   "unit": "m",
+   "how": "highest, lowest and outermost point where the plane x = const cuts the skin axial_hide"
+  },
+  {
+   "id": "trunk_depth_max",
+   "kind": "skin",
+   "what": "Greatest depth of the trunk",
+   "value": 1.06758,
+   "unit": "m",
+   "how": "largest top minus bottom of the stations between x = -0.6 and 1.3"
+  },
+  {
+   "id": "trunk_width_max",
+   "kind": "skin",
+   "what": "Greatest width of the trunk without limbs",
+   "value": 0.94685,
+   "unit": "m",
+   "how": "twice the largest half width of the same stations"
+  },
+  {
+   "id": "leg_thigh_thickness",
+   "kind": "skin",
+   "what": "Leg skin at the thigh, 50 % down that segment: [front to back, side to side]",
+   "value": [
+    0.45003,
+    0.31899
+   ],
+   "unit": "m",
+   "how": "cut of the skin square to the line between the joints"
+  },
+  {
+   "id": "leg_knee_thickness",
+   "kind": "skin",
+   "what": "Leg skin at the knee, 100 % down that segment: [front to back, side to side]",
+   "value": [
+    0.24552,
+    0.18243
+   ],
+   "unit": "m",
+   "how": "cut of the skin square to the line between the joints"
+  },
+  {
+   "id": "leg_shank_calf_thickness",
+   "kind": "skin",
+   "what": "Leg skin at the shank calf, 25 % down that segment: [front to back, side to side]",
+   "value": [
+    0.24698,
+    0.20924
+   ],
+   "unit": "m",
+   "how": "cut of the skin square to the line between the joints"
+  },
+  {
+   "id": "leg_shank_thickness",
+   "kind": "skin",
+   "what": "Leg skin at the shank, 50 % down that segment: [front to back, side to side]",
+   "value": [
+    0.19476,
+    0.16146
+   ],
+   "unit": "m",
+   "how": "cut of the skin square to the line between the joints"
+  },
+  {
+   "id": "leg_shank_low_thickness",
+   "kind": "skin",
+   "what": "Leg skin at the shank low, 80 % down that segment: [front to back, side to side]",
+   "value": [
+    0.11001,
+    0.09743
+   ],
+   "unit": "m",
+   "how": "cut of the skin square to the line between the joints"
+  },
+  {
+   "id": "leg_metatarsus_thickness",
+   "kind": "skin",
+   "what": "Leg skin at the metatarsus, 50 % down that segment: [front to back, side to side]",
+   "value": [
+    0.08425,
+    0.08183
+   ],
+   "unit": "m",
+   "how": "cut of the skin square to the line between the joints"
+  },
+  {
+   "id": "legs_outer_width",
+   "kind": "skin",
+   "what": "Outer face of the left thigh to outer face of the right thigh",
+   "value": 0.97998,
+   "unit": "m",
+   "how": "extent of the two leg skins in y"
+  },
+  {
+   "id": "thighs_gap",
+   "kind": "skin",
+   "what": "Inner gap between the two leg skins below the belly (closest place under z = 1.3)",
+   "value": 0.24801,
+   "unit": "m",
+   "how": "twice the smallest y of the left leg skin below z = 1.3 m"
+  },
+  {
+   "id": "toe_ii_length_contact",
+   "kind": "joint to contact shape",
+   "what": "Toe II: toe base joint to the front end of its contact capsule's axis, flat on the floor",
+   "value": 0.26215,
+   "unit": "m",
+   "how": "joint to marker l_toe_d2 (= capsule end; the capsule's radius 0.030 m comes on top)"
+  },
+  {
+   "id": "toe_ii_length_skin",
+   "kind": "joint to skin",
+   "what": "Toe II: toe base joint to the tip of the claw, flat on the floor",
+   "value": 0.32272,
+   "unit": "m",
+   "how": "joint to the last ring of the claw skin"
+  },
+  {
+   "id": "toe_ii_direction_skin",
+   "kind": "skin",
+   "what": "Direction of toe II from straight ahead, outward positive",
+   "value": -27.89727,
+   "unit": "deg",
+   "how": "middle line of the toe's skin, first to last ring (left foot: + is to the animal's left, away from the midline)"
+  },
+  {
+   "id": "toe_ii_direction_contact",
+   "kind": "contact shape",
+   "what": "Direction of the contact capsule of toe II",
+   "value": -31.25509,
+   "unit": "deg",
+   "how": "axis of the capsule"
+  },
+  {
+   "id": "toe_iii_length_contact",
+   "kind": "joint to contact shape",
+   "what": "Toe III: toe base joint to the front end of its contact capsule's axis, flat on the floor",
+   "value": 0.295,
+   "unit": "m",
+   "how": "joint to marker l_toe_d3 (= capsule end; the capsule's radius 0.031 m comes on top)"
+  },
+  {
+   "id": "toe_iii_length_skin",
+   "kind": "joint to skin",
+   "what": "Toe III: toe base joint to the tip of the claw, flat on the floor",
+   "value": 0.357,
+   "unit": "m",
+   "how": "joint to the last ring of the claw skin"
+  },
+  {
+   "id": "toe_iii_direction_skin",
+   "kind": "skin",
+   "what": "Direction of toe III from straight ahead, outward positive",
+   "value": 0.0,
+   "unit": "deg",
+   "how": "middle line of the toe's skin, first to last ring (left foot: + is to the animal's left, away from the midline)"
+  },
+  {
+   "id": "toe_iii_direction_contact",
+   "kind": "contact shape",
+   "what": "Direction of the contact capsule of toe III",
+   "value": 0.0,
+   "unit": "deg",
+   "how": "axis of the capsule"
+  },
+  {
+   "id": "toe_iv_length_contact",
+   "kind": "joint to contact shape",
+   "what": "Toe IV: toe base joint to the front end of its contact capsule's axis, flat on the floor",
+   "value": 0.24742,
+   "unit": "m",
+   "how": "joint to marker l_toe_d4 (= capsule end; the capsule's radius 0.030 m comes on top)"
+  },
+  {
+   "id": "toe_iv_length_skin",
+   "kind": "joint to skin",
+   "what": "Toe IV: toe base joint to the tip of the claw, flat on the floor",
+   "value": 0.30736,
+   "unit": "m",
+   "how": "joint to the last ring of the claw skin"
+  },
+  {
+   "id": "toe_iv_direction_skin",
+   "kind": "skin",
+   "what": "Direction of toe IV from straight ahead, outward positive",
+   "value": 29.77788,
+   "unit": "deg",
+   "how": "middle line of the toe's skin, first to last ring (left foot: + is to the animal's left, away from the midline)"
+  },
+  {
+   "id": "toe_iv_direction_contact",
+   "kind": "contact shape",
+   "what": "Direction of the contact capsule of toe IV",
+   "value": 32.51751,
+   "unit": "deg",
+   "how": "axis of the capsule"
+  },
+  {
+   "id": "toe_spread_ii_iv_skin",
+   "kind": "skin",
+   "what": "Angle between toes II and IV",
+   "value": 57.67515,
+   "unit": "deg",
+   "how": "from the skin directions"
+  },
+  {
+   "id": "toe_spread_ii_iv_contact",
+   "kind": "contact shape",
+   "what": "Angle between the contact capsules of toes II and IV",
+   "value": 63.7726,
+   "unit": "deg",
+   "how": "from the capsule directions"
+  },
+  {
+   "id": "foot_length_skin",
+   "kind": "skin",
+   "what": "Length of the foot on the floor, heel pad to the tip of the middle claw",
+   "value": 0.42644,
+   "unit": "m",
+   "how": "x extent of toes, claws and drawn sole of the left foot"
+  },
+  {
+   "id": "foot_width_skin",
+   "kind": "skin",
+   "what": "Width of the foot, inner to outer claw tip",
+   "value": 0.32373,
+   "unit": "m",
+   "how": "y extent of the same parts"
+  },
+  {
+   "id": "foot_length_contact",
+   "kind": "contact shape",
+   "what": "Length of the foot's contact shapes, back of the pad to front of toe III",
+   "value": 0.394,
+   "unit": "m",
+   "how": "x extent of the 4 contact shapes"
+  },
+  {
+   "id": "foot_width_contact",
+   "kind": "contact shape",
+   "what": "Width of the foot's contact shapes, toe II to toe IV",
+   "value": 0.341,
+   "unit": "m",
+   "how": "y extent of the 4 contact shapes"
+  },
+  {
+   "id": "foot_contact_x_range",
+   "kind": "contact shape",
+   "what": "Where that foot stands relative to the hips: rear and front end",
+   "value": [
+    0.007,
+    0.401
+   ],
+   "unit": "m",
+   "how": "x of the same extent"
+  },
+  {
+   "id": "feet_outer_width",
+   "kind": "skin",
+   "what": "Outer edge of the left foot to outer edge of the right foot",
+   "value": 0.70274,
+   "unit": "m",
+   "how": "twice the outermost y of the left foot's skin"
+  },
+  {
+   "id": "feet_inner_gap",
+   "kind": "skin",
+   "what": "Gap between the inner claw tips of the two feet",
+   "value": 0.05528,
+   "unit": "m",
+   "how": "twice the innermost y of the left foot's skin"
+  },
+  {
+   "id": "claw_toe_ii",
+   "kind": "skin",
+   "what": "Claw of toe II: [straight length, length along the curve, height at the base]",
+   "value": [
+    0.07976,
+    0.08433,
+    0.042
+   ],
+   "unit": "m",
+   "how": "middle line of the claw's skin rings, first ring to tip; the first 13 mm sit inside the toe"
+  },
+  {
+   "id": "claw_toe_iii",
+   "kind": "skin",
+   "what": "Claw of toe III: [straight length, length along the curve, height at the base]",
+   "value": [
+    0.07762,
+    0.08225,
+    0.042
+   ],
+   "unit": "m",
+   "how": "middle line of the claw's skin rings, first ring to tip; the first 13 mm sit inside the toe"
+  },
+  {
+   "id": "claw_toe_iv",
+   "kind": "skin",
+   "what": "Claw of toe IV: [straight length, length along the curve, height at the base]",
+   "value": [
+    0.07973,
+    0.0843,
+    0.042
+   ],
+   "unit": "m",
+   "how": "middle line of the claw's skin rings, first ring to tip; the first 13 mm sit inside the toe"
+  },
+  {
+   "id": "claw_toe_i",
+   "kind": "skin",
+   "what": "Claw of the raised toe I: [straight length, length along the curve]",
+   "value": [
+    0.05917,
+    0.06142
+   ],
+   "unit": "m",
+   "how": "middle line of the claw's skin rings"
+  },
+  {
+   "id": "hallux_height",
+   "kind": "skin",
+   "what": "Lowest point of the raised toe I above the floor",
+   "value": 0.11041,
+   "unit": "m",
+   "how": "claw skin"
+  },
+  {
+   "id": "hallux_length",
+   "kind": "skin",
+   "what": "Raised toe I from the metatarsus to the tip of its claw",
+   "value": 0.16975,
+   "unit": "m",
+   "how": "middle line of toe and claw skins"
+  },
+  {
+   "id": "arm_shoulder",
+   "kind": "skin",
+   "what": "Shoulder: middle of the first ring of the upper arm, inside the trunk",
+   "value": [
+    1.1,
+    0.185,
+    2.0445
+   ],
+   "unit": "m",
+   "how": "center of a skin ring; the arm is skin on the pelvis body, with no body, joint, mass or contact of its own"
+  },
+  {
+   "id": "arm_elbow",
+   "kind": "skin",
+   "what": "Elbow: middle of the second ring of the forearm",
+   "value": [
+    1.013,
+    0.381,
+    1.5645
+   ],
+   "unit": "m",
+   "how": "center of a skin ring; the arm is skin on the pelvis body, with no body, joint, mass or contact of its own"
+  },
+  {
+   "id": "arm_wrist",
+   "kind": "skin",
+   "what": "Wrist: middle of the second ring of the hand",
+   "value": [
+    1.217,
+    0.332,
+    1.3585
+   ],
+   "unit": "m",
+   "how": "center of a skin ring; the arm is skin on the pelvis body, with no body, joint, mass or contact of its own"
+  },
+  {
+   "id": "arm_upper_length",
+   "kind": "skin",
+   "what": "Upper arm, shoulder to elbow (chord)",
+   "value": 0.52572,
+   "unit": "m",
+   "how": "between those ring centers"
+  },
+  {
+   "id": "arm_forearm_length",
+   "kind": "skin",
+   "what": "Forearm, elbow to wrist (chord)",
+   "value": 0.29403,
+   "unit": "m",
+   "how": "between those ring centers"
+  },
+  {
+   "id": "arm_elbow_angle",
+   "kind": "skin",
+   "what": "Angle inside the elbow",
+   "value": 117.56349,
+   "unit": "deg",
+   "how": "between the two chords, in space"
+  },
+  {
+   "id": "hips_to_shoulder",
+   "kind": "skin",
+   "what": "Middle of the hips to the shoulder, forward and down (-)",
+   "value": [
+    1.1,
+    0.145
+   ],
+   "unit": "m",
+   "how": "x and height difference"
+  },
+  {
+   "id": "shoulders_apart",
+   "kind": "skin",
+   "what": "Left to right distance between the shoulders",
+   "value": 0.37,
+   "unit": "m",
+   "how": "twice y"
+  },
+  {
+   "id": "arm_upper_thickness",
+   "kind": "skin",
+   "what": "Upper arm at its thickest free ring: [side to side, front to back] half axes doubled",
+   "value": [
+    0.172,
+    0.196
+   ],
+   "unit": "m",
+   "how": "ring 3 of the skin l_brachium"
+  },
+  {
+   "id": "hand_palm_length",
+   "kind": "skin",
+   "what": "Hand, wrist to the end of the palm",
+   "value": 0.08776,
+   "unit": "m",
+   "how": "ring centers of l_manus"
+  },
+  {
+   "id": "finger_1_length",
+   "kind": "skin",
+   "what": "Finger 1: base to claw tip along its middle line",
+   "value": 0.15257,
+   "unit": "m",
+   "how": "ring centers of finger and claw"
+  },
+  {
+   "id": "claw_finger_1",
+   "kind": "skin",
+   "what": "Claw of finger 1: [straight length, length along the curve]",
+   "value": [
+    0.06845,
+    0.07863
+   ],
+   "unit": "m",
+   "how": "ring centers of the claw skin, first ring (inside the finger) to tip"
+  },
+  {
+   "id": "finger_2_length",
+   "kind": "skin",
+   "what": "Finger 2: base to claw tip along its middle line",
+   "value": 0.18108,
+   "unit": "m",
+   "how": "ring centers of finger and claw"
+  },
+  {
+   "id": "claw_finger_2",
+   "kind": "skin",
+   "what": "Claw of finger 2: [straight length, length along the curve]",
+   "value": [
+    0.08385,
+    0.09265
+   ],
+   "unit": "m",
+   "how": "ring centers of the claw skin, first ring (inside the finger) to tip"
+  },
+  {
+   "id": "finger_3_length",
+   "kind": "skin",
+   "what": "Finger 3: base to claw tip along its middle line",
+   "value": 0.14776,
+   "unit": "m",
+   "how": "ring centers of finger and claw"
+  },
+  {
+   "id": "claw_finger_3",
+   "kind": "skin",
+   "what": "Claw of finger 3: [straight length, length along the curve]",
+   "value": [
+    0.06581,
+    0.07626
+   ],
+   "unit": "m",
+   "how": "ring centers of the claw skin, first ring (inside the finger) to tip"
+  },
+  {
+   "id": "hand_length",
+   "kind": "skin",
+   "what": "Hand, wrist to the farthest claw tip",
+   "value": 0.23847,
+   "unit": "m",
+   "how": "straight line; finger 2 reaches farthest"
+  },
+  {
+   "id": "arm_length",
+   "kind": "skin",
+   "what": "Upper arm + forearm + hand",
+   "value": 1.05822,
+   "unit": "m",
+   "how": "sum of three chords"
+  },
+  {
+   "id": "hand_lowest",
+   "kind": "skin",
+   "what": "Lowest point of the hand above the floor",
+   "value": 1.13809,
+   "unit": "m",
+   "how": "claw skins"
+  },
+  {
+   "id": "limit_hip_roll",
+   "kind": "joint limit",
+   "what": "Range of the hip roll from the standing pose, where every joint reads 0; leg swings out to the side (+ moves the left foot inward, the right foot outward)",
+   "value": [
+    -21.7724,
+    21.7724
+   ],
+   "unit": "deg",
+   "how": "jnt_range of the left joint; the right one has the same numbers"
+  },
+  {
+   "id": "limit_hip_pitch",
+   "kind": "joint limit",
+   "what": "Range of the hip pitch from the standing pose, where every joint reads 0; + swings the leg back, - forward",
+   "value": [
+    -43.54479,
+    43.54479
+   ],
+   "unit": "deg",
+   "how": "jnt_range of the left joint; the right one has the same numbers"
+  },
+  {
+   "id": "limit_knee",
+   "kind": "joint limit",
+   "what": "Range of the knee from the standing pose, where every joint reads 0; + bends the knee, - straightens it",
+   "value": [
+    -31.51268,
+    61.87944
+   ],
+   "unit": "deg",
+   "how": "jnt_range of the left joint; the right one has the same numbers"
+  },
+  {
+   "id": "limit_ankle",
+   "kind": "joint limit",
+   "what": "Range of the ankle from the standing pose, where every joint reads 0; + straightens the ankle, - bends it",
+   "value": [
+    -63.02536,
+    34.37747
+   ],
+   "unit": "deg",
+   "how": "jnt_range of the left joint; the right one has the same numbers"
+  },
+  {
+   "id": "limit_mtp",
+   "kind": "joint limit",
+   "what": "Range of the mtp from the standing pose, where every joint reads 0; + pushes the toes down, - lifts them",
+   "value": [
+    -54.43099,
+    54.43099
+   ],
+   "unit": "deg",
+   "how": "jnt_range of the left joint; the right one has the same numbers"
+  },
+  {
+   "id": "range_thigh_from_vertical",
+   "kind": "joint limit",
+   "what": "Thigh from the vertical at the two ends of the hip pitch range [back, front]",
+   "value": [
+    -23.78237,
+    63.30721
+   ],
+   "unit": "deg",
+   "how": "standing angle minus the joint angle"
+  },
+  {
+   "id": "range_knee_inside",
+   "kind": "joint limit",
+   "what": "Angle inside the knee, fully bent and fully straightened",
+   "value": [
+    71.10281,
+    164.49493
+   ],
+   "unit": "deg",
+   "how": "standing angle minus the joint angle"
+  },
+  {
+   "id": "range_ankle_inside",
+   "kind": "joint limit",
+   "what": "Angle inside the ankle, fully bent and fully straightened",
+   "value": [
+    72.00352,
+    169.40635
+   ],
+   "unit": "deg",
+   "how": "standing angle plus the joint angle"
+  },
+  {
+   "id": "limit_tail_base_yaw",
+   "kind": "joint limit",
+   "what": "Range of the passive tail base yaw",
+   "value": [
+    -9.16732,
+    9.16732
+   ],
+   "unit": "deg",
+   "how": "jnt_range"
+  },
+  {
+   "id": "spring_tail_base_yaw",
+   "kind": "joint spring",
+   "what": "[stiffness N m/rad, damping N m s/rad, armature kg m2] of the tail base yaw",
+   "value": [
+    9600.0,
+    490.0,
+    4.0
+   ],
+   "unit": "mixed",
+   "how": "model values"
+  },
+  {
+   "id": "limit_tail_distal_yaw",
+   "kind": "joint limit",
+   "what": "Range of the passive tail distal yaw",
+   "value": [
+    -14.32394,
+    14.32394
+   ],
+   "unit": "deg",
+   "how": "jnt_range"
+  },
+  {
+   "id": "spring_tail_distal_yaw",
+   "kind": "joint spring",
+   "what": "[stiffness N m/rad, damping N m s/rad, armature kg m2] of the tail distal yaw",
+   "value": [
+    2500.0,
+    175.0,
+    1.1
+   ],
+   "unit": "mixed",
+   "how": "model values"
+  },
+  {
+   "id": "servo_hip_roll",
+   "kind": "servo",
+   "what": "Position servo of the hip roll: [kp N m/rad, kv N m s/rad, torque limit N m]",
+   "value": [
+    95000.0,
+    6390.0,
+    9500.0
+   ],
+   "unit": "mixed",
+   "how": "model values. kp = limit / 0.1 rad and kv = 2 sqrt(kp I) with the inertia of the next line"
+  },
+  {
+   "id": "servo_hip_roll_inertia",
+   "kind": "servo",
+   "what": "Inertia that the hip roll servo's damping was tuned to: diagonal of the mass matrix, armature included",
+   "value": 107.4318,
+   "unit": "kg m2",
+   "how": "mj_fullM at home, free root"
+  },
+  {
+   "id": "servo_hip_roll_passive",
+   "kind": "servo",
+   "what": "[joint damping N m s/rad, armature kg m2] of the hip roll",
+   "value": [
+    110.0,
+    2.4
+   ],
+   "unit": "mixed",
+   "how": "model values"
+  },
+  {
+   "id": "servo_hip_roll_hold",
+   "kind": "servo",
+   "what": "Torque with which the hip roll holds the standing pose, and its share of the limit",
+   "value": [
+    445.91385,
+    0.04694
+   ],
+   "unit": "N m, 1",
+   "how": "kp x home target (0.004694 rad, left); every home joint angle is 0"
+  },
+  {
+   "id": "servo_hip_pitch",
+   "kind": "servo",
+   "what": "Position servo of the hip pitch: [kp N m/rad, kv N m s/rad, torque limit N m]",
+   "value": [
+    125000.0,
+    7510.0,
+    12500.0
+   ],
+   "unit": "mixed",
+   "how": "model values. kp = limit / 0.1 rad and kv = 2 sqrt(kp I) with the inertia of the next line"
+  },
+  {
+   "id": "servo_hip_pitch_inertia",
+   "kind": "servo",
+   "what": "Inertia that the hip pitch servo's damping was tuned to: diagonal of the mass matrix, armature included",
+   "value": 112.81855,
+   "unit": "kg m2",
+   "how": "mj_fullM at home, free root"
+  },
+  {
+   "id": "servo_hip_pitch_passive",
+   "kind": "servo",
+   "what": "[joint damping N m s/rad, armature kg m2] of the hip pitch",
+   "value": [
+    100.0,
+    3.5
+   ],
+   "unit": "mixed",
+   "how": "model values"
+  },
+  {
+   "id": "servo_hip_pitch_hold",
+   "kind": "servo",
+   "what": "Torque with which the hip pitch holds the standing pose, and its share of the limit",
+   "value": [
+    995.3225,
+    0.07963
+   ],
+   "unit": "N m, 1",
+   "how": "kp x home target (0.007963 rad, left); every home joint angle is 0"
+  },
+  {
+   "id": "servo_knee",
+   "kind": "servo",
+   "what": "Position servo of the knee: [kp N m/rad, kv N m s/rad, torque limit N m]",
+   "value": [
+    110000.0,
+    2970.0,
+    11000.0
+   ],
+   "unit": "mixed",
+   "how": "model values. kp = limit / 0.1 rad and kv = 2 sqrt(kp I) with the inertia of the next line"
+  },
+  {
+   "id": "servo_knee_inertia",
+   "kind": "servo",
+   "what": "Inertia that the knee servo's damping was tuned to: diagonal of the mass matrix, armature included",
+   "value": 19.99944,
+   "unit": "kg m2",
+   "how": "mj_fullM at home, free root"
+  },
+  {
+   "id": "servo_knee_passive",
+   "kind": "servo",
+   "what": "[joint damping N m s/rad, armature kg m2] of the knee",
+   "value": [
+    80.0,
+    2.5
+   ],
+   "unit": "mixed",
+   "how": "model values"
+  },
+  {
+   "id": "servo_knee_hold",
+   "kind": "servo",
+   "what": "Torque with which the knee holds the standing pose, and its share of the limit",
+   "value": [
+    -898.1643,
+    -0.08165
+   ],
+   "unit": "N m, 1",
+   "how": "kp x home target (-0.008165 rad, left); every home joint angle is 0"
+  },
+  {
+   "id": "servo_ankle",
+   "kind": "servo",
+   "what": "Position servo of the ankle: [kp N m/rad, kv N m s/rad, torque limit N m]",
+   "value": [
+    85000.0,
+    964.0,
+    8500.0
+   ],
+   "unit": "mixed",
+   "how": "model values. kp = limit / 0.1 rad and kv = 2 sqrt(kp I) with the inertia of the next line"
+  },
+  {
+   "id": "servo_ankle_inertia",
+   "kind": "servo",
+   "what": "Inertia that the ankle servo's damping was tuned to: diagonal of the mass matrix, armature included",
+   "value": 2.73201,
+   "unit": "kg m2",
+   "how": "mj_fullM at home, free root"
+  },
+  {
+   "id": "servo_ankle_passive",
+   "kind": "servo",
+   "what": "[joint damping N m s/rad, armature kg m2] of the ankle",
+   "value": [
+    48.0,
+    1.3
+   ],
+   "unit": "mixed",
+   "how": "model values"
+  },
+  {
+   "id": "servo_ankle_hold",
+   "kind": "servo",
+   "what": "Torque with which the ankle holds the standing pose, and its share of the limit",
+   "value": [
+    1481.9835,
+    0.17435
+   ],
+   "unit": "N m, 1",
+   "how": "kp x home target (0.017435 rad, left); every home joint angle is 0"
+  },
+  {
+   "id": "servo_mtp",
+   "kind": "servo",
+   "what": "Position servo of the mtp: [kp N m/rad, kv N m s/rad, torque limit N m]",
+   "value": [
+    40000.0,
+    313.0,
+    4000.0
+   ],
+   "unit": "mixed",
+   "how": "model values. kp = limit / 0.1 rad and kv = 2 sqrt(kp I) with the inertia of the next line"
+  },
+  {
+   "id": "servo_mtp_inertia",
+   "kind": "servo",
+   "what": "Inertia that the mtp servo's damping was tuned to: diagonal of the mass matrix, armature included",
+   "value": 0.6132,
+   "unit": "kg m2",
+   "how": "mj_fullM at home, free root"
+  },
+  {
+   "id": "servo_mtp_passive",
+   "kind": "servo",
+   "what": "[joint damping N m s/rad, armature kg m2] of the mtp",
+   "value": [
+    18.0,
+    0.48
+   ],
+   "unit": "mixed",
+   "how": "model values"
+  },
+  {
+   "id": "servo_mtp_hold",
+   "kind": "servo",
+   "what": "Torque with which the mtp holds the standing pose, and its share of the limit",
+   "value": [
+    656.236,
+    0.16406
+   ],
+   "unit": "N m, 1",
+   "how": "kp x home target (0.016406 rad, left); every home joint angle is 0"
+  },
+  {
+   "id": "mass_pelvis",
+   "kind": "mass",
+   "what": "Mass of the body `pelvis`: trunk with the arms",
+   "value": 621.0,
+   "unit": "kg",
+   "how": "model value, given by hand in build_anatomy.py (not computed from a shape)"
+  },
+  {
+   "id": "mass_neck",
+   "kind": "mass",
+   "what": "Mass of the body `neck`: neck",
+   "value": 104.0,
+   "unit": "kg",
+   "how": "model value, given by hand in build_anatomy.py (not computed from a shape)"
+  },
+  {
+   "id": "mass_head",
+   "kind": "mass",
+   "what": "Mass of the body `head`: head",
+   "value": 61.0,
+   "unit": "kg",
+   "how": "model value, given by hand in build_anatomy.py (not computed from a shape)"
+  },
+  {
+   "id": "mass_tail_base",
+   "kind": "mass",
+   "what": "Mass of the body `tail_base`: front half of the tail",
+   "value": 233.0,
+   "unit": "kg",
+   "how": "model value, given by hand in build_anatomy.py (not computed from a shape)"
+  },
+  {
+   "id": "mass_tail_distal",
+   "kind": "mass",
+   "what": "Mass of the body `tail_distal`: rear half of the tail",
+   "value": 88.0,
+   "unit": "kg",
+   "how": "model value, given by hand in build_anatomy.py (not computed from a shape)"
+  },
+  {
+   "id": "mass_l_thigh",
+   "kind": "mass",
+   "what": "Mass of the body `l_thigh`: one thigh",
+   "value": 139.0,
+   "unit": "kg",
+   "how": "model value, given by hand in build_anatomy.py (not computed from a shape)"
+  },
+  {
+   "id": "mass_l_shin",
+   "kind": "mass",
+   "what": "Mass of the body `l_shin`: one shank",
+   "value": 35.0,
+   "unit": "kg",
+   "how": "model value, given by hand in build_anatomy.py (not computed from a shape)"
+  },
+  {
+   "id": "mass_l_metatarsus",
+   "kind": "mass",
+   "what": "Mass of the body `l_metatarsus`: one metatarsus",
+   "value": 8.0,
+   "unit": "kg",
+   "how": "model value, given by hand in build_anatomy.py (not computed from a shape)"
+  },
+  {
+   "id": "mass_l_foot",
+   "kind": "mass",
+   "what": "Mass of the body `l_foot`: one foot (toes)",
+   "value": 5.6,
+   "unit": "kg",
+   "how": "model value, given by hand in build_anatomy.py (not computed from a shape)"
+  },
+  {
+   "id": "mass_total",
+   "kind": "mass",
+   "what": "Mass of the whole animal",
+   "value": 1482.2,
+   "unit": "kg",
+   "how": "sum of 13 bodies"
+  },
+  {
+   "id": "mass_leg",
+   "kind": "mass",
+   "what": "Mass of one leg, and both legs as a share of the animal",
+   "value": [
+    187.6,
+    0.25314
+   ],
+   "unit": "kg, 1",
+   "how": "sum"
+  },
+  {
+   "id": "mass_tail",
+   "kind": "mass",
+   "what": "Mass of the tail behind its first joint, and its share",
+   "value": [
+    321.0,
+    0.21657
+   ],
+   "unit": "kg, 1",
+   "how": "sum"
+  },
+  {
+   "id": "mass_head_neck",
+   "kind": "mass",
+   "what": "Mass of head and neck, and its share",
+   "value": [
+    165.0,
+    0.11132
+   ],
+   "unit": "kg, 1",
+   "how": "sum"
+  },
+  {
+   "id": "com",
+   "kind": "mass",
+   "what": "Center of mass of the whole animal",
+   "value": [
+    0.16602,
+    0.0,
+    1.83837
+   ],
+   "unit": "m",
+   "how": "data.subtree_com at home"
+  },
+  {
+   "id": "com_from_hips",
+   "kind": "mass",
+   "what": "Center of mass ahead of the hips and above (+) or below (-) them",
+   "value": [
+    0.16602,
+    -0.06113
+   ],
+   "unit": "m",
+   "how": "difference"
+  },
+  {
+   "id": "com_ahead_of_toe_base",
+   "kind": "mass",
+   "what": "Center of mass ahead of the toe base joints",
+   "value": 0.09102,
+   "unit": "m",
+   "how": "difference of x"
+  },
+  {
+   "id": "mgh",
+   "kind": "mass",
+   "what": "Weight times height of the center of mass: the stiffness that tips the standing animal over",
+   "value": 26730.64803,
+   "unit": "N m/rad",
+   "how": "mass x gravity x height"
+  },
+  {
+   "id": "weight",
+   "kind": "mass",
+   "what": "Weight",
+   "value": 14540.382,
+   "unit": "N",
+   "how": "mass x 9.81"
+  },
+  {
+   "id": "com_pelvis",
+   "kind": "mass",
+   "what": "Center of mass of `pelvis`",
+   "value": [
+    0.64,
+    0.0,
+    1.9245
+   ],
+   "unit": "m",
+   "how": "data.xipos at home"
+  },
+  {
+   "id": "com_neck",
+   "kind": "mass",
+   "what": "Center of mass of `neck`",
+   "value": [
+    1.64,
+    0.0,
+    2.2895
+   ],
+   "unit": "m",
+   "how": "data.xipos at home"
+  },
+  {
+   "id": "com_head",
+   "kind": "mass",
+   "what": "Center of mass of `head`",
+   "value": [
+    2.38,
+    0.0,
+    2.5425
+   ],
+   "unit": "m",
+   "how": "data.xipos at home"
+  },
+  {
+   "id": "com_tail_base",
+   "kind": "mass",
+   "what": "Center of mass of `tail_base`",
+   "value": [
+    -1.14,
+    0.0,
+    1.9745
+   ],
+   "unit": "m",
+   "how": "data.xipos at home"
+  },
+  {
+   "id": "com_tail_distal",
+   "kind": "mass",
+   "what": "Center of mass of `tail_distal`",
+   "value": [
+    -2.78,
+    0.0,
+    1.8495
+   ],
+   "unit": "m",
+   "how": "data.xipos at home"
+  },
+  {
+   "id": "com_l_thigh",
+   "kind": "mass",
+   "what": "Center of mass of `l_thigh`",
+   "value": [
+    0.106,
+    0.27,
+    1.6295
+   ],
+   "unit": "m",
+   "how": "data.xipos at home"
+  },
+  {
+   "id": "com_l_shin",
+   "kind": "mass",
+   "what": "Center of mass of `l_shin`",
+   "value": [
+    0.165,
+    0.221,
+    0.8045
+   ],
+   "unit": "m",
+   "how": "data.xipos at home"
+  },
+  {
+   "id": "com_l_metatarsus",
+   "kind": "mass",
+   "what": "Center of mass of `l_metatarsus`",
+   "value": [
+    0.011,
+    0.195,
+    0.2475
+   ],
+   "unit": "m",
+   "how": "data.xipos at home"
+  },
+  {
+   "id": "com_l_foot",
+   "kind": "mass",
+   "what": "Center of mass of `l_foot`",
+   "value": [
+    0.175,
+    0.19,
+    0.0385
+   ],
+   "unit": "m",
+   "how": "data.xipos at home"
+  },
+  {
+   "id": "volume_axial",
+   "kind": "skin",
+   "what": "Volume inside the skin of trunk, neck, head and tail",
+   "value": 1.6292,
+   "unit": "m3",
+   "how": "vertical lines on a 1 cm grid (0 lines with an odd number of crossings)"
+  },
+  {
+   "id": "volume_all",
+   "kind": "skin",
+   "what": "Volume inside all skins, overlaps counted once",
+   "value": 1.8039,
+   "unit": "m3",
+   "how": "the same with legs, feet and arms (0 odd lines)"
+  },
+  {
+   "id": "density_implied",
+   "kind": "mass and skin",
+   "what": "Density that the masses imply for the visible body",
+   "value": 821.6,
+   "unit": "kg/m3",
+   "how": "total mass / volume of all skins"
+  },
+  {
+   "id": "volume_tail_distal",
+   "kind": "skin",
+   "what": "Skin volume of the tail distal (x from -4.40 to -2.05, limbs not counted), and the density its mass would have",
+   "value": [
+    0.0476,
+    1849.1476
+   ],
+   "unit": "m3, kg/m3",
+   "how": "mass of `tail_distal` / this volume"
+  },
+  {
+   "id": "volume_tail_base",
+   "kind": "skin",
+   "what": "Skin volume of the tail base (x from -2.05 to -0.52, limbs not counted), and the density its mass would have",
+   "value": [
+    0.2471,
+    942.929
+   ],
+   "unit": "m3, kg/m3",
+   "how": "mass of `tail_base` / this volume"
+  },
+  {
+   "id": "volume_trunk",
+   "kind": "skin",
+   "what": "Skin volume of the trunk (x from -0.52 to 1.20, limbs not counted), and the density its mass would have",
+   "value": [
+    1.1113,
+    558.8011
+   ],
+   "unit": "m3, kg/m3",
+   "how": "mass of `pelvis` / this volume; the arms' and the upper thighs' volume is not in it"
+  },
+  {
+   "id": "volume_neck",
+   "kind": "skin",
+   "what": "Skin volume of the neck (x from 1.20 to 2.02, limbs not counted), and the density its mass would have",
+   "value": [
+    0.1525,
+    682.1709
+   ],
+   "unit": "m3, kg/m3",
+   "how": "mass of `neck` / this volume"
+  },
+  {
+   "id": "volume_head",
+   "kind": "skin",
+   "what": "Skin volume of the head (x from 2.02 to 2.87, limbs not counted), and the density its mass would have",
+   "value": [
+    0.0707,
+    862.4181
+   ],
+   "unit": "m3, kg/m3",
+   "how": "mass of `head` / this volume"
+  },
+  {
+   "id": "colliding_shapes",
+   "kind": "contact shape",
+   "what": "Shapes of the animal that can touch the FLOOR. They never touch each other: no pair of its own shapes can collide",
+   "value": [
+    "thorax_collision",
+    "pelvic_collision",
+    "head_collision",
+    "tail_collision",
+    "tail_distal_collision",
+    "l_thigh_collision",
+    "l_shin_collision",
+    "l_mt_collision",
+    "l_pad",
+    "l_pad_d2",
+    "l_pad_d3",
+    "l_pad_d4",
+    "r_thigh_collision",
+    "r_shin_collision",
+    "r_mt_collision",
+    "r_pad",
+    "r_pad_d2",
+    "r_pad_d3",
+    "r_pad_d4"
+   ],
+   "unit": "names",
+   "how": "contype 2 / conaffinity 1 on the animal, 1 / 2 on the floor; no contact pairs, no exclusions"
+  },
+  {
+   "id": "weight_bearing_shapes",
+   "kind": "contact shape",
+   "what": "Of these, the ones that are feet (allowed to carry weight). A touch of any other one ends an episode",
+   "value": [
+    "l_pad",
+    "l_pad_d2",
+    "l_pad_d3",
+    "l_pad_d4",
+    "r_pad",
+    "r_pad_d2",
+    "r_pad_d3",
+    "r_pad_d4"
+   ],
+   "unit": "names",
+   "how": "environments/allosaurus_fragilis/base_env.py lines 264-269"
+  },
+  {
+   "id": "drawn_only_shapes",
+   "kind": "skin",
+   "what": "Drawn ellipsoids without contact or mass",
+   "value": [
+    "l_eyelid",
+    "l_eye",
+    "l_pupil",
+    "l_naris",
+    "l_ear",
+    "r_eyelid",
+    "r_eye",
+    "r_pupil",
+    "r_naris",
+    "r_ear",
+    "l_plantar_hide",
+    "r_plantar_hide"
+   ],
+   "unit": "names",
+   "how": "geom group 1; all skins are in skin group 2 and also carry nothing"
+  },
+  {
+   "id": "contact_shape_sizes",
+   "kind": "contact shape",
+   "what": "Every contact shape: [type, center, half axes of the ellipsoid or radius and half length of the capsule]",
+   "value": [
+    [
+     "thorax_collision",
+     "ellipsoid",
+     [
+      0.49,
+      0.0,
+      1.9595
+     ],
+     [
+      1.05,
+      0.34,
+      0.43
+     ]
+    ],
+    [
+     "pelvic_collision",
+     "ellipsoid",
+     [
+      -0.1,
+      0.0,
+      2.0095
+     ],
+     [
+      0.53,
+      0.38,
+      0.39
+     ]
+    ],
+    [
+     "head_collision",
+     "ellipsoid",
+     [
+      2.42,
+      0.0,
+      2.5495
+     ],
+     [
+      0.42,
+      0.115,
+      0.15
+     ]
+    ],
+    [
+     "tail_collision",
+     "capsule",
+     [
+      -1.255,
+      0.0,
+      1.972
+     ],
+     [
+      0.125,
+      0.6978
+     ]
+    ],
+    [
+     "tail_distal_collision",
+     "capsule",
+     [
+      -3.16,
+      0.0,
+      1.922
+     ],
+     [
+      0.034,
+      1.11003
+     ]
+    ],
+    [
+     "l_thigh_collision",
+     "capsule",
+     [
+      0.13,
+      0.26,
+      1.5195
+     ],
+     [
+      0.13,
+      0.30692
+     ]
+    ],
+    [
+     "l_shin_collision",
+     "capsule",
+     [
+      0.1325,
+      0.2225,
+      0.7345
+     ],
+     [
+      0.068,
+      0.26089
+     ]
+    ],
+    [
+     "l_mt_collision",
+     "capsule",
+     [
+      0.005,
+      0.1975,
+      0.2445
+     ],
+     [
+      0.041,
+      0.12818
+     ]
+    ],
+    [
+     "l_pad",
+     "ellipsoid",
+     [
+      0.089,
+      0.19,
+      0.0425
+     ],
+     [
+      0.082,
+      0.072,
+      0.043
+     ]
+    ],
+    [
+     "l_pad_d2",
+     "capsule",
+     [
+      0.2095,
+      0.1015,
+      0.0295
+     ],
+     [
+      0.03,
+      0.10119
+     ]
+    ],
+    [
+     "l_pad_d3",
+     "capsule",
+     [
+      0.2515,
+      0.19,
+      0.0305
+     ],
+     [
+      0.031,
+      0.1185
+     ]
+    ],
+    [
+     "l_pad_d4",
+     "capsule",
+     [
+      0.199,
+      0.279,
+      0.0295
+     ],
+     [
+      0.03,
+      0.09487
+     ]
+    ]
+   ],
+   "unit": "m",
+   "how": "left side; the right one mirrors it"
+  },
+  {
+   "id": "contact_shape_floor_gap",
+   "kind": "contact shape",
+   "what": "How deep every foot shape is pressed into the floor at home",
+   "value": 0.0005,
+   "unit": "m",
+   "how": "contact distance -0.0005 at each of 14 contact points"
+  },
+  {
+   "id": "settled_hip_height",
+   "kind": "joint, simulated",
+   "what": "Hip height after settling",
+   "value": 1.89896,
+   "unit": "m",
+   "how": "10 s of free standing from home with the ten servo targets of the keyframe held"
+  },
+  {
+   "id": "settled_pitch",
+   "kind": "joint, simulated",
+   "what": "Lean of the trunk after settling, nose down positive",
+   "value": -0.2164,
+   "unit": "deg",
+   "how": "10 s of free standing from home with the ten servo targets of the keyframe held"
+  },
+  {
+   "id": "settled_joint_change",
+   "kind": "joint, simulated",
+   "what": "Largest change of a leg joint from home",
+   "value": 0.0722,
+   "unit": "deg",
+   "how": "10 s of free standing from home with the ten servo targets of the keyframe held"
+  },
+  {
+   "id": "settled_speed",
+   "kind": "joint, simulated",
+   "what": "Largest joint or body speed left after 10 s",
+   "value": 0.006205,
+   "unit": "m/s or rad/s",
+   "how": "10 s of free standing from home with the ten servo targets of the keyframe held"
+  },
+  {
+   "id": "settled_load_shares",
+   "kind": "contact shape, simulated",
+   "what": "Share of the weight on each shape of ONE foot (left): [pad, toe II, toe III, toe IV]",
+   "value": [
+    0.1069,
+    0.1371,
+    0.116,
+    0.14
+   ],
+   "unit": "1",
+   "how": "10 s of free standing from home with the ten servo targets of the keyframe held"
+  },
+  {
+   "id": "settled_load_total",
+   "kind": "contact shape, simulated",
+   "what": "Total floor load divided by the weight",
+   "value": 1.0,
+   "unit": "1",
+   "how": "10 s of free standing from home with the ten servo targets of the keyframe held"
+  },
+  {
+   "id": "settled_support_margin",
+   "kind": "contact shape, simulated",
+   "what": "Center of mass behind the front end and ahead of the rear end of the contacts",
+   "value": [
+    0.21031,
+    0.07091
+   ],
+   "unit": "m",
+   "how": "10 s of free standing from home with the ten servo targets of the keyframe held"
+  }
+ ],
+ "station_table": {
+  "columns": [
+   "x",
+   "top",
+   "bottom",
+   "half_width_without_limbs",
+   "half_width_with_limbs"
+  ],
+  "unit": "m",
+  "kind": "skin",
+  "rows": [
+   [
+    -4.38,
+    1.9543,
+    1.9375,
+    0.007,
+    0.007
+   ],
+   [
+    -4.2,
+    1.9665,
+    1.91,
+    0.025,
+    0.025
+   ],
+   [
+    -4.0,
+    1.972,
+    1.886,
+    0.038,
+    0.038
+   ],
+   [
+    -3.75,
+    1.9767,
+    1.8596,
+    0.0503,
+    0.0503
+   ],
+   [
+    -3.5,
+    1.9808,
+    1.8374,
+    0.0579,
+    0.0579
+   ],
+   [
+    -3.25,
+    1.9837,
+    1.8198,
+    0.066,
+    0.066
+   ],
+   [
+    -3.0,
+    1.9873,
+    1.8062,
+    0.0748,
+    0.0748
+   ],
+   [
+    -2.75,
+    1.9984,
+    1.7978,
+    0.0859,
+    0.0859
+   ],
+   [
+    -2.5,
+    2.0175,
+    1.7925,
+    0.098,
+    0.098
+   ],
+   [
+    -2.25,
+    2.0418,
+    1.7869,
+    0.1127,
+    0.1127
+   ],
+   [
+    -2.05,
+    2.0717,
+    1.7808,
+    0.1301,
+    0.1301
+   ],
+   [
+    -1.8,
+    2.1051,
+    1.7761,
+    0.1551,
+    0.1551
+   ],
+   [
+    -1.6,
+    2.1215,
+    1.7675,
+    0.177,
+    0.177
+   ],
+   [
+    -1.4,
+    2.1502,
+    1.7666,
+    0.2083,
+    0.2083
+   ],
+   [
+    -1.2,
+    2.1786,
+    1.7665,
+    0.2335,
+    0.2335
+   ],
+   [
+    -1.0,
+    2.2289,
+    1.7617,
+    0.2612,
+    0.2612
+   ],
+   [
+    -0.8,
+    2.2998,
+    1.7558,
+    0.2914,
+    0.2914
+   ],
+   [
+    -0.65,
+    2.3506,
+    1.7402,
+    0.3204,
+    0.3204
+   ],
+   [
+    -0.52,
+    2.404,
+    1.7102,
+    0.3524,
+    0.3524
+   ],
+   [
+    -0.4,
+    2.4474,
+    1.6601,
+    0.3905,
+    0.3905
+   ],
+   [
+    -0.25,
+    2.4879,
+    1.596,
+    0.4318,
+    0.4318
+   ],
+   [
+    -0.1,
+    2.5072,
+    1.5434,
+    0.4566,
+    0.4787
+   ],
+   [
+    0.0,
+    2.5109,
+    1.5082,
+    0.4645,
+    0.4893
+   ],
+   [
+    0.15,
+    2.5033,
+    1.4595,
+    0.4715,
+    0.4715
+   ],
+   [
+    0.3,
+    2.4838,
+    1.4163,
+    0.4734,
+    0.4734
+   ],
+   [
+    0.45,
+    2.459,
+    1.3978,
+    0.4648,
+    0.4648
+   ],
+   [
+    0.6,
+    2.4356,
+    1.3857,
+    0.4514,
+    0.4514
+   ],
+   [
+    0.75,
+    2.4149,
+    1.3865,
+    0.4285,
+    0.4285
+   ],
+   [
+    0.9,
+    2.4003,
+    1.4161,
+    0.392,
+    0.392
+   ],
+   [
+    1.0,
+    2.3916,
+    1.4485,
+    0.3599,
+    0.4271
+   ],
+   [
+    1.1,
+    2.3835,
+    1.4885,
+    0.323,
+    0.4143
+   ],
+   [
+    1.2,
+    2.3773,
+    1.5662,
+    0.2899,
+    0.3736
+   ],
+   [
+    1.3,
+    2.3819,
+    1.6531,
+    0.2596,
+    0.3347
+   ],
+   [
+    1.4,
+    2.4095,
+    1.7544,
+    0.2344,
+    0.2344
+   ],
+   [
+    1.5,
+    2.4615,
+    1.8725,
+    0.2135,
+    0.2135
+   ],
+   [
+    1.6,
+    2.539,
+    1.9901,
+    0.1958,
+    0.1958
+   ],
+   [
+    1.7,
+    2.6157,
+    2.0933,
+    0.1829,
+    0.1829
+   ],
+   [
+    1.8,
+    2.6691,
+    2.19,
+    0.1736,
+    0.1736
+   ],
+   [
+    1.9,
+    2.6999,
+    2.2769,
+    0.151,
+    0.151
+   ],
+   [
+    2.02,
+    2.7402,
+    2.3119,
+    0.178,
+    0.178
+   ],
+   [
+    2.15,
+    2.7752,
+    2.3005,
+    0.1834,
+    0.1834
+   ],
+   [
+    2.3,
+    2.7818,
+    2.3252,
+    0.146,
+    0.146
+   ],
+   [
+    2.45,
+    2.7018,
+    2.3345,
+    0.119,
+    0.119
+   ],
+   [
+    2.6,
+    2.665,
+    2.3499,
+    0.1104,
+    0.1104
+   ],
+   [
+    2.75,
+    2.6442,
+    2.3692,
+    0.107,
+    0.107
+   ],
+   [
+    2.86,
+    2.5953,
+    2.4152,
+    0.0524,
+    0.0524
+   ]
+  ]
+ },
+ "model_counts": {
+  "nq": 19,
+  "nv": 18,
+  "nu": 10,
+  "nbody": 14,
+  "njnt": 13,
+  "ngeom": 32,
+  "nsite": 13,
+  "nsensor": 5,
+  "nskin": 39,
+  "nskinvert": 5488,
+  "nskinface": 10820,
+  "nkey": 1,
+  "ntex": 3,
+  "nmat": 10
+ }
+}

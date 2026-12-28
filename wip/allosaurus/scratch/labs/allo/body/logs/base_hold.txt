@@ -1,0 +1,2 @@
+/tmp/claude-0/s/175075497205/scratchpad/labs/allo/body/base/tree/environments hold {}
+  stays up 40/40; reward 2995.27 +- 1.47 (min 2991.7, max 2998.2); shortest episode 1000 steps; largest tilt 0.0108 rad; 14.8 s

@@ -1,0 +1,2 @@
+# Working notes: ruff leaves this folder alone.
+exclude = ["*"]

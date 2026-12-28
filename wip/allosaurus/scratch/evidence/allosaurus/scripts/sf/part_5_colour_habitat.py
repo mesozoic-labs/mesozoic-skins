@@ -1,0 +1,131 @@
+from base import *
+import math
+U='USNM 4734'
+P=B+'papers/'; ST='/tmp/claude-0/s/175075497205/scratchpad/evidence/stegosaurus/papers/'
+src('Smithwick2017','Smithwick FM, Nicholls R, Cuthill IC, Vinther J 2017. Countershading and stripes in the theropod dinosaur Sinosauropteryx reveal heterogeneous habitats in the Early Cretaceous Jehol Biota. Current Biology 27: 3337-3343','10.1016/j.cub.2017.09.032','Europe PMC record','abstract only',P+'colour_abstracts/smithwick2017.json','')
+src('Vinther2016','Vinther J, Nicholls R, Lautenschlager S, Pittman M, Kaye TG, Rayfield E, Mayr G, Cuthill IC 2016. 3D camouflage in an ornithischian dinosaur. Current Biology 26: 2456-2462','10.1016/j.cub.2016.06.065','https://pmc.ncbi.nlm.nih.gov/articles/PMC5049543/ (record)','abstract only here; the full text was read for the finished animals of this project',P+'colour_abstracts/vinther2016.json','')
+src('Brown2017colour','Brown CM, Henderson DM, Vinther J, Fletcher I, Sistiaga A, Herrera J, Summons RE 2017. An exceptionally preserved three-dimensional armored dinosaur reveals insights into coloration and Cretaceous predator-prey dynamics. Current Biology 27: 2514-2521','10.1016/j.cub.2017.06.071','Europe PMC record; PDF in the evidence of the finished Triceratops','full text (by the earlier researcher)','/tmp/claude-0/s/175075497205/scratchpad/evidence/triceratops/papers/brown2017_color/','')
+src('Allen2011','Allen WL, Cuthill IC, Scott-Samuel NE, Baddeley R 2011. Why the leopard got its spots: relating pattern development to ecology in felids. Proceedings of the Royal Society B 278: 1373-1380','10.1098/rspb.2010.1734','Europe PMC record','abstract only',P+'colour_abstracts/allen2011.json','')
+src('Farquhar2023','Farquhar JE, Pili A, Russell W 2023. Using crowdsourced photographic records to explore geographical variation in colour polymorphism. Journal of Biogeography 50: 1409-1421','','Europe PMC record','abstract only',P+'colour_abstracts/monitor_pattern.json','')
+src('FelchWeb','City of Canon City, Royal Gorge Regional Museum and History Center: web pages "Taphonomy Tidbits" and "Additional Information" on the Marsh-Felch Quarry, derived from Evanoff and Carpenter 1998 (Modern Geology 22: 145-169), which itself was not opened','','https://www.canoncity.gov/618/Taphonomy-Tidbits','full text of the pages; the paper behind them not opened',P+'felch_quarry_web/','')
+src('GardenParkDoc','City of Canon City: leaflet on the plants and snails of the Garden Park Fossil Area (Document Center 3059)','','https://www.canoncity.gov/DocumentCenter/View/3059','full text',P+'felch_quarry_web/doc3059.pdf','')
+src('Turner2004','Turner CE, Peterson F 2004. Reconstruction of the Upper Jurassic Morrison Formation extinct ecosystem - a synthesis. Sedimentary Geology 167: 309-355','10.1016/j.sedgeo.2004.01.009','https://pubs.usgs.gov/publication/70027121','abstract only',ST+'morrison_habitat/70027121.html','')
+src('Parrish2004','Parrish JT, Peterson F, Turner CE 2004. Jurassic "savannah" - plant taphonomy and climate of the Morrison Formation (Upper Jurassic, Western USA). Sedimentary Geology 167: 137-162','10.1016/j.sedgeo.2004.01.004','https://pubs.usgs.gov/publication/70027238','abstract only',ST+'morrison_habitat/70027238.html','')
+src('Gorman2007','Gorman MA et al. 2007. Talk on the flora of Temple Canyon, Morrison Formation. Geological Society of America Annual Meeting, paper 125466','','https://gsa.confex.com/gsa/2007AM/webprogram/Paper125466.html','abstract only',ST+'morrison_habitat/gsa2007.html','')
+src('Richmond2023','Richmond DR 2023. Stratigraphy, sedimentology, and paleoclimatic proxies of the Upper Jurassic Morrison Formation of central Montana. Geology of the Intermountain West 10: 223-276','10.31711/giw.v10.pp223-276','https://www.giw.utahgeology.org/index.php/GIW/article/view/129','full text',ST+'morrison_habitat/richmond2023.pdf','open access')
+def lin(c): return c/12.92 if c<=0.04045 else ((c+0.055)/1.055)**2.4
+def lab(rgb):
+    r,g,b=map(lin,rgb); X=(0.4124*r+0.3576*g+0.1805*b)/0.95047; Y=0.2126*r+0.7152*g+0.0722*b; Z=(0.0193*r+0.1192*g+0.9505*b)/1.08883
+    f=lambda t: t**(1/3) if t>0.008856 else 7.787*t+16/116
+    L=116*f(Y)-16; a=500*(f(X)-f(Y)); bb=200*(f(Y)-f(Z)); return L,a,bb,Y
+C=[]
+def col(name,region,rgb,analogue,reason,lo=0.84,hi=1.16):
+    L,a,b,Y=lab(rgb); C.append(dict(name=name,region=region,srgb=list(rgb),hex='#%02x%02x%02x'%tuple(round(v*255) for v in rgb),L_star=round(L,1),chroma=round(math.hypot(a,b),1),hue_deg=round(math.degrees(math.atan2(b,a))),reflectance_percent=round(100*Y,1),range=[[round(v*lo,3) for v in rgb],[round(min(v*hi,0.97),3) for v in rgb]],status='chosen',analogue=analogue,reason=reason))
+LM='lace monitor (banded form of dry country)'; NC='Nile crocodile'; TG='tiger'; PE='perentie'
+col('back_strip','ridge of neck, back and tail root, 60 to 90 mm to each side of the midline',(0.330,0.250,0.155),NC+' and '+PE,'darkest part of the plain ground: dark above, pale below')
+col('back','upper fifth of trunk, neck and tail base between the bars',(0.440,0.340,0.215),PE,'first step of the shading from above to below')
+col('flank','sides between the bars, the main colour of the animal',(0.640,0.505,0.325),TG+', '+LM+', lion','straw to ochre, close to dry river sand and dead fern; yellower and much paler than the grey brown of the finished Tyrannosaurus')
+col('flank_low','lower third of the sides',(0.745,0.640,0.460),NC,'passes into the belly')
+col('belly','belly, chest below the arms, under side of the tail base',(0.830,0.760,0.610),NC+' and lace monitor: cream belly','counter shading as found in a small theropod and in two plant eaters')
+col('bar','dark bars on neck, trunk and tail',(0.230,0.172,0.122),TG+' and '+LM,'dark umber, not black: black skin on a warm animal in the sun looks flat in a picture')
+col('bar_middle','middle of the wider bars, a little lighter than their edges',(0.310,0.235,0.160),LM+', '+TG,'gives depth; bars of monitors and tigers are often darker at the rim')
+col('bar_low','lower ends of the bars where they break up into dots',(0.460,0.355,0.230),TG,'bars fade out, they do not stop at a line')
+col('neck_side','sides of the neck between the bars',(0.665,0.520,0.320),LM,'as the flank, a touch warmer')
+col('throat','chin, throat and the cross bands under the neck',(0.840,0.755,0.570),LM+': cream to yellow throat','pale; no red throat pouch, since no theropod shows one')
+col('head_top','roof of the head between and behind the crests, nose top',(0.365,0.280,0.180),NC,'dark top of the head cuts glare')
+col('snout_side','sides of the snout and lower jaw',(0.585,0.460,0.295),LM,'ground colour of the head')
+col('eye_stripe','band from the nostril over the lower half of the eye socket to the ear and on to the neck',(0.185,0.140,0.105),PE+', cheetah, peregrine; mask of Sinosauropteryx','a theropod with a dark band through the eye is known')
+col('cheek','cheek behind the eye below the band',(0.665,0.540,0.360),LM,'pale field that sets off the band')
+col('patch_before_eye','thin skin over the hollow in front of the eye',(0.710,0.525,0.240),'secretary bird and caracara (bare skin before the eye), toned down','the one clearer colour of the face: ochre yellow. The finished animals already use rust and red')
+col('crest_horn','horn of the crest in front of the eye, lower part and sides',(0.175,0.140,0.115),'horn of cassowary and hornbill, claws of eagles','dark brown black horn')
+col('crest_edge','worn free edge of the crest',(0.690,0.500,0.260),'worn horn of cattle and hornbill','horn worn thin and rubbed shows amber')
+col('nasal_rim','rough edge along the nose',(0.265,0.210,0.150),'shield scales of crocodiles','between horn and skin')
+col('brow','large thick scales behind and above the eye',(0.285,0.220,0.150),NC,'dark brow')
+col('lip','lip scales, upper and lower',(0.560,0.440,0.290),LM,'as the snout, a little greyer from wear')
+col('lip_bar','dark upright bars on the lips, 7 on each side, 10 to 14 mm wide',(0.250,0.190,0.135),LM+' and '+PE+': barred lips','breaks the long line of the mouth')
+col('lip_inner','moist inner rim of the lips',(0.430,0.285,0.235),'monitor lizards, dogs','seen as a thin line when the mouth opens')
+col('gum','gums',(0.690,0.450,0.390),NC+' and Komodo dragon','pale flesh, not blood red')
+col('mouth_lining','palate and floor of the mouth',(0.790,0.610,0.485),NC+': pale yellowish flesh','reflects light: the open mouth reads pale, the throat dark')
+col('tongue','tongue',(0.710,0.480,0.410),NC,'flat, fixed, matt')
+col('gullet','back of the mouth',(0.330,0.170,0.145),'large reptiles','depth')
+col('tooth','teeth',(0.850,0.785,0.640),'crocodile teeth','ivory; brown stain (0.62, 0.49, 0.32) in the lowest fifth')
+col('leg_upper','outer side of the thigh',(0.590,0.460,0.295),TG,'as the flank, a little darker, with three short bars')
+col('leg_inner','inner sides of legs and arms',(0.760,0.660,0.490),NC,'in shade, pale')
+col('leg_lower','shin and calf',(0.400,0.310,0.205),TG+' (reversed), African wild dog','darker toward the foot, as with many runners')
+col('foot','metatarsus and toes',(0.275,0.220,0.163),'eagles, crocodiles','dark horny scales, dusty')
+col('foot_plate_edge','edges of the foot plates',(0.480,0.395,0.290),'cassowary, ostrich','worn pale rims')
+col('sole','soles',(0.375,0.320,0.255),'ostrich','dusty horny skin')
+col('arm_upper','upper arm outside',(0.600,0.470,0.300),LM,'as the flank')
+col('arm_lower','forearm',(0.400,0.305,0.198),LM,'one pale ring above the wrist')
+col('hand','back of the hand and fingers',(0.265,0.210,0.155),NC,'dark')
+col('palm','palm and under side of the fingers',(0.500,0.410,0.305),'monitor lizards','paler')
+col('claw_hand','hand claws from root to middle',(0.165,0.138,0.118),'eagles','dark horn')
+col('claw_hand_tip','last fifth of the hand claws',(0.440,0.345,0.235),'eagles, big cats','thin horn lets light through')
+col('claw_toe','toe claws',(0.310,0.265,0.210),'emu, ostrich, crocodile','scratched and dusty')
+col('claw_toe_tip','worn tips of the toe claws',(0.560,0.480,0.365),'emu, ostrich','rubbed on sand')
+col('tail_ring','dark rings of the tail',(0.225,0.170,0.122),LM+', Sinosauropteryx: banded tail','a banded tail is known in a theropod')
+col('tail_pale','pale rings of the tail',(0.720,0.605,0.415),LM,'')
+col('tail_tip','last tenth of the tail',(0.180,0.142,0.110),LM,'dark tip')
+col('iris','iris, middle',(0.790,0.650,0.300),'eagles, goshawk, '+NC,'pale straw gold: in shade below the crest a dark iris would vanish')
+col('iris_rim','outer rim of the iris',(0.300,0.205,0.090),'eagles','dark ring')
+col('iris_inner','ring round the pupil',(0.640,0.450,0.170),'eagles','')
+col('pupil','pupil',(0.015,0.015,0.018),'all','round; 11 mm across in bright light, 17 in shade')
+col('eyelid','eyelids',(0.300,0.228,0.155),PE,'part of the dark band')
+col('lid_rim','edge of the lids',(0.120,0.092,0.075),'crocodiles, eagles','thin dark moist rim')
+col('nostril','inside of the nostril',(0.150,0.095,0.080),'crocodiles','')
+col('ear','eardrum in its hollow',(0.330,0.250,0.180),'monitor lizards, crocodiles','')
+col('scar','smooth skin over the lump of the left shin',(0.480,0.375,0.265),'healed skin of reptiles','a little paler than the shin')
+col('dust','dust on back, brow, feet and tail',(0.750,0.655,0.500),'dry river sand','')
+col('mud_dry','dried mud on toes and shins',(0.560,0.480,0.365),'river mud','')
+col('mud_wet','fresh mud on soles and claws',(0.250,0.212,0.165),'river mud','')
+trex=(0.455,0.388,0.300); a=lab(trex); b=lab((0.640,0.505,0.325)); dE=math.sqrt(sum((a[i]-b[i])**2 for i in range(3)))
+m('colour_known','colour of Allosaurus','unknown','','all specimens','Hendrickx2022','no pigment is reported anywhere in the text on Allosaurus','measured','searched')
+m('colour_distance_trex','difference of the main colour of the sides from that of the finished Tyrannosaurus (sRGB 0.455 0.388 0.300 in its paint script)',round(dE,1),'CIE76 units',U,'','','estimated','computed in CIELAB','a difference of 20 is seen at a glance; the bars and the pale belly add a difference of pattern')
+s('colour','Nothing is known of the colour of Allosaurus. What is known of other dinosaurs supports three things: dark above and pale below (Psittacosaurus, Borealopelta of 1.3 t, Sinosauropteryx), a dark band through the eye and a ringed tail (Sinosauropteryx, a theropod).','abstracts','Smithwick2017, Vinther2016, Brown2017colour','measured')
+s('colour','In open country with direct sun the best counter shading has a sharp border that lies high on the side; under trees the change is soft and low. The dry, open river plain of the Garden Park beds asks for the first.','light model of Vinther et al.; used again by Smithwick et al. for open habitats','Vinther2016, Smithwick2017','measured')
+s('colour','Living hunters of dry open country that lie in wait or stalk carry bars or bands: the lace monitor is broadly banded in yellow and black where the land is drier and sunnier; in cats the pattern follows the place where they live and how they move.','abstracts','Farquhar2023, Allen2011','measured')
+REC['colours']=dict(note='all chosen: no colour of Allosaurus is known. sRGB 0 to 1, colour of the clean dry skin without light and shade. Grooves between scales: 0.72 x the colour of the scale. Single scales vary by plus or minus 6 percent in brightness; dust adds 0 to 25 percent of the dust colour on surfaces that face up',table=C,status='chosen')
+REC['colour_pattern']=dict(
+ idea='a big stalking hunter of dry open river land: straw yellow with dark broken bars, cream below, dark legs, ringed tail, dark band through the eye',
+ heights=[[0.00,'belly'],[0.20,'belly'],[0.30,'flank_low'],[0.40,'flank_low'],[0.50,'flank'],[0.74,'flank'],[0.86,'back'],[0.93,'back'],[0.985,'back_strip']],
+ heights_note='colour at the height share h of the trunk; the change from belly to flank lies high and is quick (0.20 to 0.50, on the trunk about 250 mm), as open country asks; on the neck shift all heights down by 0.05; on the tail see tail_rings. The borders wander by 0.04 over lengths of 60 to 200 mm',
+ bars=dict(how_to_read='place = middle of the bar where it leaves the ridge of the back (n neck, t trunk, a tail); lean = degrees by which its lower end lies behind its upper end; ends_h = height share where it fades out; width in mm at h 0.9 / 0.6 / near the end; fork = h below which it splits in two, 0 = none; gap = h range where it is broken',
+  left=[dict(place='n 0.26',lean=-6,ends_h=0.60,width=[40,34,16],fork=0,gap=None),dict(place='n 0.47',lean=-2,ends_h=0.44,width=[66,54,22],fork=0,gap=None),dict(place='n 0.68',lean=3,ends_h=0.66,width=[34,28,14],fork=0,gap=None),dict(place='n 0.88',lean=8,ends_h=0.38,width=[82,68,26],fork=0.58,gap=None),
+   dict(place='t -0.06',lean=14,ends_h=0.58,width=[52,40,18],fork=0,gap=None),dict(place='t 0.09',lean=17,ends_h=0.32,width=[118,96,30],fork=0.54,gap=None),dict(place='t 0.25',lean=13,ends_h=0.48,width=[50,42,18],fork=0,gap=[0.62,0.67]),dict(place='t 0.42',lean=18,ends_h=0.28,width=[126,100,34],fork=0.60,gap=None),dict(place='t 0.56',lean=12,ends_h=0.52,width=[46,36,16],fork=0,gap=None),dict(place='t 0.70',lean=15,ends_h=0.36,width=[104,84,28],fork=0,gap=[0.50,0.55]),dict(place='t 0.86',lean=9,ends_h=0.50,width=[60,50,20],fork=0,gap=None),
+   dict(place='t 1.02',lean=2,ends_h='runs down the outer thigh to s 0.35',width=[112,82,32],fork=0.50,gap=None)],
+  right=[dict(place='n 0.29',lean=-5,ends_h=0.52,width=[46,38,16],fork=0,gap=None),dict(place='n 0.50',lean=-2,ends_h=0.62,width=[38,30,14],fork=0,gap=None),dict(place='n 0.70',lean=4,ends_h=0.42,width=[78,64,24],fork=0.60,gap=None),dict(place='n 0.92',lean=9,ends_h=0.50,width=[48,40,18],fork=0,gap=None),
+   dict(place='t 0.00',lean=15,ends_h=0.36,width=[112,92,30],fork=0,gap=[0.56,0.61]),dict(place='t 0.16',lean=14,ends_h=0.56,width=[44,34,16],fork=0,gap=None),dict(place='t 0.31',lean=17,ends_h=0.30,width=[122,98,32],fork=0.62,gap=None),dict(place='t 0.47',lean=13,ends_h=0.46,width=[58,46,20],fork=0,gap=None),dict(place='t 0.61',lean=16,ends_h=0.33,width=[110,88,30],fork=0.50,gap=None),dict(place='t 0.77',lean=11,ends_h=0.54,width=[48,38,16],fork=0,gap=None),dict(place='t 0.90',lean=8,ends_h=0.40,width=[92,72,26],fork=0,gap=None),
+   dict(place='t 1.06',lean=1,ends_h='runs down the outer thigh to s 0.26',width=[84,64,26],fork=0,gap=None)],
+  spacing='170 to 220 mm between the middles on the trunk; broad (92 to 126 mm) and narrow (44 to 60 mm) bars take turns, the narrow ones end higher: this broken rhythm keeps it from looking like a zebra. The bars lean back downward like the ribs under them',across_the_back='left and right bars meet on the ridge at every second bar, elsewhere they miss each other by 40 to 90 mm',
+  edges='the border follows the scales: each scale is either dark or light. Within 12 to 25 mm of the border the share of dark scales falls from all to none, so the edge looks torn, never drawn with a pen',
+  between='between two bars here and there one or two spindle shaped spots, 30 to 60 x 12 to 20 mm, colour bar_low'),
+ thigh='three short bars behind the bar t 1.02, on the outer face, s 0.12, 0.26 and 0.40, 90 to 160 mm long, 26 to 36 mm wide, fading toward the front',
+ legs='from s 0.55 of the thigh down the colour passes to leg_lower at s 0.25 of the shank and to foot from the ankle on',
+ arms='one bar on the upper arm at s 0.45, 30 mm wide; forearm dark with one pale ring (flank_low), 22 mm wide, above the wrist',
+ tail_rings=dict(count=12,places_a=[0.09,0.17,0.25,0.33,0.41,0.49,0.565,0.64,0.71,0.78,0.845,0.905],width_mm=[112,66,104,96,60,86,78,50,62,54,34,40],form='up to a 0.30 open below (they end at h 0.25), from there closed rings; dark from a 0.94 to the tip; between them tail_pale, from a 0.65 a little darker'),
+ head=dict(band='from the rear edge of the nostril, 16 mm wide, over the skin before the eye (there only its lower edge), 34 mm at the eye, 42 at the ear, then down the side of the neck to n 0.18, where it breaks up',mask='roof of the head and the upper half of the crests dark; cheeks, side of the snout and throat pale',lips='7 dark upright bars on each side, 10 to 14 mm wide, 45 to 65 mm apart, upper and lower ones not quite in line'),
+ dirt='pale dust on back, nose, brow and tail; dried mud to 0.12 m on the outside of toes and metatarsus, splashes to 0.45 m on the shins; fresh dark mud on soles and between the toes; rubbed clean patches on the elbow, knee and the inside of the thighs',
+ not_this='no rust red or orange (Stegosaurus and Triceratops of this project have it), no olive green, no spots in rows, no zebra stripes with sharp edges, no blood on the mouth, no bright throat pouch',
+ alternatives='equally defensible: a plain sand coloured animal with dark legs (lion); a dark brown one with a pale belly and faint bands (Nile crocodile); the bars at half the contrast. The bars are the boldest choice here, take them at 70 to 100 percent',
+ status='chosen',reason='closest support: a banded tail, a mask and counter shading in a theropod (Sinosauropteryx); living banded hunters of dry open country; clearly different from the plain grey brown Tyrannosaurus of this project')
+REC['roughness']=dict(scale='0 = mirror, 1 = matt',values={'small scales, top':0.58,'grooves and folds':0.80,'broad plates under neck and tail':0.48,'foot plates':0.50,'soles':0.75,'crest horn, sides':0.42,'crest horn, worn edge':0.30,'nasal rim':0.48,'brow scales':0.50,'hand claws':0.32,'hand claw tips':0.24,'toe claws':0.52,'lips outside':0.48,'lips inner rim (moist)':0.28,'gums (wet)':0.18,'tongue':0.32,'lining of the mouth (wet)':0.22,'teeth':0.20,'eye (wet)':0.05,'lid rim':0.33,'skin before the eye':0.52,'eardrum':0.45,'scar on the shin':0.45,'dry mud':0.90,'dust':0.95,'wet mud':0.30},metal=0,light_through='hand claw tips and the thin worn edge of the crest: the last 5 to 12 mm, warm amber, only against the sun; the skin before the eye does not let light through',status='chosen',reason='same scale as the finished animals of this project; dry country skin has little gloss, horn and plates more')
+
+# ---- habitat
+m('quarry_beds','how the skeletons of Felch Quarry 1 came into the ground','two bodies of river sand with a layer of mud between them; the skeletons gathered in the mud and were buried by sand when the river ran again','','Felch Quarry 1','FelchWeb','page "Taphonomy Tidbits"','measured','read in the text','after Evanoff and Carpenter 1998')
+m('quarry_drought','how the animals died','several within a short time, "probably only months", in a drought that grew worse; earlier ones are more scattered','','Felch Quarry 1','FelchWeb','same page','measured','read in the text')
+s('habitat','The place where this animal was found: a river of sand and gravel that at times stood still. Felch, who dug there, wrote in 1887 of a deep hollow that ran slantwise through the quarry, "in which all of our best specimens have came from", a mire hole "where so many animals got stuck"; beside it a thin layer "full of rocks and pebbles".','letter quoted on the page','FelchWeb','measured')
+s('habitat','Climate of the late Morrison beds of Garden Park: more and more arid, with long droughts and mass deaths, "best seen at the Marsh - Felch quarry". Horsetails, short shoots of conifers and water snails are found in the area.','leaflet','GardenParkDoc','measured')
+s('habitat','The Morrison plain as a whole: a dry open land like a savannah with seasonal rain; most streams ran only part of the year; plants were richest along rivers; fossil wood is strikingly rare; most plants were low and soft.','abstracts','Turner2004, Parrish2004','measured')
+s('habitat','Plants known a few km away at Temple Canyon near Canon City: mosses, ferns, ginkgo relatives, horsetails, cycads and bennettites. Conifers of the family Cheirolepidiaceae with scale leaves stood dry air. There was no grass and there were no flowers.','abstract and review','Gorman2007, Richmond2023','measured')
+NF.append('Evanoff E, Carpenter K 1998. History, sedimentology, and taphonomy of Felch Quarry 1 and associated sandbodies, Morrison Formation, Garden Park, Colorado. Modern Geology 22: 145-169: no open copy found; known here through the pages of the Canon City museum.')
+def g(name,rgb): return dict(name=name,srgb=list(rgb),hex='#%02x%02x%02x'%tuple(round(v*255) for v in rgb),status='chosen')
+REC['setting']=dict(place='Felch Quarry 1, Garden Park, north of Canon City, Fremont County, Colorado: the place where USNM 4734 itself was dug out',
+ age='Morrison Formation, Late Jurassic, roughly 150 million years ago; no dated bed of this quarry was found in the opened sources',
+ scene='wide, almost dry bed of a sand river at the end of the dry season. The animal walks along the edge of the last muddy pool; behind it 60 to 150 m of pale rippled sand, then a low cut bank 1 to 2 m high with a loose line of dark conifers and yellowing ginkgos; open brown plain beyond, a far low horizon',
+ ground=[dict(what='pale medium sand with low ripples',size='ripples 50 to 90 mm apart and 8 to 14 mm high, crests curved, running across the bed'),dict(what='bars of pebbles',size='pebbles 10 to 45 mm, rounded, grey, tan and dull red, in tongues 1 to 3 m wide'),dict(what='mud round the pool, wet to dry within 4 to 8 m',size='dry crust broken into plates 80 to 180 mm wide, cracks 8 to 20 mm wide and 25 to 50 deep, edges curled up 5 to 12 mm'),dict(what='footprints',size='its own: 440 mm long, 320 wide, 30 to 60 deep in soft mud; round trampled holes of sauropods 0.5 to 0.9 m wide'),dict(what='bones',size='one half buried long bone of a sauropod and a few ribs, weathered grey white, 15 to 25 m away (chosen: the quarry is a drought deposit)')],
+ ground_colours=[g('sand_dry',(0.745,0.660,0.515)),g('sand_shade',(0.560,0.485,0.375)),g('sand_wet',(0.455,0.385,0.290)),g('mud_crust',(0.590,0.520,0.415)),g('mud_wet',(0.265,0.225,0.175)),g('pebbles',(0.520,0.455,0.380)),g('bank',(0.565,0.440,0.330)),g('water',(0.330,0.335,0.300)),g('sky_low',(0.795,0.835,0.865)),g('sky_high',(0.330,0.500,0.745)),g('conifer',(0.215,0.255,0.155)),g('ginkgo',(0.655,0.590,0.250)),g('horsetail_dry',(0.560,0.500,0.300)),g('fern_dead',(0.470,0.335,0.195))],
+ plants=[dict(name='horsetails (Equisetum)',size='0.3 to 0.9 m, thin ribbed stems, half of them broken and straw coloured, green only at the water',status='measured (that they grew here), chosen (size)',source='GardenParkDoc'),dict(name='conifers with scale leaves (Cheirolepidiaceae; short shoots Behuninia and Steinerocaulis in the area)',size='trees 8 to 20 m, far apart, open crowns, dark grey green',status='measured (that they grew here), chosen (size)',source='GardenParkDoc, Richmond2023'),dict(name='ginkgo relatives',size='6 to 12 m, leaves turning yellow',status='measured (region), chosen (size and colour)',source='Gorman2007'),dict(name='ferns',size='0.2 to 0.5 m, brown and dry, in the shade of the bank',status='measured (region), chosen (size)',source='Gorman2007'),dict(name='cycads and bennettites',size='trunks 0.3 to 1 m, stiff leaves 0.5 to 1.2 m, few, on the bank',status='measured (region), chosen (size)',source='Gorman2007')],
+ not_this='no grass, no flowers, no broad-leaved trees, no palms, no dunes, no jungle, no mist; nothing of the damp olive green pond in a tall wet forest where the Stegosaurus stands',
+ light=dict(text='late afternoon, sun 25 degrees high from the front side of the animal, clear dry air, long hard shadows, warm light and blue shade, a little dust at the feet',sun_deg=25,shadow='about 2.1 x as long as the animal is high',highest_sun_deg={'midsummer':'72 to 78','spring and autumn':'49 to 55','midwinter':'26 to 32'},status='chosen; the greatest heights are computed',how='for 35 to 41 degrees north, where maps place Colorado then'),
+ season='end of the dry season',animals='only if cheap and far away: two sauropods (Camarasaurus or Diplodocus) as small shapes on the horizon, a few pterosaurs; Stegosaurus and Ceratosaurus are known from the same quarry',
+ status='measured for ground, drought and plants of the area; chosen for the picture',source='FelchWeb, GardenParkDoc, Turner2004, Parrish2004, Gorman2007, Richmond2023',reason='the find itself: a mire in a sand river where animals died in a drought')

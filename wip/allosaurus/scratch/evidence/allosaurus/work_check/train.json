@@ -1,0 +1,409 @@
+{
+ "bodies": {
+  "pelvis": {
+   "mass": 508.6,
+   "origin": [
+    0.0,
+    0.0,
+    1.703
+   ],
+   "centre_from_origin": [
+    0.5836,
+    -0.0001,
+    -0.1175
+   ],
+   "inertia_about_own_centre": [
+    45.2057,
+    154.4728,
+    128.9262
+   ],
+   "products_xy_xz_yz": [
+    -0.0018,
+    5.4167,
+    0.0058
+   ],
+   "density": 816
+  },
+  "neck": {
+   "mass": 85.4,
+   "origin": [
+    1.495,
+    0.0,
+    1.791
+   ],
+   "centre_from_origin": [
+    0.3365,
+    0.0,
+    0.1018
+   ],
+   "inertia_about_own_centre": [
+    3.007,
+    6.1207,
+    4.2389
+   ],
+   "products_xy_xz_yz": [
+    0.0028,
+    -1.94,
+    0.0013
+   ],
+   "density": 930
+  },
+  "head": {
+   "mass": 42.4,
+   "origin": [
+    2.245,
+    0.0,
+    2.114
+   ],
+   "centre_from_origin": [
+    0.2103,
+    0.0,
+    -0.096
+   ],
+   "inertia_about_own_centre": [
+    0.6856,
+    1.6242,
+    1.2793
+   ],
+   "products_xy_xz_yz": [
+    0.0002,
+    0.0556,
+    -0.0001
+   ],
+   "density": 990
+  },
+  "tail_base": {
+   "mass": 259.6,
+   "origin": [
+    -0.29,
+    0.0,
+    1.798
+   ],
+   "centre_from_origin": [
+    -0.5832,
+    0.0,
+    -0.14
+   ],
+   "inertia_about_own_centre": [
+    10.1696,
+    54.786,
+    48.5668
+   ],
+   "products_xy_xz_yz": [
+    -0.0034,
+    2.2763,
+    -0.0011
+   ],
+   "density": 1060
+  },
+  "tail_distal": {
+   "mass": 96.8,
+   "origin": [
+    -1.787,
+    0.0,
+    1.685
+   ],
+   "centre_from_origin": [
+    -0.8267,
+    0.0,
+    -0.055
+   ],
+   "inertia_about_own_centre": [
+    0.8793,
+    46.4982,
+    46.1475
+   ],
+   "products_xy_xz_yz": [
+    -0.0017,
+    -0.2808,
+    0.0002
+   ],
+   "density": 1060
+  },
+  "thigh": {
+   "mass": 78.9,
+   "origin": [
+    0.0,
+    0.12,
+    1.703
+   ],
+   "centre_from_origin": [
+    0.1044,
+    0.0543,
+    -0.2489
+   ],
+   "inertia_about_own_centre": [
+    2.7531,
+    3.7218,
+    1.9546
+   ],
+   "products_xy_xz_yz": [
+    -0.0485,
+    0.4826,
+    0.0979
+   ],
+   "density": 1060
+  },
+  "shin": {
+   "mass": 27.5,
+   "origin": [
+    0.282,
+    0.192,
+    1.099
+   ],
+   "centre_from_origin": [
+    -0.1458,
+    0.0037,
+    -0.2491
+   ],
+   "inertia_about_own_centre": [
+    0.9853,
+    1.2043,
+    0.3574
+   ],
+   "products_xy_xz_yz": [
+    -0.0029,
+    -0.3541,
+    -0.006
+   ],
+   "density": 1060
+  },
+  "metatarsus": {
+   "mass": 7.5,
+   "origin": [
+    -0.03,
+    0.19,
+    0.431
+   ],
+   "centre_from_origin": [
+    0.0342,
+    0.0025,
+    -0.1729
+   ],
+   "inertia_about_own_centre": [
+    0.1076,
+    0.1043,
+    0.0307
+   ],
+   "products_xy_xz_yz": [
+    0.0001,
+    0.0199,
+    -0.0006
+   ],
+   "density": 1060
+  },
+  "foot": {
+   "mass": 4.1,
+   "origin": [
+    0.052,
+    0.19,
+    0.075
+   ],
+   "centre_from_origin": [
+    0.0901,
+    -0.0108,
+    -0.024
+   ],
+   "inertia_about_own_centre": [
+    0.0314,
+    0.0397,
+    0.0639
+   ],
+   "products_xy_xz_yz": [
+    -0.0052,
+    0.0061,
+    0.0024
+   ],
+   "density": 1060
+  }
+ },
+ "total": {
+  "mass": 1228.9,
+  "centre": [
+   0.0837,
+   -0.0,
+   1.5644
+  ],
+  "inertia": [
+   171.0,
+   1937.0,
+   1810.0
+  ]
+ },
+ "once": {
+  "mass": 1224.1,
+  "centre": [
+   0.0828,
+   -0.0,
+   1.5655
+  ],
+  "volume": 1.316,
+  "inertia": [
+   170.0,
+   1937.0,
+   1810.0
+  ]
+ },
+ "parts_kg": {
+  "tail": 356.4,
+  "hip": 248.9,
+  "chest": 360.4,
+  "tail_without_thighs": 356.4,
+  "hip_without_thighs": 144.9,
+  "chest_without_thighs": 352.4,
+  "thigh_in_trunk": 56.0,
+  "neck": 85.4,
+  "head": 42.4,
+  "thigh": 78.9,
+  "thigh_outside": 21.2,
+  "shank": 27.5,
+  "shank_outside": 26.9,
+  "metatarsus": 7.5,
+  "metatarsus_outside": 7.5,
+  "upper_arm": 3.9,
+  "upper_arm_outside": 2.1,
+  "forearm": 2.1,
+  "forearm_outside": 2.1,
+  "toes": 4.1,
+  "hand": 1.5,
+  "tail_base": 259.6,
+  "tail_distal": 96.8
+ },
+ "parts_m3": {
+  "tail": 0.3362,
+  "hip": 0.2348,
+  "chest": 0.4871,
+  "tail_without_thighs": 0.3362,
+  "hip_without_thighs": 0.1367,
+  "chest_without_thighs": 0.4762,
+  "thigh_in_trunk": 0.0545,
+  "neck": 0.0919,
+  "head": 0.0428,
+  "thigh": 0.0744,
+  "thigh_outside": 0.02,
+  "shank": 0.0259,
+  "shank_outside": 0.0253,
+  "metatarsus": 0.0071,
+  "metatarsus_outside": 0.0071,
+  "upper_arm": 0.0037,
+  "upper_arm_outside": 0.0019,
+  "forearm": 0.002,
+  "forearm_outside": 0.002,
+  "toes": 0.0038,
+  "hand": 0.0014,
+  "tail_base": 0.2449,
+  "tail_distal": 0.0913
+ },
+ "parts_centre": {
+  "tail": [
+   -1.346,
+   0.0,
+   1.65
+  ],
+  "hip": [
+   0.015,
+   0.0,
+   1.577
+  ],
+  "chest": [
+   0.807,
+   -0.0,
+   1.571
+  ],
+  "tail_without_thighs": [
+   -1.346,
+   0.0,
+   1.65
+  ],
+  "hip_without_thighs": [
+   -0.034,
+   -0.0,
+   1.641
+  ],
+  "chest_without_thighs": [
+   0.818,
+   -0.0,
+   1.576
+  ],
+  "neck": [
+   1.831,
+   0.0,
+   1.893
+  ],
+  "head": [
+   2.455,
+   0.0,
+   2.018
+  ],
+  "thigh": [
+   0.104,
+   0.174,
+   1.454
+  ],
+  "thigh_outside": [
+   0.098,
+   0.268,
+   1.399
+  ],
+  "shank": [
+   0.136,
+   0.196,
+   0.85
+  ],
+  "shank_outside": [
+   0.133,
+   0.197,
+   0.844
+  ],
+  "metatarsus": [
+   0.004,
+   0.192,
+   0.258
+  ],
+  "metatarsus_outside": [
+   0.004,
+   0.192,
+   0.258
+  ],
+  "upper_arm": [
+   1.212,
+   0.219,
+   1.366
+  ],
+  "upper_arm_outside": [
+   1.21,
+   0.239,
+   1.342
+  ],
+  "forearm": [
+   1.13,
+   0.247,
+   1.193
+  ],
+  "forearm_outside": [
+   1.131,
+   0.247,
+   1.192
+  ],
+  "toes": [
+   0.142,
+   0.179,
+   0.051
+  ],
+  "hand": [
+   1.235,
+   0.217,
+   0.943
+  ],
+  "tail_base": [
+   -0.873,
+   0.0,
+   1.658
+  ],
+  "tail_distal": [
+   -2.614,
+   0.0,
+   1.63
+  ]
+ }
+}

@@ -1,0 +1,88 @@
+== Stegosaurus kept against the engineer's
+same      bones.xml 18724 
+same      form.npz 20 arrays 2231487 numbers 
+same      rig.npz 7 arrays 155205 numbers 
+same      skin.npz 18 arrays 4642150 numbers 
+same      textures/body_color.jpg 4861952 
+same      textures/body_mujoco.jpg 5199740 
+same      textures/body_relief.png 9719806 
+same      textures/body_rough.jpg 1227482 
+same      textures/eyes_color.png 80050 
+same      textures/eyes_mujoco.png 80403 
+same      textures/hooves_color.jpg 120178 
+same      textures/hooves_mujoco.jpg 149442 
+same      textures/hooves_relief.png 366027 
+same      textures/hooves_rough.jpg 7499 
+same      textures/horn_color.jpg 578800 
+same      textures/horn_mujoco.jpg 646311 
+same      textures/horn_relief.png 804594 
+same      textures/horn_rough.jpg 104726 
+same      textures/mouth_color.jpg 42469 
+same      textures/mouth_mujoco.jpg 50788 
+same      textures/mouth_relief.png 113621 
+same      textures/mouth_rough.jpg 8936 
+same      textures/near_color.jpg 4415735 
+same      textures/near_mujoco.jpg 5117527 
+same      textures/near_relief.png 8816862 
+same      textures/near_rough.jpg 1334984 
+same      textures/plates_color.jpg 1672048 
+same      textures/plates_mujoco.jpg 2600160 
+same      textures/plates_relief.png 5584551 
+same      textures/plates_rough.jpg 498691 
+same      textures/plates_thin.jpg 88172 
+same      walk.npz 2 arrays 14065 numbers 
+32 files, ALL THE SAME
+== Triceratops kept against the engineer's
+same      bones.xml 9389 
+same      form.npz 13 arrays 2330194 numbers 
+same      rig.npz 7 arrays 96951 numbers 
+same      skin.npz 16 arrays 5457106 numbers 
+same      textures/body_color.jpg 4622928 
+same      textures/body_mujoco.jpg 4989172 
+same      textures/body_relief.png 11097133 
+same      textures/body_rough.jpg 1125804 
+same      textures/claws_color.jpg 152754 
+same      textures/claws_mujoco.jpg 167147 
+same      textures/claws_relief.png 420252 
+same      textures/claws_rough.jpg 45907 
+same      textures/eyes_color.png 70232 
+same      textures/eyes_mujoco.png 70284 
+same      textures/head_color.jpg 4075628 
+same      textures/head_mujoco.jpg 4506922 
+same      textures/head_relief.png 8596026 
+same      textures/head_rough.jpg 1024426 
+same      textures/horn_color.jpg 625557 
+same      textures/horn_mujoco.jpg 689484 
+same      textures/horn_relief.png 1457019 
+same      textures/horn_rough.jpg 127856 
+same      textures/mouth_color.jpg 47362 
+same      textures/mouth_mujoco.jpg 45312 
+same      textures/mouth_relief.png 130270 
+same      textures/mouth_rough.jpg 9253 
+DIFFERENT walk.npz 2 arrays 10200 numbers ; qpos (204, 49) (205, 49), the first 204 rows equal: True; times (204,) (205,), the first 204 rows equal: True
+27 files, 1 DIFFER
+== Triceratops, rig step, unchanged against the engineer's
+same      bones.xml 9389 
+same      form.npz 13 arrays 2330194 numbers 
+same      rig.npz 7 arrays 96951 numbers 
+same      walk.npz 2 arrays 10250 numbers 
+4 files, ALL THE SAME
+== Keuppia unchanged against the engineer's
+same      form.npz 20 arrays 3309507 numbers 
+1 files, ALL THE SAME
+== blend /tmp/claude-0/s/175075497205/scratchpad/kit/biped_build/base_raptor /tmp/claude-0/s/175075497205/scratchpad/kit/biped_build/full_raptor
+00:02.411  blend            | Read blend: "/tmp/claude-0/s/175075497205/scratchpad/kit/biped_build/full_raptor/animal.blend"
+
+2,232 things in the old file, 2,232 in the new one
+THE SAME FILE CONTENT
+== blend /tmp/claude-0/s/175075497205/scratchpad/verify/rebuilds/last-stegosaurus_stenops/tree/build/stegosaurus_stenops /tmp/claude-0/s/175075497205/scratchpad/kit/biped_build/full_stego
+00:04.028  blend            | Read blend: "/tmp/claude-0/s/175075497205/scratchpad/kit/biped_build/full_stego/animal.blend"
+
+13,398 things in the old file, 13,398 in the new one
+THE SAME FILE CONTENT
+== blend /tmp/claude-0/s/175075497205/scratchpad/verify/rebuilds/trike_2/tree/build/triceratops_horridus /tmp/claude-0/s/175075497205/scratchpad/kit/biped_build/full_trike
+00:03.879  blend            | Read blend: "/tmp/claude-0/s/175075497205/scratchpad/kit/biped_build/full_trike/animal.blend"
+
+15,494 things in the old file, 15,494 in the new one
+THE SAME FILE CONTENT
+FINISHED

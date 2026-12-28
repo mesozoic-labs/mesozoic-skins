@@ -1,0 +1,2 @@
+/tmp/claude-0/s/175075497205/scratchpad/labs/allo/body/base/tree/environments hold {'reset_noise_scale': 0.02}
+  stays up 17/20; reward 2740.78 +- 613.61 (min 902.7, max 2990.6); shortest episode 343 steps; largest tilt 0.4127 rad; 6.9 s

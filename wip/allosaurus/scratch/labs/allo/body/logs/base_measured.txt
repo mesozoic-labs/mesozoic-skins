@@ -1,0 +1,280 @@
+279 quantities
+joint_l_hip_pitch                  [0.0, 0.25, 1.8995]                                                                                              m
+joint_r_hip_pitch                  [0.0, -0.25, 1.8995]                                                                                             m
+joint_l_knee                       [0.3, 0.235, 1.0645]                                                                                             m
+joint_r_knee                       [0.3, -0.235, 1.0645]                                                                                            m
+joint_l_ankle                      [-0.04, 0.2, 0.4045]                                                                                             m
+joint_r_ankle                      [-0.04, -0.2, 0.4045]                                                                                            m
+joint_l_mtp                        [0.075, 0.19, 0.0445]                                                                                            m
+joint_r_mtp                        [0.075, -0.19, 0.0445]                                                                                           m
+joint_tail_base                    [-0.52, 0.0, 2.0495]                                                                                             m
+joint_tail_distal                  [-2.05, 0.0, 1.9145]                                                                                             m
+frame_neck_base                    [1.2, 0.0, 2.1095]                                                                                               m
+frame_head                         [2.02, 0.0, 2.5295]                                                                                              m
+hip_knee                           0.88738                                                                                                          m
+knee_ankle                         0.74325                                                                                                          m
+ankle_mtp                          0.37805                                                                                                          m
+hip_knee_side                      0.88726                                                                                                          m
+knee_ankle_side                    0.74243                                                                                                          m
+ankle_mtp_side                     0.37792                                                                                                          m
+leg_sum                            2.00869                                                                                                          m
+hip_knee_over_femur                1.00839                                                                                                          1
+knee_ankle_over_tibia              1.01815                                                                                                          1
+ankle_mtp_over_mt3                 1.00814                                                                                                          1
+tibia_over_femur                   0.83758                                                                                                          1
+metatarsus_over_femur              0.42603                                                                                                          1
+width_hip_pitch                    0.5                                                                                                              m
+width_knee                         0.47                                                                                                             m
+width_ankle                        0.4                                                                                                              m
+width_mtp                          0.38                                                                                                             m
+hips_to_tail_joint                 0.5412                                                                                                           m
+tail_joint_1_to_2                  1.53594                                                                                                          m
+hips_to_neck_base                  1.21824                                                                                                          m
+hips_to_neck_base_x                1.2                                                                                                              m
+neck_chord                         0.9213                                                                                                           m
+neck_chord_angle                   27.1213                                                                                                          deg
+angle_thigh_from_vertical          19.76242                                                                                                         deg
+angle_thigh_inward                 1.02915                                                                                                          deg
+angle_shank_from_vertical          -27.25533                                                                                                        deg
+angle_shank_inward                 3.03557                                                                                                          deg
+angle_metatarsus_from_vertical     17.71579                                                                                                         deg
+angle_metatarsus_inward            1.59114                                                                                                          deg
+angle_knee_inside                  132.98225                                                                                                        deg
+angle_ankle_inside                 135.02888                                                                                                        deg
+angle_toes                         0.0                                                                                                              deg
+hip_height_over_leg_sum            0.94564                                                                                                          1
+height_hip                         1.8995                                                                                                           m
+height_knee                        1.0645                                                                                                           m
+height_ankle                       0.4045                                                                                                           m
+height_mtp                         0.0445                                                                                                           m
+height_back_over_hips              2.51092                                                                                                          m
+height_back_max                    2.5135                                                                                                           m
+height_belly_min                   1.3855                                                                                                           m
+height_head_top                    2.83015                                                                                                          m
+height_eye                         2.6145                                                                                                           m
+height_head_site                   2.5545                                                                                                           m
+height_snout_skin                  2.506                                                                                                            m
+height_tail_tip                    1.9465                                                                                                           m
+height_lowest_skin                 -0.0005                                                                                                          m
+total_length                       7.274                                                                                                            m
+x_snout                            2.874                                                                                                            m
+x_tail_tip                         -4.4                                                                                                             m
+total_height                       2.83015                                                                                                          m
+total_width                        0.97998                                                                                                          m
+tail_length_from_hips              4.4                                                                                                              m
+tail_length_from_joint             3.88                                                                                                             m
+tail_length_along_curve            3.88867                                                                                                          m
+tail_share_of_length               0.53341                                                                                                          1
+hip_height_over_length             0.26114                                                                                                          1
+head_length_to_neck_joint          0.854                                                                                                            m
+head_length_marker                 0.84037                                                                                                          m
+x_head_swelling_begins             1.92                                                                                                             m
+head_length_visible                0.954                                                                                                            m
+x_ear                              1.988                                                                                                            m
+head_length_to_ear                 0.886                                                                                                            m
+snout_to_eye                       0.767                                                                                                            m
+snout_to_nostril                   0.138                                                                                                            m
+eye_width_height                   [0.044, 0.038]                                                                                                   m
+eyes_apart                         0.372                                                                                                            m
+head_height_1                      0.22651                                                                                                          m
+head_width_1                       0.15544                                                                                                          m
+head_height_2                      0.29924                                                                                                          m
+head_width_2                       0.22048                                                                                                          m
+head_height_3                      0.36853                                                                                                          m
+head_width_3                       0.23842                                                                                                          m
+head_height_4                      0.51593                                                                                                          m
+head_width_4                       0.32854                                                                                                          m
+head_height_5                      0.44693                                                                                                          m
+head_width_5                       0.38091                                                                                                          m
+head_height_max                    0.51865                                                                                                          m
+head_width_max                     0.38216                                                                                                          m
+mouth_line_length                  0.832                                                                                                            m
+mouth_line_height                  [2.4225, 2.4845]                                                                                                 m
+neck_curve_points                  [[1.2, 1.97177], [1.3025, 2.01875], [1.405, 2.08566], [1.5075, 2.1742], [1.61, 2.27445], [1.7125, 2.36398], [1   m
+neck_length_along_curve            1.00492                                                                                                          m
+neck_bow                           [-0.02394, 0.04337]                                                                                              m
+neck_slope                         [19.6817, 44.73838, 4.30322]                                                                                     deg
+neck_base_height_width             [0.81115, 0.57985]                                                                                               m
+neck_middle_height_width           [0.54718, 0.38836]                                                                                               m
+neck_behind_head_height_width      [0.413, 0.294]                                                                                                   m
+station_-4.38                      [1.95425, 1.9375, 0.007]                                                                                         m
+station_-4.20                      [1.9665, 1.91, 0.025]                                                                                            m
+station_-4.00                      [1.972, 1.886, 0.038]                                                                                            m
+station_-3.75                      [1.97667, 1.85961, 0.05031]                                                                                      m
+station_-3.50                      [1.98083, 1.83739, 0.05794]                                                                                      m
+station_-3.25                      [1.98375, 1.81975, 0.066]                                                                                        m
+station_-3.00                      [1.98728, 1.80617, 0.07478]                                                                                      m
+station_-2.75                      [1.99839, 1.79783, 0.08589]                                                                                      m
+station_-2.50                      [2.0175, 1.7925, 0.098]                                                                                          m
+station_-2.25                      [2.04181, 1.78687, 0.11269]                                                                                      m
+station_-2.05                      [2.07175, 1.78075, 0.13008]                                                                                      m
+station_-1.80                      [2.10507, 1.77614, 0.15514]                                                                                      m
+station_-1.60                      [2.1215, 1.7675, 0.177]                                                                                          m
+station_-1.40                      [2.1502, 1.76663, 0.2083]                                                                                        m
+station_-1.20                      [2.17858, 1.7665, 0.23354]                                                                                       m
+station_-1.00                      [2.22887, 1.76171, 0.26116]                                                                                      m
+station_-0.80                      [2.29982, 1.75582, 0.29137]                                                                                      m
+station_-0.65                      [2.35064, 1.74021, 0.32043]                                                                                      m
+station_-0.52                      [2.404, 1.7102, 0.3524]                                                                                          m
+station_-0.40                      [2.44742, 1.66012, 0.39054]                                                                                      m
+station_-0.25                      [2.48793, 1.596, 0.43179]                                                                                        m
+station_-0.10                      [2.50724, 1.54345, 0.45658]                                                                                      m
+station_+0.00                      [2.51092, 1.50818, 0.46447]                                                                                      m
+station_+0.15                      [2.50332, 1.4595, 0.47145]                                                                                       m
+station_+0.30                      [2.48385, 1.41627, 0.47342]                                                                                      m
+station_+0.45                      [2.45904, 1.39781, 0.46477]                                                                                      m
+station_+0.60                      [2.4356, 1.38574, 0.45138]                                                                                       m
+station_+0.75                      [2.41488, 1.38645, 0.42852]                                                                                      m
+station_+0.90                      [2.40028, 1.41606, 0.392]                                                                                        m
+station_+1.00                      [2.39163, 1.4485, 0.35988]                                                                                       m
+station_+1.10                      [2.3835, 1.4885, 0.323]                                                                                          m
+station_+1.20                      [2.37735, 1.56619, 0.28992]                                                                                      m
+station_+1.30                      [2.38186, 1.65314, 0.25964]                                                                                      m
+station_+1.40                      [2.4095, 1.75441, 0.23436]                                                                                       m
+station_+1.50                      [2.4615, 1.8725, 0.2135]                                                                                         m
+station_+1.60                      [2.53895, 1.99014, 0.19582]                                                                                      m
+station_+1.70                      [2.61565, 2.09327, 0.18292]                                                                                      m
+station_+1.80                      [2.66912, 2.19, 0.17362]                                                                                         m
+station_+1.90                      [2.6999, 2.2769, 0.151]                                                                                          m
+station_+2.02                      [2.74022, 2.3119, 0.17803]                                                                                       m
+station_+2.15                      [2.77516, 2.3005, 0.18341]                                                                                       m
+station_+2.30                      [2.78176, 2.32524, 0.14601]                                                                                      m
+station_+2.45                      [2.7018, 2.3345, 0.11898]                                                                                        m
+station_+2.60                      [2.665, 2.34987, 0.11041]                                                                                        m
+station_+2.75                      [2.64417, 2.36917, 0.107]                                                                                        m
+station_+2.86                      [2.59532, 2.41524, 0.05241]                                                                                      m
+trunk_depth_max                    1.06758                                                                                                          m
+trunk_width_max                    0.94685                                                                                                          m
+leg_thigh_thickness                [0.45003, 0.31899]                                                                                               m
+leg_knee_thickness                 [0.24552, 0.18243]                                                                                               m
+leg_shank_calf_thickness           [0.24698, 0.20924]                                                                                               m
+leg_shank_thickness                [0.19476, 0.16146]                                                                                               m
+leg_shank_low_thickness            [0.11001, 0.09743]                                                                                               m
+leg_metatarsus_thickness           [0.08425, 0.08183]                                                                                               m
+legs_outer_width                   0.97998                                                                                                          m
+thighs_gap                         0.24801                                                                                                          m
+toe_ii_length_contact              0.26215                                                                                                          m
+toe_ii_length_skin                 0.32272                                                                                                          m
+toe_ii_direction_skin              -27.89727                                                                                                        deg
+toe_ii_direction_contact           -31.25509                                                                                                        deg
+toe_iii_length_contact             0.295                                                                                                            m
+toe_iii_length_skin                0.357                                                                                                            m
+toe_iii_direction_skin             0.0                                                                                                              deg
+toe_iii_direction_contact          0.0                                                                                                              deg
+toe_iv_length_contact              0.24742                                                                                                          m
+toe_iv_length_skin                 0.30736                                                                                                          m
+toe_iv_direction_skin              29.77788                                                                                                         deg
+toe_iv_direction_contact           32.51751                                                                                                         deg
+toe_spread_ii_iv_skin              57.67515                                                                                                         deg
+toe_spread_ii_iv_contact           63.7726                                                                                                          deg
+foot_length_skin                   0.42644                                                                                                          m
+foot_width_skin                    0.32373                                                                                                          m
+foot_length_contact                0.394                                                                                                            m
+foot_width_contact                 0.341                                                                                                            m
+foot_contact_x_range               [0.007, 0.401]                                                                                                   m
+feet_outer_width                   0.70274                                                                                                          m
+feet_inner_gap                     0.05528                                                                                                          m
+claw_toe_ii                        [0.07976, 0.08433, 0.042]                                                                                        m
+claw_toe_iii                       [0.07762, 0.08225, 0.042]                                                                                        m
+claw_toe_iv                        [0.07973, 0.0843, 0.042]                                                                                         m
+claw_toe_i                         [0.05917, 0.06142]                                                                                               m
+hallux_height                      0.11041                                                                                                          m
+hallux_length                      0.16975                                                                                                          m
+arm_shoulder                       [1.1, 0.185, 2.0445]                                                                                             m
+arm_elbow                          [1.013, 0.381, 1.5645]                                                                                           m
+arm_wrist                          [1.217, 0.332, 1.3585]                                                                                           m
+arm_upper_length                   0.52572                                                                                                          m
+arm_forearm_length                 0.29403                                                                                                          m
+arm_elbow_angle                    117.56349                                                                                                        deg
+hips_to_shoulder                   [1.1, 0.145]                                                                                                     m
+shoulders_apart                    0.37                                                                                                             m
+arm_upper_thickness                [0.172, 0.196]                                                                                                   m
+hand_palm_length                   0.08776                                                                                                          m
+finger_1_length                    0.15257                                                                                                          m
+claw_finger_1                      [0.06845, 0.07863]                                                                                               m
+finger_2_length                    0.18108                                                                                                          m
+claw_finger_2                      [0.08385, 0.09265]                                                                                               m
+finger_3_length                    0.14776                                                                                                          m
+claw_finger_3                      [0.06581, 0.07626]                                                                                               m
+hand_length                        0.23847                                                                                                          m
+arm_length                         1.05822                                                                                                          m
+hand_lowest                        1.13809                                                                                                          m
+limit_hip_roll                     [-21.7724, 21.7724]                                                                                              deg
+limit_hip_pitch                    [-43.54479, 43.54479]                                                                                            deg
+limit_knee                         [-31.51268, 61.87944]                                                                                            deg
+limit_ankle                        [-63.02536, 34.37747]                                                                                            deg
+limit_mtp                          [-54.43099, 54.43099]                                                                                            deg
+range_thigh_from_vertical          [-23.78237, 63.30721]                                                                                            deg
+range_knee_inside                  [71.10281, 164.49493]                                                                                            deg
+range_ankle_inside                 [72.00352, 169.40635]                                                                                            deg
+limit_tail_base_yaw                [-9.16732, 9.16732]                                                                                              deg
+spring_tail_base_yaw               [9600.0, 490.0, 4.0]                                                                                             mixed
+limit_tail_distal_yaw              [-14.32394, 14.32394]                                                                                            deg
+spring_tail_distal_yaw             [2500.0, 175.0, 1.1]                                                                                             mixed
+servo_hip_roll                     [95000.0, 6390.0, 9500.0]                                                                                        mixed
+servo_hip_roll_inertia             107.4318                                                                                                         kg m2
+servo_hip_roll_passive             [110.0, 2.4]                                                                                                     mixed
+servo_hip_roll_hold                [445.91385, 0.04694]                                                                                             N m, 1
+servo_hip_pitch                    [125000.0, 7510.0, 12500.0]                                                                                      mixed
+servo_hip_pitch_inertia            112.81855                                                                                                        kg m2
+servo_hip_pitch_passive            [100.0, 3.5]                                                                                                     mixed
+servo_hip_pitch_hold               [995.3225, 0.07963]                                                                                              N m, 1
+servo_knee                         [110000.0, 2970.0, 11000.0]                                                                                      mixed
+servo_knee_inertia                 19.99944                                                                                                         kg m2
+servo_knee_passive                 [80.0, 2.5]                                                                                                      mixed
+servo_knee_hold                    [-898.1643, -0.08165]                                                                                            N m, 1
+servo_ankle                        [85000.0, 964.0, 8500.0]                                                                                         mixed
+servo_ankle_inertia                2.73201                                                                                                          kg m2
+servo_ankle_passive                [48.0, 1.3]                                                                                                      mixed
+servo_ankle_hold                   [1481.9835, 0.17435]                                                                                             N m, 1
+servo_mtp                          [40000.0, 313.0, 4000.0]                                                                                         mixed
+servo_mtp_inertia                  0.6132                                                                                                           kg m2
+servo_mtp_passive                  [18.0, 0.48]                                                                                                     mixed
+servo_mtp_hold                     [656.236, 0.16406]                                                                                               N m, 1
+mass_pelvis                        621.0                                                                                                            kg
+mass_neck                          104.0                                                                                                            kg
+mass_head                          61.0                                                                                                             kg
+mass_tail_base                     233.0                                                                                                            kg
+mass_tail_distal                   88.0                                                                                                             kg
+mass_l_thigh                       139.0                                                                                                            kg
+mass_l_shin                        35.0                                                                                                             kg
+mass_l_metatarsus                  8.0                                                                                                              kg
+mass_l_foot                        5.6                                                                                                              kg
+mass_total                         1482.2                                                                                                           kg
+mass_leg                           [187.6, 0.25314]                                                                                                 kg, 1
+mass_tail                          [321.0, 0.21657]                                                                                                 kg, 1
+mass_head_neck                     [165.0, 0.11132]                                                                                                 kg, 1
+com                                [0.16602, 0.0, 1.83837]                                                                                          m
+com_from_hips                      [0.16602, -0.06113]                                                                                              m
+com_ahead_of_toe_base              0.09102                                                                                                          m
+mgh                                26730.64803                                                                                                      N m/rad
+weight                             14540.382                                                                                                        N
+com_pelvis                         [0.64, 0.0, 1.9245]                                                                                              m
+com_neck                           [1.64, 0.0, 2.2895]                                                                                              m
+com_head                           [2.38, 0.0, 2.5425]                                                                                              m
+com_tail_base                      [-1.14, 0.0, 1.9745]                                                                                             m
+com_tail_distal                    [-2.78, 0.0, 1.8495]                                                                                             m
+com_l_thigh                        [0.106, 0.27, 1.6295]                                                                                            m
+com_l_shin                         [0.165, 0.221, 0.8045]                                                                                           m
+com_l_metatarsus                   [0.011, 0.195, 0.2475]                                                                                           m
+com_l_foot                         [0.175, 0.19, 0.0385]                                                                                            m
+volume_axial                       1.6292                                                                                                           m3
+volume_all                         1.8039                                                                                                           m3
+density_implied                    821.6                                                                                                            kg/m3
+volume_tail_distal                 [0.0476, 1849.1476]                                                                                              m3, kg/m3
+volume_tail_base                   [0.2471, 942.929]                                                                                                m3, kg/m3
+volume_trunk                       [1.1113, 558.8011]                                                                                               m3, kg/m3
+volume_neck                        [0.1525, 682.1709]                                                                                               m3, kg/m3
+volume_head                        [0.0707, 862.4181]                                                                                               m3, kg/m3
+colliding_shapes                   ['thorax_collision', 'pelvic_collision', 'head_collision', 'tail_collision', 'tail_distal_collision', 'l_thigh   names
+weight_bearing_shapes              ['l_pad', 'l_pad_d2', 'l_pad_d3', 'l_pad_d4', 'r_pad', 'r_pad_d2', 'r_pad_d3', 'r_pad_d4']                       names
+drawn_only_shapes                  ['l_eyelid', 'l_eye', 'l_pupil', 'l_naris', 'l_ear', 'r_eyelid', 'r_eye', 'r_pupil', 'r_naris', 'r_ear', 'l_pl   names
+contact_shape_sizes                [['thorax_collision', 'ellipsoid', [0.49, 0.0, 1.9595], [1.05, 0.34, 0.43]], ['pelvic_collision', 'ellipsoid',   m
+contact_shape_floor_gap            0.0005                                                                                                           m
+settled_hip_height                 1.89896                                                                                                          m
+settled_pitch                      -0.2164                                                                                                          deg
+settled_joint_change               0.0722                                                                                                           deg
+settled_speed                      0.006205                                                                                                         m/s or rad/s
+settled_load_shares                [0.1069, 0.1371, 0.116, 0.14]                                                                                    1
+settled_load_total                 1.0                                                                                                              1
+settled_support_margin             [0.21031, 0.07091]                                                                                               m
