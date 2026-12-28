@@ -97,6 +97,8 @@ def _neck_and_trunk(last):
         x.append(x[-1] + np.interp(x[-1], BECOMES, (STEP, CLOSE)))
     x = np.array(x[:-1])
     top, bottom, half, widest = PchipInterpolator(rows[:, 0], rows[:, 1:])(x).T
+    at, beside, below = np.array(SPEC["stations"]["under_the_muscles"], float).T
+    half, bottom = half - np.interp(x, at, beside), bottom + np.interp(x, at, below)
     # Each place round a cut has the same share of the way as on the last cut of the head.
     marks = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(last[:, 1:], axis=0), axis=1))])
     marks /= marks[-1]

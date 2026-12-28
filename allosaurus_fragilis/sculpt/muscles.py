@@ -45,7 +45,8 @@ def _muscle(f, bare, c, lines):
     top = gaussian_filter1d(top, 1.5, mode="nearest")
     share = (ACROSS + 1) / 2
     edges = side_a[:, None] * (1 - share) + side_b[:, None] * share
-    full = 1 - np.abs(ACROSS) ** c["flat"]
+    # With 1 a muscle rises from its edge like an arch, with 2 so slowly that no edge shows.
+    full = (1 - np.abs(ACROSS) ** c["flat"]) ** np.where(ACROSS < 0, *c["slow"])
     high = edges + (top[:, None] - (side_a + side_b)[:, None] / 2) * full
     deep = c["edge"] + (thick[:, None] - c["edge"]) * full
     grid = a[:, None] + share[:, None] * (b - a)[:, None] + (high - deep / 2)[..., None] * out

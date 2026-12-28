@@ -1,0 +1,49 @@
+diff -ru a/tools/sculptkit/eyes.py b/tools/sculptkit/eyes.py
+--- a/tools/sculptkit/eyes.py	2026-12-28 18:01:25.025766082 +0000
++++ b/tools/sculptkit/eyes.py	2026-12-28 18:53:25.357714318 +0000
+@@ -15,8 +15,8 @@
+     eye looks. How deep the lids are cut follows size, which is 1 for a ball of 50 mm.
+ 
+     The edges of the lids are round, so less shows of the ball: 35 x 24 mm of one of 50 mm in an opening of 45 x 36.
+-    With a slant of 0 the front corner lies lower than the rear one by a tenth of the length. 6 makes them level. The eye
+-    has to look out about square to the skin of the head. At 45 degrees to it a pit stays open in the front corner.
++    With a slant of 0 the front corner lies lower than the rear one by a tenth of the length. 6 makes them level. The
++    eye has to look out about square to the skin of the head. At 45 degrees to it a pit stays open in the front corner.
+     """
+ 
+     def __init__(self, c):
+diff -ru a/tools/sculptkit/walk.py b/tools/sculptkit/walk.py
+--- a/tools/sculptkit/walk.py	2026-12-28 18:01:25.017088382 +0000
++++ b/tools/sculptkit/walk.py	2026-12-28 18:53:25.356906869 +0000
+@@ -25,9 +25,10 @@
+     lead: how far they may run ahead of it. Without this number a foot may be thrown forward and coast to its print.
+     soft: two numbers, by how many degrees a joint that carries the foot should at most change its step from one frame
+         to the next: within two frames of the landing, and within two of the take-off. Then the foot comes to rest
+-        before it lands. Without them it flies in fast and stops dead. A leg with little time in the air takes some
+-        more. Such joints have to fold as far as fold asks only once, just before the middle of the air: a knee that is
+-        held bent to the end cannot stretch in time.
++        before it lands. Without them one with little time in the air, as on two legs, flies in fast and stops dead.
++        Such a leg takes some more than these numbers. It passes closer by the other one, so give more outward. These
++        joints have to fold as far as fold asks only once, just before the middle of the air, and no farther than they
++        can: a knee that is held bent to the end cannot stretch in time.
+     outward: how far that line bends outward, for a foot that has to pass close by the other leg. It may be left out.
+     blade: how far the shoulder blade swings to each side, for fore only.
+ body: hip, shoulder: the mean height of these joints. bob: half the way that each of them rises and falls in a step.
+@@ -433,7 +434,7 @@
+     def swing(self, foot, q):
+         """Carry a leg through the air: the softest motion of its joints that goes on from the ground and comes back to
+         it, while the sole stays above an arch and some joints fold at least so far. The toes stay near the line between
+-        two prints, and they keep up with a course that ends at rest. Else the foot would fly in fast and stop dead."""
++        two prints, and they keep up with a course that ends at rest. With soft the joints end their way at rest too."""
+         side, kind = foot.split("_")
+         m, d, down, c, uneven = self.model, self.data, self.courses[foot][3], self.c[kind], self.c["uneven"]
+         leg = self.legs[kind]
+@@ -454,7 +455,7 @@
+             for name, fold in c["fold"].items():  # A knee folds to angles above 0, an elbow to angles below 0.
+                 i, way = names.index(name), np.sign(fold)
+                 if "soft" in c and name in leg.joints:
+-                    (least if fold > 0 else most)[frames // 2 - 1, i] = np.deg2rad(fold)
++                    (least if fold > 0 else most)[frames // 2 - 1, i] = np.clip(np.deg2rad(fold), low[i], high[i])
+                     continue
+                 # A toe is still bent the other way when it leaves the ground. It has half of the time to get over that.
+                 leaves, lands = (way * min(way * x, 0) for x in q[window[[2, -3]], columns[i]])

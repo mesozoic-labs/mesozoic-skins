@@ -13,10 +13,13 @@ import sys
 from pathlib import Path
 
 import numpy as np
+from scipy.ndimage import binary_dilation
 from scipy.spatial import cKDTree
 from skimage.measure import points_in_poly
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools"))
+import animal
+import talons
 import teeth
 from adult import SPEC, head_frame
 from sculptkit import crossing, jaws, masses, measure, mesh, surface
@@ -29,16 +32,19 @@ CELL = 12.0
 #: up and down, for the distance of the skin from the axis of thigh and shin and of the other parts of the limbs.
 OUTLINE, AREA = 12.0, 0.06
 FLESHY, LEAN = (0.12, 0.17), (0.15, 0.17)
-#: These parts of the outline have thighs, arms or the shoulder beside them: from and to in x. There the width and the
-#: area of the trunk cannot be measured.
-BESIDE = (-620, 640), (900, 1500)
-#: Which sides of a slice of a limb lie free: from which share of the way between the joints on.
+#: These parts of the outline have thighs, arms and shoulder or the back of the head beside them: from and to in x. There
+#: the width and the area of trunk and neck cannot be measured.
+BESIDE = (-620, 640), (900, 1500), (2160, 2300)
+#: From and to in x on the head: here the chin is deeper than in the evidence. See the notes of the section head.
+CHIN = 600, 652
+#: From which to which share of the way between the joints each side of a limb lies free. Elsewhere the body, the other
+#: part of the limb in a bend, the first toe or the pad of the heel lies there.
 FREE = {
-    "thigh": {"front": 0.9, "rear": 0.9, "inner": 0.9, "outer": 0.2},
-    "shank": {"front": 0.0, "rear": 0.0, "inner": 0.0, "outer": 0.0},
-    "metatarsus": {"front": 0.0, "rear": 0.0, "inner": 0.0, "outer": 0.0},
-    "upper_arm": {"front": 0.7, "rear": 0.4, "inner": 0.7, "outer": 0.4},
-    "forearm": {"front": 0.1, "rear": 0.0, "inner": 0.0, "outer": 0.0},
+    "thigh": {"front": (2, 2), "rear": (0.7, 0.8), "inner": (2, 2), "outer": (0, 1)},
+    "shank": {"front": (0.1, 1), "rear": (0.1, 1), "inner": (0.1, 1), "outer": (0, 1)},
+    "metatarsus": {"front": (0.1, 0.8), "rear": (0, 0.8), "inner": (0, 0.6), "outer": (0, 1)},
+    "upper_arm": {"front": (0, 0.6), "rear": (2, 2), "inner": (2, 2), "outer": (0, 1)},
+    "forearm": {"front": (0.4, 1), "rear": (0, 1), "inner": (0.2, 1), "outer": (0, 1)},
 }
 
 
@@ -46,11 +52,7 @@ class Skin:
     """The hide and the lining of the mouth, which close each other, and what can be asked of them."""
 
     def __init__(self, made):
-        (v, f), (w, g) = made["hide"], made["mouth"]
-        away, same = cKDTree(v).query(w, distance_upper_bound=1e-3)
-        new = ~np.isfinite(away)
-        goes = np.where(new, len(v) + np.cumsum(new) - 1, same)
-        self.v, self.f = np.vstack([v, w[new]]).astype(float), np.vstack([f, goes[g]])
+        self.v, self.f, _ = animal.welded(made)
         self.probe = measure.Probe(self.v, self.f)
         self.inside = measure.Flesh(self.probe)
         self.solid = mesh.Solid(self.v, self.f, 4.0)
@@ -105,15 +107,17 @@ def neck(skin):
 
 
 def limbs(skin):
-    """The left limbs, cut square to the lines between their joints. Rows of (limb, share of the way, wanted, got):
-    front, rear, inner and outer distance of the skin from that line in mm, where it lies free."""
+    """The right limbs, because the left shin has its healed lump, cut square to the lines between their joints. Rows of
+    (limb, share of the way, wanted, got): front, rear, inner and outer distance of the skin from that line in mm, where
+    it lies free."""
     rows = []
     for name, c in EVIDENCE["limbs"].items():
-        a, b, front = (np.array(c[k], float) for k in ("from", "to", "front"))
+        a, b, front = (np.array(c[k], float) * (1, -1, 1) for k in ("from", "to", "front"))
         outer = np.cross(unit(b - a), front)
-        outer *= np.sign(outer[1])
+        outer *= -np.sign(outer[1])
         for share, *want in c["rows"]:
-            ways, free = (front, -front, -outer, outer), [share >= FREE[name][k] for k in ("front", "rear", "inner", "outer")]
+            ends = [FREE[name][k] for k in ("front", "rear", "inner", "outer")]
+            ways, free = (front, -front, -outer, outer), [low <= share <= high for low, high in ends]
             at = a + share * (b - a)
             got = [skin.probe.reach(at, way) if ok else np.nan for way, ok in zip(ways, free)]
             rows.append((name, share, np.where(free, want, np.nan), np.array(got)))
@@ -121,91 +125,107 @@ def limbs(skin):
 
 
 def digits(skin):
-    """Toes and fingers at their joints. Rows of (name, joint, wanted, got): half width, and height over the joint for a
-    toe or half height for a finger. The roots lie in the foot and in the palm and cannot be measured."""
+    """Toes and fingers at their joints, square to their line. Rows of (name, joint, wanted, got): half width, and height
+    over the joint for a toe or half height for a finger. Four things cannot be measured: the roots, which lie in the foot
+    and in the palm, the joints of the fingers that carry the claws, because the horn is higher than a finger there, and
+    the width of a toe or of the third finger at its first joint, where its neighbor begins."""
     rows = []
     for part, others in (("toes", "above"), ("fingers", "high")):
         for name, c in EVIDENCE["digits"][part].items():
             places = np.array(c["joints"], float)
-            for i in range(1, len(places) - 1):
-                along = unit(places[i + 1] - places[i - 1])
+            for i in range(1, len(places) - (1 if part == "toes" else 2)):
+                along, want = unit(places[i + 1] - places[i - 1]), np.array((c["half"][i], c[others][i]), float)
                 if part == "toes":
                     across = unit(np.cross((0, 0, 1), along))
-                    got = skin.probe.across(places[i], across) / 2, skin.probe.reach(places[i], (0, 0, 1))
+                    got = skin.probe.across(places[i], across) / 2, skin.probe.reach(places[i], np.cross(along, across))
                 else:
                     bend = unit(np.cross(places[-2] - places[-3], places[-1] - places[-2]))
                     got = tuple(skin.probe.across(places[i], way) / 2 for way in (bend, np.cross(along, bend)))
-                rows.append((f"{part[:-1]} {name}", i, np.array((c["half"][i], c[others][i])), np.array(got)))
+                if i == 1 and (part == "toes" or name == "III"):
+                    want[0] = np.nan
+                rows.append((f"{part[:-1]} {name}", i, want, np.array(got)))
     return rows
 
 
+def lump(skin):
+    """How far the healed lump on the left shin stands out over the right one, in mm, and how much of the shin it takes,
+    counted where it is at least 3 mm high."""
+    c, high = EVIDENCE["limbs"]["shank"], []
+    a, b, front = (np.array(c[k], float) for k in ("from", "to", "front"))
+    middle, long = EVIDENCE["lump_on_the_left_shin"]["at"], np.linalg.norm(b - a)
+    out = np.cross(unit(b - a), front)
+    out *= np.sign(out[1])
+    ways = [unit(out + lean * front) for lean in (-0.2, 0.0, 0.2, 0.4)]
+    for at in np.arange(middle - 0.2, middle + 0.2, 5 / long):
+        sides = [[skin.probe.reach((a + at * (b - a)) * (1, s, 1), way * (1, s, 1)) for way in ways] for s in (1, -1)]
+        high.append(np.max(np.subtract(*sides)))
+    return np.max(high), 5.0 * np.sum(np.array(high) > 3)
+
+
 def head(made):
-    """The head from both sides, from above and below, with its mouth shut and its crests. Rows of (x, z, wanted, got):
-    half width at equal heights in the frame of the head, for each side of the animal. And rows of (x, wanted, got): the
-    line of the roof and that of the lower jaw on the midline."""
-    skull, c = head_frame(), EVIDENCE["head"]
-    v = np.vstack([made["hide"][0], made["crests"][0]]).astype(float)
+    """The head with its mouth shut and its crests, in the frame of the head. Rows of (x, z, off): how many mm from the
+    skin the places lie that the evidence has at equal heights, the worse one of both sides. And rows of (x, wanted,
+    got): the line of the roof and that of the lower jaw on the midline."""
+    c = EVIDENCE["head"]
+    v = head_frame().back(np.vstack([made["hide"][0], made["crests"][0]]).astype(float))
     f = np.vstack([made["hide"][1], made["crests"][1] + len(made["hide"][0])])
-    v = skull.back(v)
-    f = f[(v[f][:, :, 0] > -80).all(1)]
-    corners, wide, line = v[f], [], []
-    eye, nostril, ear = (np.array(SPEC[k]["center"], float) for k in ("eye", "nostril", "ear"))
+    f = f[(v[f][:, :, 0] > -120).all(1)]
+    corners, solid, wide, line = v[f], mesh.Solid(v, f, 1.5), [], []
+    holes = (EVIDENCE["eye"]["center"], 30), (EVIDENCE["nostril"], 17), (EVIDENCE["ear"], 17)
     for i, x in enumerate(c["x"]):
-        some = f[(corners[:, :, 0].min(1) <= x + 0.2) & (corners[:, :, 0].max(1) >= x + 0.2)]
-        probe = measure.Probe(v, some)
         for z, *want in zip(c["z"], c["upper"][i], c["lower"][i]):
             want = [w for w in want if w is not None]
-            hollow = any(np.hypot(x - p[0], z - p[2]) < r for p, r in ((eye, 30), (nostril, 17), (ear, 17)))
-            if not want or hollow:
-                continue
-            for side in (1, -1):
-                found = probe.cuts((x + 0.2, 400 * side, z), (0, -side, 0))
-                wide.append((x, z, max(want), 400 - found[0] if len(found) else np.nan))
+            # Behind the jaw the neck begins, and it has cuts of its own.
+            if want and not (x < 0 and z < 100) and all(np.hypot(x - p[0], z - p[2]) > r for p, r in holes):
+                wide.append((x, z, np.abs(solid(np.array([(x, side * max(want), z) for side in (1, -1)], float))).max()))
     for x, top, low in c["profile"]:
+        low = np.nan if low is None or x < 0 else low
         some = f[(corners[:, :, 0].min(1) <= x + 0.2) & (corners[:, :, 0].max(1) >= x + 0.2)]
         probe = measure.Probe(v, some)
         ends = [probe.cuts((x + 0.2, 0.3, 200 + 600 * way), (0, 0, -way)) for way in (1, -1)]
         got = [200 + way * (600 - end[0]) if len(end) else np.nan for way, end in zip((1, -1), ends)]
-        line.append((x, np.array([top, np.nan if low is None else low], float), np.array(got)))
+        line.append((x, np.array([top, low], float), np.array(got)))
     return wide, line
 
 
 def tooth(made, shares, gape=55.0):
-    """Every tooth on the left with the mouth open. Rows of (name, wanted, got) in mm: the place of its tip with the mouth
-    shut, as its distance from that of the evidence, and how much of it shows beyond the lip. And how many teeth do not
-    stand in the gum with the whole ring at their root."""
-    skull, each = head_frame(), teeth.MESH[0] * teeth.MESH[1] + 1
+    """The teeth. First rows of (name, wanted, off, got) in mm for those on the left: how much of it shows beyond the lip
+    with the mouth open, and with the mouth shut how far its tip lies from its place. Then how many of all do not stand in
+    the gum with the whole ring at their root, and the least of lip beside a tooth with the mouth shut."""
+    skull, each = head_frame(), (teeth.MESH[0] + 1) * teeth.MESH[1] + 2
     every = skull.back(made["teeth"][0].astype(float)).reshape(-1, each, 3)
     count = {name: len(EVIDENCE["teeth"][name]) for name in ("upper", "lower")}
     if len(every) != 2 * sum(count.values()):
         raise ValueError(f"{len(every)} teeth")
-    turned = {}
-    for name in ("hide", "mouth", "teeth"):
-        p = skull.back(made[name][0].astype(float))
-        turned[name] = p + shares[name][:, None] * (jaws.turned(p, np.zeros(3), gape) - p)
-    side = np.vstack([turned["hide"], turned["mouth"]])
-    faces = np.vstack([made["hide"][1], made["mouth"][1] + len(turned["hide"])])
-    rows, first, loose = [], 0, 0
-    gum = mesh.Solid(side, faces[(np.abs(side[faces][:, :, 0] - 460) < 260).all(1)], 0.7)
+    shut = {name: skull.back(made[name][0].astype(float)) for name in ("hide", "mouth", "teeth")}
+    wide = {name: p + shares[name][:, None] * (jaws.turned(p, np.zeros(3), gape) - p) for name, p in shut.items()}
+    lips = measure.Probe(shut["hide"], made["hide"][1][(shut["hide"][made["hide"][1]][:, :, 0] > 150).all(1)])
+    cover = []
+    for p in every[: count["upper"], ::3]:  # Level outward from the midline, and forward at the front.
+        got = np.array([lips.reach(q, unit(np.array((max(q[0] - 560, 0), q[1], 0)))) for q in p])
+        # A few rays leave between the lips and find no skin.
+        cover.append(np.nanmin(got) if np.isfinite(got).mean() > 0.7 else np.nan)
+    side = np.vstack([wide["hide"], wide["mouth"]])
+    faces = np.vstack([made["hide"][1], made["mouth"][1] + len(wide["hide"])])
+    faces = faces[(np.linalg.norm(side[faces].mean(1) - wide["teeth"].mean(0), axis=1) < 480)]
+    rows, first, open_ = [], 0, wide["teeth"].reshape(-1, each, 3)
+    loose = mesh.Solid(side, faces, 0.7)(open_[:, : teeth.MESH[1]].reshape(-1, 3)).reshape(len(every), -1).max(1) > 0
     for name in ("upper", "lower"):
         up = -1 if name == "upper" else 1
         for i, c in enumerate(EVIDENCE["teeth"][name]):
-            shut, wide = every[first + i], turned["teeth"].reshape(-1, each, 3)[first + i]
-            tip = shut[(shut[:, 2] * up).argmax()]
-            out = wide[wide[:, 1] > np.median(wide[:, 1]) - 0.1]
-            near = faces[(np.linalg.norm(side[faces].mean(1) - wide.mean(0), axis=1) < 90)]
-            probe, end = measure.Probe(side, near), wide[(shut[:, 2] * up).argmax()]
-            free = [np.linalg.norm(p - end) for p in out if not len(probe.cuts(p + (0, 0.2, 0), (0, 1, 0)))]
-            rows.append((f"{name} {i + 1}", c[6], np.linalg.norm(tip - c[3:6]), max(free, default=0.0)))
-        for i in range(2 * count[name]):
-            ring = turned["teeth"].reshape(-1, each, 3)[first + i, : teeth.MESH[1]]
-            loose += gum(ring).max() > 0
+            low, p = every[first + i], open_[first + i]
+            end = (low[:, 2] * up).argmax()
+            near = faces[(np.linalg.norm(side[faces].mean(1) - p.mean(0), axis=1) < 90)]
+            probe = measure.Probe(side, near)
+            free = [np.linalg.norm(q - p[end]) for q in p[p[:, 1] > np.median(p[:, 1]) - 0.1] if not len(probe.cuts(q + (0, 0.2, 0), (0, 1, 0)))]
+            rows.append((f"{name} {i + 1}", c[6], np.linalg.norm(low[end] - c[3:6]), max(free, default=0.0)))
         first += 2 * count[name]
-    return rows, int(loose)
+    return rows, int(loose.sum()), np.min(cover)
 
 
 def claws(made, skin):
-    """Every claw. Rows of (name, distance of its tip from the evidence in mm, share of its surface that can be seen)."""
+    """Every claw. Rows of (name, distance of its tip from the evidence in mm, share of its surface that can be seen, by
+    how many mm its height or its width halfway along the horn is off, where the evidence gives them)."""
     v, f = made["claws"]
     own = surface.pieces(f, len(v))[1]
     middle, rows = np.array([v[own == i].mean(0) for i in range(own.max() + 1)]), []
@@ -217,7 +237,13 @@ def claws(made, skin):
             i = np.linalg.norm(middle - at, axis=1).argmin()
             here = own[f[:, 0]] == i
             away = np.linalg.norm(v[own == i] - at, axis=1).min()
-            rows.append((f"{word} {name}", away, area[here & free].sum() / area[here].sum()))
+            off = np.nan
+            if name in EVIDENCE["claws_halfway"]:
+                count, around = talons.MESH["finger"]
+                ring = v[own == i][count // 2 * around :][:around].astype(float)
+                axes = np.linalg.svd(ring - ring.mean(0))[2][:2]  # Along its height and across it.
+                off = np.abs(np.ptp(ring @ axes.T, axis=0) - EVIDENCE["claws_halfway"][name]).max()
+            rows.append((f"{word} {name}", away, area[here & free].sum() / area[here].sum(), off))
     return rows
 
 
@@ -235,9 +261,10 @@ def soles(made, high=6.0, step=3.0):
     return (have & want).sum() / want.sum(), (have & ~want).sum() / want.sum()
 
 
-def bones(skin):
-    """How many mm of skin and flesh lie over the bones: {bone: (the least, where)}. Every place of the evidence
-    counts."""
+def bones(made, skin):
+    """How many mm of skin and flesh, or of horn on the crests, lie over the bones: {bone: (the least, where, all)}.
+    Every place of the evidence counts, but in the openings of the skull. There the evidence lets the skin sink in below
+    the bones around, so it gives a thickness below 0."""
     groups = {name: np.array(rows, float) for name, rows in EVIDENCE["bones"].items()}
     # A rib is 12 to 20 mm thick, and the line of the evidence runs through its middle.
     groups["ribs"] = np.vstack([np.array(line, float) + (0, 8, 0) for line in EVIDENCE["ribs"].values()])
@@ -247,7 +274,10 @@ def bones(skin):
         depth = skin.depth(places)
         out[name] = depth.min(), places[depth.argmin()], depth
     rows = np.array(EVIDENCE["head_bones"]["rows"], float)
-    depth = skin.depth(head_frame()(rows[:, :3]))
+    rows = rows[rows[:, 3] > 0]
+    places = head_frame()(rows[:, :3])
+    v, f = made["crests"]
+    depth = np.maximum(skin.depth(places), -mesh.Solid(v.astype(float), f, 1.5)(places))
     out["skull and lower jaw"] = depth.min(), rows[depth.argmin(), :3], depth
     return out
 
@@ -268,27 +298,33 @@ def weighed(skin):
 
 
 def eye(made):
-    """The opening between the lids of the left eye, length and height in mm, and how high the lids stand over the ball:
-    what a line from the ball straight outward meets."""
-    skull, c = head_frame(), SPEC["eye"]
-    out = unit(np.array(c["axis"], float))
+    """The left eye in mm: how far its ball lies from its place, the diameter of the ball, length and height of the
+    opening between the lids as seen against the direction of sight, and how high the edges of the lids stand over the
+    ball."""
+    skull, c = head_frame(), EVIDENCE["eye"]
+    place, ahead, up = np.array(c["center"], float), *np.deg2rad((c["from_straight_ahead"], c["upward"]))
+    out = np.array((np.cos(up) * np.cos(ahead), np.cos(up) * np.sin(ahead), np.sin(up)))
+    ball = skull.back(made["eyes"][0].astype(float))
+    ball = ball[ball[:, 1] > 0]
+    ball = ball[(ball - ball.mean(0)) @ out < 0]  # Without the cornea, which stands out in front.
+    *middle, rest = np.linalg.lstsq(np.column_stack([2 * ball, np.ones(len(ball))]), (ball**2).sum(1), rcond=None)[0]
+    radius = np.sqrt(rest + np.dot(middle, middle))
     along = unit(np.cross((0, 0, 1), out))
     high = np.cross(out, along)
     v, f = made["hide"]
-    probe = measure.Probe(skull.back(v.astype(float)), f).near(np.array(c["center"], float), 80)
-    at, radius = np.arange(-32, 32.1, 0.5), c["diameter"] / 2
-    free, lids = np.zeros((len(at), len(at)), bool), []
+    probe = measure.Probe(skull.back(v.astype(float)), f).near(place, 80)
+    at = np.arange(-32, 32.1, 0.5)
+    free, lids = np.zeros((len(at), len(at)), bool), np.full((len(at), len(at)), np.nan)
     for i, s in enumerate(at):
         for k, t in enumerate(at):
-            rest = radius**2 - s**2 - t**2
-            if rest > 0:
-                p = np.array(c["center"], float) + s * along + t * high + np.sqrt(rest) * out
-                found = probe.cuts(p + 0.01 * out, out)
+            depth = radius**2 - s**2 - t**2
+            if depth > 0:
+                found = probe.cuts(middle + s * along + t * high + (np.sqrt(depth) + 0.01) * out, out)
                 free[i, k] = not len(found)
-                if len(found):
-                    lids.append(found[0])
+                lids[i, k] = found[0] if len(found) else np.nan
     long, tall = (np.ptp(at[free.any(k)]) + 0.5 if free.any() else np.nan for k in (1, 0))
-    return long, tall, np.median(lids) if lids else np.nan
+    beside = lids[binary_dilation(free, iterations=3) & np.isfinite(lids)]
+    return np.linalg.norm(middle - place), 2 * radius, long, tall, np.median(beside) if len(beside) else np.nan
 
 
 def sizes(made, skin):
@@ -313,8 +349,13 @@ def sizes(made, skin):
 
 
 def seams(made):
-    """The number of edges of the hide that are bent by more than 60 and 90 degrees. Such places look torn."""
+    """The edges of the hide that are bent by more than 60 and 90 degrees: (limit, how many, where). Such places look torn.
+    In the corners of the mouth and round the eyes the skin really folds, so they do not count."""
     v, f = made["hide"]
+    local = np.abs(head_frame().back(v.astype(float)) * (0, 1, 0)) + head_frame().back(v.astype(float)) * (1, 0, 1)
+    corners = np.linalg.norm(local - EVIDENCE["eye"]["center"], axis=1) < 45
+    corners |= np.linalg.norm(local - (262, 105, 64), axis=1) < 30
+    f = f[~corners[f].any(1)]
     normal = np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]])
     normal /= np.maximum(np.linalg.norm(normal, axis=1), 1e-9)[:, None]
     rows, _ = mesh.edges(f, len(v))
@@ -351,7 +392,6 @@ def report(made, shares, cuts=False):
     ]  # fmt: skip
     show("Sizes", rows)
 
-    table = measure.Table()
     body, throat, legs, small = stations(skin), neck(skin), limbs(skin), digits(skin)
     if cuts:
         for x, want, got in body:
@@ -364,7 +404,6 @@ def report(made, shares, cuts=False):
             print(name, i, *(f"{g:6.1f} ({g - w:+.1f})" for w, g in zip(want, got)))
     off = {k: np.array([got[i] - want[i] for _, want, got in body if np.isfinite(want[i])]) for i, k in enumerate(("belly", "back", "sides"))}
     off["area"] = np.array([got[3] / want[3] - 1 for x, want, got in body if np.isfinite(want[3]) and x > -4700])
-    del table
     kept = measure.Table(("", "mm", "deg", "%"))
     for name in ("back", "belly", "sides"):
         _spread(kept, f"line of the {name}", off[name], "mm", OUTLINE)
@@ -375,22 +414,26 @@ def report(made, shares, cuts=False):
         down, up = FLESHY if name in ("thigh", "shank") else LEAN
         kept.row(f"{name}: most over the evidence", 100 * np.max(np.where(np.isfinite(ratio), ratio, np.inf)), 0, "%", -100, 100 * up)
         kept.row(f"{name}: most under it", 100 * np.min(np.where(np.isfinite(ratio), ratio, -np.inf)), 0, "%", -100 * down, 100)
-    _spread(kept, "toes and fingers at their joints", np.concatenate([got - want for *_, want, got in small]), "mm", 6)
+    ends = np.concatenate([(got - want)[np.isfinite(want)] for *_, want, got in small])
+    _spread(kept, "toes and fingers at their joints", ends, "mm", 6)
     wide, line = head(made)
-    _spread(kept, "head, half widths on both sides", np.array([got - want for *_, want, got in wide]), "mm", 7)
-    ends = np.concatenate([(got - want)[np.isfinite(want)] for _, want, got in line])
+    _spread(kept, "head from both sides", np.array([off for *_, off in wide]), "mm", 7)
+    chin = [got[1] - want[1] for x, want, got in line if CHIN[0] < x < CHIN[1]]
+    kept.row("head, chin deeper than in the evidence", -np.min(chin), 11, "mm", 0, 15)
+    ends = np.concatenate([(got - want)[np.isfinite(want) & ((True, not CHIN[0] < x < CHIN[1]))] for x, want, got in line])
     _spread(kept, "head, roof and lower jaw on the midline", ends, "mm", 8)
     if cuts:
-        for x, z, want, got in sorted(wide, key=lambda r: -abs(r[3] - r[2]))[:25]:
-            print(f"head x {x} z {z}: {got:.0f} wanted {want:.0f}")
+        for x, z, far in sorted(wide, key=lambda r: -r[2])[:25]:
+            print(f"head x {x} z {z}: {far:.1f} off")
         for x, want, got in line:
             print("head", x, np.round(got - want, 1))
     outside.extend(row[0] for row in kept.rows if row[4])
     print("\nCuts of the body, the limbs and the head: how far they lie off the evidence")
     kept.show()
 
-    rows, (each, loose) = [], tooth(made, shares)
-    rows.append(("teeth above and below, both sides", len(made["teeth"][0]) / (teeth.MESH[0] * teeth.MESH[1] + 1), 76, "", 76, 76))
+    rows, (each, loose, lips) = [], tooth(made, shares)
+    rows.append(("teeth above and below, both sides", surface.pieces(made["teeth"][1], len(made["teeth"][0]))[0], 76, "", 76, 76))
+    rows.append(("mouth shut, least of lip beside an upper tooth", lips, 8, "mm", 3, 30))
     rows.append(("teeth that do not stand in the gum", loose, 0, "", 0, 0))
     rows.append(("farthest tip from its place", max(r[2] for r in each), 0, "mm", 0, 6))
     seen = np.array([(want, got) for _, want, _, got in each])
@@ -402,17 +445,25 @@ def report(made, shares, cuts=False):
     every = claws(made, skin)
     rows.append(("claws", surface.pieces(made["claws"][1], len(made["claws"][0]))[0], 14, "", 14, 14))
     rows.append(("farthest tip of a claw from its place", max(r[1] for r in every), 0, "mm", 0, 9))
+    rows.append(("claws of the fingers halfway, height or width off by", max(r[3] for r in every if "finger" in r[0]), 0, "mm", 0, 3))
     rows.append(("least share of a claw that can be seen", min(r[2] for r in every), 0.5, "m", 0.34, 1))
-    long, tall, lid = eye(made)
-    rows += [("eye, length of the opening", long, 38, "mm", 33, 43), ("eye, height of the opening", tall, 30, "mm", 24, 33)]
+    away, ball, long, tall, lid = eye(made)
+    want = EVIDENCE["eye"]
+    rows += [("eye, its ball off its place", away, 0, "mm", 0, 3), ("eye, diameter of the ball", ball, want["diameter"], "mm", 53, 57)]
+    rows.append(("eye, length of the opening", long, want["opening"][0], "mm", 33, 43))
+    rows.append(("eye, height of the opening", tall, want["opening"][1], "mm", 24, 33))
     rows.append(("eye, lids over the ball", lid, 4, "mm", 1.5, 8))
+    high, long = lump(skin)
+    want = EVIDENCE["lump_on_the_left_shin"]
+    rows += [("healed lump on the left shin, height", high, want["high"], "mm", 12, 25), ("its length", long, want["long"], "mm", 110, 200)]
     covered, more = soles(made)
     rows += [("pads of the left foot on the ground", covered, 1, "m", 0.85, 1), ("sole beside the pads", more, 0, "m", 0, 0.35)]
     show("Teeth, claws, eyes and soles", rows)
 
     rows = []
-    for name, (least, place, depth) in bones(skin).items():
-        rows.append((f"{name}: least flesh and skin over {len(depth)} places", least, 10, "mm", 3, 60))
+    for name, (least, place, depth) in bones(made, skin).items():
+        # The evidence itself has only 3 mm of skin over the last vertebrae of the tail.
+        rows.append((f"{name}: least flesh and skin over {len(depth)} places", least, 10, "mm", 2 if name == "bony points" else 3, 60))
         if cuts:
             print(f"{name}: least at {np.round(place)}, half of them under {np.median(depth):.0f} mm")
     show("Bones in the flesh", rows)

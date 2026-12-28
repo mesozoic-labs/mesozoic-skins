@@ -28,7 +28,7 @@ import muscles
 import talons
 import teeth
 from adult import SPEC, head_frame
-from sculptkit import jaws, mesh, parts, surface
+from sculptkit import crossing, jaws, mesh, parts, surface
 from sculptkit.field import Field
 
 #: The corners in mm of the space that the body may fill. What reaches farther would be missing: see mesh.fits().
@@ -47,19 +47,19 @@ HEAD_LOW_X = HIGH[0] - 16 * 56
 #: Parts of the body that need finer triangles than the trunk, on the left side: two corners and an edge length in mm.
 #: Where they overlap the last one counts.
 FINER = (
-    ((1500, 0, 1300), (3000, 400, 2400), 11.0),  # The neck.
-    ((940, 60, 1000), (1420, 480, 1480), 9.0),  # Upper arm and forearm.
-    ((-240, 0, 380), (520, 480, 1020), 10.0),  # Shank and heel.
-    ((-5100, 0, 1400), (-2400, 200, 1900), 12.0),
-    ((-5100, 0, 1400), (-4200, 200, 1900), 8.0),  # The thin end of the tail.
-    ((-240, 0, -10), (520, 480, 380), 7.0),  # Middle foot and toes.
-    ((1090, 0, 640), (1440, 400, 1080), 5.5),  # The hand.
+    ((1500, 0, 1300), (3000, 400, 2400), 13.0),  # The neck.
+    ((940, 60, 1000), (1420, 480, 1480), 10.0),  # Upper arm and forearm.
+    ((-240, 0, 380), (520, 480, 1020), 12.0),  # Shank and heel.
+    ((-5100, 0, 1400), (-2400, 200, 1900), 17.0),
+    ((-5100, 0, 1400), (-4200, 200, 1900), 11.0),  # The thin end of the tail.
+    ((-240, 0, -10), (520, 480, 380), 8.5),  # Middle foot and toes.
+    ((1090, 0, 640), (1440, 400, 1080), 6.5),  # The hand.
 )
 #: The smallest edge length in mm that a fold asks for.
-FINEST_FOLD = 2.4
+FINEST_FOLD = 2.8
 #: No edge of the hide is split below this length in mm for the sake of its shape. Size and error of the triangles that
 #: line the mouth.
-SHORTEST, LINING, ROUGH = 1.6, 4.5, 0.3
+SHORTEST, LINING, ROUGH = 1.8, 5.5, 0.25
 #: Boxes for previews, with a voxel size in mm that shows the forms there.
 REGIONS = {
     "head": ((2060, -240, 1680), (2956, 240, 2396), 4.0),
@@ -150,14 +150,14 @@ def _fine_places():
     skull, c = head_frame(), SPEC["eye"]
     lip = mouth.lip()
     made = [
-        ([c["center"]], 62, 3.4),
-        ([c["center"]], 38, 2.0),
-        ([SPEC["nostril"]["center"]], 24, 2.2),
-        ([SPEC["ear"]["center"]], 24, 2.8),
-        (lip, 9, 2.8),
-        (lip[-1:] - (8, 0, 0), 34, 3.2),  # The folds behind the corner of the mouth.
-        (finely(np.array(SPEC["nose_rims"]["line"], float)[:, :3]), 18, 3.8),
-        (finely(SPEC["crests"]["edge"]) @ [[1, 0, 0], [0, 0, 1]] * (1, 0, 0) + (0, 84, 296), 26, 4.0),
+        ([c["center"]], 66, 3.4),
+        ([c["center"]], 40, 1.8),
+        ([SPEC["nostril"]["center"]], 24, 2.5),
+        ([SPEC["ear"]["center"]], 24, 3.0),
+        (lip, 9, 3.2),
+        (lip[-1:] - (8, 0, 0), 34, 3.6),  # The folds behind the corner of the mouth.
+        (finely(np.array(SPEC["nose_rims"]["line"], float)[:, :3]), 18, 4.4),
+        ([(x, 84, 296) for x, _ in finely(SPEC["crests"]["edge"])], 26, 4.6),  # The skin at the foot of the crests.
     ]
     made = [(skull(np.array(places, float)), reach, size) for places, reach, size in made]
     return [(cKDTree(places), reach, size) for places, reach, size in made]
@@ -206,7 +206,7 @@ def spacing(points, creases):
     size = np.full(len(points), COARSE - 2)
     for low, high, edge in FINER:
         size[((left > low) & (left < high)).all(1)] = edge
-    size[head_frame().back(left)[:, 0] > -40] = 5.2
+    size[head_frame().back(left)[:, 0] > -40] = 6.4
     for tree, reach, edge in _fine_places():
         near = np.isfinite(tree.query(left, distance_upper_bound=reach)[0])
         size[near] = np.minimum(size[near], edge)
@@ -224,8 +224,8 @@ def tolerance(points):
     left = points * np.where(points[:, 1:2] < 0, (1, -1, 1), (1, 1, 1))
     size = np.full(len(points), 0.7)
     for low, high, edge in FINER:
-        size[((left > low) & (left < high)).all(1)] = 0.035 * edge
-    return np.where(head_frame().back(points)[:, 0] > -40, 0.16, size)
+        size[((left > low) & (left < high)).all(1)] = 0.04 * edge
+    return np.where(head_frame().back(points)[:, 0] > -40, 0.22, size)
 
 
 def skin(field, drawn, say, boxes=None):
@@ -251,11 +251,37 @@ def skin(field, drawn, say, boxes=None):
     )
 
 
+def welded(made):
+    """Hide and lining of the mouth as the one closed surface that they are together: its vertices and triangles, and
+    which of its vertices those of the lining are."""
+    (v, f), (w, g) = made["hide"], made["mouth"]
+    away, same = cKDTree(v).query(w, distance_upper_bound=1e-3)
+    new = ~np.isfinite(away)
+    goes = np.where(new, len(v) + np.cumsum(new) - 1, same)
+    return np.vstack([v, w[new]]).astype(float), np.vstack([f, goes[g]]), goes
+
+
+def apart(made, say, rounds=30):
+    """Draw the few spots smooth where the closed lips or the folded lining pass through themselves by a hair."""
+    v, f, goes = welded(made)
+    beside, start = surface.neighbors(f, len(v)), v.copy()
+    for _ in range(rounds):
+        hits = np.unique(crossing.itself(v, f))
+        if not len(hits):
+            break
+        some = np.unique(np.concatenate([hits, beside[hits].indices]))
+        v[some] += 0.5 * (beside[some] @ v - v[some])
+    say(f"spots drawn smooth, moved by up to {np.linalg.norm(v - start, axis=1).max():.2f} mm")
+    (old, f), (_, g) = made["hide"], made["mouth"]
+    return {"hide": (v[: len(old)], f), "mouth": (v[goes], g)}
+
+
 def meshes(say=lambda line: None, part=None):
     """The finished meshes by name, and how much each vertex goes with the jaw. With part="head" the hide holds only the
     head and the neck behind it."""
-    head_box = [((HEAD_LOW_X, -200, 1500), (HIGH[0] + 0, 200, 2396), HEAD_GRID)]
+    head_box = [((HEAD_LOW_X, -200, 1500), (HIGH[0], 200, HIGH[2]), HEAD_GRID)]
     made, shares = skin(*sculpted(), say, head_box if part == "head" else None)
+    made = apart(made, say)
     rows = [teeth.meshes(name) for name in ("upper", "lower")]
     made["teeth"] = parts.joined(*rows)
     shares["teeth"] = np.repeat(np.float32((0, 1)), [len(v) for v, _ in rows])

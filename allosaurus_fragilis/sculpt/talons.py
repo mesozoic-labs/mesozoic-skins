@@ -11,14 +11,14 @@ import numpy as np
 import arms
 import feet
 from adult import SPEC
-from sculptkit import horns, mesh, parts
+from sculptkit import horns, parts
 from sculptkit.claws import Claw
 from sculptkit.field import rotation
 from sculptkit.frames import Frame
 from sculptkit.joints import unit
 
 #: Rows of vertices along a claw and round it.
-MESH = {"finger": (48, 32), "toe": (30, 24)}
+MESH = {"finger": (34, 24), "toe": (24, 20)}
 
 
 def _of_finger(places, half, high, c):
@@ -62,7 +62,7 @@ def claws():
         c = SPEC["finger_claws"][name]
         claw, own = _of_finger(places, half, high, c)
         s, deep = (2 * half[-2] + 8) / 48, claw.height
-        skin = {"edge": 0.10 * c["length"], "tilt": 0.10 * deep, "height": 5 * s, "seed": c["seed"]}
+        skin = {"edge": 0.12 * c["length"], "tilt": 0, "height": 5 * s, "seed": c["seed"]}
         skin["flare"] = [[-0.45 * deep, 5 * s], [-0.25 * deep, 6 * s], [-0.1 * deep, 4 * s], [0, s]]
         made[f"finger_{name}"] = "finger", claw, own, half[-2] + 4, s, skin
     for name, (places, *_) in feet.toes().items():
@@ -80,7 +80,8 @@ def claws():
 
 def add_roots(f):
     """The flesh that carries the claws of the fingers: the last joint, and under it the knob where the tendon ends that
-    bends the claw."""
+    bends the claw. The root of the claw stands askew before the joint, higher behind and lower in front. The flesh
+    follows it and ends a little behind it, or it would swallow the back of the claw and the skin that ends there."""
     shape = arms.fingers()
     for name, (kind, claw, own, knuckle, s, _) in claws().items():
         if kind != "finger":
@@ -88,12 +89,12 @@ def add_roots(f):
         _, half, high = shape[name.removeprefix("finger_")]
         deep, wide, h = claw.height, claw.width, own.on(f)
         flat = [half[-2], knuckle, wide / 2 + 3]
-        path = [(-55 * s, 0, 0), (0, 0, 0), claw.middle(0.0)]
-        h.tube(path, [high[-2] - 2, deep / 2 + 3 * s, deep / 2 - 2 * s], 12 * s, flat=flat, flat_axis=(0, 1, 0))
+        path = [(-55 * s, 0, 0), (-14 * s, 0, -2 * s), claw.middle(0.0) - 0.3 * deep * claw.along]
+        h.tube(path, [high[-2] - 2, high[-2], deep / 2 - 2 * s], 10 * s, flat=flat, flat_axis=(0, 1, 0))
         # The pad runs from the finger on to that knob, so that the skin on this side has no gap in front of it.
         tall = high[-2]
-        pad = [(-74 * s, 0, -0.30 * tall), (-36 * s, 0, -0.52 * tall), claw.middle(0.0) - 0.34 * deep * claw.up - 0.12 * deep * claw.along]
-        h.tube(pad, [0.45 * tall, 0.60 * tall, 0.25 * deep], 12 * s, flat=[0.5 * knuckle, 0.8 * knuckle, 0.74 * knuckle], flat_axis=(0, 1, 0))
+        pad = [(-74 * s, 0, -0.30 * tall), (-36 * s, 0, -0.52 * tall), claw.middle(0.0) - 0.30 * deep * claw.up - 0.14 * deep * claw.along]
+        h.tube(pad, [0.45 * tall, 0.56 * tall, 0.24 * deep], 19 * s, flat=[0.5 * knuckle, 0.8 * knuckle, 0.74 * knuckle], flat_axis=(0, 1, 0))
 
 
 def add_collars(f):
@@ -122,14 +123,3 @@ def horn():
             made.append((own(v) * (1, side, 1), f if side > 0 else f[:, ::-1]))
     v, f = parts.joined(*made)
     return v, f, np.repeat(np.arange(len(made)), [len(one[0]) for one in made])
-
-
-@cache
-def covers():
-    """The claws of the left side as horns.depth() of the kit takes them."""
-    made = []
-    for kind, claw, own, *_ in claws().values():
-        v, f, _ = claw.mesh(*MESH[kind])
-        v = own(v)
-        made.append((mesh.Solid(v, f), v.min(0) - 10, v.max(0) + 10, False, False))
-    return made

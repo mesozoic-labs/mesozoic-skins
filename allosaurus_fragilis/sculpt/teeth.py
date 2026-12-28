@@ -51,10 +51,12 @@ def _tooth(r, up, grown):
     out = np.array((0, 0, up))
     claw = Tooth(base, base + front, ahead, bent, 2 * np.degrees(half), long, wide, SPEC["teeth"]["blunt"], 0.3, 0.0)
     v, f, uv = claw.mesh(*MESH)
-    # The base goes on into the gum and gets slimmer there, or it would come out through the lip.
-    low = np.clip(1 - ((v - middle) @ out) / (0.25 * long), 0, 1)[:, None]
-    v = v + low * SPEC["teeth"]["root"]["slimmer"] * (middle + ((v - middle) @ out)[:, None] * out - v)
-    return v - (1 - grown) * (tip - middle) - low * SPEC["teeth"]["root"]["deep"] * out, f, uv
+    v = v - (1 - grown) * (tip - middle)
+    # What stands in the gum gets slimmer and goes deeper, or it would come out through the lip or into the next tooth.
+    high = (v - middle) @ out
+    low = np.clip(1 - high / (0.25 * long), 0, 1)[:, None]
+    root = middle + high[:, None] * out
+    return v + low * (SPEC["teeth"]["root"]["slimmer"] * (root - v) - SPEC["teeth"]["root"]["deep"] * out), f, uv
 
 
 def meshes(name):

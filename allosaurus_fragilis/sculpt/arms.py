@@ -45,7 +45,7 @@ def _finger(f, places, half, high, c):
 
 def add(f):
     """Lay the palm and the fingers on the end of the forearm."""
-    c, wrist, shape = SPEC["palm"], joint("wrist"), fingers()
+    c, wrist, shape = SPEC["hand"]["palm"], joint("wrist"), fingers()
     roots = {name: places[0] for name, (places, _, _) in shape.items()}
     middle = (roots["I"] + roots["II"]) / 2
     path = [wrist + c["up_the_arm"] * (joint("elbow") - wrist), wrist, (wrist + middle) / 2, middle - 0.1 * (middle - wrist)]

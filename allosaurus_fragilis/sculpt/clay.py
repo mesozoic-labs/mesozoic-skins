@@ -1,5 +1,6 @@
 """Clay pictures of the sculpt.
 
+python clay.py MESH.npz OUT.png sheet                    a contact sheet of the whole animal
 python clay.py MESH.npz OUT.png side hero face ...       views of a finished or a preview mesh, also with --gape 30
 python clay.py head OUT.png face face_34 --voxel 3       sculpt one region of animal.REGIONS quickly and look at it
 """
@@ -9,6 +10,7 @@ import sys
 from pathlib import Path
 
 import numpy as np
+from PIL import Image, ImageDraw
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools"))
 import animal
@@ -44,6 +46,7 @@ VIEWS = {
     "snout": ((2760, 0, 2030), 1150, 32, 6, 92),
     "eye": ((2380, 90, 2165), 640, 72, 4, 92),
     "eye_34": ((2380, 90, 2165), 720, 40, 8, 92),
+    "eye_top": ((2380, 90, 2175), 640, 78, 38, 92),
     "crests": ((2420, 0, 2220), 1250, 62, 42, 92),
     "corner": ((2430, 100, 1970), 900, 82, 2, 92),
     "neck": ((1880, 0, 1920), 3800, 90, 2, 92),
@@ -90,6 +93,36 @@ VIEWS = {
     "flank": ((520, 200, 1400), 2700, 72, 3, 92),
     "back_top": ((300, 0, 1900), 6000, 90, 64, 84),
 }
+#: Where the light stands for a view: height above the horizon and direction in degrees, 90 = from the animal's left.
+#: Otherwise it comes over the left shoulder of the camera, for pictures from below from below as well. From there the
+#: thigh would throw a hard shadow on the tail that looks like an edge of its muscle, so the sides are lit from behind.
+LIGHTS = {
+    "side": (40, 118),
+    "side_right": (40, 242),
+    "tail": (40, 125),
+    "hip": (38, 125),
+    "trunk": (38, 125),
+    "front": (44, 32),
+    "back": (44, 150),
+    "top": (50, 90),
+    "below": (-46, 60),
+}
+#: The contact sheet: rows of pictures. For each its name, view, width, height and by how many degrees the mouth is open.
+SHEET = (
+    (("from the left, mouth shut", "side", 2400, 800, 0),),
+    (
+        ("from the front left, mouth open by 28 degrees", "hero", 1360, 840, 28),
+        ("from the front", "front", 520, 840, 0),
+        ("from behind", "back", 520, 840, 0),
+    ),
+    (("from above", "top", 1200, 400, 0), ("from below", "below", 1200, 400, 0)),
+    (("head, mouth shut", "face", 1200, 780, 0), ("head, mouth open by 28 degrees", "face_34", 1200, 780, 28)),
+    (
+        ("left hand", "hand", 800, 640, 0),
+        ("left foot", "foot", 800, 640, 0),
+        ("crests and eyes", "crests", 800, 640, 0),
+    ),
+)
 COLORS = {
     "hide": (0.33, 0.30, 0.265),
     "mouth": (0.34, 0.17, 0.15),
@@ -114,17 +147,36 @@ def load(path, gape=0.0):
     return made
 
 
-def shoot(path, made, rows, samples=16):
-    """Pictures on one page. rows holds the size of the pictures in each row and their views."""
-    rows = [(size, [VIEWS[view] if isinstance(view, str) else view for view in views]) for size, views in rows]
-    studio.clay_page(path, {name: (*mesh, COLORS[name]) for name, mesh in made.items()}, rows, samples)
+def shot(path, made, view, size, samples):
+    """One picture. path is only used on the way."""
+    _, _, azimuth, elevation, _ = VIEWS[view]
+    height, way = LIGHTS.get(view, (max(46 + 2 * min(elevation, 0), -50), azimuth - 50))
+    light = (0, np.deg2rad(90 - height), np.deg2rad(way)), 2.7
+    studio.clay(path, {name: (*mesh, COLORS[name]) for name, mesh in made.items()}, [VIEWS[view]], size, samples, 1, light)
+    return Image.open(path).convert("RGB")
+
+
+def shoot(path, made, rows, size, samples):
+    """Pictures of the same size on one page. rows holds the views of each row."""
+    studio.page([[shot(path, made, view, size, samples) for view in row] for row in rows]).save(path)
+
+
+def sheet(path, mesh, samples):
+    """The pictures of SHEET with their names."""
+    made = {gape: load(mesh, gape) for gape in {one[-1] for row in SHEET for one in row}}
+    page = []
+    for row in SHEET:
+        page.append([shot(path, made[gape], view, (wide, high), samples) for _, view, wide, high, gape in row])
+        for picture, (name, *_) in zip(page[-1], row, strict=True):
+            ImageDraw.Draw(picture).text((14, 10), name, fill=(30, 34, 40), font_size=24)
+    studio.page(page).save(path)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("mesh", help="a mesh file or the name of a region")
     parser.add_argument("out")
-    parser.add_argument("views", nargs="+", choices=VIEWS, metavar="view")
+    parser.add_argument("views", nargs="+", choices=("sheet", *VIEWS), metavar="view")
     parser.add_argument("--voxel", type=float)
     parser.add_argument("--gape", type=float, default=0, help="degrees by which the mouth of a finished mesh is open")
     parser.add_argument("--size", default="700x440")
@@ -134,7 +186,11 @@ if __name__ == "__main__":
     regions = ("all", *animal.REGIONS)
     if args.voxel and args.mesh not in regions:
         parser.error("--voxel is for a region, not for a finished mesh")
-    made = animal.preview(args.mesh, args.voxel) if args.mesh in regions else load(args.mesh, args.gape)
-    size = tuple(int(n) for n in args.size.split("x"))
-    rows = [(size, args.views[i : i + args.columns]) for i in range(0, len(args.views), args.columns)]
-    shoot(args.out, made, rows, args.samples)
+    if "sheet" in args.views:
+        if len(args.views) > 1 or args.mesh in regions:
+            parser.error("the sheet stands alone and needs a finished mesh")
+        sheet(args.out, args.mesh, args.samples)
+    else:
+        made = animal.preview(args.mesh, args.voxel) if args.mesh in regions else load(args.mesh, args.gape)
+        rows = [args.views[i : i + args.columns] for i in range(0, len(args.views), args.columns)]
+        shoot(args.out, made, rows, tuple(int(n) for n in args.size.split("x")), args.samples)

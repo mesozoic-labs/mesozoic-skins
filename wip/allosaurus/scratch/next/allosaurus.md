@@ -50,7 +50,7 @@ blue shade. All finished animals stand in mist or under trees and the *Velocirap
 
 ## Joints and movement
 - Rig after R["small_rig"] with limits from there and from `joint_limits`, counted from the sculpture. Seven joints for each leg, two bones for each toe. Fingers with two bones each, so that the hand can close.
-- **Walk:** 1.33 m/s, stride 2.0 m in 1.5 s, 24 pictures a second, 70 percent of the time on the ground, strides that differ by 3 to 5 percent. Two numbers depart from the table, because the hanging first toe caught the other leg: the lines of the feet lie 0.20 m apart and not 0.16 (0.08 to 0.27 is known from tracks), and the foot swings 0.12 m outward in the air. The thigh never swings behind the vertical, the knee is never straight.
+- **Walk:** 1.33 m/s, stride 2.0 m in 1.5 s, 24 pictures a second, 70 percent of the time on the ground, strides that differ by 3 to 5 percent. Two numbers depart from the table, because the hanging first toe caught the other leg: the lines of the feet lie 0.20 m apart and not 0.16 (0.08 to 0.27 is known from tracks), and the foot swings 0.14 m outward in the air. The foot lands softly (`soft` in the table of the leg, step 26 of allosaurus_kit.md): the picture before the landing shows it 3 cm from its place, not 10. The thigh never swings behind the vertical, the knee is never straight.
   Weight: 1.2 tonnes on one leg at a time. The hips sink a little after each landing and sway over the standing foot, the tail answers late and small, the head travels calmly and is not held still like that of a bird.
 - Named poses from R["named_poses"]: `standing` (alert, a little uneven), `threat` (jaws open 55 degrees, head raised and turned 12 degrees), `feeding` (snout at the ground, tail up as counterweight, mouth open 18 degrees), `looking_back` (95 degrees to the left), `striking` (neck drawn back, jaws open 35 degrees, hands ready), and `resting` on the ground if it looks right.
 - The legs of the finished mesh decide where the feet meet the ground. If the center of mass comes out elsewhere than in the table, turn the whole leg about the hip (at most 4 degrees) and never tilt the body.
@@ -58,3 +58,15 @@ blue shade. All finished animals stand in mist or under trees and the *Velocirap
 
 ## Before the paint starts
 Show the lead: the jaw at 0, 8, 28 and 55 degrees from the side and from the front three-quarter; the neck down to feeding, up, and to both sides; the tail to both sides; a leg at eight moments of the walk with thigh against belly and boot; the arm folded and open with the hand closed; the animal from above and from the front with the bones drawn inside.
+
+## The playground (asked for by the user on 28 December: "make sure the Allosaurus works in the playground as well")
+github.com/mesozoic-labs/playground (clone: /home/user/playground, the lead commits there). It shows the walking model in the browser. Its tool reads the
+finished animal by itself: `node tools/walker.mjs allosaurus_fragilis .../allosaurus_fragilis/adult.xml BUILD` (6 minutes, needs skin.npz and textures/ of `make.py`). What it asks of the sculpture:
+- a body named `skull` (or `head`); every body has a name
+- `walk.npz` beside `adult.xml` with `qpos` and `times`; the first frame comes back exactly later on (within 0.001 in every joint, only x moves on). Several uneven steps before that are fine: the Triceratops repeats after 3 strides, the Velociraptor after 8
+- pictures named `<part>_color`, `<part>_relief`, `<part>_rough`; the depth of the reliefs in skin.npz as `<part>_depth` or `depth`
+- a 3D file has room for four bones at each point: the strongest four count. Skin that hangs on five or more bones with nearly equal weight moves differently there
+- it keeps about 60,000 triangles in all and one picture of about 3,000 pixels for the whole animal. So the form has to carry the animal, not only its relief
+- its feet press prints into the ground: the soles must be closed and their lowest points really touch the ground (z = 0) while the foot stands
+The landscape for it (dry river, places/dry_river) is being built from R["setting"], see S/play/PLACE.md. The stage of the sculpture shows the same place: same sand, mud plates, pool, bank, trees and light, so that both match.
+Lead's steps when the painted, walking animal is there: walkers/allosaurus_fragilis/{about.json,skin.json}, walker.mjs, soles.mjs, views, `npm run pictures -- allosaurus_fragilis`, all checks, look at it on five window sizes, own pull request after the release 0.3.0 (its about.json names the release it was made from).

@@ -1,7 +1,47 @@
 {
   "about": {
-    "units": "joints in meters, all else in mm",
-    "state": "Unfinished. Only joints, stations and head are here. Their basis, confidence, range and sources are still missing, and so are the sections of mouth, teeth, limbs, muscles, folds, eyes, claws, movement and evidence. Some rows of head.cuts are smoothed by hand: roof at x 280 to 180, lower jaw at x 656 to 625."
+    "animal": "Allosaurus fragilis, the skeleton USNM 4734 in Washington, the neotype of the species: nearly grown, 7.8 m from snout to tail tip, back 2.09 m high over the hips, about 1,250 kg",
+    "stage": "The form alone, without paint. The weights of the joints, the walk and the finished file are still missing",
+    "units": "joints and skeleton are in meters, everything else is in millimeters, angles in degrees. In the section evidence the areas are in square meters",
+    "frame": "origin on the ground below the midpoint between the hips; x forward, y to the left, z up. Sections of limbs, muscles and folds give the left side",
+    "head_frame": "sections of the head are given on the skull: zero is the middle between the two joints of the jaw, x runs forward along the upper row of teeth, y to the left. head.place says where that lies and by how many degrees the snout points down",
+    "sides": "bones, joints, muscles and the places of the teeth are the same on both sides. The folds, the lumps on the rims of the nose, the edges of the crests, the brows, the creases of the lids and how far each tooth has grown are not",
+    "words": "measured: a source was opened and gives the number, or it was read off a published figure or scan with its own scale. estimated: scaled, computed or taken from relatives. chosen: no fossil decides it. range: what can be defended; where the evidence gives none, it is the tolerance of check.py",
+    "changing": "joints, stations, limbs, toes, fingers and the place of the head are one pose of one skeleton: change them together, and the muscles, furrows and folds that lie on them, or not at all. The tables of teeth, mouth and lower jaw belong together too",
+    "composite": "Real in this animal: skull, most of the back, hips, both legs, one hand and the shoulder blades. From others of the species, brought to its size: the front of the lower jaw (USNM 8335, USNM V2315, DINO 2560), the ribs (Cleveland-Lloyd Quarry, USNM 8367), most of the tail and the toe claws II to IV",
+    "evidence": "Where this file and the scripts say the evidence, they mean the measurements collected from the works named here before the sculpt was made. The section evidence holds the numbers that check.py compares. The rest of that collection is not part of this repository",
+    "sources": {
+      "gilmore1920": "Gilmore CW 1920. Osteology of the carnivorous Dinosauria in the United States National Museum, with special reference to the genera Antrodemus (Allosaurus) and Ceratosaurus. Bulletin of the United States National Museum 110:1-159. doi 10.5479/si.03629236.110.i (describes this very animal)",
+      "madsen1976": "Madsen JH 1976. Allosaurus fragilis: a revised osteology. Utah Geological and Mineral Survey Bulletin 109:1-163",
+      "chure_loewen2020": "Chure DJ, Loewen MA 2020. Cranial anatomy of Allosaurus jimmadseni, a new species from the lower part of the Morrison Formation (Upper Jurassic) of Western North America. PeerJ 8:e7803. doi 10.7717/peerj.7803 (Fig. 3: skeletons by S. Hartman)",
+      "bates2009": "Bates KT et al. 2009. How big was Big Al? Quantifying the effect of soft tissue and osteological unknowns on mass predictions for Allosaurus (Dinosauria: Theropoda). Palaeontologia Electronica 12(3):14A",
+      "dempsey2025": "Dempsey M, Cross SRR, Maidment SCR, Hutchinson JR, Bates KT 2025. New perspectives on body size and shape evolution in dinosaurs. Biological Reviews 100:1829-1860. doi 10.1111/brv.70026",
+      "snively2013": "Snively E, Cotton JR, Ridgely R, Witmer LM 2013. Multibody dynamics model of head and neck function in Allosaurus (Dinosauria, Theropoda). Palaeontologia Electronica 16(2):11A. doi 10.26879/338",
+      "snively2019": "Snively E et al. 2019. Lower rotational inertia and larger leg muscles indicate more rapid turns in tyrannosaurids than in other large theropods. PeerJ 7:e6432. doi 10.7717/peerj.6432",
+      "lautenschlager2015": "Lautenschlager S 2015. Estimating cranial musculoskeletal constraints in theropod dinosaurs. Royal Society Open Science 2:150495. doi 10.1098/rsos.150495",
+      "hendrickx2015": "Hendrickx C, Mateus O, Araujo R 2015. The dentition of megalosaurid theropods. Acta Palaeontologica Polonica 60:627-642, with its table of crowns. doi 10.4202/app.00056.2013",
+      "lei2023": "Lei R, Tschopp E, Hendrickx C, Wedel MJ, Norell M, Hone DWE 2023. Bite and tooth marks on sauropod dinosaurs from the Morrison Formation. PeerJ 11:e16327. doi 10.7717/peerj.16327",
+      "si_v8335": "Smithsonian Digitization Program Office. 3D scan of the right maxilla USNM V8335, Allosaurus fragilis, Felch Quarry 1",
+      "si_v2315": "Smithsonian Digitization Program Office. 3D scan of the left dentary USNM V2315, the holotype of Labrosaurus ferox Marsh 1884",
+      "witmer2001": "Witmer LM 2001. Nostril position in dinosaurs and other vertebrates and its significance for nasal function. Science 293:850-853. doi 10.1126/science.1062681",
+      "witmer_ridgely2009": "Witmer LM, Ridgely RC 2009. New insights into the brain, braincase, and ear region of tyrannosaurs, with implications for sensory organization and behavior. Anatomical Record 292:1266-1296. doi 10.1002/ar.20983",
+      "hieronymus2009": "Hieronymus TL, Witmer LM, Tanke DH, Currie PJ 2009. The facial integument of centrosaurine ceratopsids: morphological and histological correlates of novel skin structures. Anatomical Record 292:1370-1396. doi 10.1002/ar.20985",
+      "sharpe2025": "Sharpe HS et al. 2025. Skull morphology and histology indicate the presence of an unexpected buccal soft tissue structure in dinosaurs. Journal of Anatomy 247. doi 10.1111/joa.14242",
+      "carr2017": "Carr TD et al. 2017. A new tyrannosaur with evidence for anagenesis and crocodile-like facial sensory system. Scientific Reports 7:44942. doi 10.1038/srep44942",
+      "cullen2023": "Cullen TM et al. 2023. Theropod dinosaur facial reconstruction and the importance of soft tissues in paleobiology. Science 379:1348-1352. doi 10.1126/science.abo7877 (only its abstract was read)",
+      "brown2017horn": "Brown CM 2017. An exceptionally preserved armored dinosaur reveals the morphology and allometry of osteoderms and their horny epidermal coverings. PeerJ 5:e4066. doi 10.7717/peerj.4066",
+      "hendrickx2022": "Hendrickx C et al. 2022. Morphology and distribution of scales, dermal ossifications, and other non-feather integumentary structures in non-avialan theropod dinosaurs. Biological Reviews 97:960-1004. doi 10.1111/brv.12829",
+      "li2018": "Li Z, Zhou Z, Clarke JA 2018. Convergent evolution of a mobile bony tongue in flighted dinosaurs and pterosaurs. PLOS ONE 13:e0198078. doi 10.1371/journal.pone.0198078",
+      "cobbsellers2020": "Cobb SE, Sellers WI 2020. Inferring lifestyle for Aves and Theropoda: a model based on curvatures of extant avian ungual bones. PLOS ONE 15:e0211173. doi 10.1371/journal.pone.0211173",
+      "razzolini2017": "Razzolini NL et al. 2017. Megalosauripus transjuranicus ichnosp. nov. A new Late Jurassic theropod ichnotaxon from NW Switzerland and implications for tridactyl dinosaur ichnology and ichnotaxomy. PLOS ONE 12(7):e0180289. doi 10.1371/journal.pone.0180289",
+      "foth2015": "Foth C et al. 2015. New insights into the lifestyle of Allosaurus (Dinosauria: Theropoda) based on another specimen with multiple pathologies. PeerJ 3:e940. doi 10.7717/peerj.940",
+      "bishop2018": "Bishop PJ et al. 2018. Cancellous bone and theropod dinosaur locomotion. Part III: inferring posture and locomotor biomechanics in extinct theropods, and its evolution on the line to birds. PeerJ 6:e5777. doi 10.7717/peerj.5777",
+      "senter_robins2015": "Senter P, Robins JH 2015. Resting orientations of dinosaur scapulae and forelimbs: a numerical analysis, with implications for reconstructions and museum mounts. PLOS ONE 10(12):e0144036. doi 10.1371/journal.pone.0144036",
+      "liang2024": "Liang Q, Falkingham PL, Xing L 2024. Forearm range of motion in Allosaurus fragilis (Dinosauria: Theropoda). Accepted manuscript, LJMU Research Online 24278",
+      "manafzadeh2021": "Manafzadeh AR, Kambic RE, Gatesy SM 2021. A new role for joint mobility in reconstructing vertebrate locomotor evolution. PNAS 118:e2023513118. doi 10.1073/pnas.2023513118",
+      "kambic2017": "Kambic RE, Roberts TJ, Gatesy SM 2017. 3-D range of motion envelopes reveal interacting degrees of freedom in avian hind limb joints. Journal of Anatomy 231:906-920. doi 10.1111/joa.12680",
+      "mallison2010": "Mallison H 2010. CAD assessment of the posture and range of motion of Kentrosaurus aethiopicus Hennig 1915. Swiss Journal of Geosciences 103:211-233. doi 10.1007/s00015-010-0024-2"
+    }
   },
   "joints": {
     "hip": [0.0, 0.12, 1.703],
@@ -12,7 +52,28 @@
     "wrist": [1.191, 0.235, 1.07],
     "skull": [2.245, 0.0, 2.114],
     "jaw": [2.221, 0.0, 1.919],
-    "toes": [0.052, 0.19, 0.075]
+    "toes": [0.052, 0.19, 0.075],
+    "basis": "estimated from the measured bones of this animal. The pose, standing and alert, is chosen",
+    "confidence": "high for the lengths between joints, medium for the pose",
+    "range": {
+      "hip": "thigh bone 750 to 805 mm long, 770 taken",
+      "shoulder": "blade sloping 15 to 60 degrees, 30 taken",
+      "elbow": "upper arm 39 to 80 degrees behind straight down, 60 taken",
+      "skull": "1.8 to 2.4 m above the ground"
+    },
+    "sources": [
+      "gilmore1920 (tables of the bones, plates)",
+      "madsen1976 (plates 42, 50 to 54)",
+      "chure_loewen2020 (Fig. 3E, drawing of MOR 693)",
+      "bishop2018",
+      "senter_robins2015",
+      "liang2024"
+    ],
+    "notes": [
+      "the left side in meters. The places are the middles of the joints: hip to knee 0.670 m, though the thigh bone is 0.770 m long, knee to ankle 0.737, ankle to toe III 0.365",
+      "skull is the joint between skull and neck, jaw the middle between both joints of the jaw, toes the joint between middle foot and toe III",
+      "Gilmore printed a length of 850 mm for the thigh bone, along its curve or by a slip. His own plate gives about 770"
+    ]
   },
   "stations": {
     "exponent": 2.25,
@@ -21,7 +82,7 @@
       [-4600, 1704, 1613, 29, 1656], [-4300, 1709, 1590, 35, 1645], [-4000, 1708, 1560, 42, 1633],
       [-3650, 1711, 1535, 51, 1625], [-3300, 1716, 1518, 61, 1619], [-2950, 1724, 1498, 76, 1617],
       [-2600, 1761, 1471, 97, 1617], [-2250, 1800, 1458, 117, 1626], [-1900, 1846, 1456, 129, 1638],
-      [-1550, 1895, 1457, 140, 1658], [-1250, 1928, 1456, 151, 1675], [-1100, 1947, 1426, 156, 1680],
+      [-1550, 1895, 1457, 140, 1658], [-1250, 1928, 1448, 151, 1675], [-1100, 1947, 1426, 156, 1680],
       [-950, 1972, 1395, 163, 1685], [-800, 2000, 1350, 170, 1688], [-640, 2026, 1288, 178, 1688],
       [-520, 2040, 1229, 185, 1685], [-400, 2052, 1157, 193, 1678], [-290, 2067, 1107, 206, 1664],
       [-140, 2077, 1084, 231, 1652], [0, 2086, 1061, 250, 1634], [140, 2081, 1035, 258, 1603],
@@ -34,8 +95,34 @@
       [2000, 2250, 1766, 138, 2019], [2070, 2264, 1811, 136, 2040], [2140, 2270, 1830, 136, 2053],
       [2210, 2264, 1841, 135, 2062]
     ],
+    "under_the_muscles": [
+      [-2500, 0, 0], [-1900, 2, 0], [-1560, 5, 1], [-1250, 7, 8], [-640, 9, 8], [-520, 9, 9], [-300, 8, 3],
+      [-140, 6, 4], [0, 5, 0], [300, 0, 0], [1440, 0, 0], [1497, 3, 6], [1560, 6, 0], [1680, 8, 3], [1800, 9, 5],
+      [1990, 7, 7], [2070, 5, 8], [2140, 2, 1], [2200, 0, 0]
+    ],
     "ridge": {"where": [[-3000, 0], [-2300, 1], [1420, 1], [1700, 0]], "from": 0.55, "narrower": 0.28},
-    "keel": {"where": [[-80, 0], [80, 1], [420, 1], [560, 0]], "from": 0.45, "narrower": 0.34}
+    "keel": {
+      "where": [[-80, 0], [60, 1], [180, 1], [300, 0.35], [340, 0.1], [400, 0]],
+      "from": 0.45,
+      "narrower": 0.34
+    },
+    "basis": "estimated: drawn round bones and ribs, with flesh after living animals and after volume models. exponent, ridge, keel and under_the_muscles are chosen",
+    "confidence": "medium",
+    "range": "skin 12 mm higher, lower or wider, areas 8 percent more or less. The width of the trunk, 624 mm, may be 540 to 760",
+    "sources": [
+      "gilmore1920",
+      "madsen1976 (ribs, plates 39 and 40)",
+      "chure_loewen2020 (Fig. 3E)",
+      "bates2009",
+      "dempsey2025",
+      "snively2013 (neck)"
+    ],
+    "notes": [
+      "rows: upright cuts through tail, trunk and neck: x, top, bottom, half width and the height of the widest place. A cut is an oval with this exponent, 2 would be an ellipse",
+      "my own, chosen: the lower edge of the tail at x -1250 lies 8 mm lower than in the evidence, so that it curves evenly. In the evidence the widest place jumps by 158 mm in height between two cuts at the hips. Here it leads over evenly from x -290 to 640, as in the training model of the main project: chosen",
+      "ridge: over the spines the back is narrower than the oval, by this share at the very top, beginning at the share from of the way up from the widest place. keel: the same below, between the thighs, up to the boot in which both pubic bones end. The boot itself is 185 mm wide, so the keel is blunt and ends before it. where says at which x they are fully there, 1, and where not, 0",
+      "under_the_muscles: x, and by how many mm the core is slimmer on each side and higher at its lower edge than the skin of the evidence, because the muscles of tail and neck lie on it"
+    ]
   },
   "head": {
     "place": {"neck_joint": [15, 0, 196], "down": 2.5},
@@ -259,9 +346,9 @@
       },
       {
         "x": 160,
-        "roof": [[0.0, 299.0], [64.0, 298.0], [90.0, 299.0]],
+        "roof": [[0.0, 299.0], [62, 301], [85, 302], [97, 298], [102, 289]],
         "side": [
-          [90.0, 299.0], [102.0, 252.0], [95.0, 177.0], [118.0, 113.0], [137.0, 69.0], [139.0, 40.0]
+          [102, 289], [104, 272], [102.0, 252.0], [95.0, 177.0], [118.0, 113.0], [137.0, 69.0], [139.0, 40.0]
         ],
         "lip": [[139.0, 40.0], [134.5, 10.5]],
         "jaw": [[134.5, 10.5], [134.0, -36.0], [108.0, -87.0], [93.0, -103.0]],
@@ -269,10 +356,8 @@
       },
       {
         "x": 140,
-        "roof": [[0.0, 301.0], [80.0, 307.0], [110.0, 307.0]],
-        "side": [
-          [110.0, 307.0], [116.0, 270.0], [117.0, 200.0], [128.0, 141.0], [141.0, 79.0], [144.0, 38.0]
-        ],
+        "roof": [[0.0, 301.0], [78, 306], [99, 308], [109, 304], [113, 294]],
+        "side": [[113, 294], [115.5, 278], [117.0, 200.0], [128.0, 141.0], [141.0, 79.0], [144.0, 38.0]],
         "lip": [[144.0, 38.0], [140.0, 5.5]],
         "jaw": [[140.0, 5.5], [139.0, -38.0], [113.0, -86.0], [98.0, -101.0]],
         "throat": [[98.0, -101.0], [50.0, -105.0], [0.0, -100.0]]
@@ -289,7 +374,7 @@
       },
       {
         "x": 90,
-        "roof": [[0, 318], [58, 320], [107, 313]],
+        "roof": [[0, 317], [58, 319], [107, 313]],
         "side": [
           [107, 313], [135.0, 296.0], [139.0, 250.0], [137.0, 180.0], [141.0, 111.0], [151.0, 53.0], [153.0, 24.0]
         ],
@@ -299,9 +384,9 @@
       },
       {
         "x": 65,
-        "roof": [[0, 337], [62, 336], [103, 308]],
+        "roof": [[0, 342], [62, 340], [103, 311]],
         "side": [
-          [103, 308], [135.0, 282.0], [139.0, 240.0], [138.0, 170.0], [143.0, 111.0], [154.0, 49.0], [155.0, 19.0]
+          [103, 311], [135.0, 282.0], [139.0, 240.0], [138.0, 170.0], [143.0, 111.0], [154.0, 49.0], [155.0, 19.0]
         ],
         "lip": [[155.0, 19.0], [152.0, -4.0]],
         "jaw": [[152.0, -4.0], [150.0, -29.0], [125.0, -59.0], [110.0, -75.0]],
@@ -335,6 +420,27 @@
         "jaw": [[136.0, 20.0], [122.0, -28.0], [86.0, -60.0]],
         "throat": [[86.0, -60.0], [0.0, -72.0]]
       }
+    ],
+    "basis": "the bones estimated from figures of this skull, with parts of three others; the skin on them chosen, 3 to 12 mm thick",
+    "confidence": "medium",
+    "range": {
+      "length of the skull": "677 mm, 650 to 700 can be defended",
+      "heights": "6 mm on the nose, 8 mm elsewhere",
+      "down": "0 to 20 degrees, 0 to 10 after the balance organ of relatives"
+    },
+    "sources": [
+      "gilmore1920 (Plates 1 to 4, Figs. 3 to 8)",
+      "madsen1976 (Plates 1 to 6)",
+      "chure_loewen2020",
+      "si_v8335",
+      "si_v2315",
+      "witmer_ridgely2009"
+    ],
+    "notes": [
+      "place: the joint between skull and neck in the frame of the head, and by how many degrees the snout points down",
+      "cuts: from the snout backward, x and five lines of places, y and z, one after the other: from the middle of the roof to its edge, down to the widest place of lip or cheek, to the line where the lips meet, to the lower edge of the jaw and to the middle of the throat",
+      "my own, chosen: the lower jaw from x 656 to 605, up to 11 mm deeper than the evidence draws its skin. The row of teeth is measured, that skin is estimated, and the tip of the second upper tooth needs 10 mm of flesh and skin below it",
+      "my own, chosen: the roof below and behind the crests, x 280 to 140. The evidence has places only at the inner and the outer foot of a crest; the surface between them carries the horn, and over the eye the edge of the roof leads evenly to the wider back of the head. And the nape at x 90 and 65, which rises over 60 mm instead of 25, so that no step marks the end of the skull"
     ]
   },
   "teeth": {
@@ -381,7 +487,19 @@
         "left": [0.95, 1, 0.55, 1, 0.35, 0.95, 1, 0.3, 0.5, 1, 0.7, 0.95, 0.8, 0.7, 1, 0.9],
         "right": [1, 0.9, 1, 0.3, 1, 0.95, 0.5, 1, 0.95, 0.35, 1, 0.9, 0.6, 1, 0.8, 1]
       }
-    }
+    },
+    "basis": "number and places above measured on figures of this animal; sizes estimated from scans and tables of others; the states of growth chosen",
+    "confidence": "high for number and places above, medium for the sizes, low for the front of the lower jaw, which this animal lacks",
+    "range": {
+      "lower teeth on each side": "14 to 17, 16 taken",
+      "a crown": "10 percent longer or shorter"
+    },
+    "sources": ["gilmore1920 (Fig. 12)", "madsen1976", "si_v8335", "si_v2315", "hendrickx2015", "lei2023"],
+    "notes": [
+      "upper and lower: one row for each tooth from the front backward: x, y and height of the edge of the bone, length and width at the base, the way from there to the tip of the full-grown tooth, and by how many degrees its outer face is turned forward",
+      "shape: which share of its length and width at the base a tooth has at which share of its height. blunt: thickness of the tip in mm. root: how far the base goes on into the gum in mm, and which share slimmer it gets there",
+      "grown: how far each tooth has come out, 1 is full-grown. The left side follows the pattern of replacement of DINO 2560 and USNM V8335, the right side is chosen"
+    ]
   },
   "mouth": {
     "opens": 55,
@@ -393,13 +511,19 @@
     "lower_lip": {"edge": 6.5, "root": 12},
     "gums": {"upper": 8, "lower": 6, "scallop": 2.6, "inner_slope": 12},
     "behind_the_teeth": {
-      "upper": [[272, 87, 84, 4], [245, 86, 80, 6], [205, 78, 78, 8], [160, 60, 76, 8]],
-      "lower": [[355, 68, 42, 4], [325, 72, 46, 6], [290, 77, 47, 8], [250, 80, 38, 9], [205, 74, 20, 9]]
+      "upper": [
+        [272, 87, 84, 4], [245, 86, 80, 6], [205, 78, 78, 8], [160, 58, 70, 8], [120, 38, 46, 8], [80, 26, 20, 8],
+        [50, 12, 2, 6]
+      ],
+      "lower": [
+        [355, 68, 42, 4], [325, 72, 46, 6], [290, 77, 47, 8], [250, 80, 38, 9], [205, 74, 20, 9], [160, 57, -8, 9],
+        [120, 38, -20, 9], [80, 26, -28, 8], [50, 12, -22, 6]
+      ]
     },
     "palate": {
       "height": [
         [646, 60], [632, 70], [610, 84], [585, 98], [555, 111], [520, 113], [480, 113], [440, 115], [400, 120],
-        [350, 127], [310, 131], [280, 129], [250, 121], [220, 110], [190, 100], [160, 92], [120, 84], [80, 76], [50, 70]
+        [350, 127], [310, 131], [280, 129], [250, 121], [220, 110], [190, 101], [160, 88], [120, 62], [80, 30], [50, 4]
       ],
       "wall": 14,
       "ridges": {"where": [478, 578], "apart": 7.5, "height": 1.5, "bow": -0.009},
@@ -408,8 +532,8 @@
     "tongue": {
       "sections": [
         [588, 1, 15, 13], [584, 9, 19, 13], [575, 14, 22, 12], [560, 18, 24, 6], [520, 26, 26, -4], [460, 36, 27, -14],
-        [400, 42, 28, -26], [340, 47, 30, -48], [290, 52, 32, -62], [240, 56, 34, -68], [200, 54, 33, -62],
-        [160, 44, 31, -44], [120, 32, 31, -20], [80, 22, 35, 5], [50, 12, 42, 25]
+        [400, 42, 28, -26], [340, 47, 30, -48], [290, 52, 32, -62], [240, 56, 34, -68], [200, 54, 32, -62],
+        [160, 43, 24, -48], [120, 30, 10, -36], [80, 19, -10, -36], [50, 8, -18, -26]
       ],
       "groove": 3
     },
@@ -426,7 +550,30 @@
       [262, 64, 14, 60], [240, 46, 20, 75], [215, 30, 24, 80], [180, 14, 24, 75], [130, 0, 26, 60], [90, -6, 28, 55],
       [30, -10, 30, 50], [-130, -10, 40, 55]
     ],
-    "throat": [-130, 125]
+    "throat": [-130, 125],
+    "basis": "chosen: no soft part of a mouth is known. The limits come from the bones: the teeth must fit into the closed mouth",
+    "confidence": "low",
+    "range": {
+      "opens": "28 for a strong bite, 55 for poses, 79 in the model of the skull before muscles tear",
+      "lips": "6 to 14 mm thick. Without lips, 45 to 50 mm of the upper teeth would show"
+    },
+    "sources": [
+      "cullen2023 (for lips)",
+      "carr2017 (against lips)",
+      "sharpe2025 (band behind the corner)",
+      "lautenschlager2015 (how far it opens)",
+      "li2018 (tongue)",
+      "gilmore1920",
+      "living monitor lizards and crocodiles (skin, mouth), ostriches, emus and cassowaries (legs, feet), rhinoceroses (weight and folds)"
+    ],
+    "notes": [
+      "opens: degrees. line: x and height where the closed lips meet, up to the corner. upper_lip and lower_lip: distances from the outer skin in mm, where the edge of the lip ends and where its root in the jaw begins",
+      "gums: how far they cover the teeth from the bone, scallop: how deep their edge swings between two teeth, inner_slope: how wide their inner side is. behind_the_teeth: x, y, height and half thickness of the gum behind the last tooth",
+      "palate: height along the middle; wall, over how many mm it rises from the gum; ridges across it from where to where, how far apart, how high, how much they bow; inner_nostrils from where to where, how far beside the middle at both ends, half width, depth",
+      "tongue: sections with x, half width, top and floor beside it; groove along its middle. pocket: x and height of the floor beside the lower teeth, which takes the tips of the upper ones",
+      "gullet_to: x where the throat closes in the dark. rim: x and half width where the hollow ends in the cheek behind the corner. corner: over how many mm the lips part from the corner on; corner_round: 1 gives a wedge, less a round bay. bands: ribs of the stretched cheek, how far apart, how high, how far they reach and up to which way behind the corner",
+      "cheek: x, height of the seam between the jaws behind the corner, and over how many mm up and down the skin stretches. throat: x from where to where the skin below the jaw goes with it"
+    ]
   },
   "limbs": {
     "thigh": {
@@ -444,10 +591,10 @@
       "to": "ankle",
       "blend": 40,
       "rows": [
-        [-0.1, 0, 3.5, 58.0, 66.0, 71.5], [0, 0, 3.5, 105.5, 120, 130], [0.12, 0, 3.5, 107.5, 167, 123],
-        [0.25, 0, 3.5, 107.5, 203, 103], [0.4, 0, 3.5, 99.5, 190, 87], [0.5, 0, 3.0, 87.0, 157, 73],
-        [0.6, 0, 2.0, 75.0, 119, 61], [0.7, 0, 1.5, 66.5, 87, 55], [0.8, 0, 1.0, 66.0, 75, 55],
-        [0.9, 0, 0.5, 78.5, 77, 61], [1, 0, 0.5, 98.5, 89, 71], [1.08, 0, 0.5, 54.2, 49.0, 39.1]
+        [-0.1, 0, 3.5, 58.0, 66.0, 71.5], [0, 0, 3.5, 105.5, 120, 130], [0.12, 0, 2.0, 106.0, 167, 123],
+        [0.25, 0, -1.0, 103.0, 203, 103], [0.4, 0, -2.5, 93.5, 190, 87], [0.5, 0, -3.0, 81.0, 157, 73],
+        [0.6, 0, -3.0, 70.0, 114, 61], [0.7, 0, -2.5, 62.5, 80, 55], [0.8, 0, -1.5, 63.5, 67, 55],
+        [0.9, 0, 0.5, 78.5, 71, 61], [1, 0, 0.5, 98.5, 89, 71], [1.08, 0, 0.5, 54.2, 49.0, 39.1]
       ]
     },
     "metatarsus": {
@@ -455,8 +602,8 @@
       "to": "toes",
       "blend": 30,
       "rows": [
-        [-0.15, 0, 2.0, 55.0, 50.6, 40.7], [0, 0, 2.0, 100.0, 92, 74], [0.25, 0, 3.0, 85.0, 78, 62],
-        [0.5, 0, 3.0, 77.0, 64, 54], [0.75, 0, 2.0, 92.0, 60, 52], [1, 0, -2.0, 120.0, 66, 54],
+        [-0.15, 0, 2.0, 55.0, 50.6, 40.7], [0, 0, 2.0, 100.0, 92, 74], [0.25, 0, 3.0, 85.0, 70, 62],
+        [0.5, 0, 3.0, 77.0, 55, 54], [0.75, 0, 2.0, 92.0, 60, 52], [1, 0, -2.0, 120.0, 66, 54],
         [1.06, 0, -2.0, 66.0, 36.3, 29.7]
       ]
     },
@@ -465,9 +612,9 @@
       "to": "elbow",
       "blend": 40,
       "rows": [
-        [-0.2, 0, 6.0, 33.6, 46.8, 47.9], [0, 0, 6.0, 61.0, 85, 87], [0.25, 0, 3.5, 59.5, 81, 85],
-        [0.5, 0, 1.5, 51.5, 67, 70], [0.75, 0, 1.0, 47.0, 59, 57], [1, 0, 0.5, 50.5, 61, 57],
-        [1.12, 0, 0.5, 27.8, 33.6, 31.4]
+        [-0.2, 0, 4.0, 32.5, 46.8, 47.9], [0, 0, 4.0, 59.0, 85, 87], [0.25, 0, -1.0, 55.0, 81, 85],
+        [0.5, 0, -3.0, 47.0, 67, 70], [0.75, 0, 1.0, 47.0, 59, 57], [1, 0, -1.5, 48.5, 61, 57],
+        [1.12, 0, -1.5, 26.7, 33.6, 31.4]
       ]
     },
     "forearm": {
@@ -475,63 +622,71 @@
       "to": "wrist",
       "blend": 20,
       "rows": [
-        [-0.12, 0, 1.0, 28.1, 34.1, 31.9], [0, 0, 1.0, 51.0, 62, 58], [0.25, 0, 0.5, 47.5, 60, 60],
-        [0.5, 0, 0.5, 42.5, 56, 54], [0.75, 0, 0.5, 39.5, 48, 48], [1, 0, 0.0, 38.0, 46, 46],
-        [1.1, 0, 0.0, 20.9, 25.3, 25.3]
+        [-0.12, 0, -2.5, 26.1, 34.1, 31.9], [0, 0, -2.5, 47.5, 62, 58], [0.25, 0, -6.0, 41.0, 60, 58],
+        [0.5, 0, -5.0, 37.0, 56, 45], [0.75, 0, -1.0, 38.0, 48, 42], [1, 0, -0.5, 37.5, 41, 46],
+        [1.1, 0, -0.5, 20.6, 22.6, 25.3]
       ]
-    }
+    },
+    "basis": "estimated from the bones and from a drawing of MOR 693, brought to this size",
+    "confidence": "medium",
+    "range": "thigh and shank 15 percent more or 10 less, the other parts 10 either way",
+    "sources": [
+      "chure_loewen2020 (Fig. 3E x 1.038)",
+      "gilmore1920",
+      "madsen1976",
+      "dempsey2025",
+      "bates2009"
+    ],
+    "notes": [
+      "rows: at which share of the way between the two joints, how far the middle lies ahead and outside of that line, half the width, and how far the flesh reaches behind and in front. The first and the last row lie hidden in the parts beside",
+      "this is the flesh below the muscles of the sections muscles and cords. So it is thinner than the evidence, which gives the skin, by 2 to 20 mm, most on the outside of the shank and over the heel tendon"
+    ]
   },
-  "bends": [
-    ["knee", [0, 0, 0], [110, 104, 114], 40], ["ankle", [6, 46, -4], [70, 52, 78], 26],
-    ["ankle", [6, -46, -4], [72, 52, 80], 26], ["elbow", [0, 0, 0], [54, 50, 54], 22],
-    ["wrist", [0, 0, 0], [40, 36, 40], 16]
-  ],
+  "bends": {
+    "rows": [
+      ["knee", [0, 0, 0], [110, 104, 114], 40], ["ankle", [4, 45, -4], [64, 50, 76], 26],
+      ["ankle", [4, -44, -4], [66, 49, 78], 26], ["elbow", [0, 0, 0], [54, 50, 54], 22],
+      ["wrist", [0, 0, 0], [40, 36, 40], 16]
+    ],
+    "basis": "chosen: what fills a bent joint, so that no bone sticks out",
+    "confidence": "medium",
+    "range": "10 percent",
+    "sources": [
+      "gilmore1920 (width of the joints)",
+      "living monitor lizards and crocodiles (skin, mouth), ostriches, emus and cassowaries (legs, feet), rhinoceroses (weight and folds)"
+    ],
+    "notes": ["rows: the joint, the place of the middle beside it, three radii and how softly it joins"]
+  },
   "toes": {
     "II": {
       "joints": [[47, 118, 94], [160, 88, 47], [235, 68, 38], [336, 41, 6]],
       "half": [60.0, 27.5, 29.5, 10.0],
-      "above": [50.0, 30.0, 28.0, 12.0]
+      "above": [50.0, 25.0, 24.0, 12.0]
     },
     "III": {
       "joints": [[52, 190, 75], [167, 190, 49], [257, 195, 41], [322, 202, 35], [423, 218, 6]],
       "half": [58.0, 32.0, 33.5, 30.0, 11.0],
-      "above": [52.0, 33.0, 30.0, 27.0, 13.0]
+      "above": [52.0, 28.0, 26.0, 24.0, 13.0]
     },
     "IV": {
       "joints": [
         [46, 260, 99], [111, 285, 56], [163, 305, 44], [203, 320, 38], [235, 333, 34], [307, 360, 6]
       ],
       "half": [55.0, 30.0, 31.5, 30.0, 28.0, 9.0],
-      "above": [46.0, 29.0, 27.0, 24.0, 23.0, 11.0]
+      "above": [46.0, 24.0, 22.0, 20.0, 20.0, 11.0]
     },
     "I": {
       "joints": [[7, 78, 159], [-24, 52, 104], [-43, 34, 48]],
       "half": [22.0, 18.0, 7.0],
       "above": [24.0, 20.0, 9.0]
-    }
-  },
-  "toe_shape": {
-    "waist": 0.86,
-    "dip": 0.84,
-    "clear": [44, 9, 5],
-    "square": 2.4,
-    "blend": 26,
-    "root": [-46, 0, 78],
-    "hidden": 0.3,
-    "end": [[0.9, 10], [0.62, 20], [0.2, 27]]
-  },
-  "foot_flesh": [
-    [[14, 218, 70], [66, 86, 52], 30, 0], [[-14, 200, 124], [44, 74, 84], 34, 0],
-    [[104, 236, 58], [70, 66, 36], 26, 20], [[96, 150, 62], [74, 52, 34], 26, -12]
-  ],
-  "pads": {
-    "rows": [
-      [32, 254, 76.2, 84.5, 0, 40, 30], [160, 88, 45.8, 33.3, -15, 25, 13], [249, 64, 64.3, 37.5, -15, 25, 13],
-      [167, 190, 55.4, 36.9, 1, 25, 13], [252, 195, 48.8, 42.9, 4, 25, 13], [339, 204, 64.9, 48.8, 8, 25, 13],
-      [111, 285, 30.4, 37.5, 21, 25, 13], [163, 305, 33.3, 38.1, 21, 25, 13], [222, 328, 38.7, 33.9, 21, 25, 13]
-    ],
-    "middle": 0.55,
-    "creases": {"under": {"II": [1], "III": [1, 2], "IV": [1, 2]}, "width": 6, "depth": 14}
+    },
+    "basis": "estimated: joint ends of the toe bones with 8 mm of skin, widths after the pads of a track of the same size",
+    "confidence": "medium",
+    "range": "half widths and heights 6 mm more or less",
+    "sources": ["gilmore1920", "madsen1976", "razzolini2017 (track x 1.18)"],
+    "notes": [
+      "joints: places of the joints, the last one is the tip of the bone of the claw. half: half the width there. above: how far the flesh reaches above, 3 to 5 mm lower than in the evidence, because tendons and rolls of skin come on top"
+    ]
   },
   "fingers": {
     "I": {
@@ -548,22 +703,29 @@
       "joints": [[1186, 235, 957], [1189, 225, 912], [1190, 211, 879], [1192, 183, 843], [1193, 117, 822]],
       "half": [18.0, 14.0, 12.0, 11.0, 3.0],
       "high": [20.0, 16.0, 14.0, 13.0, 5.0]
-    }
-  },
-  "palm": {
-    "up_the_arm": 0.2,
-    "half_thick": [37, 32, 27, 25],
-    "half_broad": [45, 44, 53, 50],
-    "blend": 18,
-    "from": 0.55,
-    "waist": 0.76,
-    "finger_blend": 10,
-    "balls": [
-      [[1222, 216, 1028], [40, 19, 24], 16, -49], [[1206, 216, 972], [30, 17, 36], 14, 0],
-      [[1170, 230, 1046], [24, 27, 44], 20, 0]
+    },
+    "basis": "estimated: joint ends of the finger bones of this animal with 6 to 8 mm of skin and tendon",
+    "confidence": "medium",
+    "range": "half widths and heights 4 mm more or less",
+    "sources": ["gilmore1920 (table of the hand)", "madsen1976 (Plate 44)"],
+    "notes": [
+      "joints: places of the joints, the last one is the tip of the bone of the claw. half: half the width across the finger, high: half its thickness"
     ]
   },
   "hand": {
+    "palm": {
+      "up_the_arm": 0.2,
+      "half_thick": [37, 32, 27, 25],
+      "half_broad": [45, 44, 53, 50],
+      "blend": 18,
+      "from": 0.55,
+      "waist": 0.76,
+      "finger_blend": 10,
+      "balls": [
+        [[1222, 216, 1028], [40, 19, 24], 16, -49], [[1206, 216, 972], [30, 17, 36], 14, 0],
+        [[1170, 230, 1046], [24, 27, 44], 20, 0]
+      ]
+    },
     "tendon": {"from": 0.28, "half": 7, "high": 3.4},
     "knuckle": 3.6,
     "hollows": [
@@ -576,9 +738,45 @@
       "half": 2.8,
       "deep": 2.0,
       "creases": {"span": 78, "half": 4.2, "deep": 3.4}
-    }
+    },
+    "basis": "chosen: flesh, tendons and folds over the bones",
+    "confidence": "low",
+    "range": "10 percent for the palm, half or twice the height of tendons and folds",
+    "sources": [
+      "gilmore1920",
+      "madsen1976 (Plate 44)",
+      "living monitor lizards and crocodiles (skin, mouth), ostriches, emus and cassowaries (legs, feet), rhinoceroses (weight and folds)"
+    ],
+    "notes": [
+      "palm: up_the_arm, how far up the forearm it begins; half_thick and half_broad at four places from there to the knuckles; from: at which share of the way from the wrist to its knuckle a finger begins; waist: how much slimmer a finger is between two joints; balls: middle, three radii, blend and slope of the pads",
+      "tendon: from which share of the way to the knuckle, half width and height. knuckle: how high it stands out. hollows between the bones: line, half widths, depths",
+      "folds over each joint: how far apart, span: how far round the finger in degrees, width: half of it, depth (deep); creases, the same on the side of the palm"
+    ]
   },
   "foot": {
+    "toe_shape": {
+      "waist": 0.86,
+      "dip": 0.84,
+      "clear": [46, 7, 4],
+      "square": 2.4,
+      "blend": 26,
+      "root": [-36, 0.17, 18],
+      "hidden": 0.3,
+      "end": [[0.9, 10], [0.62, 20], [0.2, 27]]
+    },
+    "flesh": [
+      [[36, 218, 66], [56, 86, 46], 30, 0], [[104, 236, 52], [70, 66, 32], 24, 20],
+      [[96, 150, 54], [74, 52, 32], 24, -12]
+    ],
+    "pads": {
+      "rows": [
+        [32, 254, 67.0, 74.3, 0, 58, 40], [160, 88, 40.3, 29.3, -15, 27, 18], [249, 64, 56.5, 33.0, -15, 27, 18],
+        [167, 190, 48.7, 32.5, 1, 27, 18], [252, 195, 42.9, 37.7, 4, 27, 18], [339, 204, 57.1, 42.9, 8, 27, 18],
+        [111, 285, 26.7, 33.0, 21, 27, 18], [163, 305, 29.3, 33.5, 21, 27, 18], [222, 328, 34.0, 29.8, 21, 27, 18]
+      ],
+      "middle": 0.3,
+      "creases": {"under": {"II": [1], "III": [1, 2], "IV": [1, 2]}, "width": 6, "depth": 14}
+    },
     "first_toe": [32, 56, 84],
     "tendons": [
       [
@@ -604,7 +802,24 @@
         [0, 4.5, 2]
       ]
     ],
-    "folds": {"apart": 11, "span": 60, "half": 3.0, "deep": 2.2}
+    "folds": {"apart": 11, "span": 60, "half": 3.0, "deep": 2.2},
+    "basis": "chosen inside the outline of a track",
+    "confidence": "medium for the pads, low for tendons and folds",
+    "range": {
+      "pads": "22 to 55 mm thick",
+      "sole": "442 x 295 mm in the paper, 437 x 316 by my own outline"
+    },
+    "sources": [
+      "razzolini2017 (type track of Megalosauripus transjuranicus x 1.18)",
+      "madsen1976",
+      "living monitor lizards and crocodiles (skin, mouth), ostriches, emus and cassowaries (legs, feet), rhinoceroses (weight and folds)"
+    ],
+    "notes": [
+      "toe_shape: waist and dip, how much slimmer and lower a toe is halfway between two joints; clear, how high its underside lies over the ground at its root, at a third of its length and at its end; square, exponent of its cut; root, where it begins in the middle foot: so many mm behind its first joint, at which share of the way toward toe III, and so many mm above it, at the share hidden of its size there; end, at which share of its size it closes how many mm behind the last joint",
+      "flesh: middle, three radii, blend and turn of what fills the middle foot over the toes. first_toe: where it grows out of the middle foot, from its first joint",
+      "pads.rows: x and y of each pad, half its length and width, its direction, height and blend; middle, at which share of its height its middle lies over the ground; creases under which bones of a toe, half width, depth",
+      "tendons: line, direction in which the skin lies, half widths, depths; below 0 it is a cord, above 0 a hollow. folds over each joint as on the hand"
+    ]
   },
   "webs": {
     "flank_to_knee": {
@@ -616,83 +831,34 @@
       "line": [[1000, 236, 1440], [1040, 226, 1372], [1072, 222, 1310]],
       "radii": [20, 30, 22],
       "blend": 40
-    }
+    },
+    "basis": "chosen",
+    "confidence": "low",
+    "range": "radii half or one and a half times as large",
+    "sources": [
+      "living monitor lizards and crocodiles (skin, mouth), ostriches, emus and cassowaries (legs, feet), rhinoceroses (weight and folds)"
+    ],
+    "notes": [
+      "loose skin from the flank to the knee and from the chest to the upper arm: line, radii, blend"
+    ]
   },
-  "injury": [[[50, 250, 588], [27, 40, 56], 15, -25], [[22, 250, 530], [26, 40, 22], 10, -25]],
+  "injury": {
+    "rows": [[[50, 250, 588], [27, 40, 56], 15, -25], [[22, 250, 530], [26, 40, 22], 10, -25]],
+    "basis": "measured on the bone, estimated on the skin",
+    "confidence": "medium",
+    "range": "120 to 180 mm long, 12 to 25 mm high",
+    "sources": ["gilmore1920 (page 72, Fig. 48)", "foth2015 (healed injuries in the genus)"],
+    "notes": [
+      "a healed lump on the outer side of the left shin: on the bone 140 x 47 mm and 28 to 33 mm high, covered only by tendons and skin. rows: middle, three radii, height and slope",
+      "left out, because nobody knows how much of it showed: the widened, forked left shoulder blade. No other scar has a source"
+    ]
+  },
   "folds": {
     "seed": {"left": 41, "right": 57},
-    "flank": {
-      "before_the_thigh": {
-        "crest": [-1, 0.3],
-        "waver": 4,
-        "sharp": 0.2,
-        "line": [
-          [346, 1700], [378, 1610], [404, 1500], [420, 1390], [424, 1290], [416, 1205], [402, 1140]
-        ],
-        "width": 14,
-        "depth": 18,
-        "ends": [0.5, 0.35, 0.25]
-      },
-      "before_the_thigh_2": {
-        "crest": [1, 0.35],
-        "waver": 4,
-        "sharp": 0.2,
-        "line": [[552, 1540], [518, 1440], [492, 1335], [476, 1235], [462, 1160]],
-        "width": 9,
-        "depth": 7.5,
-        "ends": [0.45, 0.4, 0.0]
-      },
-      "before_the_thigh_3": {
-        "crest": [1, 0.35],
-        "waver": 4,
-        "sharp": 0.2,
-        "line": [[652, 1462], [604, 1385], [558, 1290], [522, 1200], [500, 1140]],
-        "width": 8.5,
-        "depth": 6,
-        "ends": [0.45, 0.4, 0.0]
-      },
-      "behind_the_arm": {
-        "crest": [-1, 0.35],
-        "waver": 4,
-        "sharp": 0.2,
-        "line": [[986, 1716], [956, 1630], [936, 1530], [930, 1440], [942, 1340]],
-        "width": 9.5,
-        "depth": 7,
-        "ends": [0.45, 0.4, 0.0]
-      },
-      "behind_the_arm_2": {
-        "crest": [1, 0.35],
-        "waver": 4,
-        "sharp": 0.2,
-        "line": [[888, 1610], [860, 1540], [846, 1460], [856, 1376]],
-        "width": 9,
-        "depth": 5,
-        "ends": [0.45, 0.45, 0.0]
-      }
-    },
     "bends": {
-      "hollow_of_the_knee": {
-        "joint": "knee",
-        "ahead": -1,
-        "tilt": 8,
-        "fan": 0.3,
-        "left": [[40, 0, 100, 5.5, 9], [0, 8, 110, 6, 11], [-42, -6, 90, 5.5, 8]],
-        "right": [[46, 6, 92, 5.5, 10], [3, -8, 110, 6, 9], [-38, 10, 62, 5, 8]]
-      },
-      "front_of_the_knee": {
-        "joint": "knee",
-        "ahead": 1,
-        "tilt": 0,
-        "fan": 0.15,
-        "left": [
-          [34, 14, 50, 3, 1.6], [18, 8, 62, 3.4, 2], [0, 12, 68, 3.4, 2], [-17, 4, 58, 3.2, 1.8], [-32, 12, 44, 3, 1.4]
-        ],
-        "right": [
-          [38, 6, 48, 3, 1.6], [20, 16, 62, 3.4, 2], [5, 8, 66, 3.4, 2], [-14, 14, 54, 3.2, 1.8], [-30, 6, 46, 3, 1.4]
-        ]
-      },
       "inside_of_the_elbow": {
         "joint": "elbow",
+        "reach": 95,
         "ahead": 1,
         "tilt": 17,
         "fan": 0.4,
@@ -701,6 +867,7 @@
       },
       "front_of_the_ankle": {
         "joint": "ankle",
+        "reach": 140,
         "ahead": 1,
         "tilt": 6,
         "fan": 0.3,
@@ -712,117 +879,255 @@
           [40, -6, 100, 3, 3.4], [21, 6, 112, 3.3, 5], [-2, 0, 124, 3.3, 5.4], [-23, 6, 104, 3.2, 4.6],
           [-43, -4, 86, 3, 3.2]
         ]
-      },
-      "over_the_heel": {
-        "joint": "ankle",
-        "ahead": -1,
-        "tilt": 0,
-        "fan": 0.1,
-        "left": [[76, 6, 116, 3.6, 2.8], [104, -4, 96, 3.6, 2.4]],
-        "right": [[70, -4, 110, 3.6, 2.6], [98, 6, 100, 3.6, 2.6]]
       }
     },
     "rings": {
-      "nape": {
-        "path": [[1540, 0, 1808], [1654, 0, 1846], [1749, 0, 1893], [1829, 0, 1960]],
-        "spacing": [60, 100],
-        "middle": 126,
-        "span": 74,
-        "width": [6.5, 9],
-        "depth": [6, 11]
+      "neck": {
+        "reach": 600,
+        "path": [
+          [1420, 0, 1775], [1549, 0, 1811], [1654, 0, 1846], [1749, 0, 1893], [1829, 0, 1960], [1908, 0, 2023],
+          [1995, 0, 2067], [2085, 0, 2095], [2172, 0, 2108], [2228, 0, 2113]
+        ],
+        "waver": 5,
+        "left": {
+          "rings": [
+            [168, 188, 104, -46, 4, 9, 3.4], [216, 194, 74, -96, 8, 10, 5.0], [262, 176, 112, -34, 5, 9, 3.2],
+            [336, 196, 82, -78, 10, 10, 5.2], [422, 190, 108, -44, 8, 9, 3.6], [520, 184, 122, -30, 5, 8.5, 2.6],
+            [872, 4, 112, -20, -26, 7.5, 5.0], [838, -12, 84, -26, -20, 7.5, 4.4], [788, 8, 98, -44, -14, 8, 4.0],
+            [716, -6, 66, -40, -8, 8, 3.0]
+          ],
+          "branches": [[1, 0.42, 66, 40, 8.5, 3.6], [3, 0.5, 92, -42, 8.5, 3.4], [7, 0.55, 104, 26, 7, 3.0]]
+        },
+        "right": {
+          "rings": [
+            [150, 186, 88, -70, 6, 9.5, 4.2], [204, 178, 120, -30, 4, 8.5, 3.0], [288, 196, 70, -98, 10, 10, 5.4],
+            [372, 188, 96, -58, 8, 9.5, 4.2], [470, 194, 114, -40, 6, 9, 3.2], [880, 10, 104, -14, -28, 7.5, 4.6],
+            [826, -8, 108, -34, -18, 8, 4.8], [764, 2, 74, -44, -10, 8, 3.6]
+          ],
+          "branches": [
+            [2, 0.36, 102, 46, 8.5, 3.6], [0, 0.55, 60, -30, 8.5, 3.0], [5, 0.5, 88, -30, 7, 3.0]
+          ]
+        }
       },
-      "under_the_head": {
-        "path": [[2232, 0, 1968], [2185, 0, 1960], [2130, 0, 1945]],
-        "spacing": [26, 40],
-        "middle": 52,
-        "span": 74,
-        "width": [3.6, 5.4],
-        "depth": [5, 8.5]
-      },
-      "root_of_the_tail": {
-        "path": [[-330, 0, 1716], [-560, 0, 1704], [-700, 0, 1698]],
-        "spacing": [34, 66],
-        "middle": 92,
-        "span": 76,
-        "width": [5, 7],
-        "depth": [2, 3.8],
-        "fades": [40, 230, 380]
+      "tail": {
+        "path": [[-1200, 0, 1675], [-900, 0, 1690], [-600, 0, 1700], [-300, 0, 1715]],
+        "reach": 600,
+        "waver": 5,
+        "left": {
+          "rings": [[704, 142, 46, 40, 18, 20, 2.2], [576, 134, 60, 26, 14, 20, 1.5]],
+          "branches": []
+        },
+        "right": {
+          "rings": [[668, 138, 50, 34, 16, 20, 2.0], [520, 130, 66, 24, 14, 20, 1.2]],
+          "branches": []
+        }
       },
       "belly": {
-        "path": [[560, 0, 1300], [470, 0, 1300], [380, 0, 1300]],
-        "spacing": [44, 78],
-        "middle": 16,
-        "span": 44,
-        "width": [5, 7],
-        "depth": [3, 5.5]
+        "path": [[280, 0, 1300], [600, 0, 1300]],
+        "reach": 600,
+        "waver": 4,
+        "left": {
+          "rings": [[84, -46, 36, 0, 14, 9.5, 2.8], [226, -34, 48, 0, 16, 9.5, 3.2]],
+          "branches": []
+        },
+        "right": {
+          "rings": [[152, -40, 44, 0, 18, 10, 3.4], [284, -28, 40, 0, 12, 9, 2.2]],
+          "branches": []
+        }
+      },
+      "knee": {
+        "path": [[282, 192, 1099], [-30, 190, 431]],
+        "reach": 196,
+        "waver": 3,
+        "left": {
+          "rings": [[104, -62, 88, 16, 8, 8.5, 5.2], [156, -46, 58, 14, 10, 8.5, 4.0]],
+          "branches": [[0, 0.45, 64, 26, 8, 3.2]]
+        },
+        "right": {
+          "rings": [[108, -54, 94, 14, 8, 8.5, 5.0], [182, -58, 36, 16, 10, 8.5, 3.2]],
+          "branches": [[0, 0.55, 86, -22, 8, 3.0]]
+        }
+      },
+      "heel": {
+        "path": [[-30, 190, 431], [58, 196, 0]],
+        "reach": 130,
+        "waver": 3,
+        "left": {
+          "rings": [
+            [382, -62, 88, 8, 8, 8, 5.0], [352, -44, 66, 10, 8, 8, 3.4], [320, -58, 26, -6, 6, 8, 2.4]
+          ],
+          "branches": [[1, 0.5, 78, 24, 7.5, 2.4]]
+        },
+        "right": {
+          "rings": [
+            [384, -58, 80, 10, 8, 8, 5.2], [348, -60, 40, -8, 8, 8, 3.0], [312, -30, 64, 10, 6, 8, 2.2]
+          ],
+          "branches": [[1, 0.55, 60, -26, 7.5, 2.2]]
+        }
       }
     },
-    "loose": {
+    "lines": {
       "throat_1": {
+        "side": "both",
         "line": [
           [2500, 7.3, 1834], [2413, 7.9, 1824], [2326, 8.4, 1826], [2239, 9.0, 1830], [2151, 9.6, 1830],
           [2064, 9.4, 1799], [1977, 8.2, 1743], [1890, 7.0, 1682]
         ],
         "out": [0.2, 0.0, -0.98],
         "half": 3.8,
-        "deep": 4.6,
-        "waver": 1.6,
-        "ends": [0.3, 0.35]
+        "deep": [0.0, 2.3, 4.4, 4.6, 4.6, 3.7, 1.8, 0.0],
+        "waver": 1.6
       },
       "throat_2": {
+        "side": "both",
         "line": [
           [2460, 21.1, 1829], [2381, 22.5, 1823], [2303, 23.9, 1827], [2224, 25.3, 1830], [2146, 26.7, 1828],
           [2067, 26.2, 1800], [1989, 23.2, 1752], [1910, 20.2, 1695]
         ],
         "out": [0.2, 0.0, -0.98],
         "half": 4.2,
-        "deep": 5.2,
-        "waver": 1.6,
-        "ends": [0.3, 0.35]
+        "deep": [0.0, 2.6, 4.9, 5.2, 5.2, 4.2, 2.1, 0.0],
+        "waver": 1.6
       },
       "throat_3": {
+        "side": "both",
         "line": [
           [2430, 37.2, 1826], [2366, 39.1, 1824], [2301, 41.1, 1827], [2237, 43.1, 1830], [2173, 45.1, 1832],
           [2109, 47.0, 1815], [2044, 43.6, 1792], [1980, 39.4, 1745]
         ],
         "out": [0.2, 0.0, -0.98],
         "half": 4,
-        "deep": 4.2,
-        "waver": 1.6,
-        "ends": [0.3, 0.35]
+        "deep": [0.0, 2.1, 4.0, 4.2, 4.2, 3.4, 1.7, 0.0],
+        "waver": 1.6
       },
-      "armpit_1": {
-        "line": [[1098, 260, 1466], [1072, 260, 1500], [1040, 260, 1530], [1012, 260, 1544]],
+      "flank_1_left": {
+        "side": "left",
+        "line": [
+          [430, 170, 1126], [434, 170, 1192], [430, 170, 1276], [416, 170, 1376], [400, 170, 1486], [390, 170, 1600]
+        ],
         "out": [0, 1, 0],
-        "half": 5.5,
-        "deep": 8,
-        "waver": 2.5,
-        "ends": [0.35, 0.35]
+        "half": [10, 14, 18, 21, 24, 26],
+        "deep": [1.5, 6.5, 8.5, 7.5, 4, 0],
+        "waver": 4
       },
-      "armpit_2": {
-        "line": [[1080, 260, 1424], [1050, 260, 1446], [1016, 260, 1458], [986, 260, 1456]],
+      "flank_2_left": {
+        "side": "left",
+        "line": [
+          [448, 170, 1132], [468, 170, 1198], [490, 170, 1284], [514, 170, 1380], [540, 170, 1480]
+        ],
         "out": [0, 1, 0],
-        "half": 5.5,
-        "deep": 8.5,
-        "waver": 2.5,
-        "ends": [0.35, 0.35]
+        "half": [10, 14, 18, 21, 24],
+        "deep": [1.5, 6.5, 7, 4, 0],
+        "waver": 4
       },
-      "armpit_3": {
-        "line": [[1066, 260, 1380], [1038, 260, 1388], [1008, 260, 1386]],
+      "flank_3_left": {
+        "side": "left",
+        "line": [[464, 170, 1138], [506, 170, 1190], [556, 170, 1252], [616, 170, 1318]],
         "out": [0, 1, 0],
-        "half": 5,
-        "deep": 6,
-        "waver": 2.5,
-        "ends": [0.35, 0.35]
+        "half": [10, 14, 18, 22],
+        "deep": [1.5, 5, 4, 0],
+        "waver": 4
+      },
+      "flank_1_right": {
+        "side": "right",
+        "line": [
+          [430, 170, 1124], [436, 170, 1200], [436, 170, 1300], [426, 170, 1410], [414, 170, 1520]
+        ],
+        "out": [0, 1, 0],
+        "half": [10, 15, 20, 23, 26],
+        "deep": [1.5, 7, 8.5, 5, 0],
+        "waver": 4
+      },
+      "flank_2_right": {
+        "side": "right",
+        "line": [
+          [450, 170, 1134], [478, 170, 1200], [510, 170, 1282], [546, 170, 1376], [584, 170, 1470], [616, 170, 1550]
+        ],
+        "out": [0, 1, 0],
+        "half": [10, 14, 18, 21, 24, 26],
+        "deep": [1.5, 6.5, 7.5, 5.5, 3, 0],
+        "waver": 4
+      },
+      "armpit_1_left": {
+        "side": "left",
+        "line": [
+          [1066, 200, 1412], [1060, 200, 1474], [1040, 200, 1548], [1004, 200, 1622], [956, 200, 1686]
+        ],
+        "out": [0, 1, 0],
+        "half": [10, 14, 18, 22, 25],
+        "deep": [1.5, 4.6, 4.2, 2.4, 0],
+        "waver": 4
+      },
+      "armpit_2_left": {
+        "side": "left",
+        "line": [
+          [1040, 200, 1392], [1010, 200, 1440], [964, 200, 1486], [906, 200, 1520], [842, 200, 1540]
+        ],
+        "out": [0, 1, 0],
+        "half": [10, 14, 18, 22, 25],
+        "deep": [1.5, 5, 4, 2, 0],
+        "waver": 4
+      },
+      "armpit_3_left": {
+        "side": "left",
+        "line": [[1016, 180, 1352], [976, 180, 1366], [928, 180, 1370], [876, 180, 1362]],
+        "out": [0, 1, 0],
+        "half": [10, 14, 18, 20],
+        "deep": [1.0, 2.8, 1.8, 0],
+        "waver": 4
+      },
+      "armpit_1_right": {
+        "side": "right",
+        "line": [[1058, 200, 1410], [1044, 200, 1482], [1012, 200, 1560], [962, 200, 1632]],
+        "out": [0, 1, 0],
+        "half": [10, 15, 20, 25],
+        "deep": [1.5, 5, 3.4, 0],
+        "waver": 4
+      },
+      "armpit_2_right": {
+        "side": "right",
+        "line": [
+          [1032, 200, 1378], [992, 200, 1420], [936, 200, 1454], [872, 200, 1472], [806, 200, 1474]
+        ],
+        "out": [0, 1, 0],
+        "half": [10, 14, 18, 22, 25],
+        "deep": [1.5, 4.6, 3.8, 2, 0],
+        "waver": 4
+      },
+      "armpit_3_right": {
+        "side": "right",
+        "line": [[1006, 200, 1512], [978, 200, 1560], [936, 200, 1606], [886, 200, 1640]],
+        "out": [0, 1, 0],
+        "half": [11, 14, 17, 20],
+        "deep": [0, 2.8, 2, 0],
+        "waver": 4
       }
-    }
+    },
+    "basis": "chosen: no fold is preserved. They lie where joints bend and where skin hangs",
+    "confidence": "low",
+    "range": {
+      "flank, armpit, nape and knee": "3 to 12 mm deep",
+      "tail and belly": "2 to 5",
+      "elbow and ankle": "3 to 6",
+      "throat": "3 to 6"
+    },
+    "sources": [
+      "living monitor lizards and crocodiles (skin, mouth), ostriches, emus and cassowaries (legs, feet), rhinoceroses (weight and folds)",
+      "hendrickx2022 (no theropod shows any)"
+    ],
+    "notes": [
+      "bends: a joint, on which side of the limb the bend opens (ahead), 1 in front and -1 behind, how far from the joint the skin is looked for (reach), by how many degrees it is tilted (tilt) and by which share of its height the ends of a fold run together (fan). Each fold: height over the joint, middle and span in degrees round the limb, half width, depth",
+      "rings run round a part along its path: where a ring begins on the path in mm, from which angle to which it runs, 0 is below, 90 outside and 180 above, by how much it sinks toward the end of the path and bows, half width, depth. branches: from which ring, at which share of its length, up to which angle, how many mm beside the ring they end, half width, depth. Behind the knee and over the pad of the heel 0 is behind",
+      "lines: single folds on one or both sides: line, direction in which the skin lies, half widths and depths along it, waver, how far they stray",
+      "all are shallower than those of living animals of this weight, because deeper ones look like cuts at this size of the triangles. Half a width counts up to where a third of the depth is left. seed: the random numbers of each side. The fine wrinkles on the front of the knee belong to the relief of the skin and are not here"
+    ]
   },
   "finger_claws": {
     "I": {
       "length": 231,
       "arc": 154,
       "height": 64,
-      "width": 27,
+      "width": 33.3,
       "blunt": 0.03,
       "reach": 149,
       "seed": 4
@@ -831,7 +1136,7 @@
       "length": 185,
       "arc": 154,
       "height": 51,
-      "width": 23,
+      "width": 27.3,
       "blunt": 0.03,
       "reach": 117,
       "seed": 5
@@ -840,17 +1145,31 @@
       "length": 119,
       "arc": 154,
       "height": 34,
-      "width": 16,
+      "width": 19.3,
       "blunt": 0.03,
       "reach": 82,
       "seed": 6
-    }
+    },
+    "basis": "the bones measured, their horn chosen",
+    "confidence": "medium",
+    "range": "horn 1.2 to 1.45 times as long as the bone, 1.3 taken",
+    "sources": ["gilmore1920 (claw I of this animal, 107 mm)", "cobbsellers2020"],
+    "notes": [
+      "length along the back, the arc it bends by in degrees, height and width at the root before keel and groove are cut, which leave 0.81 of the width: halfway along the horn is 17, 14 and 10 mm wide. blunt: which share of its size the tip keeps, reach: distance from the last joint to the tip, seed for the skin at its root"
+    ]
   },
   "toe_claws": {
     "II": {"length": 131, "size": 1.02, "blunt": 0.17, "seed": 7},
     "III": {"length": 128, "size": 0.99, "blunt": 0.17, "seed": 8},
     "IV": {"length": 98, "size": 0.77, "blunt": 0.17, "seed": 9},
-    "I": {"length": 74, "size": 0.58, "blunt": 0.12, "seed": 10}
+    "I": {"length": 74, "size": 0.58, "blunt": 0.12, "seed": 10},
+    "basis": "the bones estimated from others of the species, their horn chosen",
+    "confidence": "low",
+    "range": "horn 1.1 to 1.3 times as long as the bone, 1.15 taken",
+    "sources": ["madsen1976", "razzolini2017"],
+    "notes": [
+      "length along the back, size: scale of height, width and root; blunt: which share of its size the worn tip keeps; seed"
+    ]
   },
   "head_forms": {
     "muscle_behind_the_eye": {"at": [84, 100, 158], "radii": [30, 40, 64], "height": 6, "pitch": 0, "out": [0, 1, 0]},
@@ -924,7 +1243,7 @@
       ],
       "half": [14, 30, 38, 44, 48, 46, 30],
       "thick": 22,
-      "rise": [-8, 4, 8, 9, 10, 8, -6],
+      "rise": [-10, -5, -4, -3, -2, -3, -8],
       "blend": 22,
       "out": [0, 0, -1]
     },
@@ -938,12 +1257,13 @@
     },
     "fold_of_the_brow": {
       "line": [
-        [196, 100, 274], [180, 100, 281], [164, 105, 284], [146, 110, 282], [128, 113, 273], [114, 113, 256]
+        [222, 100, 276], [204, 98, 280], [186, 100, 284], [168, 104, 286], [150, 109, 284], [132, 113, 276],
+        [118, 114, 262], [108, 114, 242]
       ],
-      "half": [5, 7, 8, 9, 8, 5],
-      "thick": 8,
-      "rise": [-4, 4, 7, 7, 5, -4],
-      "blend": 9,
+      "half": [5, 8, 10, 11, 11, 10, 9, 6],
+      "thick": 9,
+      "rise": [-4, 3, 7.5, 8, 6.5, 4.5, 2.5, -4],
+      "blend": 14,
       "out": [0, 0.94, 0.34]
     },
     "ramp_of_the_crest": {
@@ -963,7 +1283,19 @@
       "rise": [-5, 1, 3, 1.5, -5],
       "blend": 10,
       "out": [0, 1, 0]
-    }
+    },
+    "basis": "chosen: muscle and bone under the skin, at the places that the skull gives",
+    "confidence": "medium for the places, low for the heights",
+    "range": "a height may be half or one and a half times as large",
+    "sources": [
+      "gilmore1920 (Plates 1 to 4)",
+      "chure_loewen2020",
+      "sharpe2025 (band between cheek bone and lower jaw)",
+      "living monitor lizards and crocodiles (skin, mouth), ostriches, emus and cassowaries (legs, feet), rhinoceroses (weight and folds)"
+    ],
+    "notes": [
+      "with at: a bump or, below 0, a hollow: place, three radii, height, slope. With line: a strap: half widths, thickness, how far it rises over the skin along the way, below 0 it dives in; blend. out is the direction in which the skin lies"
+    ]
   },
   "head_furrows": {
     "over_the_upper_lip": {
@@ -997,7 +1329,15 @@
       "width": [7, 10, 12, 13, 13, 10],
       "depth": [0, 2.5, 3.6, 3.4, 2, 0],
       "out": [0, 1, 0]
-    }
+    },
+    "basis": "chosen",
+    "confidence": "low",
+    "range": "depth half or one and a half times as large",
+    "sources": [
+      "living monitor lizards and crocodiles (skin, mouth), ostriches, emus and cassowaries (legs, feet), rhinoceroses (weight and folds)",
+      "madsen1976 (rim of the nose)"
+    ],
+    "notes": ["line, half width, depth; below 0 a ridge. out is the direction in which the skin lies"]
   },
   "nose_rims": {
     "line": [
@@ -1016,7 +1356,18 @@
         [326, 14, 3.2], [345, 12, 2.6], [361, 17, 4.4], [381, 12, 3], [397, 15, 4], [417, 18, 5.2], [436, 14, 4.8],
         [451, 13, 3.2]
       ]
-    }
+    },
+    "basis": "place estimated, lumps taken from other skulls of the species",
+    "confidence": "medium",
+    "range": "2 to 6 mm high lumps",
+    "sources": [
+      "madsen1976 (Plates 1, 2 and 5)",
+      "gilmore1920 (Plate 3)",
+      "chure_loewen2020 (the mark of this species: thick rims that hang over the side)"
+    ],
+    "notes": [
+      "line: x, y, z and radius from over the nostril to the crest. flat: how much flatter than round. lumps: x, length, height, not the same on both sides"
+    ]
   },
   "crests": {
     "edge": [
@@ -1035,40 +1386,82 @@
     "hollow": 1.0,
     "ramp": 32,
     "steep": 1.4,
+    "rounded": 38,
     "chips": {"left": [[238, 9, 1.8], [207, 5, 1.2]], "right": [[262, 10, 1.8], [222, 6, 2.6]]},
-    "waves": {"left": [19, 0.45, 0.4], "right": [22, 0.55, 2.0]}
+    "waves": {"left": [19, 0.45, 0.4], "right": [22, 0.55, 2.0]},
+    "basis": "outline of the bone estimated from this very skull, its horn chosen",
+    "confidence": "medium",
+    "range": {
+      "height over the roof behind it": "47 mm, 35 to 60 can be defended",
+      "lean": "5 to 25 degrees outward"
+    },
+    "sources": [
+      "gilmore1920 (Fig. 8 and Plate 3)",
+      "madsen1976",
+      "chure_loewen2020",
+      "brown2017horn (horn on plates and edges)",
+      "hieronymus2009"
+    ],
+    "notes": [
+      "two separate blades of horn, 8 mm thick on the edge of the bone. edge: x and height of their upper edge from the front backward. outer: x and distance of that edge from the midline",
+      "bed: the step in the skin at the border of the horn, where: from which x to which, over_the_foot: how high, its radius. foot: height at which the horn ends; sunk: how far it goes on below; full: height over the foot from which on it is a full blade; lean outward; blunt: radius of the edge; hollow: how far the outer side is hollow; ramp and steep: how the inner side widens toward the foot; rounded: over how many mm it closes toward the rear edge",
+      "chips: x, half length, depth, and waves: length, height, beginning: how the edge has worn, not the same on both sides"
+    ]
   },
   "brow": {
     "rows": [
       {
-        "line": [[172, 98, 298], [150, 106, 303], [125, 111, 306], [98, 112, 300]],
-        "count": 7,
-        "size": [6.5, 5, 3.4],
+        "line": [[160, 100, 300], [138, 107, 304], [112, 111, 305], [84, 112, 299]],
+        "count": 5,
+        "size": [11, 8.5, 2.6],
         "out": [0, 0.6, 0.8]
       },
       {
-        "line": [[158, 112, 286], [136, 116, 291], [112, 117, 287], [94, 116, 279]],
-        "count": 6,
-        "size": [6, 4.5, 2.6],
+        "line": [[172, 108, 288], [146, 114, 290], [118, 117, 284], [96, 116, 272]],
+        "count": 5,
+        "size": [10, 7.5, 2.0],
         "out": [0, 0.85, 0.5]
       }
     ],
-    "seed": {"left": 11, "right": 12}
+    "seed": {"left": 11, "right": 12},
+    "basis": "chosen: the bone behind the eye is rough, without a boss",
+    "confidence": "low",
+    "range": "scales 4 to 9 mm wide and 2 to 5 high",
+    "sources": [
+      "chure_loewen2020",
+      "living monitor lizards and crocodiles (skin, mouth), ostriches, emus and cassowaries (legs, feet), rhinoceroses (weight and folds)"
+    ],
+    "notes": [
+      "rows of humped scales: line, number, size (half length, half width, height), direction of the skin. seed for each side"
+    ]
   },
   "eye": {
     "center": [162, 78, 251],
     "diameter": 55,
     "axis": [0.31, 0.95, 0.07],
-    "opening": [42, 27],
+    "opening": [50, 40],
     "slant": -4.5,
     "lid": 4,
     "cornea": 36,
     "bulge": 0.13,
     "folds": [
-      [1, 5, -0.9, 0.9, 1.1, 1.3], [1, 9.5, -1.0, 0.8, 1.3, 1.5], [-1, 5, -0.9, 0.9, 1.1, 1.3],
-      [-1, 10, -1.0, 0.9, 1.3, 1.5], [-1, 15, -0.8, 0.8, 1.5, 1.4]
+      [1, 6, -0.9, 0.85, 1.9, 1.7], [-1, 6, -0.9, 0.9, 1.9, 1.6], [-1, 13, -0.85, 0.75, 2.3, 1.6]
     ],
-    "seed": {"left": 21, "right": 22}
+    "seed": {"left": 21, "right": 22},
+    "basis": "place and ball estimated, lids and pupil chosen",
+    "confidence": "medium for the place, low for the opening",
+    "range": {
+      "diameter": [46, 66],
+      "opening": "32 x 24 to 48 x 38 mm of the ball can be seen, 38 x 30 taken"
+    },
+    "sources": [
+      "chure_loewen2020 (ring of plates in two skulls of the sister species, 47 mm across at this size)",
+      "living monitor lizards and crocodiles (skin, mouth), ostriches, emus and cassowaries (legs, feet), rhinoceroses (weight and folds)"
+    ],
+    "notes": [
+      "axis: the direction of sight. opening: length and height between the edges of the lids, which are round and stand over the ball, so a little less of it can be seen. slant: how it leans. lid: thickness of the skin round it. cornea: its diameter, bulge: how far it stands out as a share of the ball",
+      "folds: above (1) or below (-1), distance from the opening, from and to, half width, depth"
+    ]
   },
   "nostril": {
     "center": [608, 26, 169],
@@ -1077,7 +1470,14 @@
     "height": 13,
     "rises": 30,
     "rim": 3,
-    "rim_highest": 35
+    "rim_highest": 35,
+    "basis": "place estimated by a rule from living animals, size chosen",
+    "confidence": "medium",
+    "range": {"length and height": [[20, 9], [36, 18]]},
+    "sources": ["witmer2001"],
+    "notes": [
+      "at the front of the bony opening. rises: slope of its length; rim: height of the soft edge, rim_highest: where it is highest, in degrees from behind upward"
+    ]
   },
   "ear": {
     "center": [-10, 127, 150],
@@ -1085,7 +1485,17 @@
     "height": 22,
     "width": 16,
     "deep": 8,
-    "rim": 2.5
+    "rim": 2.5,
+    "basis": "place estimated from the bones, size chosen",
+    "confidence": "medium",
+    "range": "15 to 30 mm high",
+    "sources": [
+      "madsen1976",
+      "living monitor lizards and crocodiles (skin, mouth), ostriches, emus and cassowaries (legs, feet), rhinoceroses (weight and folds)"
+    ],
+    "notes": [
+      "an opening without a flap: height, width, depth, height of the soft rim above and before it"
+    ]
   },
   "muscle_edges": {
     "thigh_front": {
@@ -1124,35 +1534,36 @@
     },
     "tail_side": {
       "line": [
-        [-300, 300, 1782], [-660, 300, 1752], [-1040, 300, 1722], [-1520, 300, 1695], [-2100, 300, 1672],
+        [-120, 300, 1800], [-480, 300, 1792], [-1000, 300, 1752], [-1520, 300, 1706], [-2100, 300, 1674],
         [-2800, 300, 1660]
       ],
       "out": [0, 1, 0]
     },
     "tail_deep": {
       "line": [
-        [30, 300, 1120], [-440, 300, 1292], [-700, 300, 1392], [-1080, 300, 1474], [-1520, 300, 1528],
-        [-2100, 300, 1572]
+        [150, 300, 1130], [-60, 300, 1180], [-440, 300, 1292], [-760, 300, 1392], [-1140, 300, 1474],
+        [-1560, 300, 1528], [-2100, 300, 1572]
       ],
       "out": [0, 1, 0]
     },
     "tail_side_back": {
       "line": [
-        [-250, 300, 1712], [-420, 300, 1738], [-700, 300, 1738], [-1080, 300, 1710], [-1520, 300, 1686],
-        [-2100, 300, 1664]
+        [60, 300, 1770], [-190, 300, 1792], [-470, 300, 1796], [-800, 300, 1772], [-1150, 300, 1736],
+        [-1560, 300, 1700], [-2100, 300, 1664]
       ],
       "out": [0, 1, 0]
     },
     "tail_bottom": {
       "line": [
-        [-300, 60, 1090], [-560, 60, 1210], [-800, 50, 1320], [-1150, 44, 1410], [-1560, 38, 1462], [-2100, 32, 1506]
+        [-40, 60, 1062], [-300, 60, 1090], [-560, 60, 1210], [-800, 50, 1320], [-1150, 44, 1410], [-1560, 38, 1462],
+        [-2100, 32, 1506]
       ],
       "out": [0, 0.75, -0.66]
     },
     "tail_deep_low": {
       "line": [
-        [-300, 170, 1225], [-560, 160, 1335], [-800, 150, 1420], [-1150, 130, 1482], [-1560, 115, 1530],
-        [-2100, 100, 1572]
+        [-40, 200, 1110], [-300, 170, 1225], [-560, 160, 1335], [-800, 150, 1420], [-1150, 130, 1482],
+        [-1560, 115, 1530], [-2100, 100, 1572]
       ],
       "out": [0, 0.75, -0.66]
     },
@@ -1237,36 +1648,56 @@
         [2150, 80, 1838], [2010, 80, 1800], [1860, 80, 1705], [1710, 90, 1600], [1560, 110, 1505], [1440, 130, 1440]
       ],
       "out": [0, 0.75, -0.66]
-    }
+    },
+    "basis": "estimated: they run from where a muscle starts to where it ends on the bones",
+    "confidence": "medium",
+    "range": "20 mm to either side",
+    "sources": [
+      "gilmore1920",
+      "madsen1976",
+      "dempsey2025 (outlines of thigh and tail)",
+      "snively2013 (neck)",
+      "living monitor lizards and crocodiles (skin, mouth), ostriches, emus and cassowaries (legs, feet), rhinoceroses (weight and folds)"
+    ],
+    "notes": [
+      "lines on the body between which the muscles lie. Two muscles that share a line meet in a furrow there. out: the direction in which the skin lies"
+    ]
   },
   "muscles": {
     "tail_upper": {
       "between": ["tail_top", "tail_side"],
-      "high": [[-14, -6, -14], [-5, 7, 2], [-5, 9, 1], [-6, 8, -4], [-7, 5, -7], [-14, -8, -14]],
+      "high": [[-14, -6, -16], [-7, 8, -13], [-7, 10, -13], [-8, 8, -13], [-8, 5, -13], [-30, -26, -30]],
       "thick": [30, 44, 40, 34, 28, 20],
       "edge": 20,
       "out": [0, 0.82, 0.57],
       "flat": 2.4,
-      "blend": 20,
+      "slow": [1, 2],
+      "blend": 24,
       "on": "whole"
     },
     "tail_to_thigh": {
       "between": ["tail_side_back", "tail_deep"],
-      "high": [[2, 14, 2], [3, 19, 0], [2, 16, -2], [-3, 10, -5], [-7, 4, -7], [-15, -9, -15]],
-      "thick": [60, 66, 60, 48, 36, 22],
+      "high": [
+        [-24, -10, -24], [-14, 6, -10], [-9, 18, -4], [-9, 17, -4], [-9, 11, -6], [-12, 1, -11], [-32, -28, -32]
+      ],
+      "thick": [50, 60, 66, 60, 48, 36, 22],
       "edge": 20,
       "out": [0, 1, 0],
-      "flat": 2.4,
-      "blend": 22,
-      "on": "whole"
+      "flat": 2.0,
+      "slow": [2, 1.3],
+      "blend": 26,
+      "on": "trunk"
     },
     "tail_lower": {
       "between": ["tail_deep_low", "tail_bottom"],
-      "high": [[-14, -6, -14], [-5, 7, -7], [-4, 8, -7], [-5, 6, -7], [-7, 3, -8], [-14, -8, -14]],
-      "thick": [30, 40, 36, 30, 24, 18],
+      "high": [
+        [-26, -16, -26], [-12, 0, -18], [-6, 7, -14], [-5, 8, -14], [-6, 6, -13], [-10, 1, -14], [-32, -28, -32]
+      ],
+      "thick": [30, 36, 40, 36, 30, 24, 18],
       "edge": 20,
       "out": [0, 0.86, -0.5],
       "flat": 2.4,
+      "slow": [1, 1],
       "blend": 22,
       "on": "whole"
     },
@@ -1279,6 +1710,7 @@
       "edge": 30,
       "out": [0, 1, 0],
       "flat": 2.4,
+      "slow": [1, 1],
       "blend": 16,
       "on": "whole"
     },
@@ -1291,19 +1723,21 @@
       "edge": 20,
       "out": [0, 1, 0],
       "flat": 2.4,
+      "slow": [1, 1],
       "blend": 12,
       "on": "whole"
     },
     "thigh_front": {
       "between": ["thigh_front", "thigh_front_middle"],
       "high": [
-        [-16, -8, -16], [5, 12, 8], [13, 19, 11], [17, 25, 10], [15, 22, 7], [7, 9, 1], [-14, -8, -14]
+        [-18, -8, -16], [-2, 12, 8], [2, 19, 11], [4, 25, 10], [4, 22, 7], [0, 9, 1], [-14, -8, -14]
       ],
       "thick": [40, 60, 80, 80, 66, 44, 24],
       "edge": 30,
       "out": [0, 1, 0],
       "flat": 2.4,
-      "blend": 16,
+      "slow": [1.7, 1],
+      "blend": 22,
       "on": "whole"
     },
     "shoulder_blade": {
@@ -1313,6 +1747,7 @@
       "edge": 20,
       "out": [0, 1, 0],
       "flat": 2.4,
+      "slow": [1, 1],
       "blend": 18,
       "on": "whole"
     },
@@ -1323,16 +1758,18 @@
       "edge": 20,
       "out": [0, 1, 0],
       "flat": 2.4,
+      "slow": [1, 1],
       "blend": 18,
       "on": "whole"
     },
     "breast": {
       "between": ["breast_top", "breast_low"],
-      "high": [[-14, -8, -14], [0, 10, -6], [4, 14, -6], [4, 12, -4], [-12, -5, -12]],
+      "high": [[-14, -8, -14], [-5, 10, -6], [-6, 14, -6], [-5, 12, -4], [-12, -5, -12]],
       "thick": [40, 54, 56, 48, 26],
       "edge": 20,
       "out": [0.25, 0.62, -0.74],
       "flat": 2.4,
+      "slow": [1, 1],
       "blend": 16,
       "on": "trunk"
     },
@@ -1343,6 +1780,7 @@
       "edge": 20,
       "out": [0, 1, 0],
       "flat": 2.2,
+      "slow": [1, 1],
       "blend": 14,
       "on": "whole"
     },
@@ -1353,6 +1791,7 @@
       "edge": 20,
       "out": [0, 1, 0],
       "flat": 2.2,
+      "slow": [1, 1],
       "blend": 14,
       "on": "whole"
     },
@@ -1363,6 +1802,7 @@
       "edge": 20,
       "out": [0, 0.88, 0.47],
       "flat": 2.4,
+      "slow": [1, 1],
       "blend": 12,
       "on": "whole"
     },
@@ -1373,6 +1813,7 @@
       "edge": 20,
       "out": [0, 1, 0],
       "flat": 2.4,
+      "slow": [1, 1],
       "blend": 12,
       "on": "whole"
     },
@@ -1383,21 +1824,34 @@
       "edge": 20,
       "out": [0, 0.94, -0.34],
       "flat": 2.4,
+      "slow": [1, 1],
       "blend": 12,
       "on": "whole"
-    }
+    },
+    "basis": "chosen: how full they are. Their places follow muscle_edges",
+    "confidence": "low",
+    "range": "a height may be half or twice as large as long as the body keeps the size of the stations",
+    "sources": [
+      "dempsey2025",
+      "snively2013",
+      "living monitor lizards and crocodiles (skin, mouth), ostriches, emus and cassowaries (legs, feet), rhinoceroses (weight and folds)"
+    ],
+    "notes": [
+      "between: its two edges. high: from origin to insertion how many mm the first edge, the middle and the second edge lie over the form below; below 0 they dive in. thick: how deep the flesh reaches from there, edge: the same at the edges",
+      "flat: 2 is an even arch, more makes it flatter on top. slow: 1 lets it rise from its edge like an arch, 2 so slowly that no edge shows, for both edges. blend: how softly it joins. on: whether it is laid over the whole body or over the trunk alone, where it runs on under the thigh"
+    ]
   },
   "cords": {
     "hip_blade": {
       "line": [
-        [330, 175, 1890], [262, 160, 1950], [120, 145, 1996], [-40, 138, 2002], [-200, 136, 1980], [-340, 132, 1935],
-        [-420, 128, 1890]
+        [330, 175, 1880], [262, 160, 1950], [120, 145, 1996], [-40, 138, 2002], [-200, 136, 1980], [-340, 132, 1930],
+        [-430, 128, 1880]
       ],
-      "half": [16, 28, 32, 34, 32, 26, 16],
+      "half": [18, 36, 44, 46, 44, 36, 18],
       "thick": [6, 12, 14, 14, 14, 10, 6],
-      "rise": [-9, 2, 4, 4, 4, 1, -9],
+      "rise": [-14, -3, 2.5, 3.5, 2.5, -3, -14],
       "out": [0, 0.8, 0.6],
-      "blend": 20,
+      "blend": 30,
       "on": "whole"
     },
     "calf_outer": {
@@ -1437,11 +1891,11 @@
     "heel_tendon": {
       "line": [
         [-6, 191, 830], [-14, 191, 770], [-24, 191, 670], [-46, 190, 598], [-80, 190, 532], [-112, 190, 470],
-        [-118, 190, 420], [-106, 190, 350], [-92, 190, 285], [-62, 192, 200], [-24, 196, 110]
+        [-118, 190, 420], [-106, 190, 350], [-92, 190, 285], [-66, 191, 215], [-42, 194, 160], [-20, 197, 110]
       ],
-      "half": [16, 20, 18, 17, 18, 24, 28, 24, 20, 22, 32],
-      "thick": [8, 14, 15, 17, 17, 15, 14, 14, 15, 16, 18],
-      "rise": [-9, 2, 6, 9, 8, 4, 3, 5, 6, 6, -4],
+      "half": [16, 20, 18, 17, 18, 24, 28, 24, 20, 21, 26, 30],
+      "thick": [8, 14, 15, 17, 17, 15, 14, 14, 15, 15, 13, 10],
+      "rise": [-9, 2, 6, 9, 8, 4, 3, 5, 6, 4, -3, -16],
       "out": [-1, 0, 0.1],
       "blend": 9,
       "on": "limbs"
@@ -1481,22 +1935,41 @@
       "out": [0.9, 0, 0.4],
       "blend": 10,
       "on": "limbs"
-    }
+    },
+    "basis": "chosen: how far they stand out. Their places follow the bones",
+    "confidence": "low",
+    "range": "a rise may be half or twice as large",
+    "sources": [
+      "gilmore1920",
+      "madsen1976",
+      "living monitor lizards and crocodiles (skin, mouth), ostriches, emus and cassowaries (legs, feet), rhinoceroses (weight and folds)"
+    ],
+    "notes": [
+      "bands of muscle and tendons along one line: half widths (half), thickness (thick) and how far they rise over the skin (rise); below 0 they dive in. on: whether they lie on the whole body or on the trunk alone"
+    ]
   },
   "furrows": {
     "thigh_over_tail": {
       "line": [
-        [-392, 300, 1880], [-338, 300, 1712], [-268, 300, 1550], [-170, 300, 1398], [-56, 300, 1262], [62, 300, 1140],
-        [134, 300, 1050]
+        [-400, 300, 1880], [-352, 300, 1712], [-292, 300, 1550], [-202, 300, 1398], [-98, 300, 1262], [16, 300, 1140],
+        [98, 300, 1050]
       ],
-      "width": [22, 34, 44, 46, 38, 28, 16],
-      "depth": [0, 5, 12, 16, 14, 9, 2],
+      "width": [18, 30, 40, 44, 40, 30, 18],
+      "depth": [0, 2, 5, 7, 7, 5, 1],
+      "out": [0, 1, 0]
+    },
+    "tail_before_the_thigh": {
+      "line": [
+        [-420, 300, 1840], [-366, 300, 1690], [-296, 300, 1540], [-196, 300, 1400], [-90, 300, 1280]
+      ],
+      "width": [60, 76, 84, 78, 60],
+      "depth": [0, 3, 5, 5, 0],
       "out": [0, 1, 0]
     },
     "thigh_over_flank": {
-      "line": [[366, 300, 1790], [394, 300, 1630], [414, 300, 1470], [420, 300, 1340], [410, 300, 1225]],
-      "width": [26, 36, 40, 32, 18],
-      "depth": [0, 3, 6, 6, 1],
+      "line": [[368, 300, 1800], [396, 300, 1640], [416, 300, 1480], [424, 300, 1350], [416, 300, 1230]],
+      "width": [34, 50, 58, 50, 34],
+      "depth": [0, 3, 5, 5, 1],
       "out": [0, 1, 0]
     },
     "calf_against_shin": {
@@ -1527,50 +2000,50 @@
     },
     "rib_6": {
       "line": [[909, 280, 1760], [852, 309, 1570], [808, 290, 1353], [790, 241, 1238]],
-      "width": [14, 14, 13, 10],
-      "depth": [-0.5, -2, -2.5, -1],
+      "width": [16, 17, 15, 11],
+      "depth": [0, -1.4400000000000002, -1.8, -0.7200000000000001],
       "out": [0, 1, 0]
     },
     "rib_7": {
       "line": [[831, 282, 1766], [777, 310, 1578], [737, 294, 1362], [720, 252, 1248]],
-      "width": [14, 14, 13, 10],
-      "depth": [-0.5, -2, -2.5, -1],
+      "width": [16, 17, 15, 11],
+      "depth": [0, -0.96, -1.2, -0.48],
       "out": [0, 1, 0]
     },
     "rib_8": {
       "line": [[755, 281, 1779], [712, 308, 1598], [679, 299, 1392], [665, 269, 1283]],
-      "width": [14, 14, 13, 10],
-      "depth": [-0.5, -2, -2.5, -1],
+      "width": [16, 17, 15, 11],
+      "depth": [0, -1.6, -2.0, -0.8],
       "out": [0, 1, 0]
     },
     "rib_9": {
       "line": [[677, 276, 1797], [642, 303, 1632], [616, 301, 1443], [605, 286, 1343]],
-      "width": [14, 14, 13, 10],
-      "depth": [-0.5, -2, -2.5, -1],
+      "width": [16, 17, 15, 11],
+      "depth": [0, -1.2000000000000002, -1.5, -0.6000000000000001],
       "out": [0, 1, 0]
     },
     "rib_10": {
       "line": [[599, 265, 1822], [575, 291, 1681], [558, 298, 1519], [550, 295, 1433]],
-      "width": [14, 14, 13, 10],
-      "depth": [-0.5, -2, -2.5, -1],
+      "width": [16, 17, 15, 11],
+      "depth": [0, -1.52, -1.9, -0.76],
       "out": [0, 1, 0]
     },
     "rib_11": {
       "line": [[516, 250, 1844], [503, 278, 1720], [494, 290, 1578], [490, 291, 1503]],
-      "width": [14, 14, 13, 10],
-      "depth": [-0.5, -2, -2.5, -1],
+      "width": [16, 17, 15, 11],
+      "depth": [0, -0.8800000000000001, -1.1, -0.44000000000000006],
       "out": [0, 1, 0]
     },
     "rib_12": {
       "line": [[427, 233, 1862], [423, 261, 1753], [421, 277, 1629], [420, 281, 1563]],
-      "width": [14, 14, 13, 10],
-      "depth": [-0.5, -2, -2.5, -1],
+      "width": [16, 17, 15, 11],
+      "depth": [0, -0.5599999999999999, -0.7, -0.27999999999999997],
       "out": [0, 1, 0]
     },
     "edge_of_the_belly_ribs": {
       "line": [[1060, 237, 1310], [880, 235, 1245], [720, 242, 1230], [600, 282, 1325]],
-      "width": [20, 22, 22, 16],
-      "depth": [-1, -3, -3, -1],
+      "width": [22, 28, 28, 20],
+      "depth": [0, -2.2, -2.2, 0],
       "out": [0, 1, 0]
     },
     "pubic_boot": {
@@ -1584,13 +2057,29 @@
       "width": [24, 26, 28, 30, 30],
       "depth": [-2, -5, -6, -5, -1],
       "out": [0.35, 0, -0.94]
-    }
+    },
+    "basis": "chosen; the lines of the ribs and of the pubic boot follow the bones",
+    "confidence": "low",
+    "range": "depths half or twice as large. Ribs no more than 2.5 mm",
+    "sources": [
+      "madsen1976 (ribs)",
+      "gilmore1920",
+      "living monitor lizards and crocodiles (skin, mouth), ostriches, emus and cassowaries (legs, feet), rhinoceroses (weight and folds)"
+    ],
+    "notes": [
+      "line, half widths (width) and depths (depth) along it; below 0 they are ridges: ribs, the edge of the belly ribs, the boot of the pubis and the windpipe"
+    ]
   },
   "bony": {
     "outer_side_of_the_knee": {"at": [286, 320, 1118], "radii": [44, 40, 36], "height": 5, "out": [0, 1, 0]},
     "head_of_the_fibula": {"at": [252, 310, 1036], "radii": [30, 40, 26], "height": 5, "out": [0, 1, 0]},
     "crest_of_the_shin": {"at": [400, 192, 1000], "radii": [40, 26, 46], "height": 6, "out": [1, 0, 0]},
-    "tip_of_the_elbow": {"at": [1030, 262, 1300], "radii": [26, 24, 26], "height": 7, "out": [-0.9, 0.2, 0.2]}
+    "tip_of_the_elbow": {"at": [1030, 262, 1300], "radii": [26, 24, 26], "height": 7, "out": [-0.9, 0.2, 0.2]},
+    "basis": "the places measured on the bones, how much they show chosen",
+    "confidence": "medium",
+    "range": "a height may be half or twice as large",
+    "sources": ["gilmore1920", "madsen1976"],
+    "notes": ["where bone lies right under the skin: place, three radii, height"]
   },
   "skeleton": {
     "middle": [
@@ -1615,6 +2104,13 @@
       ["middle_2", "finger_2", "fingers II 2"], ["claw_2", "middle_2", "fingers II 3"],
       ["finger_3", "hand", "fingers III 1"], ["middle_3", "finger_3", "fingers III 2"],
       ["claw_3", "middle_3", "fingers III 4"]
+    ],
+    "basis": "chosen: how many bodies stand for the backbone; the pivots lie on its joints",
+    "confidence": "medium",
+    "range": "the sum of the turns counts, not their number",
+    "sources": ["snively2013", "mallison2010", "the places of the vertebrae in this animal (gilmore1920)"],
+    "notes": [
+      "middle: name, parent and place of the joint in meters. limbs: name, parent and the name of a joint of this file"
     ]
   },
   "movement": {
@@ -1661,9 +2157,28 @@
       "claw_3": {"curl": [-32, 65]},
       "middle_3": {"curl": [-97, 37]}
     },
-    "masses": {"head": 990, "neck": 930, "chest": 740, "chest_from": 280, "rest": 1060}
+    "masses": {"head": 990, "neck": 930, "chest": 740, "chest_from": 280, "rest": 1060},
+    "basis": "limits estimated from other animals with bare bones and brought down for flesh; densities taken from volume models",
+    "confidence": "low",
+    "range": "limits 20 percent more or less, weight of the whole animal 1,000 to 1,700 kg",
+    "sources": [
+      "snively2013 (neck)",
+      "mallison2010 (tail)",
+      "lautenschlager2015 (jaw)",
+      "liang2024 (arm)",
+      "manafzadeh2021 and kambic2017 (hip, knee, ankle)",
+      "snively2019, bates2009, dempsey2025 (densities)"
+    ],
+    "notes": [
+      "limits: for each body and kind of turn the lowest and the highest angle from the standing pose. masses: kilograms in a cubic meter of head, neck, chest and the rest. The chest, which holds the air sacs, begins at chest_from"
+    ]
   },
   "evidence": {
+    "origin": [
+      "Numbers of the skin and the bones, copied from the evidence before the sculpt was made. check.py holds the finished mesh against them, and no part of the form reads them, so a fault of the sculpt cannot hide here. Confidence and sources are those of the other sections",
+      "stations: upright cuts of the skin without neck, thighs and arms. neck: cuts square to its axis. limbs: how far the skin lies from the line between two joints. digits: half widths and heights at the joints of toes and fingers. head: half widths at equal heights, for the upper part and for the lower jaw, and the line of roof and throat",
+      "head_bones: places on the bones of the head and the thickness of the skin over them. teeth: place at the bone, tip, and how much shows with the mouth open. claw_tips with their horn. claws_halfway: height and width halfway along the horn. eye: middle and diameter of the ball, the direction of sight, length and height of the opening. nostril and ear: their middles. lump_on_the_left_shin: at which share of the way from the knee its middle lies, how long and how high it is. pads: outlines on the ground. bony_points: places that no skin may cut. ribs: lines through their middles. bones: outlines of hip bones, shoulder blade and coracoid; how far they lie beside the midline is drawn in between known places"
+    ],
     "stations": {
       "columns": ["x", "bottom", "top", "half_width", "widest_at_z", "area_m2"],
       "rows": [
@@ -2180,6 +2695,16 @@
         [-45.0, 122.0, -28.0, 0], [-45.0, 86.0, -60.0, 0], [-45.0, 0.0, -72.0, 0]
       ]
     },
+    "eye": {
+      "center": [162, 78, 251],
+      "diameter": 55,
+      "from_straight_ahead": 72,
+      "upward": 4,
+      "opening": [38, 30]
+    },
+    "nostril": [608, 26, 169],
+    "ear": [-10, 127, 150],
+    "lump_on_the_left_shin": {"at": 0.8, "long": 150, "high": 17},
     "teeth": {
       "columns": ["x", "y", "z_bone_edge", "tip_x", "tip_y", "tip_z", "visible"],
       "upper": [
@@ -2215,6 +2740,7 @@
       "toe III": [438, 220, 2],
       "toe IV": [318, 364, 2]
     },
+    "claws_halfway": {"finger I": [36, 17], "finger II": [29, 14], "finger III": [19, 10]},
     "pads": {
       "IV_1": [
         [56, 313], [43, 322], [20, 326], [0, 319], [-20, 302], [-31, 271], [-28, 245], [-14, 214], [5, 195], [29, 184],

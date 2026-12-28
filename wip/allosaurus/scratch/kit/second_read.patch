@@ -1,0 +1,429 @@
+diff --git a/tools/sculptkit/README.md b/tools/sculptkit/README.md
+index 236b2d0..a4259e5 100644
+--- a/tools/sculptkit/README.md
++++ b/tools/sculptkit/README.md
+@@ -61,9 +61,10 @@ is more than a tenth of a millimeter, a joint of a leg has reached its limit. Wi
+ the body or the place of the print. Beyond 1 mm the walk stops with an error, and so does `rig.write_rig` when a joint
+ leaves its range.
+ 
+-Every scale that `layout.lay` draws costs time and memory. A hide of 13 square meters with 680,000 scales 5 mm wide took
+-two minutes and 1.9 GB. In one image of 4,096 pixels a pixel of such a hide is more than 1 mm wide, so smaller scales
+-would hardly show.
++Every scale that `layout.lay` draws costs time and memory. A hide of 12 square meters with 610,000 scales 5 mm wide took
++two minutes and 1 GB, and 1.4 million smaller ones took five minutes and 2 GB. In one image of 4,096 pixels a pixel of
++such a hide is more than 1 mm wide, so scales under 5 mm would hardly show. If memory runs out while the hide is
++painted, give `atlas.bake` a smaller `chunk`.
+ 
+ Some of these tools have a relative among the others:
+ 
+diff --git a/tools/sculptkit/atlas.py b/tools/sculptkit/atlas.py
+index d4d57f3..d20b743 100644
+--- a/tools/sculptkit/atlas.py
++++ b/tools/sculptkit/atlas.py
+@@ -227,8 +227,12 @@ def bake(v, f, uv, size, painter, normal, carry=None, openness=None, depth=0.55,
+                 images[name] = np.zeros((size * size, *values.shape[1:]), np.float32)
+             images[name][index] = values
+     # Fill the gaps between charts from the nearest painted pixel.
+-    _, (iy, ix) = distance_transform_edt(face < 0, return_indices=True)
+-    images = {name: image.reshape(size, size, *image.shape[1:])[iy, ix] for name, image in images.items()}
++    bare = face < 0
++    nearest = distance_transform_edt(bare, return_distances=False, return_indices=True)[:, bare]
++    nearest, bare = np.ravel_multi_index(nearest, bare.shape), bare.ravel()
++    for image in images.values():
++        image[bare] = image[nearest]
++    images = {name: image.reshape(size, size, *image.shape[1:]) for name, image in images.items()}
+     images.setdefault("relief", np.zeros((size, size), np.float32))
+     if depth is None:
+         return images
+@@ -247,12 +251,18 @@ def bake(v, f, uv, size, painter, normal, carry=None, openness=None, depth=0.55,
+         lean *= np.minimum(1, 1.2 / np.maximum(np.linalg.norm(lean, axis=1, keepdims=True), 1e-6))
+         lit = (openness[f[t]] * np.column_stack([1 - b.sum(1), b])).sum(1)
+         shade[index] = np.clip(1 - depth * (lean @ light), 0.55, 1.4) * (0.62 + 0.38 * lit)
+-    images["lit"] = images["color"] * shade.reshape(size, size)[iy, ix][..., None]
++    del face, bary, slope_u, slope_v  # To make room for one more image.
++    shade[bare] = shade[nearest]
++    images["lit"] = images["color"] * shade.reshape(size, size, 1)
+     return images
+ 
+ 
+ def as_bytes(image):
+-    return (np.clip(image, 0, 1) * 255 + 0.5).astype(np.uint8)
++    """An image from 0 to 1 in 256 grays, strip by strip to save memory."""
++    out = np.empty(image.shape, np.uint8)
++    for row in range(0, len(image), 256):
++        out[row : row + 256] = np.clip(image[row : row + 256], 0, 1) * 255 + 0.5
++    return out
+ 
+ 
+ def save_images(folder, name, images):
+@@ -277,7 +287,8 @@ def save_small(folder, name, images, step, quality=93):
+     """Write what save_images() writes in smaller files, for the large images of a large animal: NAME_color.jpg,
+     NAME_mujoco.jpg, NAME_rough.jpg at half the size, and NAME_relief.png (16-bit) in steps of so many mm.
+ 
+-    Returns how much height in meters black to white spans in the relief.
++    Returns how much height in meters black to white spans in the relief. In the end images is empty, because the next
++    ones need the memory: those of 4,096 pixels take half a GB.
+ 
+     The relief images look nearly black when opened: one step of the relief is one gray, so a few thousand of the 65,535
+     grays are all they use. Spread over all grays the same steps would fill much larger files.
+@@ -286,7 +297,7 @@ def save_small(folder, name, images, step, quality=93):
+     folder.mkdir(parents=True, exist_ok=True)
+     if other := set(images) - {"color", "lit", "rough", "relief"}:
+         raise ValueError(f"save_small() has no file for {', '.join(sorted(other))}")
+-    images, relief = dict(images), np.round(images["relief"] / step)
++    relief = np.round(images.pop("relief") / step)
+     for key, stem in (("color", "color"), ("lit", "mujoco")):
+         if key in images:
+             image = Image.fromarray(as_bytes(images.pop(key)))
+diff --git a/tools/sculptkit/claws.py b/tools/sculptkit/claws.py
+index e9bcaf7..39cf861 100644
+--- a/tools/sculptkit/claws.py
++++ b/tools/sculptkit/claws.py
+@@ -20,7 +20,8 @@ class Claw:
+ 
+     height and width are those of the root, where the horn leaves the skin. If it is higher than the radius of its bend,
+     it runs through itself there. The rest are shares: blunt says how high the worn tip is, against the root, keel how
+-    much narrower the claw is along its lower edge, and groove how deep the one along each side is, against the width.
++    much narrower the claw is along its lower edge, and groove how deep the one along each side is, against half the
++    width. Both take away from the width: with the numbers given here 0.82 of it are left.
+     """
+ 
+     def __init__(self, base, tip, up, length, arc, height, width, blunt=0.05, keel=0.30, groove=0.10):
+@@ -28,7 +29,7 @@ class Claw:
+         chord = chord / np.linalg.norm(chord)
+         up = np.asarray(up, float) - (np.asarray(up, float) @ chord) * chord
+         up /= np.linalg.norm(up)
+-        half = np.deg2rad(arc) / 2
++        half = np.deg2rad(arc or 0.01) / 2  # A straight one would have no circle to follow.
+         self.along = np.cos(half) * chord + np.sin(half) * up  # The way it leaves the toe.
+         self.up = np.cos(half) * up - np.sin(half) * chord
+         self.side = np.cross(self.up, self.along)
+diff --git a/tools/sculptkit/eyes.py b/tools/sculptkit/eyes.py
+index eea21fc..c118208 100644
+--- a/tools/sculptkit/eyes.py
++++ b/tools/sculptkit/eyes.py
+@@ -11,8 +11,12 @@ class Eye:
+ 
+     c gives the center and diameter of the ball, the direction in which it looks (axis), the length and height of the
+     opening between the edges of the lids, by how many degrees its front corner is raised (slant), and how thick the
+-    skin round the ball is (lid). The opening runs along ahead, its height along up, and out is where the eye looks.
+-    How deep the lids are cut follows size, which is 1 for a ball of 50 mm.
++    skin over the front of the ball is (lid). The opening runs along ahead, its height along up, and out is where the
++    eye looks. How deep the lids are cut follows size, which is 1 for a ball of 50 mm.
++
++    The edges of the lids are round, so less shows of the ball: 35 x 24 mm of one of 50 mm in an opening of 45 x 36.
++    With a slant of 0 the front corner lies lower than the rear one by a tenth of the length. 6 makes them level. The eye
++    has to look out about square to the skin of the head. At 45 degrees to it a pit stays open in the front corner.
+     """
+ 
+     def __init__(self, c):
+@@ -63,7 +67,8 @@ class Eye:
+         """Folds along the lids on one side (1 left, -1 right, 0 both), a little uneven by the random numbers of rng.
+ 
+         A row says whether a fold runs above (1) or below (-1), how far from the opening, from where to where as in
+-        lid(), and its half width and depth.
++        lid(), and its half width and depth. If one side follows the other, h has to be a folding.Unfolded, or the
++        second one gets deeper folds.
+         """
+         for sign, gap, start, end, width, depth in rows:
+             t = np.linspace(start, end, 9)
+diff --git a/tools/sculptkit/folding.py b/tools/sculptkit/folding.py
+index 1643b67..3e1ebb2 100644
+--- a/tools/sculptkit/folding.py
++++ b/tools/sculptkit/folding.py
+@@ -25,6 +25,8 @@ class Unfolded:
+         self.edge, self.trace = before.edge, before.trace
+ 
+     def __getattr__(self, name):
++        if name == "field":  # A copy that is still being made has none yet.
++            raise AttributeError(name)
+         return getattr(self.field, name)
+ 
+ 
+@@ -161,8 +163,9 @@ def flank(f, rng, c, side, inside, reach):
+     hollow. crest says on which side of it the skin swells, 1 ahead and -1 behind, and by what share of depth, waver how
+     far the line strays, sharp how pointed the bottom is, from 0 to 1. ends, which may be missing, says over what share
+     of its length the fold fades in and out, and what share of its depth is left at its lower end. A fold that runs on
+-    into a web of skin does not end there. The skin is looked for from inside mm beside the midline outward, up to reach
+-    mm away. As with fold, both sides need the skin as it was before the first fold.
++    into a web of skin does not end there. What counts is the outermost skin up to reach mm away from places that lie
++    inside mm beside the midline. So an arm or a thigh that hangs before the line would take the fold. As with fold,
++    both sides need the skin as it was before the first fold.
+     """
+     line = np.array(c["line"], float)
+     way = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(line, axis=0), axis=1))])
+diff --git a/tools/sculptkit/joints.py b/tools/sculptkit/joints.py
+index e4de162..829a50a 100644
+--- a/tools/sculptkit/joints.py
++++ b/tools/sculptkit/joints.py
+@@ -166,7 +166,8 @@ def few(w, bones, limbs, most, limb, family, least):
+     of each leg and arm and of the jaw. The bones of one of these move much alike, and so do all others, those of the
+     backbone. The smallest share in such a family is the first to go and falls to its relatives. A whole family goes
+     only where it hardly holds the skin at all. Every share shrinks by as much as the first one too many has. So each is
+-    down to 0 where it is dropped, and nothing jumps.
++    down to 0 where it is dropped, and nothing jumps. Only where a family may keep one bone alone, and two of them hold
++    the skin alike, all of its share goes from one to the other between two places.
+ 
+     To find the smallest, a share of the backbone counts once, one of a limb as many times as limb says, because it
+     moves so much farther, and a family as a whole as many times as family says. In the end shares below least go too.
+diff --git a/tools/sculptkit/layout.py b/tools/sculptkit/layout.py
+index 613d898..7a965c3 100644
+--- a/tools/sculptkit/layout.py
++++ b/tools/sculptkit/layout.py
+@@ -56,7 +56,8 @@ def bottoms(field, lines, v, normal, deepest):
+     """The bottoms of deep folds, which lie far under the lines that folds() gives. Take them in place of those lines.
+ 
+     v and normal are the vertices of the finished skin and its directions. A bottom is looked for less than deepest mm
+-    under its line. Where other flesh covers a line by 6 mm or more, as between two spikes, it ends.
++    under its line. Where it lies deeper, the place stays on the line, so take more than the deepest fold has. Where
++    other flesh covers a line by 6 mm or more, as between two spikes, it ends.
+     """
+     near, out, down = cKDTree(v), [], np.arange(-6.0, deepest)
+     for line in lines:
+@@ -220,11 +221,12 @@ def lay(ground, skin, lines, chosen, broad, rng, seed, rounds=3, say=print):
+     near = np.concatenate([held[2], near, big.near])
+     kind = np.concatenate([np.full(count, ORDINARY), big.kind])
+     chance = np.vstack([rng.random((beside, scales.CHANCES)), chance, big.chance])
+-    mosaic = scales.Mosaic(
++    rows = [
+         np.vstack([held[0], place, big.place]), np.vstack([held[1], normal, big.normal]), skin.size[near], width, kind,
+         chance, skin.way[near], np.concatenate([skin.long[near[:count]], big.longer]),
+-    )  # fmt: skip
++    ]  # fmt: skip
+     slide = np.full((len(kind), 3), np.nan)
+     slide[:beside] = held[3]
+     each = np.interp(skin.size, [6, 20], [18, 40])  # The smallest are felt out with fewer points, to save time.
+-    return scales.even(ground, mosaic, skin, seed + 3, rounds, slide, each)
++    del place, normal, near, width, kind, chance  # From here on even() alone holds the scales, to save memory.
++    return scales.even(ground, scales.Mosaic(*scales.used_up(rows)), skin, seed + 3, rounds, slide, each)
+diff --git a/tools/sculptkit/mesh.py b/tools/sculptkit/mesh.py
+index d416a03..7c39c77 100644
+--- a/tools/sculptkit/mesh.py
++++ b/tools/sculptkit/mesh.py
+@@ -471,13 +471,15 @@ def start(field, boxes):
+ 
+ 
+ def fits(field, boxes, apart=40.0):
+-    """Stop before the long work if the body reaches out of the boxes of start(). Its mesh would end there unnoticed.
++    """Stop before the long work if the body reaches out of the boxes of start() or into a gap between two of them. Its
++    mesh would end there unnoticed.
+ 
+     apart is how far from each other the places on the faces of the boxes lie where that is looked for. Close to the
+     body it looks every 5 mm.
+     """
+-    low, high = (np.array([box[end] for box in boxes], float) for end in (0, 1))
+-    finer = np.arange(-apart / 2, apart / 2, 5.0)
++    low, high, voxel = (np.array([box[k] for box in boxes], float) for k in range(3))
++    block, finer = 4 * voxel[:, None], np.arange(-apart / 2, apart / 2, 5.0)
++    high = low + block * np.ceil((high - low) / block - 1e-6)  # So far the grids grow.
+     for i in range(len(boxes)):
+         for axis in range(3):
+             for end in (low, high):
+@@ -488,12 +490,13 @@ def fits(field, boxes, apart=40.0):
+                 beside = [finer if k != axis else np.zeros(1) for k in range(3)]
+                 beside = np.stack(np.meshgrid(*beside, indexing="ij"), -1).reshape(-1, 3)
+                 p = np.vstack([p, (p[field(p) < apart][:, None] + beside).reshape(-1, 3)])
+-                # On its way from one box into the next the body runs on.
+-                on = ((p[:, None] > low - apart) & (p[:, None] < high + apart)).all(2)
++                # On its way into the next box, which begins one fine voxel farther, the body runs on.
++                gap = 1.5 * np.minimum(voxel, voxel[i])[:, None]
++                on = ((p[:, None] > low - gap) & (p[:, None] < high + gap)).all(2)
+                 p = p[~np.delete(on, i, 1).any(1)]
+-                out = p[field(p) < 0] if len(p) else p
+-                if len(out):
+-                    where = ", ".join(f"{value:.0f}" for value in out.mean(0))
++                deep = field(p) if len(p) else np.ones(1)
++                if deep.min() < 0:
++                    where = ", ".join(f"{value:.0f}" for value in p[deep.argmin()])
+                     raise ValueError(f"The body reaches out of box {i} near ({where}) mm")
+ 
+ 
+diff --git a/tools/sculptkit/plants.py b/tools/sculptkit/plants.py
+index 0e67f6d..8344f50 100644
+--- a/tools/sculptkit/plants.py
++++ b/tools/sculptkit/plants.py
+@@ -87,7 +87,7 @@ def fern(rng):
+ 
+ 
+ def horsetails(rng):
+-    """A stand of horsetails, about 0.8 across and up to 1.1 high: green stems with twigs, and their dark collars.
++    """A stand of horsetails, about 1 across and up to 1 high: green stems with twigs, and their dark collars.
+ 
+     The stems begin 0.12 under the ground, so they can stand in shallow water.
+     """
+diff --git a/tools/sculptkit/scales.py b/tools/sculptkit/scales.py
+index b39f49e..f31ee3c 100644
+--- a/tools/sculptkit/scales.py
++++ b/tools/sculptkit/scales.py
+@@ -9,7 +9,7 @@ Every random number belongs to a place in space and not to a vertex. The pattern
+ form changes a little, and it differs from left to right.
+ 
+ Mosaic lays scales that are drawn one by one, each with its own width, form and corners. Small even ones need less:
+-scatter() and Mosaic of pattern.py lay them in a fifth of the time and with a quarter of the memory, with straight
++scatter() and Mosaic of pattern.py lay them in a fifth of the time and with two thirds of the memory, with straight
+ borders and all about round.
+ 
+ The skin is a namespace with one number for each vertex: size, the usual width of an ordinary scale; large and dense,
+@@ -18,6 +18,8 @@ long, how much longer than wide a scale is along way, a direction. rows is None,
+ the scales keep to rows, the direction across them, their distance and how many lie before each vertex.
+ """
+ 
++from itertools import product
++
+ import numpy as np
+ from numba import njit, prange
+ from scipy.spatial import cKDTree
+@@ -44,7 +46,7 @@ CELL, LAYER, EDGE = 24.0, 9.0, 24.0
+ #: How many random numbers each scale brings along, for its width, its form and its color.
+ CHANCES = 6
+ #: So many points are worked out at once, to save memory.
+-PART = 500_000
++PART = 250_000
+ 
+ 
+ @njit(cache=True)
+@@ -84,6 +86,25 @@ def _chance(cells, seed):
+     return out
+ 
+ 
++def used_up(rows):
++    """The arrays of a list, one after the other. The list lets go of each, so that its memory soon gets free."""
++    while rows:
++        yield rows.pop(0)
++
++
++def _gathered(parts):
++    """The columns of a table that comes in parts. They grow with each part: to join all in the end would take twice the
++    memory."""
++    out = []
++    for part in parts:
++        out = out or [rows[:0].copy() for rows in part]
++        for whole, rows in zip(out, part, strict=True):
++            count = len(whole)
++            whole.resize((count + len(rows), *rows.shape[1:]), refcheck=False)
++            whole[count:] = rows
++    return out
++
++
+ class Ground:
+     """The skin that the scales lie on, a mesh in mm. No edge of its triangles may be longer than 40 mm."""
+ 
+@@ -105,6 +126,9 @@ class Ground:
+ 
+     def foot(self, points):
+         """The place on the skin next to each point, the skin's direction there, the height above it and the vertex."""
++        return _gathered(self._foot(points[i : i + PART]) for i in range(0, max(len(points), 1), PART))
++
++    def _foot(self, points):
+         away, near = self.tree.query(points, k=3, workers=2)
+         weight = 1 / (away + 1e-3) ** 2
+         weight /= weight.sum(1, keepdims=True)
+@@ -118,7 +142,8 @@ class Ground:
+         """What sow() returns, part by part. Only one of six points stays, and all at once would need much memory."""
+         hoped = dense[self.at] * CELL**3 / (2 * LAYER)
+         count = np.floor(hoped + _chance(self.cells, seed + 7919)).astype(np.int64)
+-        for some in np.array_split(np.arange(len(count)), count.sum() // PART + 1):
++        total = np.cumsum(count)
++        for some in np.split(np.arange(len(count)), np.searchsorted(total, np.arange(PART, total[-1], PART))):
+             first = np.concatenate([[0], np.cumsum(count[some])])
+             thrown = np.empty((first[-1], 3 + CHANCES))
+             _throw(self.cells[some], count[some], first, seed, thrown)
+@@ -133,7 +158,7 @@ class Ground:
+         Returns the first count of these: the points, the skin's direction, the nearest vertex and some random numbers
+         for each.
+         """
+-        return [np.concatenate(rows) for rows in zip(*(part[:count] for part in self._strewn(dense, seed)))]
++        return _gathered(part[:count] for part in self._strewn(dense, seed))
+ 
+ 
+ def _darts(coverage):
+@@ -192,15 +217,19 @@ def large(ground, skin, seed, broad, closed, rounds=3):
+     thrown = dense / _room(ground, dense > 0, ~closed(ground.v, skin.large), 150.0 * share, 60.0 * share)
+     thrown = thrown * _darts(np.minimum(thrown * ROUND * skin.apart**2, 0.3))
+     taken, more = [], 1.0
++    # Two that are too close lie in the same box or in two that touch, so the others need no look.
++    boxes, wide, around = {}, max(1.01 * skin.apart.max(), 1.0), list(product((-1, 0, 1), repeat=3))
+     for turn in range(rounds):
+         rows = ground.sow(thrown * more, seed + 5000 * turn)
+         apart, chance = skin.apart[rows[2]], rows[3]
+         width = skin.large[rows[2]] * (1 + 0.17 * (2 * chance[:, 1] - 1))
+-        free = ~closed(rows[0], width)
++        free, box = ~closed(rows[0], width), np.floor(rows[0] / wide).astype(int).tolist()
+         for i in np.argsort(chance[:, 0]):
+-            place, own = rows[0][i], apart[i]
+-            if free[i] and all(np.linalg.norm(place - other[0]) > 0.5 * (own + other[-1]) for other in taken):
++            place, own, (a, b, c) = rows[0][i], apart[i], box[i]
++            near = (other for x, y, z in around for other in boxes.get((a + x, b + y, c + z), ()))
++            if free[i] and all(np.linalg.norm(place - other[0]) > 0.5 * (own + other[-1]) for other in near):
+                 taken.append((place, rows[1][i], rows[2][i], width[i], chance[i], own))
++                boxes.setdefault((a, b, c), []).append(taken[-1])
+         if not taken:
+             break
+         more = _missing(ground, dense, np.array([row[0] for row in taken]), 420.0 * share, 110.0 * share)
+@@ -305,11 +334,26 @@ def _in_rows(ground, rows, place):
+     return place + ((np.rint(at) - at) * rows.wide[near] * rows.strict[near])[:, None] * rows.across[near]
+ 
+ 
+-def _shared_out(mosaic, place, normal):
+-    """The scale of each of many points and how far its border is, worked out part by part to save memory."""
+-    count = len(place) // PART + 1
+-    parts = zip(np.array_split(place, count), np.array_split(normal, count))
+-    return [np.concatenate(rows) for rows in zip(*(mosaic(p, n, mosaic.near(p, 8, 2))[:2] for p, n in parts))]
++def _felt_out(mosaic, place, normal):
++    """How many of the points belong to each scale, the sum of their places and how deep the deepest of them lies. It is
++    worked out part by part to save memory.
++
++    On thin edges a point may find only scales of the other side. The others move up into its place. Returned last is
++    how many are left.
++    """
++    size, left = len(mosaic.center), 0
++    count, deep, total = np.zeros(size), np.zeros(size), np.zeros((3, size))
++    for start in range(0, len(place), PART):
++        p, n = place[start : start + PART], normal[start : start + PART]
++        number, edge = mosaic(p, n, mosaic.near(p, 8, 2))[:2]
++        p, n, number, edge = (rows[number >= 0] for rows in (p, n, number, edge))
++        place[left : left + len(p)], normal[left : left + len(p)] = p, n
++        left += len(p)
++        count += np.bincount(number, minlength=size)
++        np.maximum.at(deep, number, edge)
++        for a in range(3):
++            np.add.at(total[a], number, p[:, a])
++    return count, deep, total.T, left
+ 
+ 
+ def even(ground, mosaic, skin, seed, rounds=3, slide=None, each=40):
+@@ -322,17 +366,14 @@ def even(ground, mosaic, skin, seed, rounds=3, slide=None, each=40):
+     each = np.broadcast_to(np.asarray(each, float), len(ground.v))
+     slide = np.full((len(mosaic.center), 3), np.nan) if slide is None else slide
+     bound, free = np.isfinite(slide).all(1), mosaic.kind == 0
+-    place, normal = ground.sow(each / (ROUND * skin.size**2), seed, 2)
++    strewn = ground._strewn(each / (ROUND * skin.size**2), seed)
++    # The directions only tell the two sides of a thin part apart. Short numbers do for that.
++    place, normal = _gathered((part[0], part[1].astype(np.float32)) for part in strewn)
+     for turn in range(rounds + 1):
+-        number, edge = _shared_out(mosaic, place, normal)
+-        if (number < 0).any():  # On thin edges a point may find only scales of the other side.
+-            place, normal, number, edge = (rows[number >= 0] for rows in (place, normal, number, edge))
+-        count = np.bincount(number, minlength=len(mosaic.center)).astype(float)
+-        deep = np.zeros(len(count))
+-        np.maximum.at(deep, number, edge)
++        count, deep, moved, left = _felt_out(mosaic, place, normal)
++        place, normal = place[:left], normal[:left]
+         if turn == rounds:
+             break
+-        moved = np.stack([np.bincount(number, place[:, a], len(mosaic.center)) for a in range(3)], 1)
+         moved = np.where((free & (count > 0))[:, None], moved / np.maximum(count, 1)[:, None], mosaic.center)
+         if skin.rows is not None:
+             moved = np.where((free & ~bound)[:, None], _in_rows(ground, skin.rows, moved), moved)
+@@ -342,8 +383,9 @@ def even(ground, mosaic, skin, seed, rounds=3, slide=None, each=40):
+         center[~free], direction[~free] = mosaic.center[~free], mosaic.normal[~free]
+         # Slivers would only be dark specks. Their neighbors take the place in the next round.
+         keep = ~free | (deep > THIN * mosaic.size) if turn else np.ones(len(free), bool)
+-        rows = (center, direction, mosaic.size, mosaic.width, mosaic.kind, mosaic.chance, mosaic.way, mosaic.longer)
+-        mosaic = Mosaic(*(values[keep] for values in rows))
++        rows = [center, direction, mosaic.size, mosaic.width, mosaic.kind, mosaic.chance, mosaic.way, mosaic.longer]
++        del mosaic, moved, center, direction
++        mosaic = Mosaic(*(values[keep] for values in used_up(rows)))
+         slide, bound, free = slide[keep], bound[keep], free[keep]
+     mosaic.vertex = ground.tree.query(mosaic.center, workers=2)[1]
+     #: The width of a round scale of the same area.

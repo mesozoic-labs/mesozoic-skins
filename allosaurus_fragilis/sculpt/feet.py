@@ -40,22 +40,25 @@ def _toe(f, places, half, above, c):
     for share, ahead in c["end"]:
         path = np.vstack([path, path[len(wide) - 1] + ahead * unit(places[-1] - places[-2])])
         rows = np.vstack([rows, share * rows[len(wide) - 1]])
-    path = np.vstack([places[0] + c["root"], path])
+    back, inward, up = c["root"]
+    path = np.vstack([places[0] + (back, inward * (toes()["III"][0][0, 1] - places[0, 1]), up), path])
     rows = np.vstack([c["hidden"] * rows[0], rows])
     way = unit((places[-1] - places[0]) * (1, 1, 0))
     rows = np.column_stack([rows, np.full(len(rows), c["square"])])
-    f.sweep(path, rows, c["blend"], sideways=(way[1], -way[0], 0))
+    f.sweep(path, rows, c["blend"], sideways=(-way[1], way[0], 0))
 
 
 def add(f):
-    c = SPEC["pads"]
+    """Lay the toes, the flesh of the middle foot over them and the pads under them."""
+    foot = SPEC["foot"]
+    c = foot["pads"]
     for name, (places, half, above) in toes().items():
         if name == "I":  # It grows out of the middle foot, where its short bone lies.
-            path, own = np.vstack([places[0] + SPEC["foot"]["first_toe"], places[:-1]]), [0, *range(len(places) - 1)]
+            path, own = np.vstack([places[0] + foot["first_toe"], places[:-1]]), [0, *range(len(places) - 1)]
             f.tube(path, above[own], blend=18, flat=half[own], flat_axis=(0, 1, 0))
         else:
-            _toe(f, places[:-1], half[:-1], above[:-1], SPEC["toe_shape"])
-    for center, radii, blend, turn in SPEC["foot_flesh"]:
+            _toe(f, places[:-1], half[:-1], above[:-1], foot["toe_shape"])
+    for center, radii, blend, turn in foot["flesh"]:
         f.ellipsoid(center, radii, blend, yaw=turn)
     for x, y, long, wide, turn, high, blend in c["rows"]:
         f.ellipsoid((x, y, c["middle"] * high), (long, wide, high), blend, yaw=turn)
@@ -69,7 +72,7 @@ def tendons(f):
 
 def creases(f):
     """The deep creases between the pads. They run across the sole from one side of the toe to the other."""
-    c = SPEC["pads"]["creases"]
+    c = SPEC["foot"]["pads"]["creases"]
     shape = toes()
     for name, bones in c["under"].items():
         places, half, _ = shape[name]

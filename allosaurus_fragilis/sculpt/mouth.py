@@ -22,7 +22,7 @@ from sculptkit.surface import step
 #: Outside this box the jaw moves nothing, whether the mouth is open or closed. Its mm are those of the head.
 BOX = (-140, -182, -520), (690, 182, 180)
 #: Half the width in mm of the slit between the closed lips, and how round their edges are.
-SLIT, ROUND = 0.15, 3.0
+SLIT, ROUND = 0.35, 3.0
 #: The mesh is laid with the mouth open by so many degrees, however far the jaw opens in the end.
 LAID = 30
 #: Mm between two places of the maps of roof and floor. With 2 mm the ridges of the palate would be smoothed away.
@@ -168,7 +168,9 @@ def _sections():
     # Where the hollow ends: between the lips, and behind them in the middle of the cheek.
     seam = np.where(lips, _through(line[:, ::2])(x), _through(SPEC["mouth"]["cheek"])(x))
     # Round the corner of the mouth roof and floor lie on each other over a wider stretch, or a hole would show there.
-    behind = np.clip((line[-1, 0] + 40 - x) / 30, 0, 1)
+    # Down the throat they part right from the edge, and the way ends as a round hole.
+    near = step(x, 130, 230)
+    behind = np.clip((line[-1, 0] + 40 - x) / 30, 0, 1) * near
     places = np.stack(np.meshgrid(x, y, indexing="ij"), -1)
     bands = _bands(*places.reshape(-1, 2).T).reshape(len(x), len(y)) * (places[..., 0] < line[-1, 0] - 4)
     made = []
@@ -176,7 +178,7 @@ def _sections():
         rows = []
         for i, end in enumerate(ends):
             away = end - y[y < max(end - 2.5, 0.5)]
-            free = step(away, 3.5 + 3 * behind[i], 4 + 18 * behind[i])
+            free = step(away, near[i] * (3.5 + 3 * behind[i]), 4 + 18 * behind[i])
             z = seam[i] + free * (height[i, : len(away)] - seam[i]) + bands[i, : len(away)]
             rows.append([float(x[i]), np.column_stack([end - away, z]).tolist()])
         made.append(rows)
@@ -216,7 +218,7 @@ def spacing(points):
     x, y, z = head_frame().back(points).T
     where = SPEC["mouth"]["palate"]["ridges"]["where"]
     ridges = (x > where[0] - 8) & (x < where[1] + 7) & (np.abs(y) < 48) & (z > 62)
-    return np.where(ridges, 2.4, 4.5)
+    return np.where(ridges, 2.6, 5.5)
 
 
 def rim(points, moved):

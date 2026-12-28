@@ -13,7 +13,7 @@ from adult import SIDES, SPEC, entries, head_frame
 from sculptkit import parts
 
 #: Rows of vertices along a crest, and places up its outer side, over its edge, down its inner side and under it.
-ROWS, ROUND = 96, (15, 7, 15, 4)
+ROWS, ROUND = 72, (11, 6, 11, 3)
 
 
 def add(f):
@@ -62,30 +62,33 @@ def _bed(h):
 
 
 def _crest(name, side):
-    """One crest: rows of places round it, from its front end to its steep rear edge."""
+    """One crest: rows of places round it, from its front end to its steep rear edge, where both sides meet in a round."""
     c = SPEC["crests"]
     edge = np.array(c["edge"], float)
     way = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(edge, axis=0), axis=1))])
     at = np.linspace(0, way[-1], ROWS)
-    x, top = PchipInterpolator(way, edge)(at).T
+    x, smooth = PchipInterpolator(way, edge)(at).T
+    top = smooth
     for place, wide, deep in c["chips"][name]:
         top = top - deep * np.exp(-(((x - place) / wide) ** 4))
     long, high, turn = c["waves"][name]
-    grow = np.clip((top - c["foot"]) / c["full"], 0, 1)
+    grow = np.clip((smooth - c["foot"]) / c["full"], 0, 1)
     top = top + high * grow * np.sin(2 * np.pi * at / long + turn + 1.3 * np.sin(at / 31))
     outer = _outer(x)
     tall = np.maximum(top - c["foot"], 2.0)
+    closing = np.sqrt(1 - np.clip(1 - (x - x[-1]) / c["rounded"], 0, 1) ** 2)
     rows = []
     for i in range(ROWS):
         round_ = c["blunt"] * (0.45 + 0.55 * grow[i])
         share = np.linspace(0, 1, ROUND[0])
         lean = np.tan(np.deg2rad(c["lean"]))
         up = c["foot"] - c["sunk"] + share * (tall[i] + c["sunk"] - round_)
-        side_y = outer[i] - lean * (top[i] - round_ - up) - c["hollow"] * grow[i] * np.sin(np.pi * share)
+        side_y = outer[i] - lean * (smooth[i] - round_ - up) - c["hollow"] * grow[i] * np.sin(np.pi * share)
         a = np.linspace(0, np.pi, ROUND[1] + 2)[1:-1]
         over = np.column_stack([side_y[-1] - round_ + round_ * np.cos(a), up[-1] + round_ * np.sin(a)])
-        level = np.clip((up - c["foot"]) / tall[i], -0.2, 1)
-        thick = 2 * round_ + c["ramp"] * grow[i] * (1 - level) ** c["steep"]
+        # The worn edge is uneven, but its waves do not run down the sides.
+        level = np.clip((up - c["foot"]) / max(smooth[i] - c["foot"], 2.0), -0.2, 1)
+        thick = 2 * round_ + c["ramp"] * grow[i] * closing[i] * (1 - level) ** c["steep"]
         inner = np.column_stack([side_y - thick, up])[::-1]
         under = np.linspace(inner[-1], (side_y[0], up[0]), ROUND[3] + 2)[1:-1]
         rows.append(np.vstack([np.column_stack([side_y, up]), over, inner, under]))

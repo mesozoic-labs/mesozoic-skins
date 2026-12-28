@@ -1,0 +1,15 @@
+{
+  "name": "Allosaurus",
+  "species": "Allosaurus fragilis",
+  "kind": "animal",
+  "order": 4,
+  "place": "dry_river",
+  "facts": "7.8 m long, about 1.2 tonnes",
+  "picture": "An Allosaurus walks past a pool in an almost dry river bed. A small robot in the shape of a Triceratops walks along.",
+  "sources": "https://github.com/mesozoic-labs/mesozoic-skins/tree/main/allosaurus_fragilis/sculpt",
+  "madeFrom": "mesozoic-skins 0.3.0",
+  "sinks": 0.015,
+  "view": {"yaw": 49, "pitch": 2, "far": 13.4, "up": 1.4, "ahead": -0.3},
+  "tall": {"yaw": 28, "pitch": 4, "far": 18.4, "up": 1.2, "ahead": 0.1},
+  "nearest": 2.9
+}
