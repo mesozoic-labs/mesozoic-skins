@@ -4,8 +4,6 @@ A tooth is a claw of the kit with another outline: a blade that stays long almos
 both sides. How far each tooth has grown out is not, as in every living jaw that changes its teeth.
 """
 
-# Unfinished: adult.json has no section "teeth" yet, so nothing in this module has run.
-
 from functools import cache
 
 import numpy as np
@@ -53,9 +51,10 @@ def _tooth(r, up, grown):
     out = np.array((0, 0, up))
     claw = Tooth(base, base + front, ahead, bent, 2 * np.degrees(half), long, wide, SPEC["teeth"]["blunt"], 0.3, 0.0)
     v, f, uv = claw.mesh(*MESH)
-    root = SPEC["teeth"]["root"]  # The base goes on into the gum.
+    # The base goes on into the gum and gets slimmer there, or it would come out through the lip.
     low = np.clip(1 - ((v - middle) @ out) / (0.25 * long), 0, 1)[:, None]
-    return v - (1 - grown) * (tip - middle) - low * root * out, f, uv
+    v = v + low * SPEC["teeth"]["root"]["slimmer"] * (middle + ((v - middle) @ out)[:, None] * out - v)
+    return v - (1 - grown) * (tip - middle) - low * SPEC["teeth"]["root"]["deep"] * out, f, uv
 
 
 def meshes(name):

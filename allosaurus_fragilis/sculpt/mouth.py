@@ -1,19 +1,18 @@
 """The mouth: where the lips part, the palate, the gums, the tongue and the way down the throat.
 
 How a mouth opens and closes is in jaws.py of the kit. It wants the roof and the floor of the hollow as heights over the
-plane of the mouth. Both are worked out here from the rows of teeth, because everything in this mouth stands beside
-them: gums, lips, the pocket behind the lower lip that takes the tips of the upper teeth, and the tongue between the
-rows. All numbers are in the frame of the head.
+plane of the mouth. Both are worked out here from two distances, that to the row of teeth and that to the line of the
+lips, because everything in this mouth stands beside them: the gums, the lips, the pocket behind the lower lip that
+takes the tips of the upper teeth, and the tongue between the rows. All numbers are in the frame of the head.
 """
-
-# Unfinished: adult.json has no sections "mouth" and "teeth" yet, so nothing in this module has run. _sections() measures
-# along y and is wrong ahead of the first teeth, where their row runs across the snout.
 
 from functools import cache
 
 import numpy as np
 from scipy.interpolate import PchipInterpolator
+from scipy.spatial import cKDTree
 
+import body
 import teeth
 from adult import SPEC, head_frame
 from sculptkit.field import Field
@@ -21,18 +20,19 @@ from sculptkit.jaws import Mouth, Opened
 from sculptkit.surface import step
 
 #: Outside this box the jaw moves nothing, whether the mouth is open or closed. Its mm are those of the head.
-BOX = (-70, -182, -520), (690, 182, 180)
+BOX = (-140, -182, -520), (690, 182, 180)
 #: Half the width in mm of the slit between the closed lips, and how round their edges are.
 SLIT, ROUND = 0.15, 3.0
 #: The mesh is laid with the mouth open by so many degrees, however far the jaw opens in the end.
 LAID = 30
-#: Mm between two sections of roof and floor. The ridges of the palate need at least four of them each.
-APART = 2.0
+#: Mm between two places of the maps of roof and floor. With 2 mm the ridges of the palate would be smoothed away.
+FINE = 1.0
 
 
 def _through(rows, column=1):
     """A smooth line through rows of an x and values, level beyond both ends."""
-    rows = np.array(sorted(rows), float)
+    rows = np.array(rows, float)
+    rows = rows[np.argsort(rows[:, 0])]
     line = PchipInterpolator(rows[:, 0], rows[:, column])
     return lambda x: line(np.clip(x, rows[0, 0], rows[-1, 0]))
 
@@ -41,101 +41,155 @@ def _through(rows, column=1):
 def lip():
     """The line where the lips meet: x, y and z from the front end to the corner of the mouth. It lies just under the
     skin of the core."""
-    import body
-
     rows = np.array(SPEC["mouth"]["line"], float)
-    x = np.linspace(rows[0, 0], rows[-1, 0], 80)
-    z = _through(rows)(x)
     f, skull = Field(1.0), head_frame()
     body.add(f)
+    front = skull.back(f.edge(skull((rows[0, 0] - 60, 0, rows[0, 1])), skull.turn((1, 0, 0)), reach=90))[0]
+    x = np.linspace(front - 1.5, rows[-1, 0], 80)
+    z = _through(rows)(x)
     skin = skull.back(f.trace(skull(np.column_stack([x, 0 * x, z])), (0, 1, 0), reach=300))
     return np.column_stack([x, skin[:, 1] - 0.5, z])
 
 
-def _scallops(x, row):
-    """How far the edge of the gum reaches over a row of teeth, from -1 in the middle of a tooth to 1 between two."""
-    at = np.sort(row[:, 0])
-    i = np.clip(np.searchsorted(at, x), 1, len(at) - 1)
-    share = np.clip((x - at[i - 1]) / (at[i] - at[i - 1]), 0, 1)
-    return -np.cos(2 * np.pi * share)
+class _Row:
+    """A row of teeth as a line from the midline in front to behind the last tooth."""
+
+    def __init__(self, name):
+        rows, behind = teeth.row(name), np.array(SPEC["mouth"]["behind_the_teeth"][name], float)
+        # x, y, height of the bone, half the thickness of a tooth, and the number of the tooth.
+        line = np.column_stack([rows[:, :3], rows[:, 4] / 2, np.arange(len(rows))])
+        behind = np.column_stack([behind, len(rows) + np.arange(len(behind))])
+        front = [line[0, 0] + 1, 0, line[0, 2], line[0, 3], -0.5]
+        line = np.vstack([front, line, behind])
+        way = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(line[:, :2], axis=0), axis=1))])
+        self.line = PchipInterpolator(way, line)(np.arange(0, way[-1], 1.0))
+        self.count, self.tree = len(rows), cKDTree(self.line[:, :2])
+        along = np.gradient(self.line[:, :2], axis=0)
+        self.out = np.column_stack([along[:, 1], -along[:, 0]]) / np.linalg.norm(along, axis=1, keepdims=True)
+
+    def beside(self, places):
+        """How far places lie outside the row, below 0 inside it, and bone, half thickness and number of its teeth."""
+        near = self.tree.query(places)[1]
+        away = ((places - self.line[near, :2]) * self.out[near]).sum(1)
+        return away, *self.line[near, 2:].T
+
+    def scallops(self, number):
+        """The edge of the gum: -1 in the middle of a tooth and 1 between two. It ends behind the last tooth."""
+        return -np.cos(2 * np.pi * number) * (1 - step(number, self.count - 0.8, self.count))
+
+
+def _higher(a, b, soft):
+    """The higher one of two surfaces, with a rounded corner where they meet."""
+    return np.maximum(a, b) + np.maximum(soft - np.abs(a - b), 0) ** 2 / (4 * soft)
+
+
+def _palate(x, y, inward, gum):
+    """The roof of the mouth between the gums. inward is the distance to the gum."""
+    c = SPEC["mouth"]["palate"]
+    share = inward / np.maximum(inward + y, 1e-6)
+    vault = np.sin(np.pi / 2 * np.clip(share, 0, 1) ** 0.7) * step(inward, 0, c["wall"])
+    z = gum + (_through(c["height"])(x) - gum) * vault
+    ridge = c["ridges"]
+    rear, front = ridge["where"]
+    waves = np.sin(2 * np.pi * (x + ridge["bow"] * y**2) / ridge["apart"])
+    # Each ridge is a rounded edge with a wider hollow behind it.
+    z -= ridge["height"] * waves * np.abs(waves) ** 0.3 * step(x, rear, rear + 15) * (1 - step(x, front - 12, front)) * step(
+        inward, 3, 9
+    )
+    # The two inner nostrils are long slits beside the midline.
+    slit = c["inner_nostrils"]
+    rear, front = slit["where"]
+    long = step(x, rear, rear + 40) * (1 - step(x, front - 25, front))
+    away = y - np.interp(x, (rear, front), slit["beside_the_midline"])
+    return z + slit["deep"] * long * np.exp(-((away / slit["half_width"]) ** 2))
+
+
+def _tongue(x, y):
+    """The top of the tongue, and the floor of the mouth beside it."""
+    c = SPEC["mouth"]["tongue"]
+    half, top, low = (_through(c["sections"], k)(x) for k in (1, 2, 3))
+    share = np.clip(1 - np.clip(y / np.maximum(half, 0.5), 0, 1) ** 3.0, 0, 1) ** 0.6
+    groove = c["groove"] * np.exp(-((y / 5.0) ** 2)) * step(x, 60, 250) * (1 - step(x, 540, 575))
+    return np.where(y < half, low + (top - low) * share - groove, low), low
+
+
+def heights():
+    """Roof and floor on a grid of x and y: the axes and both heights."""
+    c, line = SPEC["mouth"], lip()
+    upper, lower = _Row("upper"), _Row("lower")
+    x = np.arange(c["gullet_to"], line[0, 0] - 0.5, 1.5)
+    y = np.arange(0, line[:, 1].max(), 1.0)
+    p = np.stack(np.meshgrid(x, y, indexing="ij"), -1).reshape(-1, 2)
+    edge = np.vstack([[line[0, 0] + 0.5, 0], line[:, :2]])
+    fine = np.array([np.interp(np.linspace(0, len(edge) - 1, 1500), np.arange(len(edge)), edge[:, k]) for k in (0, 1)]).T
+    from_lip, near = cKDTree(fine).query(p)
+    seam = _through(line[:, ::2])(fine[near, 0])
+    from_lip = np.where(p[:, 0] > line[-1, 0], from_lip, 99.0)  # Behind the corner there are no lips.
+    # The roof: palate, gums, and the inner face of the upper lip that hangs beside the teeth.
+    out, bone, half, number = upper.beside(p)
+    gum = bone - c["gums"]["upper"] - c["gums"]["scallop"] / 2 * upper.scallops(number)
+    roof = np.where(out < -half, _palate(*p.T, -half - out, gum), gum)
+    wall = c["upper_lip"]
+    hangs = seam + (bone + 8 - seam) * step(from_lip, wall["edge"], wall["root"])
+    roof = -_higher(-roof, -np.where(out > -half, hangs, 1e3), 3.0)
+    # The floor: tongue, gums, the pocket for the tips of the upper teeth, and the inner face of the lower lip.
+    out, bone, half, number = lower.beside(p)
+    tongue, bed = _tongue(*p.T)
+    gum = bone + c["gums"]["lower"] + c["gums"]["scallop"] / 2 * lower.scallops(number)
+    pocket = np.minimum(_through(c["pocket"])(p[:, 0]), gum - 2)
+    rests = np.where(out < 0, bed, pocket)
+    slope = np.where(out < 0, 1 - step(-half - out, 0, c["gums"]["inner_slope"]), 1 - step(out - half, 0, 6))
+    floor = _higher(tongue, rests + (gum - rests) * slope, 4.0)
+    wall = c["lower_lip"]
+    stands = pocket + (seam - pocket) * (1 - step(from_lip, wall["edge"], wall["root"]))
+    floor = _higher(floor, np.where((out > 0) & (from_lip < 40), stands, -1e3), 3.0)
+    return x, y, roof.reshape(len(x), len(y)), floor.reshape(len(x), len(y))
+
+
+def _bands(x, y):
+    """Ribs in the skin of the cheek that is stretched between the jaws. They stand across the line on which the hollow
+    ends, and roof and floor share them, so that they lie in each other when the mouth is shut."""
+    c = SPEC["mouth"]["bands"]
+    rim = np.array([lip()[-1, :2], *SPEC["mouth"]["rim"]], float)
+    way = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(rim, axis=0), axis=1))])
+    at = np.arange(0, way[-1], 1.0)
+    away, near = cKDTree(np.column_stack([np.interp(at, way, rim[:, k]) for k in (0, 1)])).query([*zip(x, y)])
+    at = at[near]
+    waves = np.sin(2 * np.pi * at / c["apart"] + 1.4 * np.sin(at / 17) + 0.02 * away * np.sin(at / 9))
+    return c["height"] * waves * np.sin(np.pi * np.clip(away / c["reach"], 0, 1)) * step(-at, -c["to"], 20 - c["to"])
 
 
 def _sections():
     """Roof and floor as rows for Mouth: an x and pairs of y and height, from the midline outward."""
-    c, line = SPEC["mouth"], lip()
-    side, seam = _through(line[:, :2]), _through(line[:, ::2])
-    rows = {name: teeth.row(name) for name in ("upper", "lower")}
-    y, edge, half = {}, {}, {}
-    for name, row in rows.items():
-        more = c["behind_the_teeth"][name]  # Bone and gum go on behind the last tooth.
-        y[name] = _through([*row[:, :2], *[r[:2] for r in more]])
-        edge[name] = _through([*row[:, [0, 2]], *[r[::2] for r in more]])
-        half[name] = _through(np.column_stack([row[:, 0], row[:, 4] / 2]))
-    palate, tongue = _through(c["palate"]["height"]), np.array(c["tongue"]["sections"], float)
-    wide, top, low = (_through(tongue, k) for k in (1, 2, 3))
-    roof, floor = [], []
-    last = {name: row[:, 0].min() for name, row in rows.items()}
-    for x in np.arange(c["throat_from"], line[0, 0] - 1.0, APART):
-        out, z = float(side(x)), float(seam(x))
-        # Roof: palate, gum round the teeth, and the inner face of the lip.
-        a, b, w = (float(k["upper"](x)) for k in (y, edge, half))
-        on = float(step(x, last["upper"] - 22, last["upper"] - 4))  # The gum runs out behind the last tooth.
-        a = min(a, out - 9 - w)
-        gum = b - on * (c["gums"]["upper"] + c["gums"]["scallop"] / 2 * _scallops(x, rows["upper"]))
-        ridge = c["palate"]["ridge"] * np.sin(2 * np.pi * x / c["palate"]["apart"]) * step(x, *c["palate"]["ridges"][0])
-        ridge *= 1 - step(x, *c["palate"]["ridges"][1])
-        high = b + float(palate(x))
-        inner = max(a - w - 12, 3.0)
-        roof.append(
-            [
-                x,
-                [
-                    [0, high + 0.5 * ridge],
-                    [0.35 * inner, high - 1.5 + ridge],
-                    [0.72 * inner, high - 8 + ridge],
-                    [inner, 0.55 * high + 0.45 * gum],
-                    [a - w - 3.5, gum + 4],
-                    [a - w, gum],
-                    [a + w, gum],
-                    [out - 7.5, max(z + 5, min(gum + 2, z + 16))],
-                    [out - 6, z + 0.6],
-                    [out - 2.5, z],
-                ],
-            ]
-        )
-        # Floor: tongue, gum, the pocket for the tips of the upper teeth, and the lower lip.
-        a, b, w = (float(k["lower"](x)) for k in (y, edge, half))
-        on = float(step(x, last["lower"] - 22, last["lower"] - 4))
-        lipped = out - c["lower_lip"]["thick"]
-        a = min(a, lipped - 9 - w)
-        gum = b + on * (c["gums"]["lower"] + c["gums"]["scallop"] / 2 * _scallops(x, rows["lower"]))
-        gum = min(gum, z - 1)
-        t, up, down = float(wide(x)), float(top(x)), float(low(x))
-        deep = min(float(edge["lower"](x)) - c["pocket"]["deep"] * float(step(x, *c["pocket"]["from"])), z - 8)
-        t = min(t, a - w - 6)
-        bed = down + 0.4 * (up - down)
-        if t > 5:
-            middle = [[0, up - 1.5], [0.45 * t, up], [0.82 * t, up - 3], [t, up - 11], [t + 1.5, bed]]
-        else:
-            middle = [[0, gum - 9], [max(0.5 * (a - w), 1.0), gum - 8]]
-        rim = [[a - w - 2.5, gum - 3], [a - w, gum], [a + w, gum], [a + w + 2, gum - 4], [a + w + 6, deep]]
-        rim = [p for p in rim if p[0] > middle[-1][0] + 0.8]
-        floor.append(
-            [x, [*middle, *rim, [lipped - 1, deep + 6], [lipped + 2.5, z - 5], [out - 6, z - 0.6], [out - 2.5, z]]]
-        )
-    return [_ordered(row) for row in roof], [_ordered(row) for row in floor]
+    x, y, *maps = heights()
+    line, rim = lip(), np.array([lip()[-1, :2], *SPEC["mouth"]["rim"]], float)
+    lips = x > line[-1, 0]
+    ends = np.where(lips, _through(line[:, :2])(x), np.interp(x, rim[::-1, 0], rim[::-1, 1]))
+    # Where the hollow ends: between the lips, and behind them in the middle of the cheek.
+    seam = np.where(lips, _through(line[:, ::2])(x), _through(SPEC["mouth"]["cheek"])(x))
+    # Round the corner of the mouth roof and floor lie on each other over a wider stretch, or a hole would show there.
+    behind = np.clip((line[-1, 0] + 40 - x) / 30, 0, 1)
+    places = np.stack(np.meshgrid(x, y, indexing="ij"), -1)
+    bands = _bands(*places.reshape(-1, 2).T).reshape(len(x), len(y)) * (places[..., 0] < line[-1, 0] - 4)
+    made = []
+    for height in maps:
+        rows = []
+        for i, end in enumerate(ends):
+            away = end - y[y < max(end - 2.5, 0.5)]
+            free = step(away, 3.5 + 3 * behind[i], 4 + 18 * behind[i])
+            z = seam[i] + free * (height[i, : len(away)] - seam[i]) + bands[i, : len(away)]
+            rows.append([float(x[i]), np.column_stack([end - away, z]).tolist()])
+        made.append(rows)
+    return made
 
 
-def _ordered(row):
-    """A section without places that lie closer to the midline than the one before."""
-    x, line = row
-    kept = [line[0]]
-    for place in line[1:]:
-        if place[0] > kept[-1][0] + 0.4:
-            kept.append(place)
-        elif place is line[-1]:
-            kept[-1] = place
-    return [float(x), kept]
+class Rounded(Mouth):
+    """A mouth whose corner opens to a round bay. With the kit's own rule the lips part evenly from the corner on, and
+    the bay is a wedge with a sharp end."""
+
+    def _parted(self, inside, x):
+        parted, fades = super()._parted(inside, x)
+        return parted ** self.c["corner_round"] * fades ** (1 - self.c["corner_round"]), fades
 
 
 @cache
@@ -144,13 +198,25 @@ def mouth():
     roof, floor = _sections()
     more = {"roof": roof, "floor": floor, "lower_lip_from": lip()[0, 0]}
     (rear, *_), (front, wide, _) = BOX
-    maps = {"start": (rear - 6.0, 0.0), "spacing": (2.0, 1.0), "count": (int((front - rear) // 2) + 7, wide + 6)}
-    return Mouth(c | more, lip(), (0, 0, 0), slit=SLIT, **maps)
+    maps = {
+        "start": (rear - 6.0, 0.0),
+        "spacing": (FINE, FINE),
+        "count": (int((front - rear) / FINE) + 14, int(wide / FINE) + 6),
+    }
+    return Rounded(c | more, lip(), (0, 0, 0), slit=SLIT, **maps)
 
 
 def opened(field, angle=LAID):
     """The field of the animal with its mouth wide open. The mesh is laid on it."""
     return Opened(field, mouth(), head_frame(), angle, BOX, ROUND)
+
+
+def spacing(points):
+    """Edge length in mm of the triangles that line the mouth: small on the ridges of the palate."""
+    x, y, z = head_frame().back(points).T
+    where = SPEC["mouth"]["palate"]["ridges"]["where"]
+    ridges = (x > where[0] - 8) & (x < where[1] + 7) & (np.abs(y) < 48) & (z > 62)
+    return np.where(ridges, 2.4, 4.5)
 
 
 def rim(points, moved):
