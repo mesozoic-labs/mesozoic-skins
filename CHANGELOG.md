@@ -4,6 +4,10 @@ What has changed in the animals and their tools. The format is based on [Keep a 
 
 ## [Unreleased]
 
+### Added
+
+- Scripts for a life-size *Quetzalcoatlus northropi* with a 10 m span, painted wings, a recorded glide from the flight example and checks on the exported skins.
+
 ## [0.2.0] - 2026-12-27
 
 ### Added

@@ -1,6 +1,6 @@
 # Mesozoic art
 
-The sources of six life-size animals, built in Blender from published measurements, and the tools that make and
+Six released animals at life size, built in Blender from published measurements, and the tools that make and
 export their skins.
 
 | Animal | Size | What the size rests on | Version |
@@ -15,6 +15,9 @@ export their skins.
 Each guide says what was measured, what was estimated and what was chosen. An animal's
 [version](#versions) is the number of the release that last changed it.
 
+Build a [*Quetzalcoatlus northropi* with a 10 m span](quetzalcoatlus_northropi/sculpt/) to watch a recorded glide
+from the flight experiment. Its sculpt, paint and rig are available as scripts ahead of an art release.
+
 The training models are in [mesozoic-labs](https://github.com/mesozoic-labs/mesozoic-labs). Some commands below
 need that repository next to this one, in a folder named `mesozoic-labs`.
 
@@ -24,7 +27,7 @@ the physical build of the 60 cm Triceratops, and [website](https://github.com/me
 
 ## What is here
 
-Every animal has a folder of its own, laid out the same way. `ANIMAL` below stands for its name.
+Every finished animal has a folder of its own, laid out the same way. `ANIMAL` below stands for its name.
 
 | Path | Contents |
 | --- | --- |
