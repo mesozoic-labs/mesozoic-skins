@@ -1,0 +1,43 @@
+{
+  "about": {
+    "animal": "Quetzalcoatlus northropi",
+    "specimen": "TMM 41450-3, a partial left wing from Texas",
+    "units": "meters, square meters, kilograms",
+    "frame": "Origin midway between the shoulders. X forward, Y left, Z up.",
+    "pose": "Neutral glide with both wings extended and hind limbs trailing.",
+    "mirroring": "Paired landmarks describe the left side. Negate Y for the right."
+  },
+  "dimensions": {
+    "span_m": 10.0,
+    "bill_to_toes_m": 6.203,
+    "height_m": 1.217,
+    "bill_tip_x_m": 3.950,
+    "projected_membranes_m2": 8.02339,
+    "wing_finger_fraction": 0.47,
+    "trial_mass_kg": 200
+  },
+  "landmarks": {
+    "shoulder": [0.0, 0.200, 0.0],
+    "elbow": [-0.207, 0.696, 0.055],
+    "wrist": [0.276, 1.483, 0.026],
+    "wing_finger_base": [0.387, 2.744, 0.046],
+    "eye_center": [2.003, 0.135, 0.472],
+    "knee": [-1.197, 0.351, -0.114],
+    "ankle": [-1.788, 0.441, -0.148],
+    "longest_toe_tip": [-2.253, 0.4915, -0.184]
+  },
+  "basis": {
+    "specimen": "Andres & Langston (2021) distinguish this giant species from the better known, smaller Q. lawsoni.",
+    "span_and_mass": "Trial values at the low ends of the 10–11 m and 200–250 kg estimates discussed by Witton & Habib (2010).",
+    "shoulder": "Mid-height on the trunk following Witton & Habib (2010). Width follows the flight rig.",
+    "elbow": "The 0.540 m joint spacing approximates the 0.544 m humerus reported by Witton & Habib (2010).",
+    "hand": "The fourth finger occupies about 47% of wing length in Witton & Habib (2010). Applied here to the projected shoulder-to-tip distance. Wrist position and bend are choices.",
+    "membranes": "Area comes from integrating the chosen outline from shoulder to tip on both sides. The simulation uses simpler force panels.",
+    "other_landmarks": "The head, crest, eye position, hind limbs, total length and height are artistic reconstruction choices. Only the shoulders are movable joints here."
+  },
+  "sources": [
+    {"reference": "Witton & Habib (2010)", "url": "https://doi.org/10.1371/journal.pone.0013982"},
+    {"reference": "Andres & Langston (2021)", "url": "https://doi.org/10.1080/02724634.2021.1907587"},
+    {"reference": "Flight rig", "url": "https://github.com/mesozoic-labs/mesozoic-labs/blob/main/examples/quetzalcoatlus_northropi/model.xml"}
+  ]
+}
