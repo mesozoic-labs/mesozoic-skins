@@ -164,7 +164,8 @@ class Ground:
 def _darts(coverage):
     """How many discs have to be thrown for each that stays, if none may touch another and they are to cover so much."""
     t = np.linspace(0, 1, 60)[:, None] * np.atleast_1d(coverage)
-    # Which share of the ground is still free for the middle of one more disc: the series of Schaaf and Talbot 1989.
+    # Which share of the ground is still free for the middle of one more disc: the series of Schaaf and Talbot 1989,
+    # doi 10.1103/PhysRevLett.62.175, as equation 33 of Talbot et al. 2000 gives it, doi 10.1016/S0927-7757(99)00409-4.
     free = 1 - 4 * t + 3.308 * t**2 + 1.407 * t**3
     return np.trapezoid(1 / free, t, axis=0) / np.maximum(np.atleast_1d(coverage), 1e-9)
 
