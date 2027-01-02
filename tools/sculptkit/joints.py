@@ -166,7 +166,8 @@ def few(w, bones, limbs, most, limb, family, least):
     of each leg and arm and of the jaw. The bones of one of these move much alike, and so do all others, those of the
     backbone. The smallest share in such a family is the first to go and falls to its relatives. A whole family goes
     only where it hardly holds the skin at all. Every share shrinks by as much as the first one too many has. So each is
-    down to 0 where it is dropped, and nothing jumps.
+    down to 0 where it is dropped, and nothing jumps. Only where a family may keep one bone alone, and two of them hold
+    the skin alike, all of its share goes from one to the other between two places.
 
     To find the smallest, a share of the backbone counts once, one of a limb as many times as limb says, because it
     moves so much farther, and a family as a whole as many times as family says. In the end shares below least go too.

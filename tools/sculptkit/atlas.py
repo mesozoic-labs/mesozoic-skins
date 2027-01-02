@@ -227,8 +227,12 @@ def bake(v, f, uv, size, painter, normal, carry=None, openness=None, depth=0.55,
                 images[name] = np.zeros((size * size, *values.shape[1:]), np.float32)
             images[name][index] = values
     # Fill the gaps between charts from the nearest painted pixel.
-    _, (iy, ix) = distance_transform_edt(face < 0, return_indices=True)
-    images = {name: image.reshape(size, size, *image.shape[1:])[iy, ix] for name, image in images.items()}
+    bare = face < 0
+    nearest = distance_transform_edt(bare, return_distances=False, return_indices=True)[:, bare]
+    nearest, bare = np.ravel_multi_index(nearest, bare.shape), bare.ravel()
+    for image in images.values():
+        image[bare] = image[nearest]
+    images = {name: image.reshape(size, size, *image.shape[1:]) for name, image in images.items()}
     images.setdefault("relief", np.zeros((size, size), np.float32))
     if depth is None:
         return images
@@ -247,12 +251,18 @@ def bake(v, f, uv, size, painter, normal, carry=None, openness=None, depth=0.55,
         lean *= np.minimum(1, 1.2 / np.maximum(np.linalg.norm(lean, axis=1, keepdims=True), 1e-6))
         lit = (openness[f[t]] * np.column_stack([1 - b.sum(1), b])).sum(1)
         shade[index] = np.clip(1 - depth * (lean @ light), 0.55, 1.4) * (0.62 + 0.38 * lit)
-    images["lit"] = images["color"] * shade.reshape(size, size)[iy, ix][..., None]
+    del face, bary, slope_u, slope_v  # To make room for one more image.
+    shade[bare] = shade[nearest]
+    images["lit"] = images["color"] * shade.reshape(size, size, 1)
     return images
 
 
 def as_bytes(image):
-    return (np.clip(image, 0, 1) * 255 + 0.5).astype(np.uint8)
+    """An image from 0 to 1 in 256 grays, strip by strip to save memory."""
+    out = np.empty(image.shape, np.uint8)
+    for row in range(0, len(image), 256):
+        out[row : row + 256] = np.clip(image[row : row + 256], 0, 1) * 255 + 0.5
+    return out
 
 
 def save_images(folder, name, images):
@@ -277,7 +287,8 @@ def save_small(folder, name, images, step, quality=93):
     """Write what save_images() writes in smaller files, for the large images of a large animal: NAME_color.jpg,
     NAME_mujoco.jpg, NAME_rough.jpg at half the size, and NAME_relief.png (16-bit) in steps of so many mm.
 
-    Returns how much height in meters black to white spans in the relief.
+    Returns how much height in meters black to white spans in the relief. In the end images is empty, because the next
+    ones need the memory: those of 4,096 pixels take half a GB.
 
     The relief images look nearly black when opened: one step of the relief is one gray, so a few thousand of the 65,535
     grays are all they use. Spread over all grays the same steps would fill much larger files.
@@ -286,7 +297,7 @@ def save_small(folder, name, images, step, quality=93):
     folder.mkdir(parents=True, exist_ok=True)
     if other := set(images) - {"color", "lit", "rough", "relief"}:
         raise ValueError(f"save_small() has no file for {', '.join(sorted(other))}")
-    images, relief = dict(images), np.round(images["relief"] / step)
+    relief = np.round(images.pop("relief") / step)
     for key, stem in (("color", "color"), ("lit", "mujoco")):
         if key in images:
             image = Image.fromarray(as_bytes(images.pop(key)))

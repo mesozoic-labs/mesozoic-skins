@@ -471,13 +471,15 @@ def start(field, boxes):
 
 
 def fits(field, boxes, apart=40.0):
-    """Stop before the long work if the body reaches out of the boxes of start(). Its mesh would end there unnoticed.
+    """Stop before the long work if the body reaches out of the boxes of start() or into a gap between two of them. Its
+    mesh would end there unnoticed.
 
     apart is how far from each other the places on the faces of the boxes lie where that is looked for. Close to the
     body it looks every 5 mm.
     """
-    low, high = (np.array([box[end] for box in boxes], float) for end in (0, 1))
-    finer = np.arange(-apart / 2, apart / 2, 5.0)
+    low, high, voxel = (np.array([box[k] for box in boxes], float) for k in range(3))
+    block, finer = 4 * voxel[:, None], np.arange(-apart / 2, apart / 2, 5.0)
+    high = low + block * np.ceil((high - low) / block - 1e-6)  # So far the grids grow.
     for i in range(len(boxes)):
         for axis in range(3):
             for end in (low, high):
@@ -488,12 +490,13 @@ def fits(field, boxes, apart=40.0):
                 beside = [finer if k != axis else np.zeros(1) for k in range(3)]
                 beside = np.stack(np.meshgrid(*beside, indexing="ij"), -1).reshape(-1, 3)
                 p = np.vstack([p, (p[field(p) < apart][:, None] + beside).reshape(-1, 3)])
-                # On its way from one box into the next the body runs on.
-                on = ((p[:, None] > low - apart) & (p[:, None] < high + apart)).all(2)
+                # On its way into the next box, which begins one fine voxel farther, the body runs on.
+                gap = 1.5 * np.minimum(voxel, voxel[i])[:, None]
+                on = ((p[:, None] > low - gap) & (p[:, None] < high + gap)).all(2)
                 p = p[~np.delete(on, i, 1).any(1)]
-                out = p[field(p) < 0] if len(p) else p
-                if len(out):
-                    where = ", ".join(f"{value:.0f}" for value in out.mean(0))
+                deep = field(p) if len(p) else np.ones(1)
+                if deep.min() < 0:
+                    where = ", ".join(f"{value:.0f}" for value in p[deep.argmin()])
                     raise ValueError(f"The body reaches out of box {i} near ({where}) mm")
 
 

@@ -23,6 +23,12 @@ hind, fore: ahead, aside: where the joint of the toes lands, from the joint of h
         for one that bends to that side, such as the elbow.
     lag, stray: how far the toes may hang behind an even course and leave the line between two prints.
     lead: how far they may run ahead of it. Without this number a foot may be thrown forward and coast to its print.
+    soft: two numbers, by how many degrees a joint that carries the foot should at most change its step from one frame
+        to the next: within two frames of the landing, and within two of the take-off. Then the foot comes to rest
+        before it lands. Without them one with little time in the air, as on two legs, flies in fast and stops dead.
+        Such a leg takes some more than these numbers. It passes closer by the other one, so give more outward. These
+        joints have to fold as far as fold asks only once, just before the middle of the air, and no farther than they
+        can: a knee that is held bent to the end cannot stretch in time.
     outward: how far that line bends outward, for a foot that has to pass close by the other leg. It may be left out.
     blade: how far the shoulder blade swings to each side, for fore only.
 body: hip, shoulder: the mean height of these joints. bob: half the way that each of them rises and falls in a step.
@@ -49,6 +55,9 @@ FPS, TURN = rig.FPS, 2 * np.pi
 #: The price of a sole that is too low, in m, or a joint that is too far, in radians. It rises in steps, because a
 #: search that is strict from the start gets stuck before it has found the softest motion.
 HARD = (6, 20, 60)
+#: What it costs that a joint changes its step too much, against one that is too far by as many degrees. It is little,
+#: or a leg that has no time to land softly would be hurled through the middle of the air instead.
+JOLT = 0.1
 #: How far a joint in the air stays inside its limits, in radians.
 ROOM = np.deg2rad(3)
 #: How many meters off its place a foot counts that stands askew by one radian, and how far it may miss its place.
@@ -101,12 +110,47 @@ def _saw(t, back):
     return curve(np.asarray(t, float)) / curve(fine).max()
 
 
-def _softest(y, judge, effort, rounds=60):
+def _quick(stiff, pull, rows, short, hard):
+    """The move with the lowest price: solve for the rules that are broken, until these stay the same. Now and then that
+    goes in circles, and then the last move has to do. The finished animals walk with it."""
+    broken = short > 0
+    for _ in range(20):
+        a, e = rows[broken], short[broken]
+        move = np.linalg.solve(stiff + hard**2 * a.T @ a, pull + hard**2 * a.T @ e)
+        before, broken = broken, short > rows @ move
+        if (broken == before).all():
+            break
+    return move
+
+
+def _sure(stiff, pull, rows, short, hard):
+    """The same move, but no step goes farther than the price falls. So it cannot go in circles."""
+    move, over = np.zeros(len(pull)), short
+    for _ in range(60):
+        broken = over > 0
+        a, e = rows[broken], short[broken]
+        way = np.linalg.solve(stiff + hard**2 * a.T @ a, pull + hard**2 * a.T @ e) - move
+        less = rows @ way
+        # The slope of the price rises along the way, and faster or slower where a rule begins or ceases to be broken.
+        turns = np.flatnonzero(broken != (over > less))
+        turns = turns[np.argsort(over[turns] / less[turns])]
+        at, bend = np.r_[0, over[turns] / less[turns], 1], np.where(broken, -1, 1)[turns] * (hard * less[turns]) ** 2
+        first = way @ stiff @ way + ((hard * less[broken]) ** 2).sum()
+        slope = np.cumsum(np.r_[-first, (first + np.cumsum(np.r_[0, bend])) * np.diff(at)])
+        part = np.interp(0, slope, at)
+        move, over = move + part * way, over - part * less
+        if not len(turns):
+            break
+    return move
+
+
+def _softest(y, judge, effort, rounds=60, find=_quick):
     """The motion with the smallest changes of speed that keeps to the rules, a row of joints for each frame. The first
     and the last three frames stay as they are.
 
     judge(y) gives the rules at a motion and what is short of them. A rule is a row with a number for each joint of each
-    free frame: its product with their changes should be what is short. effort is the price of each joint.
+    free frame: its product with their changes should be what is short. effort is the price of each joint, and find the
+    search for each move, _quick or _sure.
     """
     free = slice(3, -3)
     # What a motion costs: the changes of speed, and the changes of these.
@@ -119,13 +163,7 @@ def _softest(y, judge, effort, rounds=60):
     rows, short = judge(y)
     for hard in HARD:
         for _ in range(rounds):
-            pull, broken = -(bends[:, free].T @ (bends @ y) * effort**2).ravel(), short > 0
-            for _ in range(20):
-                a, e = rows[broken], short[broken]
-                move = np.linalg.solve(stiff + hard**2 * a.T @ a, pull + hard**2 * a.T @ e)
-                before, broken = broken, short > rows @ move
-                if (broken == before).all():
-                    break
+            move = find(stiff, -(bends[:, free].T @ (bends @ y) * effort**2).ravel(), rows, short, hard)
             # A rule is a straight line where the foot goes in a curve. Take only as much of the step as helps.
             now = price(y, short, hard)
             for part in 0.5 ** np.arange(12):
@@ -396,7 +434,7 @@ class Walk:
     def swing(self, foot, q):
         """Carry a leg through the air: the softest motion of its joints that goes on from the ground and comes back to
         it, while the sole stays above an arch and some joints fold at least so far. The toes stay near the line between
-        two prints, and they keep up with a course that ends at rest. Else the foot would fly in fast and stop dead."""
+        two prints, and they keep up with a course that ends at rest. With soft the joints end their way at rest too."""
         side, kind = foot.split("_")
         m, d, down, c, uneven = self.model, self.data, self.courses[foot][3], self.c[kind], self.c["uneven"]
         leg = self.legs[kind]
@@ -416,6 +454,9 @@ class Walk:
             part, least, most = np.arange(1, frames + 1) / (frames + 1), *(np.tile(x, (frames, 1)) for x in (low, high))
             for name, fold in c["fold"].items():  # A knee folds to angles above 0, an elbow to angles below 0.
                 i, way = names.index(name), np.sign(fold)
+                if "soft" in c and name in leg.joints:
+                    (least if fold > 0 else most)[frames // 2 - 1, i] = np.clip(np.deg2rad(fold), low[i], high[i])
+                    continue
                 # A toe is still bent the other way when it leaves the ground. It has half of the time to get over that.
                 leaves, lands = (way * min(way * x, 0) for x in q[window[[2, -3]], columns[i]])
                 other = leaves * (1 - surface.ease(2 * part)) + lands * surface.ease(2 * part - 1)
@@ -432,6 +473,12 @@ class Walk:
                 near.append(((-1, 0, 0), -x - c["lead"]))
             rules += [(toes, np.zeros((1, 3)), way, goal) for way, goal in near]
             carries = {body: [self.above(body, joint) for joint in m.jnt_bodyid[ids]] for body, *_ in rules}
+            if "soft" in c:
+                # Rows for the frames within two of the take-off and of the landing that a change in the air can reach:
+                # what each frame does to the change of a step there, for each joint that carries the foot.
+                legs, bends = len(leg.joints), np.diff(np.eye(frames + 6), 2, axis=0)[[1, 2, 3, 4, -4, -3, -2]]
+                jolts = JOLT * np.kron(bends[:, air], np.eye(hinges)[:legs])
+                gentle = JOLT * np.deg2rad(np.repeat(c["soft"][::-1], [4 * legs, 3 * legs]))
 
             def judge(y):
                 rows, short = [np.eye(frames * hinges), -np.eye(frames * hinges)], [least - y[air], y[air] - most]
@@ -445,10 +492,15 @@ class Walk:
                         row[:, i] = np.cross(d.xaxis[ids], place[:, None] - d.xanchor[ids]) @ way
                         row[:, i] *= carries[body]
                         rows.append(row.reshape(len(points), -1)), short.append(goal[i] - place @ way)
+                if "soft" in c:
+                    change = JOLT * (bends @ y[:, :legs]).ravel()
+                    rows += [-jolts, jolts]
+                    short += [change - gentle, -change - gentle]
                 return np.vstack(rows), np.hstack([np.ravel(x) for x in short])
 
             effort = [*leg.effort[: len(leg.joints)], *leg.effort[-1:] * len(self.feet[kind].joints)]
-            q[np.ix_(window, columns)] = _softest(q[np.ix_(window, columns)], judge, np.array(effort, float))
+            find = _sure if "soft" in c else _quick
+            q[np.ix_(window, columns)] = _softest(q[np.ix_(window, columns)], judge, np.array(effort, float), find=find)
 
     def above(self, body, other):
         """Whether a body moves with another one: that is itself or carries it."""

@@ -61,9 +61,10 @@ is more than a tenth of a millimeter, a joint of a leg has reached its limit. Wi
 the body or the place of the print. Beyond 1 mm the walk stops with an error, and so does `rig.write_rig` when a joint
 leaves its range.
 
-Every scale that `layout.lay` draws costs time and memory. A hide of 13 square meters with 680,000 scales 5 mm wide took
-two minutes and 1.9 GB. In one image of 4,096 pixels a pixel of such a hide is more than 1 mm wide, so smaller scales
-would hardly show.
+Every scale that `layout.lay` draws costs time and memory. A hide of 12 square meters with 610,000 scales 5 mm wide took
+two minutes and 1 GB, and 1.4 million smaller ones took five minutes and 2 GB. In one image of 4,096 pixels a pixel of
+such a hide is more than 1 mm wide, so scales under 5 mm would hardly show. If memory runs out while the hide is
+painted, give `atlas.bake` a smaller `chunk`.
 
 Some of these tools have a relative among the others:
 
@@ -93,10 +94,10 @@ others stay in their prints and leave the ground a little sooner. All of them ro
 on one line across the foot and their roots at one height.
 
 How far ahead of the hips a foot lands is not among the numbers. It follows from where the weight lies, and the walk
-prints it. If a foot misses its print, lower the hips, or make the stride or the time on the ground shorter. Arms and a
-jaw have no course in here: add theirs to `turns` before you call the walk. A leg with seven joints, three each at hip
-and ankle, can hold its foot in many ways and stays near the turns that you give it there. That keeps the knees clear of
-the belly.
+prints it. If a foot misses its print, lower the hips, or make the stride or the time on the ground shorter. Give it
+the numbers `soft`, or it flies in fast and stops dead on its print. Arms and a jaw have no course in here: add theirs
+to `turns` before you call the walk. A leg with seven joints, three each at hip and ankle, can hold its foot in many
+ways and stays near the turns that you give it there. That keeps the knees clear of the belly.
 
 The Velociraptor has relatives of both in its own folder:
 

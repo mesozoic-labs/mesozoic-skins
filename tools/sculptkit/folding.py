@@ -25,6 +25,8 @@ class Unfolded:
         self.edge, self.trace = before.edge, before.trace
 
     def __getattr__(self, name):
+        if name == "field":  # A copy that is still being made has none yet.
+            raise AttributeError(name)
         return getattr(self.field, name)
 
 
@@ -161,8 +163,9 @@ def flank(f, rng, c, side, inside, reach):
     hollow. crest says on which side of it the skin swells, 1 ahead and -1 behind, and by what share of depth, waver how
     far the line strays, sharp how pointed the bottom is, from 0 to 1. ends, which may be missing, says over what share
     of its length the fold fades in and out, and what share of its depth is left at its lower end. A fold that runs on
-    into a web of skin does not end there. The skin is looked for from inside mm beside the midline outward, up to reach
-    mm away. As with fold, both sides need the skin as it was before the first fold.
+    into a web of skin does not end there. What counts is the outermost skin up to reach mm away from places that lie
+    inside mm beside the midline. So an arm or a thigh that hangs before the line would take the fold. As with fold,
+    both sides need the skin as it was before the first fold.
     """
     line = np.array(c["line"], float)
     way = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(line, axis=0), axis=1))])

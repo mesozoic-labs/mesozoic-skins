@@ -56,7 +56,8 @@ def bottoms(field, lines, v, normal, deepest):
     """The bottoms of deep folds, which lie far under the lines that folds() gives. Take them in place of those lines.
 
     v and normal are the vertices of the finished skin and its directions. A bottom is looked for less than deepest mm
-    under its line. Where other flesh covers a line by 6 mm or more, as between two spikes, it ends.
+    under its line. Where it lies deeper, the place stays on the line, so take more than the deepest fold has. Where
+    other flesh covers a line by 6 mm or more, as between two spikes, it ends.
     """
     near, out, down = cKDTree(v), [], np.arange(-6.0, deepest)
     for line in lines:
@@ -220,11 +221,12 @@ def lay(ground, skin, lines, chosen, broad, rng, seed, rounds=3, say=print):
     near = np.concatenate([held[2], near, big.near])
     kind = np.concatenate([np.full(count, ORDINARY), big.kind])
     chance = np.vstack([rng.random((beside, scales.CHANCES)), chance, big.chance])
-    mosaic = scales.Mosaic(
+    rows = [
         np.vstack([held[0], place, big.place]), np.vstack([held[1], normal, big.normal]), skin.size[near], width, kind,
         chance, skin.way[near], np.concatenate([skin.long[near[:count]], big.longer]),
-    )  # fmt: skip
+    ]  # fmt: skip
     slide = np.full((len(kind), 3), np.nan)
     slide[:beside] = held[3]
     each = np.interp(skin.size, [6, 20], [18, 40])  # The smallest are felt out with fewer points, to save time.
-    return scales.even(ground, mosaic, skin, seed + 3, rounds, slide, each)
+    del place, normal, near, width, kind, chance  # From here on even() alone holds the scales, to save memory.
+    return scales.even(ground, scales.Mosaic(*scales.used_up(rows)), skin, seed + 3, rounds, slide, each)

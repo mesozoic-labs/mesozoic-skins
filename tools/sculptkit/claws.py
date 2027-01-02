@@ -20,7 +20,8 @@ class Claw:
 
     height and width are those of the root, where the horn leaves the skin. If it is higher than the radius of its bend,
     it runs through itself there. The rest are shares: blunt says how high the worn tip is, against the root, keel how
-    much narrower the claw is along its lower edge, and groove how deep the one along each side is, against the width.
+    much narrower the claw is along its lower edge, and groove how deep the one along each side is, against half the
+    width. Both take away from the width: with the numbers given here 0.82 of it are left.
     """
 
     def __init__(self, base, tip, up, length, arc, height, width, blunt=0.05, keel=0.30, groove=0.10):
@@ -28,7 +29,7 @@ class Claw:
         chord = chord / np.linalg.norm(chord)
         up = np.asarray(up, float) - (np.asarray(up, float) @ chord) * chord
         up /= np.linalg.norm(up)
-        half = np.deg2rad(arc) / 2
+        half = np.deg2rad(arc or 0.01) / 2  # A straight one would have no circle to follow.
         self.along = np.cos(half) * chord + np.sin(half) * up  # The way it leaves the toe.
         self.up = np.cos(half) * up - np.sin(half) * chord
         self.side = np.cross(self.up, self.along)

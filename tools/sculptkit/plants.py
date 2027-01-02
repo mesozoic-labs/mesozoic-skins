@@ -87,7 +87,7 @@ def fern(rng):
 
 
 def horsetails(rng):
-    """A stand of horsetails, about 0.8 across and up to 1.1 high: green stems with twigs, and their dark collars.
+    """A stand of horsetails, about 1 across and up to 1 high: green stems with twigs, and their dark collars.
 
     The stems begin 0.12 under the ground, so they can stand in shallow water.
     """

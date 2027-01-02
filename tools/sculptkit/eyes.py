@@ -11,8 +11,12 @@ class Eye:
 
     c gives the center and diameter of the ball, the direction in which it looks (axis), the length and height of the
     opening between the edges of the lids, by how many degrees its front corner is raised (slant), and how thick the
-    skin round the ball is (lid). The opening runs along ahead, its height along up, and out is where the eye looks.
-    How deep the lids are cut follows size, which is 1 for a ball of 50 mm.
+    skin over the front of the ball is (lid). The opening runs along ahead, its height along up, and out is where the
+    eye looks. How deep the lids are cut follows size, which is 1 for a ball of 50 mm.
+
+    The edges of the lids are round, so less shows of the ball: 35 x 24 mm of one of 50 mm in an opening of 45 x 36.
+    With a slant of 0 the front corner lies lower than the rear one by a tenth of the length. 6 makes them level. The
+    eye has to look out about square to the skin of the head. At 45 degrees to it a pit stays open in the front corner.
     """
 
     def __init__(self, c):
@@ -63,7 +67,8 @@ class Eye:
         """Folds along the lids on one side (1 left, -1 right, 0 both), a little uneven by the random numbers of rng.
 
         A row says whether a fold runs above (1) or below (-1), how far from the opening, from where to where as in
-        lid(), and its half width and depth.
+        lid(), and its half width and depth. If one side follows the other, h has to be a folding.Unfolded, or the
+        second one gets deeper folds.
         """
         for sign, gap, start, end, width, depth in rows:
             t = np.linspace(start, end, 9)
