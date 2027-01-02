@@ -9,7 +9,7 @@ An edit of a comment there makes every generated file and every recording stale.
 ## How the work is divided
 | Part | Tree | Writes |
 | --- | --- | --- |
-| **P: pictures and records** | main repository, and the media in the website tree | `A/scripts/render_review.py`, `A/data/*`, `D/reviews/allosaurus_fragilis_2026_11/` and `…_2026_12/`, the picture links in the old review, rows in `T/test_media_tools.py` and `T/test_stage_manifest.py`, `tools/render_turntables.py`; website: film, poster, card, turntables, 3D file, `modelDimensions.generated.json` |
+| **P: pictures and records** | main repository, and the media in the website tree | `A/scripts/render_review.py`, `A/data/*`, `D/reviews/allosaurus_fragilis_2026_11/` and `…_2026_12/`, the picture links in the old review, rows in `T/test_media_tools.py` and `T/test_stage_manifest.py`, `tools/render_turntables.py`; website: film, poster, card, turntables (no 3D file: the 3D viewer has left the site) |
 | **T: texts of the main repository** | main repository | the new review, `A/README.md`, notes in older documents, changelog, decision, index, plans |
 | **W: website texts and tests** | website, after P and T | pages, `animals.ts`, `interpretation.ts`, `SOURCES.md`, `CHANGELOG.md`, tests, data copied from the main repository |
 
@@ -30,8 +30,8 @@ P and T run at the same time in the same tree: stage and commit only your own fi
    **Look at every picture at full size (Read tool).** Text readable, nothing cut off, no picture that shows something else than its name says, light that does not swallow the dark bars of the back, no field of small dark dots of the shadow map.
 3. **`A/data/reference_validation.json`**: standing 20 s, walking 30 s with `--skin-clearance`, walking 90 s, the panel of the environment (40 standing trials, course trials with seeds 0, 1, 7), all on the committed model, by the commands of the map (2.9 and 4.3). The checksum of the XML in it has to be the committed one.
 4. **Website media** (tree /home/user/website; commit there): film and poster of the walk (`render_review.py film --site /home/user/website`; the address of the film stays), card and turntables (`python -m tools.render_turntables allosaurus_fragilis-anatomical --site /home/user/website`; the animal's name belongs into the tuple `wide` of that tool),
-   3D file and dimensions (`python -m tools.export_specimens allosaurus_fragilis-anatomical --site … --gltfpack S/npm/node_modules/.bin/gltfpack`, with `PYTHONPATH=.:S/maps/nanaimoteuthis/pytools`). Everything that encodes video goes behind `S/scripts/heavy.sh`.
-   **First look whether the website still has these files.** Another session is moving the 3D explorer to a repository of its own. If the site at its present `main` no longer has the 3D file, the turntables or the card, leave them out and say so.
+   Everything that encodes video goes behind `S/scripts/heavy.sh`.
+   The website has no 3D models of the animals any more since 28 December (its pull request 14: the 3D parts moved to a site of their own, which another session looks after). So export no 3D file and no dimensions. Film, poster, card and turntables are still there.
    Play film and turntables frame by frame in contact sheets: colors as in the still pictures (the turntables once came out wrong, see `keep_ramps`), animal whole in the frame, no jump at the end of the loop.
 5. Put into `S/labs/allo/pictures/numbers.md` every number that a caption or a text may need: size of the model from tip to tip, width, height; speed, stride, period, step length, share of double support, peak forces, landings, clearance of the swinging foot, slip; each with the command that prints it.
 
@@ -60,7 +60,17 @@ P and T run at the same time in the same tree: stage and commit only your own fi
 
 ## Part W: the website
 
-Read the website's `README.md`, "Where the data comes from" and "Versions", and look at `git log -8` first: the site got a new look on 28 December. The pages of the *Velociraptor*, the *Stegosaurus* and the *Triceratops* are the pattern.
+**READ THIS FIRST (state of 2 January 2027, website main 9b4efde, brought into /home/user/website):** the site was rebuilt again after this part was written. What is different:
+- Website and 3D playground live in one repository (`README.md`, `DEPLOYMENT.md`). The playground (`apps/playground`) is another helper's part: do not touch it, nor `src/data/scenes.json`.
+- Every animal now has three pages: **Animal profile**, **Fossil record** (`src/pages/animals/allosaurus_fragilis/fossils.mdx` in place of `docs/fossil-record/...`) and **Simulations** (`src/components/AnimalPage/trialReadings.ts` holds four measurements with their source and the commit that they come from, `interpretation.ts` the sentences and the walk video, `metadata.ts` the descriptions, `CatalogClip.tsx` the clip times, `ScriptedReplay`).
+  All of them quote the old body of the *Allosaurus* (commit 3ee59cc, "motors in the recording"): go through every one.
+- The label "physics r2, torque-motor legs" of the old film is gone once our new film is there: the new one shows the same servos that the training uses.
+- `docs/models/allosaurus_fragilis/anatomical.mdx` was rewritten too. Keep its new form and change what the body changes.
+- The data is pulled daily by a workflow. Our own pull must name a commit that stays reachable on main of mesozoic-labs: see how the *Velociraptor* and *Stegosaurus* pull requests did it.
+- The points below still say WHAT has to change and how it should read. Where a file name below no longer exists, find its successor.
+
+
+Read the website's `README.md`, "Where the data comes from" and "Versions", and look at `git log -8` first: the site got a new look on 28 December, and its 3D models and the playground have left it since (state: 299d104). The pages of the *Velociraptor*, the *Stegosaurus* and the *Triceratops* are the pattern.
 
 1. Data: `node scripts/pull-labs-data.mjs --from /home/user/mesozoic-labs/proportions` (it copies from the committed state; `--check` compares). Look at what it changes: only this animal, or things that other people changed on main since. The commit it writes into `labs-data.json` is the last commit of our branch in the main repository. Merges there keep the commits, so it will exist on main later. If a copied file (catalog, `footfalls.png`) changes in a later round, pull again.
 2. `docs/models/allosaurus_fragilis/anatomical.mdx`: the present text tells of a walk on "torque-motor legs (physics r2)", of 0.35 m/s, 17.5 cm, 6.2 cm, 54 landings, a 42 cm track. All of that is new now. Write for a visitor who does not know the project: what the model is, which animal it follows, how big it is, what the film shows, what it does not show (it walks far slower than the living animal did).
@@ -68,8 +78,8 @@ Read the website's `README.md`, "Where the data comes from" and "Versions", and 
 3. `docs/fossil-record/allosaurus_fragilis.md`: keep the headings and the linked references. "Reconstructing the model" tells of USNM 4734, of what is scaled from other animals, and of the difference between a bone's length and the distance between two joints, in plain words. Say what is unknown (skin, colors). The Cleveland-Lloyd paragraph stays true: check it.
 4. `src/components/AnimalPage/interpretation.ts` and `src/data/animals.ts`: check each sentence against the new body, change what is no longer true and nothing else (tests compare the length of the text). `static/img/animals/SOURCES.md`: a paragraph in the form of the *Velociraptor*'s.
 5. Numbers in shared pages: `docs/training/hyperparameters.md`, `recipes.md`, `docs/api/overview.md`, `docs/intro.md` (map part 5 and `grep -rn -i allosaurus docs src`).
-6. `CHANGELOG.md`, *Unreleased*, "### Changed": one line in the form of its neighbors ("The *Stegosaurus* has a corrected body, with new pictures, a new 3D model and new measurements."). No new version number.
-7. Tests: `tests/specimen_models.test.mjs` (the length in `referenceLengths`, and a row in the table of rebuilt animals with length, height and width from the test of the main repository), `tests/animal_interpretation.test.mjs`, `tests/built/linked_from_labs.test.mjs`, `tests/data_scripts.test.mjs`.
+6. `CHANGELOG.md`, *Unreleased*, "### Changed": one line in the form of its neighbors ("The *Keuppia* has a corrected body, with new pictures and new measurements."). No new version number.
+7. Tests: `tests/animal_interpretation.test.mjs`, `tests/built/linked_from_labs.test.mjs`, `tests/data_scripts.test.mjs`.
 8. `npx tsc --noEmit`, `npm test`; then behind heavy.sh the build and the browser tests, as COMMON_3.md says; then look at the built pages (animals, this animal's page, model page, fossil page) at 1280 and 390 pixels, light and dark, with the cookie question dismissed.
    The pages speak to visitors. No history of our mistakes beyond one sentence where a visitor may have seen the old number.
 

@@ -60,7 +60,7 @@ blue shade. All finished animals stand in mist or under trees and the *Velocirap
 Show the lead: the jaw at 0, 8, 28 and 55 degrees from the side and from the front three-quarter; the neck down to feeding, up, and to both sides; the tail to both sides; a leg at eight moments of the walk with thigh against belly and boot; the arm folded and open with the hand closed; the animal from above and from the front with the bones drawn inside.
 
 ## The playground (asked for by the user on 28 December: "make sure the Allosaurus works in the playground as well")
-github.com/mesozoic-labs/playground (clone: /home/user/playground, the lead commits there). It shows the walking model in the browser. Its tool reads the
+the website repository since January 2027 (apps/playground; trial copy, installed: S/play/site_try/apps/playground; the lead commits there). It shows the walking model in the browser. Its tool reads the
 finished animal by itself: `node tools/walker.mjs allosaurus_fragilis .../allosaurus_fragilis/adult.xml BUILD` (6 minutes, needs skin.npz and textures/ of `make.py`). What it asks of the sculpture:
 - a body named `skull` (or `head`); every body has a name
 - `walk.npz` beside `adult.xml` with `qpos` and `times`; the first frame comes back exactly later on (within 0.001 in every joint, only x moves on). Several uneven steps before that are fine: the Triceratops repeats after 3 strides, the Velociraptor after 8

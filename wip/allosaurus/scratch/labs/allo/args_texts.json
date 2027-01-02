@@ -2,10 +2,10 @@
  "animal": "Allosaurus fragilis",
  "tree": "/home/user/mesozoic-labs/proportions",
  "site": "/home/user/website",
- "siteBase": "299d104",
+ "siteBase": "9b4efde",
  "scratch": "/tmp/claude-0/s/175075497205/scratchpad/labs/allo",
  "brief": "/tmp/claude-0/s/175075497205/scratchpad/labs/pass2/allosaurus.md",
- "stage": "the pictures and record files, the documents, the changelog and the decision row of the main repository (parts P and T of the brief) and the website (part W). The body, its skin, its settings, its tests and its recordings were finished, reviewed, corrected and committed in an earlier run and passed their final check (last commit of the body: @@BODY@@). Whoever wants to see the body's change reads `git diff daf4bb43..@@BODY@@`.",
+ "stage": "the pictures and record files, the documents, the changelog and the decision row of the main repository (parts P and T of the brief) and the website (part W). The body, its skin, its settings, its tests and its recordings were finished, reviewed, corrected and committed in an earlier run and passed their final check (last commit of the body: @@BODY@@). Whoever wants to see the body's change reads `git diff 0fe7c0fd..@@BODY@@`.",
  "base": "@@BODY@@",
  "groups": [
   [
@@ -28,7 +28,7 @@
  "reviews": [
   {
    "key": "numbers and texts",
-   "prompt": "YOUR PART: NUMBERS AND TEXTS. Take every number, unit, side, date, file name, command and claim about the Allosaurus in the changed texts of both repositories and compare each with a run of your own on the committed model, with evidence.json, or with the source. Old values are measured on a clean copy of daf4bb43 with the same script as the new ones. Go through the ten points in COMMON_3.md under \"What reviewers found\" and the ten at the end of the brief. Follow every link and look up every DOI (python3 -I S/scripts/doi_exist.py). Is anything called measured that is estimated, scaled or chosen? Is every point that the brief wants said honestly really there? Then read all texts once as a stranger: what is unclear, too long, boastful, or true only for somebody who followed the work?"
+   "prompt": "YOUR PART: NUMBERS AND TEXTS. Take every number, unit, side, date, file name, command and claim about the Allosaurus in the changed texts of both repositories and compare each with a run of your own on the committed model, with evidence.json, or with the source. Old values are measured on a clean copy of 0fe7c0fd with the same script as the new ones. Go through the ten points in COMMON_3.md under \"What reviewers found\" and the ten at the end of the brief. Follow every link and look up every DOI (python3 -I S/scripts/doi_exist.py). Is anything called measured that is estimated, scaled or chosen? Is every point that the brief wants said honestly really there? Then read all texts once as a stranger: what is unclear, too long, boastful, or true only for somebody who followed the work?"
   },
   {
    "key": "website and pictures",
@@ -36,7 +36,7 @@
   },
   {
    "key": "whole change",
-   "prompt": "YOUR PART: THE WHOLE CHANGE, read as the maintainer of the main repository. Read `git diff daf4bb43..HEAD` there completely, the body included: leftovers, files that nobody uses, tests that prove nothing, rows of the map that nobody touched, texts that contradict each other or the code, generated files out of step with their generator, comments that name the course of the work instead of the thing, other animals changed by mistake. Run the animal's tests, the shared tests that name it, the tests that read documents, the four --check commands, lint, format and types. Would an unrelated reader learn from the changelog what breaks for them and what to do? Is the decision row complete and true?"
+   "prompt": "YOUR PART: THE WHOLE CHANGE, read as the maintainer of the main repository. Read `git diff 0fe7c0fd..HEAD` there completely, the body included: leftovers, files that nobody uses, tests that prove nothing, rows of the map that nobody touched, texts that contradict each other or the code, generated files out of step with their generator, comments that name the course of the work instead of the thing, other animals changed by mistake. Run the animal's tests, the shared tests that name it, the tests that read documents, the four --check commands, lint, format and types. Would an unrelated reader learn from the changelog what breaks for them and what to do? Is the decision row complete and true?"
   }
  ],
  "checkNotes": "Run in the main-repository tree: ruff check, ruff format --check and mypy with the lists in the rules; the animal's own tests, every shared test that names it and every test that reads documents; plant_contract --check with main's manifest as baseline, symmetry --check, species_catalog --check, digest_snapshot --block-optional-backends --check; the generator and the validation record once more, and compare them with the committed files. In the website tree: npx tsc --noEmit, npm test, pull-labs-data.mjs --check, and once, behind S/scripts/heavy.sh, the build and the browser tests as the rules say. Take fifteen numbers at random from the changed texts of both repositories and measure or look them up yourself. Look at every new picture."

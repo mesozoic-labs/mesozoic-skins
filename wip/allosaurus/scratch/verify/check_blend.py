@@ -3,7 +3,7 @@
 Contents and private paths, a second export compared with the committed demo_skin byte for byte, and the same moments of the
 recorded motion in Blender and in MuJoCo. Nothing in the repository is written.
 """
-import json, os, subprocess, sys, time
+import json, subprocess, sys, time
 from pathlib import Path
 
 import bpy
@@ -71,7 +71,7 @@ if raw[:4] == b"\x28\xb5\x2f\xfd":
     import zstandard
     raw = zstandard.ZstdDecompressor().stream_reader(raw, read_across_frames=True).read()
 hits = {}
-for word in (b"/tmp/", b"/home/", b"/root/", b"claude", b"scratchpad", *os.environ.get("PRIVATE_WORDS", "").encode().split()):
+for word in (b"/tmp/", b"/home/", b"/root/", b"claude", b"scratchpad", b"michael", b"kudlaty"):
     n = raw.lower().count(word)
     if n:
         at = raw.lower().find(word); hits[word.decode()] = (n, raw[max(0, at - 30):at + 90].split(b"\0")[-1 if raw[at - 1] == 0 else 0][:110])

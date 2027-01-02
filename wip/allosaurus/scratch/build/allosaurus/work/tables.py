@@ -63,8 +63,12 @@ def head_cuts():
     lower[640] = [[34, 58], [34, 48], [32, 31], [22, 19], [0, 13]]
     lower[625] = [[45, 58], [46, 48], [44, 26], [31, 9], [0, 2]]
     lower[605] = [[55, 59], [56, 49], [53, 28], [43, 8], [20, -8], [9, -11], [0, -12]]
-    upper[90][:3] = [[0, 317], [58, 319], [107, 313]]  # The nape rises over 60 mm and not over 25.
-    upper[65][:3] = [[0, 342], [62, 340], [103, 311]]
+    # The nape rises evenly behind the eyes, and the skin that the mesh gets here lies 4 mm lower than the cut.
+    upper[90][:3] = [[0, 321], [59, 325], [107, 314]]
+    upper[65][:3] = [[0, 349], [64, 351], [103, 314]]
+    # The finished skin rounds these corners off by 2 to 5 mm, and the bone under them would come through.
+    for x, i, place in ((605, 4, [30.5, 164]), (585, 3, [24.5, 189]), (565, 3, [29.5, 198]), (540, 3, [34.5, 209]), (370, 4, [66.5, 235]), (180, 7, [101, 252]), (115, 2, [134, 311])):
+        upper[x][i] = place
     rows = []
     for x in sorted(upper, reverse=True):
         p = upper[x]

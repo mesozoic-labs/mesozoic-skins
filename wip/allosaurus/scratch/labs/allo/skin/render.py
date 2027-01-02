@@ -94,6 +94,8 @@ def main():
     model.vis.global_.offwidth, model.vis.global_.offheight = w, h
     model.vis.map.znear = a.znear
     model.vis.quality.offsamples = 8
+    model.vis.quality.shadowsize = 8192
+    model.vis.map.shadowclip = .6
     data = mujoco.MjData(model)
     mujoco.mj_resetDataKeyframe(model, data, 0)
     mujoco.mj_forward(model, data)

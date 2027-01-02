@@ -1,0 +1,89 @@
+{
+ "finished": true,
+ "summary": "The skin of the Allosaurus is rebuilt on the checked cross-sections and committed on branch work-allosaurus-skin (tree /home/user/mesozoic-labs/allo-skin, 13 commits on daf4bb43, HEAD 9e942cc9).\n\nTwo files changed:\n- /home/user/mesozoic-labs/allo-skin/environments/allosaurus_fragilis/scripts/surface.py is written anew. One closed hide runs from the tail tip to the snout through STATIONS; legs (LEG_FLESH) and arms are closed nets of their own that grow out of the trunk. The draft's BODY table is gone. The head has two crests, eyes in sockets with lids, nostrils, ears, a mouth line and a separate lower jaw. The arms have a palm, three fingers and claws that grow out of the skin. The thigh merges with the flank; metatarsus, toes, pads, creases and claws follow the evidence. Skin weights are smooth across tail joints, hip, knee, ankle and toe base. The generator uses the standard library only and gives the same bytes every time.\n- /home/user/mesozoic-labs/allo-skin/environments/allosaurus_fragilis/tests/test_skin.py is new, with 21 tests: outline within 10 mm, areas within 5 percent, closed nets, mirror symmetry, head, crests, eyes, arms, feet and claws, height over the floor, contact shapes against the skin, bending of every joint to both ends.\n\nproportions.py needed no addition. The stand-in build_anatomy.py and the copy of proportions.py in that tree are not committed, as asked. The generated XML is not committed either.\n\nI worked in 11 rounds of rendering, looking and correcting. This last session added a look at one stride of the scripted walk, and a commit that changes notes only: the docstring had called all cuts \"measured\" although most are estimated, and the test now names what comes from other animals. My part is appended to /tmp/claude-0/s/175075497205/scratchpad/labs/allo/HANDOFF.md.",
+ "commits": [
+  "e5a00590be58a4a70952f71e9c55e93e98ced3b9 Loft the Allosaurus skin through the checked cross-sections",
+  "ab3fb46fe360e93968fa8be6e8161018fc883804 Cut eye sockets, nostrils and ears into the Allosaurus hide",
+  "516198b272dc9fb7e40c94ec2bcb05a8b3658210 Grow the Allosaurus limbs out of the trunk and shape hands and feet",
+  "543aaf75734c2d37dfe422578ffa68ca5f6efbd6 Round the joints of the Allosaurus skin and paint it four times faster",
+  "923fb7aa774479b4b5612d3f3faaa881cebe887f Let the Allosaurus toes grow out of the metatarsus and soften shoulder and hip",
+  "fc6a73b36587c1eb690a33323704223fd1f270e4 Join the Allosaurus toes, fingers and arms with the skin they grow from",
+  "fdd3fa9f6839a00dc82bc4676e2241c3b8d598b9 Round the breast and the heel of the Allosaurus skin",
+  "0bdb119eb5a2b07ab7118ab4d0242f012db6df4c Fit the Allosaurus skin to the measured cuts at knee, tail, chin and arm",
+  "6f198f6b28080ee82146edddeaf0a24432f86bb8 Let the flank of the Allosaurus follow the swinging thigh over a longer way",
+  "ba6fb078b6960499061457aea6d39c8bd12b9d82 Set the Allosaurus toes, claw roots and eyelids to their measured places",
+  "18a81d05f0b95cbe84aebd8f1e0ab2b8cd3014a2 Check the Allosaurus skin against the evidence",
+  "fb9a24a01668c15f9b2e2269a6e63a1b5f7f7599 Let the skin of the Allosaurus fingers grow over the roots of the claws",
+  "9e942cc94e829d41cb81b29ba513941d60b82fef Say what the skin of the Allosaurus takes from other animals"
+ ],
+ "measured": "Old packaged model | new skin on the main tree's skeleton (same script on both, run again on the final version):\n- XML, bytes: 414,663 | 471,170\n- hide.png, bytes: 154,754 | 221,422\n- skins / points / triangles: 39 / 5,488 / 10,820 | 33 / 7,122 / 14,112\n- nets open or inside out: 0 | 0\n- snout to tail tip: 7.274 | 7.812 m\n- greatest width of the animal: 0.980 | 0.733 m\n- hips above the ground: 1.899 | 1.703 m\n- trunk 0.76 m ahead of the hips, width x depth: 0.854 x 1.027 | 0.623 x 0.936 m\n- tail 0.80 m behind the hips, width x depth: 0.583 x 0.544 | 0.353 x 0.650 m\n- neck joint to snout: 0.854 | 0.638 m\n- cuts of tail, trunk and neck within 10 mm and 5 percent: 0 of 34 | 34 of 34 (farthest 7.9 mm)\n- cuts of the leg within the same limits: 0 of 13 (farthest 94.8 mm) | 13 of 13 (farthest 8.1 mm)\n- lowest skin point standing, above the ground: 3.1 | 1.0 mm\n- claw of the first toe above the ground: 110.4 | 42.4 mm\n- lowest visible point in the steady walk (20 s, first 3 s left out), below the floor: 6.3 | 3.9 mm\n- lowest skin point in the first 4 s after the start, below the floor: 2.3 | 9.5 mm; deepest contact there: 6.3 | 10.5 mm\n\nNew skin only:\n- Head outline within 8.4 mm of the evidence, areas 0.967 to 1.010, crest height within 2.2 mm.\n- Tips of the toe claws within 3.7 mm; tips of the hand claws exact.\n- Pads 1.0 to 2.9 mm above the floor, creases 6.9 to 9.1 mm.\n- Bent to both ends of every range, each net keeps 0.977 to 1.024 of its volume. Greatest stretch of the hide: hip pitch 2.25, hip roll 1.76, ankle 1.67, toes 1.95, tail 1.08.\n- Contact shapes stick out of the skin by at most 5.5 mm (head), 5.3 mm (thigh) and 4.2 mm (neck); the test allows 8.",
+ "checks": [
+  {
+   "command": "pytest test_anatomy.py test_adult_proportions.py test_skin.py (animal) and environments/shared/tests/test_demo_skin.py, in a scratch copy of the main tree at a19e37e9 with my skin built in",
+   "result": "136 of 136 pass"
+  },
+  {
+   "command": "pytest environments/allosaurus_fragilis/tests/test_skin.py in the same joined copy, final version",
+   "result": "21 of 21 pass"
+  },
+  {
+   "command": "pytest environments/allosaurus_fragilis/tests (all tests of the animal), joined copy with my skin and a twin without it",
+   "result": "With the skin: 148 pass, 6 fail. Without it: 127 pass, 6 fail. The same six tests fail with the same messages, so none comes from the skin."
+  },
+  {
+   "command": "pytest test_skin.py in /home/user/mesozoic-labs/allo-skin with the stand-in skeleton (run before the last two commits)",
+   "result": "20 of 21 pass; the bending test fails only at the hip, because the stand-in still has the old range of +-1.04 instead of +-0.76"
+  },
+  {
+   "command": "comparison of all model fields with and without the new skin",
+   "result": "Mass, joints, motors, sensors and contact are equal. Only skins, materials, texture and the 12 visible shapes without contact (lids, eyes, pupils, nostrils, ears, sole cushions) differ."
+  },
+  {
+   "command": "ruff check and ruff format --check on environments/allosaurus_fragilis (joined copy) and on both committed files",
+   "result": "All checks passed, 34 files already formatted"
+  },
+  {
+   "command": "mypy environments/allosaurus_fragilis --ignore-missing-imports (joined copy)",
+   "result": "Success: no issues found in 33 source files"
+  },
+  {
+   "command": "build twice and compare; search for open nets; compare left and right",
+   "result": "Same bytes each time, 0 faulty nets, 0.0 mm between the hide and its mirror image, 5 to 9 s per build"
+  },
+  {
+   "command": "trial export with tools/export_specimens.py (scratch only)",
+   "result": "162 kB with the usual 70 percent of the triangles, 190 kB with all; crest, mouth line and eyes hold in both"
+  },
+  {
+   "command": "git merge-tree of main tree HEAD a19e37e9 and my HEAD",
+   "result": "surface.py is the only conflict"
+  }
+ ],
+ "problems": [
+  "The XML has 471,170 bytes: below the limit of 480 kB, but above the wished 450. The contact meshes take 35.6 kB instead of the planned 25. 8,830 bytes are left.",
+  "Six tests of the animal fail in the joined state, with and without my skin. Three need the plant manifest renewed (test_mirror 1, test_reward_accounting 2). Three concern the walk: test_locomotion_walk tracking window (0.95 against 1.0) and speed ratio (0.958, wanted 0.99), and test_walk_review test_late_acquisition_despite_correct_heading (2.49 s, wanted 2.6 to 2.8). I changed nothing there.",
+  "In the first steps after the start of the scripted walk, the contact shapes sink up to 10.5 mm into the floor (old walk 6.3 mm) and the skin up to 9.5 mm. In the steady walk the skin goes 3.9 mm below it.",
+  "Two commit titles (0bdb119e and ba6fb078) say \"measured\" where \"taken from the evidence\" would be right, because the flesh is estimated. Commits must not be amended, so the titles stay. The notes in the files are corrected.",
+  "Contact shapes do not lie inside the skin everywhere: up to 5.5 mm outside at the front of the jaw, 5.3 mm at the thigh and 4.2 mm at the neck. My test allows 8 mm.",
+  "Small visible flaws that I accepted: a crease line where the skins of the digits begin; slightly angular outlines at elbow and ankle; at the far end of the hip's range a small step below the lifted thigh and a color edge to the flank; folds under the sole with fully bent toes; inside the bent knee short edges open from 10 to 46 mm.",
+  "The last joint of toe III is 5.2 mm wider on each side than the evidence, and the thumb claw is 5.1 mm shallower at its root. Both are within the 6 mm that the test allows.",
+  "Cuts through limb roots and joints cannot be compared with the tables, because the skin bridges the crease there. The test leaves those places out and says so."
+ ],
+ "next_must_know": "How to join, in the main tree:\n1. `git merge work-allosaurus-skin`. Only surface.py conflicts.\n2. Take mine whole: `git checkout --theirs environments/allosaurus_fragilis/scripts/surface.py`.\n3. `python -m environments.allosaurus_fragilis.scripts.build_anatomy`. With the skeleton of a19e37e9 this must give 471,170 bytes of XML (sha256 starts 905287513c07) and 221,422 bytes of hide.png (starts 61543c5af584). Both files lie ready for comparison in /tmp/claude-0/s/175075497205/scratchpad/labs/allo/skin/last.\n4. Renew the generated files in the order of 4.4 of the map. The plant manifest is already out of date in the main tree. Record data/reference_validation.json anew with audit_motion --skin-clearance, because it lists the old skin names.\n\n- Do not commit build_anatomy.py or proportions.py from the skin tree.\n- Skins: brachium, antebrachium, manus and gape (left and right) are gone, l_forelimb_hide and r_forelimb_hide are new. Materials fold and toe are gone; orbit and sole have new colors.\n- If a contact shape or a number in proportions.py changes, run test_skin.py again. It builds the model itself.\n- In texts, do not call the flesh or the skull widths measured: they are estimated. Lids, pupil, the size of nostril and ear, horn and pigment are chosen.\n- Small dark combs in close pictures (palm, corner of the mouth, rear of the thigh) are the renderer's shadow map and vanish with shadows off.\n- /tmp/claude-0/s/175075497205/scratchpad/labs/allo/skin/all.sh builds, checks and tests the joined state in scratch. t/both.sh in the same folder runs all tests of the animal with and without the skin. Details are in HANDOFF.md, part \"skin\", second builder.",
+ "pictures": [
+  "/tmp/claude-0/s/175075497205/scratchpad/labs/allo/skin/pics/v12_body.png",
+  "/tmp/claude-0/s/175075497205/scratchpad/labs/allo/skin/pics/v12_head.png",
+  "/tmp/claude-0/s/175075497205/scratchpad/labs/allo/skin/pics/v12_arm.png",
+  "/tmp/claude-0/s/175075497205/scratchpad/labs/allo/skin/pics/v12_hand.png",
+  "/tmp/claude-0/s/175075497205/scratchpad/labs/allo/skin/pics/v12_leg.png",
+  "/tmp/claude-0/s/175075497205/scratchpad/labs/allo/skin/pics/v12_foot.png",
+  "/tmp/claude-0/s/175075497205/scratchpad/labs/allo/skin/pics/walk_front.png",
+  "/tmp/claude-0/s/175075497205/scratchpad/labs/allo/skin/pics/walk_side.png",
+  "/tmp/claude-0/s/175075497205/scratchpad/labs/allo/skin/pics/walk_rear.png",
+  "/tmp/claude-0/s/175075497205/scratchpad/labs/allo/skin/pics/b11_hip.png",
+  "/tmp/claude-0/s/175075497205/scratchpad/labs/allo/skin/pics/b11_knee.png",
+  "/tmp/claude-0/s/175075497205/scratchpad/labs/allo/skin/pics/b11_toes.png",
+  "/tmp/claude-0/s/175075497205/scratchpad/labs/allo/skin/pics/old_body.png",
+  "/tmp/claude-0/s/175075497205/scratchpad/labs/allo/skin/pics/old_head.png"
+ ]
+}

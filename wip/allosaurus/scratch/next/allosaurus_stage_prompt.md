@@ -5,7 +5,8 @@ READ FIRST, in this order
 1. `S/next/SCULPTOR.md`: machine rules, style, tools, how to look at pictures. `S/next/CODE_LESSONS.md`: what independent readers found in the code of the last animals.
 2. `S/next/allosaurus.md`, above all "Colors and stage" and "The playground".
 3. `S/evidence/allosaurus/evidence.json`, block `recommendation`, entry `setting` (sizes, tones, plants, what must not appear) and section 11 of `BRIEF.md`. They win over every other number.
-4. The same place in the browser: `S/play/PLACE.md` (what one sees, what is known, what is chosen) and the finished scripts in the playground's tree: `tools/dry_river/*.py`, `places/dry_river/`. Newest state: `S/play/together`, or `S/play/ground` and `S/play/plants` while that does not exist. Look at its pictures. Never change anything there.
+4. The same place in the browser. It is live by now, in the website's repository: /home/user/website (main of 2 January 2027, only read it), `apps/playground/places/dry_river/` (place.json with all tones, land.webp, soil.webp, mud.webp, plants) and `apps/playground/tools/dry_river/{land,soil,leaves,plants}.py` with `tools/plantkit/` (trees of cards). The *Stegosaurus* walks there already:
+   look at `apps/playground/walkers/stegosaurus_stenops/{wide,middle,tall}.webp` first, that is the picture people know. What one sees there and what is known or chosen: `S/play/PLACE.md` (written before; where it differs, the website wins).
 5. `tools/sculptkit/README.md`, then completely `studio.py`, `mud.py`, `tracks.py`, `plants.py`, `pattern.py`, `surface.py`, `build.py`, `steps.py`.
 6. The stages of the finished animals: `stegosaurus_stenops/sculpt/stage.py` (the newest pattern: names, size, tone; how it is called in `make.py` and `figure.py`), `velociraptor_mongoliensis/sculpt/stage.py` (sand with ripples), `triceratops_horridus/sculpt/stage.py` (mud and prints). Pictures: `S/show/`.
 
@@ -29,3 +30,5 @@ Build and test in `S/build/allosaurus_stage/` with a small script of your own th
 Never run a git command that changes anything. No personal names, no names of AI models, no private paths in any file of the repository. The figures of the evidence are private references. Do not start other agents.
 
 REPORT, under 400 words: what is done, the paths of the pictures (whole animal, face, low, side; one of the ground alone from 1.5 m), size, time and memory, what is still weak, what belongs into the kit, what you need from sculptor and rigger.
+
+STATE OF 2 JANUARY 2027: nothing has been written for the stage yet; you are the first. The corrected kit comes into tools/sculptkit during your work (claws, scales, walk; nothing that a stage calls changes). Other helpers work at the same time: the sculptor (form, later paint), a builder of the training model in another repository, later the rigger. Your report goes to the lead, who shows the pictures to the owner.

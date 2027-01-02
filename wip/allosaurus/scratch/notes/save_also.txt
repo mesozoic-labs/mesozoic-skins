@@ -1,0 +1,13 @@
+next/allosaurus_stage_prompt.md
+next/allosaurus_rigger_prompt.md
+next/allosaurus_points.md
+labs/COMMON_3.md
+labs/allo/correct_body_2.js
+labs/allo/args_texts.json
+labs/allo/REPORT_skin.json
+labs/allo/make_texts.sh
+labs/pass2/allosaurus.md
+scripts/freeze_form.sh
+scripts/save_notes.sh
+notes/save_also.txt
+build/allosaurus/HANDOFF.md

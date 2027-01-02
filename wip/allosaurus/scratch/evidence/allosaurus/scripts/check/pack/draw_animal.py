@@ -3,10 +3,8 @@ from draw_lib import *
 W,H=2500,2360; b=Board(W,H,2); K=290.; blue=(0,85,200)
 # --- side view over the skeleton of MOR 693 (Chure and Loewen 2020, Fig. 3E) x 1.038, hip joints together
 v=b.view(5.08*K+20,20+2.52*K+20,K)
-import os
-if os.path.exists(F+'figures/skeleton_side_MOR693_outline_chure_loewen2020_fig3E.png'):  # A private copy of a paper's figure; without it the animal is drawn alone.
-    im=Image.open(F+'figures/skeleton_side_MOR693_outline_chure_loewen2020_fig3E.png').convert('RGB'); f=1.038/480.5*K*b.ss; im=im.resize((round(im.width*f),round(im.height*f)),Image.LANCZOS)
-    hx,hz=v.p([[0,J['hip_L'][2]]])[0]; b.im.paste(Image.blend(im,Image.new('RGB',im.size,(255,255,255)),.55),(round(hx-1857*f),round(hz-288*f)))
+im=Image.open(F+'figures/skeleton_side_MOR693_outline_chure_loewen2020_fig3E.png').convert('RGB'); f=1.038/480.5*K*b.ss; im=im.resize((round(im.width*f),round(im.height*f)),Image.LANCZOS)
+hx,hz=v.p([[0,J['hip_L'][2]]])[0]; b.im.paste(Image.blend(im,Image.new('RGB',im.size,(255,255,255)),.55),(round(hx-1857*f),round(hz-288*f)))
 v.union(side_polys(),blue,.16,blue,1.6); bones_side(v)
 c=np.array(R['masses']['centre_of_mass']['place_m']); v.dots([c[[0,2]]],(255,255,255),7); v.dots([c[[0,2]]],(0,130,0),5.5); v.line([[c[0],c[2]],[c[0],0]],(0,130,0),1); v.line([[-5.05,0],[3.3,0]],(60,60,60),1.2); v.scale(-4.6,.18,5,.2,lab='1 m')
 for x_,n_ in((J['tail_tip'][0],f"tail tip {J['tail_tip'][0]:.2f}"),(0,'0'),(J['snout_tip_bone'][0],f"snout {J['snout_tip_bone'][0]:.2f} m"),(X[-1],f'base of the neck {X[-1]:.2f}'),(-.29,'first tail joint -0.29')): v.line([[x_,-.02],[x_,.05]],(60,60,60),1.4); v.label(x_,-.03 if x_!=-.29 else .13,n_,13,anchor='ma' if x_!=-.29 else 'ra')

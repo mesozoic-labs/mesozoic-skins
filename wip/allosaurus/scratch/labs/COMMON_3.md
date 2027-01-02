@@ -2,8 +2,19 @@
 
 S = /tmp/claude-0/s/175075497205/scratchpad
 
-## The request
-Where the research shows that the proportions of a species' anatomical model are off, correct them so that they fit the evidence. Now for Allosaurus fragilis.
+## READ FIRST: what has changed since these rules were written (2 January 2027)
+- The work was paused from 28 December to 2 January. In that time main moved from daf4bb43 to **0fe7c0fd** (pull requests 835 to 862). The branch has main merged in (commit 54afeb64, no conflicts). **The base for every comparison is now 0fe7c0fd** ("main" below); the numbers of the
+  old body that were measured on daf4bb43 stay valid where main did not touch the setting, and have to be measured again where it did.
+- The body and its skin are already joined in the one tree /home/user/mesozoic-labs/proportions (commit 824c9565). The tree allo-skin is finished: nobody works there any more.
+- What main brought that concerns this animal: Hold charges the work of the motors (`hold_work_weight = 40.0`, `hold_command_scale = 1.0`, note in `docs/TRAINING_ARTIFACT_PRESENTATION.md` "Hold effort and command authority"); the curriculum is now **Hold, Recover, Locomote, Follow Direction**
+  for all staged models (`template = "standard"`); new probes and tests that name the animal or hold numbers of it (`test_quiet_hold.py`, `test_hold_stability.py`, `test_recovery_locations.py`, `test_handoff_choice.py`, `test_stage_manifest.py`, `none_stage_rollout_golden.py`, `deploy/batch/tests`);
+  robustness panels (`configs/robustness_follow_v2.toml`); a probe of the places of pushes; `examples/` is gone (the swimmers live under `environments/`), so lint, format and types run over `environments/ tools/ notebook_support/ notebooks/ .github/scripts/ conftest.py`.
+- The map `S/next/allosaurus_main_map.md` was made on daf4bb43. Its content is right, its line numbers may have moved, and it does not know the new files. Search the tree again for numbers of the old body.
+- Still free on main: plant note 33, decision D-D91, physics 4, policy interface 5, visual 3. Look again before you write them.
+
+## The request, in the maintainer's words
+"If you find during your research that the baseline proportions are off for the Mesozoic labs anatomical models for the specified species, please update them so that they are proportionally correct based off of the
+research that you find." (2026-12-23) and "Now work on Allosaurus fragilis" (2026-12-28).
 
 Finished means: the model has the right proportions, it still does its job (stands on the zero action, walks under its scripted controller, can be trained), every file that depends on it is updated, every test and
 check passes, and the texts say truthfully what changed, why, and what that breaks.
@@ -15,13 +26,15 @@ check passes, and the texts say truthfully what changed, why, and what that brea
 | main repository: the skin only (`surface.py`), until it is joined | /home/user/mesozoic-labs/allo-skin | work-allosaurus-skin |
 | website | /home/user/website | claude/dazzling-bohr-lf7zf8 |
 
-- Both main-repository trees start at **daf4bb43** (= main), the website at **bb75131** (= main since 28 December, with a new look). Your task says which tree is yours. Edit only that one and your scratch folder `S/labs/allo/<your part>`. Never touch
+- The website (main 9b4efde of 2 January) has a new look and now holds the 3D playground too (`apps/playground`). Your task says which tree is yours. Edit only that one and your scratch folder `S/labs/allo/<your part>`. Never touch
   /home/user/mesozoic-labs/mesozoic-labs, /home/user/mesozoic-skins, S/evidence, S/kit or S/labs/allo_map (you may run the tools there: they write into their own folder or where you tell them).
 - Always `cd` into your tree, `export MUJOCO_GL=egl PYTHONPATH=$PWD PYTHONDONTWRITEBYTECODE=1 TMPDIR=<your scratch>/tmp`. Python: `S/venvs/stego/bin/python` (MuJoCo 3.10.0; `python -m pytest`, `python -m mypy` there). Your python imports your tree.
   Ruff: `S/labs-venv/bin/ruff`. The ruff of S/venvs hangs.
 - Website tree: `PATH=/opt/node24/bin:$PATH`. `node_modules` is a link to an installed copy: run no npm command that installs or removes packages.
 - COMMIT on the branch of your tree when a part is finished and its checks pass, so that nothing is lost. Never push. Never amend, rebase or switch branches. Never commit files over 500 kB, scratch files, caches or `MUJOCO_LOG.TXT`.
-  If another job works in the same tree at the same time, stage and commit only your own files by name. Message: a short plain title in the imperative, then what changed and why in a few sentences, then the attribution lines that the session's own instructions give.
+  If another job works in the same tree at the same time, stage and commit only your own files by name. Message: a short plain title in the imperative, then what changed and why in a few sentences, then exactly these two lines at the end:
+      Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+      Claude-Session: https://claude.ai/code/session_01Y8Bg5AFQ4HD6yJmBD94CP8
   Put no other name of a model or tool anywhere in the repository. Do not name the maintainer.
 - Do not start other agents. Change nothing outside this machine.
 
@@ -63,8 +76,8 @@ check passes, and the texts say truthfully what changed, why, and what that brea
 10. Wrong numbers in commit messages cannot be corrected any more: check them before you commit.
 
 ## Checks
-- Lint, format, types: `ruff check --no-cache environments/ examples/ tools/ notebook_support/ notebooks/ .github/scripts/ conftest.py`, the same list for `ruff format --check`, and
-  `python -m mypy environments/ examples/ tools/ notebook_support/ .github/scripts/ conftest.py --ignore-missing-imports`.
+- Lint, format, types: `ruff check --no-cache environments/ tools/ notebook_support/ notebooks/ .github/scripts/ conftest.py`, the same list for `ruff format --check`, and
+  `python -m mypy environments/ tools/ notebook_support/ .github/scripts/ conftest.py --ignore-missing-imports`.
 - Tests: the ones that the map names in 2.4, 2.5 and 4.3, before and after, and at the end every test that imports the model or reads one of its files.
 - Generated files in the order of 4.4 of the map (manifest with main's copy put back first, mirror map, catalog, digest snapshot), then commit, then the recordings on the clean tree in a commit of their own.
 - Tools that write into the site take `--site /home/user/website`.
