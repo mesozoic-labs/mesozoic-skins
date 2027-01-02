@@ -64,7 +64,9 @@ def _cord(f, bare, c):
     way = unit(np.gradient(gaussian_filter1d(line, 1.0, axis=0, mode="nearest"), axis=0))
     up = unit(up - (up * way).sum(1, keepdims=True) * way)
     line = line - (thick - rise)[:, None] * up
-    f.sweep(line, np.column_stack([half, thick, thick, np.full(len(line), 2.0)]), c["blend"], sideways=np.cross(up, way))
+    f.sweep(
+        line, np.column_stack([half, thick, thick, np.full(len(line), 2.0)]), c["blend"], sideways=np.cross(up, way)
+    )
 
 
 def add(f, bare):

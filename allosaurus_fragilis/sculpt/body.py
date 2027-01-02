@@ -220,7 +220,9 @@ def kept(f, low, high, spacing):
         near |= np.abs(rough[tuple(slice(s, n + s) for s, n in zip(shift, blocks))]) < 1.7 * ratio * spacing
     out = rough
     for axis in range(3):
-        out = np.repeat(out, ratio, axis)[tuple(slice(0, blocks[k] * ratio + 1) if k == axis else slice(None) for k in range(3))]
+        out = np.repeat(out, ratio, axis)[
+            tuple(slice(0, blocks[k] * ratio + 1) if k == axis else slice(None) for k in range(3))
+        ]
     wanted = np.zeros(blocks * ratio + 1, bool)
     for shift in np.ndindex(2, 2, 2):  # Every place in a block near the skin, and those on its far sides.
         part = near

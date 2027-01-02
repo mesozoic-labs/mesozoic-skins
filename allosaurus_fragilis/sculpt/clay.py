@@ -24,11 +24,11 @@ VIEWS = {
     "hero": ((500, 0, 1230), 11500, 42, 4, 74),
     "hero_right": ((500, 0, 1230), 11500, -42, 4, 74),
     "hero_low": ((700, 0, 1200), 9000, 52, -4, 66),
-    "front": ((900, 0, 1200), 14500, 0, 2, 168),
+    "front": ((900, 0, 1150), 14500, 0, 2, 205),
     "front_20": ((900, 0, 1200), 14500, 18, 3, 150),
-    "back": ((-800, 0, 1200), 14500, 180, 5, 160),
+    "back": ((-800, 0, 1130), 14500, 180, 5, 205),
     "rear34": ((-500, 0, 1230), 13000, 140, 9, 74),
-    "top": ((-1030, 0, 1240), 15500, 90, 89, 68),
+    "top": ((-1080, 0, 1240), 16800, 90, 89, 68),
     "below": ((-1030, 0, 1240), 15500, 90, -89, 68),
     "face": ((2480, 0, 2050), 2500, 90, 2, 92),
     "face_right": ((2480, 0, 2050), 2500, 270, 2, 92),
@@ -152,7 +152,9 @@ def shot(path, made, view, size, samples):
     _, _, azimuth, elevation, _ = VIEWS[view]
     height, way = LIGHTS.get(view, (max(46 + 2 * min(elevation, 0), -50), azimuth - 50))
     light = (0, np.deg2rad(90 - height), np.deg2rad(way)), 2.7
-    studio.clay(path, {name: (*mesh, COLORS[name]) for name, mesh in made.items()}, [VIEWS[view]], size, samples, 1, light)
+    studio.clay(
+        path, {name: (*mesh, COLORS[name]) for name, mesh in made.items()}, [VIEWS[view]], size, samples, 1, light
+    )
     return Image.open(path).convert("RGB")
 
 

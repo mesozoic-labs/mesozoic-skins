@@ -93,8 +93,13 @@ def _palate(x, y, inward, gum):
     rear, front = ridge["where"]
     waves = np.sin(2 * np.pi * (x + ridge["bow"] * y**2) / ridge["apart"])
     # Each ridge is a rounded edge with a wider hollow behind it.
-    z -= ridge["height"] * waves * np.abs(waves) ** 0.3 * step(x, rear, rear + 15) * (1 - step(x, front - 12, front)) * step(
-        inward, 3, 9
+    z -= (
+        ridge["height"]
+        * waves
+        * np.abs(waves) ** 0.3
+        * step(x, rear, rear + 15)
+        * (1 - step(x, front - 12, front))
+        * step(inward, 3, 9)
     )
     # The two inner nostrils are long slits beside the midline.
     slit = c["inner_nostrils"]
@@ -121,7 +126,9 @@ def heights():
     y = np.arange(0, line[:, 1].max(), 1.0)
     p = np.stack(np.meshgrid(x, y, indexing="ij"), -1).reshape(-1, 2)
     edge = np.vstack([[line[0, 0] + 0.5, 0], line[:, :2]])
-    fine = np.array([np.interp(np.linspace(0, len(edge) - 1, 1500), np.arange(len(edge)), edge[:, k]) for k in (0, 1)]).T
+    fine = np.array(
+        [np.interp(np.linspace(0, len(edge) - 1, 1500), np.arange(len(edge)), edge[:, k]) for k in (0, 1)]
+    ).T
     from_lip, near = cKDTree(fine).query(p)
     seam = _through(line[:, ::2])(fine[near, 0])
     from_lip = np.where(p[:, 0] > line[-1, 0], from_lip, 99.0)  # Behind the corner there are no lips.

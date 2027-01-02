@@ -60,6 +60,8 @@ FINEST_FOLD = 2.8
 #: No edge of the hide is split below this length in mm for the sake of its shape. Size and error of the triangles that
 #: line the mouth.
 SHORTEST, LINING, ROUGH = 1.8, 5.5, 0.25
+#: The last step draws the hide smooth where it is bent by more than so many degrees at one edge.
+SHARPEST = 55
 #: Boxes for previews, with a voxel size in mm that shows the forms there.
 REGIONS = {
     "head": ((2060, -240, 1680), (2956, 240, 2396), 4.0),
@@ -261,16 +263,27 @@ def welded(made):
     return np.vstack([v, w[new]]).astype(float), np.vstack([f, goes[g]]), goes
 
 
-def apart(made, say, rounds=30):
-    """Draw the few spots smooth where the closed lips or the folded lining pass through themselves by a hair."""
+def bends(v, f, edges):
+    """By how many degrees a mesh is bent at its inner edges. edges are the rows that mesh.edges() gives."""
+    normal = np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]])
+    normal /= np.maximum(np.linalg.norm(normal, axis=1), 1e-9)[:, None]
+    return np.rad2deg(np.arccos(np.clip((normal[edges[:, 4]] * normal[edges[:, 5]]).sum(1), -1, 1)))
+
+
+def smoothed(made, say, rounds=30):
+    """Draw the few spots smooth where the floor of a fold is too sharp for its triangles, behind the head, and where the
+    closed lips or the folded lining pass through themselves by a hair."""
     v, f, goes = welded(made)
     beside, start = surface.neighbors(f, len(v)), v.copy()
-    for _ in range(rounds):
-        hits = np.unique(crossing.itself(v, f))
-        if not len(hits):
-            break
-        some = np.unique(np.concatenate([hits, beside[hits].indices]))
-        v[some] += 0.5 * (beside[some] @ v - v[some])
+    edges = mesh.edges(f, len(v))[0]
+    edges = edges[head_frame().back(v[edges[:, 0]])[:, 0] < 0]  # Lips and lids are meant to have an edge.
+    for spots in (lambda: edges[bends(v, f, edges) > SHARPEST, :2], lambda: crossing.itself(v, f)):
+        for _ in range(rounds):
+            hits = np.unique(spots())
+            if not len(hits):
+                break
+            some = np.unique(np.concatenate([hits, beside[hits].indices]))
+            v[some] += 0.5 * (beside[some] @ v - v[some])
     say(f"spots drawn smooth, moved by up to {np.linalg.norm(v - start, axis=1).max():.2f} mm")
     (old, f), (_, g) = made["hide"], made["mouth"]
     return {"hide": (v[: len(old)], f), "mouth": (v[goes], g)}
@@ -281,7 +294,7 @@ def meshes(say=lambda line: None, part=None):
     head and the neck behind it."""
     head_box = [((HEAD_LOW_X, -200, 1500), (HIGH[0], 200, HIGH[2]), HEAD_GRID)]
     made, shares = skin(*sculpted(), say, head_box if part == "head" else None)
-    made = apart(made, say)
+    made = smoothed(made, say)
     rows = [teeth.meshes(name) for name in ("upper", "lower")]
     made["teeth"] = parts.joined(*rows)
     shares["teeth"] = np.repeat(np.float32((0, 1)), [len(v) for v, _ in rows])

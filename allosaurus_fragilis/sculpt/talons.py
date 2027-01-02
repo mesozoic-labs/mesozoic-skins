@@ -21,13 +21,23 @@ from sculptkit.joints import unit
 MESH = {"finger": (34, 24), "toe": (24, 20)}
 
 
-def _of_finger(places, half, high, c):
+def _of_finger(places, c):
     """The claw of a finger and its frame. It slides ahead of the joint until its tip lies where the evidence has it."""
     line, chord, up = unit(places[-2] - places[-3]), unit(places[-1] - places[-2]), arms.back(places)
     own = Frame(places[-2], [line, np.cross(up, line), up])
     way, far = own.rows @ chord, c["reach"]
     for ahead in np.linspace(0, 0.3, 100) * c["length"]:
-        claw = Claw(ahead * way, (ahead + 50) * way, (1, 0, 0), c["length"], c["arc"], c["height"], c["width"], c["blunt"], groove=0.14)
+        claw = Claw(
+            ahead * way,
+            (ahead + 50) * way,
+            (1, 0, 0),
+            c["length"],
+            c["arc"],
+            c["height"],
+            c["width"],
+            c["blunt"],
+            groove=0.14,
+        )
         if np.linalg.norm(claw.middle(1.0)) >= far:
             break
     return claw, own
@@ -47,7 +57,9 @@ def _of_toe(places, c, hangs):
     s, way = c["size"], own.rows @ chord
     for down in np.arange(0, 40):
         lower = way @ rotation(pitch=-down)
-        claw = Claw(10 * s * way, 10 * s * way + 60 * s * lower, (0, 0, 1), c["length"], 62, 38 * s, 42 * s, c["blunt"], 0.12)
+        claw = Claw(
+            10 * s * way, 10 * s * way + 60 * s * lower, (0, 0, 1), c["length"], 62, 38 * s, 42 * s, c["blunt"], 0.12
+        )
         if hangs or own(claw.mesh(*MESH["toe"])[0])[:, 2].min() < 1.5:
             break
     return claw, own
@@ -58,9 +70,9 @@ def claws():
     """Every claw of the left side: its kind, the Claw, its frame, half the width of its knuckle, and the numbers of the
     skin at its root."""
     made = {}
-    for name, (places, half, high) in arms.fingers().items():
+    for name, (places, half, _) in arms.fingers().items():
         c = SPEC["finger_claws"][name]
-        claw, own = _of_finger(places, half, high, c)
+        claw, own = _of_finger(places, c)
         s, deep = (2 * half[-2] + 8) / 48, claw.height
         skin = {"edge": 0.12 * c["length"], "tilt": 0, "height": 5 * s, "seed": c["seed"]}
         skin["flare"] = [[-0.45 * deep, 5 * s], [-0.25 * deep, 6 * s], [-0.1 * deep, 4 * s], [0, s]]
@@ -73,7 +85,14 @@ def claws():
         skin["flare"] = [[-40 * s, 1.6 * s], [-20 * s, 4 * s], [-8 * s, 3.2 * s], [0, 0.4 * s]]
         made[f"toe_{name}"] = "toe", claw, own, 24 * s, 0.85 * s, skin
     for *_, s, skin in made.values():
-        skin |= {"saddle": 0, "highest": -90, "uneven": 1.2 * s, "length": 20 * s, "blend": 5 * s, "flare_blend": 10 * s}
+        skin |= {
+            "saddle": 0,
+            "highest": -90,
+            "uneven": 1.2 * s,
+            "length": 20 * s,
+            "blend": 5 * s,
+            "flare_blend": 10 * s,
+        }
         skin["wrinkles"] = [[16 * s, 2.6 * s, 1.2 * s], [28 * s, 3.2 * s, 1.4 * s]]
     return made
 
@@ -90,11 +109,21 @@ def add_roots(f):
         deep, wide, h = claw.height, claw.width, own.on(f)
         flat = [half[-2], knuckle, wide / 2 + 3]
         path = [(-55 * s, 0, 0), (-14 * s, 0, -2 * s), claw.middle(0.0) - 0.3 * deep * claw.along]
-        h.tube(path, [high[-2] - 2, high[-2], deep / 2 - 2 * s], 10 * s, flat=flat, flat_axis=(0, 1, 0))
+        h.tube(path, [high[-2] - 9 * s, high[-2], deep / 2 - 2 * s], 10 * s, flat=flat, flat_axis=(0, 1, 0))
         # The pad runs from the finger on to that knob, so that the skin on this side has no gap in front of it.
         tall = high[-2]
-        pad = [(-74 * s, 0, -0.30 * tall), (-36 * s, 0, -0.52 * tall), claw.middle(0.0) - 0.30 * deep * claw.up - 0.14 * deep * claw.along]
-        h.tube(pad, [0.45 * tall, 0.56 * tall, 0.24 * deep], 19 * s, flat=[0.5 * knuckle, 0.8 * knuckle, 0.74 * knuckle], flat_axis=(0, 1, 0))
+        pad = [
+            (-74 * s, 0, -0.30 * tall),
+            (-36 * s, 0, -0.52 * tall),
+            claw.middle(0.0) - 0.30 * deep * claw.up - 0.14 * deep * claw.along,
+        ]
+        h.tube(
+            pad,
+            [0.45 * tall, 0.56 * tall, 0.24 * deep],
+            14 * s,
+            flat=[0.5 * knuckle, 0.8 * knuckle, 0.74 * knuckle],
+            flat_axis=(0, 1, 0),
+        )
 
 
 def add_collars(f):

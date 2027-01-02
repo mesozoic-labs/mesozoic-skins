@@ -13,7 +13,9 @@ from sculptkit.joints import unit
 def fingers():
     """The joints of each finger with the flesh round them: places, half widths and half heights in mm. The last place is
     the tip of the claw."""
-    return {name: tuple(np.array(c[k], float) for k in ("joints", "half", "high")) for name, c in entries("fingers").items()}
+    return {
+        name: tuple(np.array(c[k], float) for k in ("joints", "half", "high")) for name, c in entries("fingers").items()
+    }
 
 
 def back(places):
@@ -48,7 +50,12 @@ def add(f):
     c, wrist, shape = SPEC["hand"]["palm"], joint("wrist"), fingers()
     roots = {name: places[0] for name, (places, _, _) in shape.items()}
     middle = (roots["I"] + roots["II"]) / 2
-    path = [wrist + c["up_the_arm"] * (joint("elbow") - wrist), wrist, (wrist + middle) / 2, middle - 0.1 * (middle - wrist)]
+    path = [
+        wrist + c["up_the_arm"] * (joint("elbow") - wrist),
+        wrist,
+        (wrist + middle) / 2,
+        middle - 0.1 * (middle - wrist),
+    ]
     f.tube(path, c["half_thick"], c["blend"], flat=c["half_broad"], flat_axis=unit(roots["I"] - roots["II"]))
     for places, half, high in shape.values():
         _finger(f, places, half, high, c)

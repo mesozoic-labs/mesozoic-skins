@@ -37,7 +37,14 @@ def _nostrils(h):
     h.tube(ring - 0.6 * thick[:, None] * out, 1.6 * thick, 4)
     middle = h.trace([center], out, reach=40)[0]
     path = np.array([middle + 14 * out, middle - 2 * out, middle - 11 * out + 6 * long, middle - 18 * out + 22 * long])
-    h.tube(path, np.array([0.5, 0.46, 0.34, 0.12]) * c["height"], 3, flat=np.array([0.5, 0.5, 0.36, 0.14]) * c["length"], flat_axis=long, cut=True)
+    h.tube(
+        path,
+        np.array([0.5, 0.46, 0.34, 0.12]) * c["height"],
+        3,
+        flat=np.array([0.5, 0.5, 0.36, 0.14]) * c["length"],
+        flat_axis=long,
+        cut=True,
+    )
 
 
 def _ears(h):
@@ -49,7 +56,9 @@ def _ears(h):
     rim = middle + np.column_stack([0.68 * c["width"] * np.cos(a), 0 * a, 0.62 * c["height"] * np.sin(a)])
     fade = np.sin(np.linspace(0.12, np.pi - 0.12, len(a))) ** 0.5
     h.tube(h.trace(rim, out, reach=40) - (c["rim"] * (1.6 - fade))[:, None] * out, 1.6 * c["rim"] * fade, 5)
-    h.ellipsoid(middle + 0.15 * c["deep"] * out, (0.5 * c["width"], 1.15 * c["deep"], 0.5 * c["height"]), 3, pitch=8, cut=True)
+    h.ellipsoid(
+        middle + 0.15 * c["deep"] * out, (0.5 * c["width"], 1.15 * c["deep"], 0.5 * c["height"]), 3, pitch=8, cut=True
+    )
 
 
 def add(f):

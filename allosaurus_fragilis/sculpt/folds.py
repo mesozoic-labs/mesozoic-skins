@@ -104,25 +104,24 @@ def _around(f, place, axis, up, turn, reach):
 
 
 def _over_the_joints(f, rng, places, half, high, frames, c, side):
-    """Three fine folds over each joint of a finger or a toe, and, with creases, one on the side of the palm."""
+    """Three fine folds over each joint of a finger or a toe, and, with creases, one on the side of the palm. The joint
+    that carries the claw has none: there lie the pad and the wrinkles round the root of the claw."""
     ways, axis, backs = frames
-    size, count = np.sqrt(half[0] / 28), len(places) - 1
+    size = np.sqrt(half[0] / 28)
     arc = np.linspace(-1, 1, 9)
-    for i in range(count):
-        reach, last = max(half[i], high[i]) + 14, i == count - 1
-        if not last:  # Behind the claw lie the wrinkles of its root.
-            for k in range(-1, 2):
-                away = (k * c["apart"] + rng.normal(0, 0.1 * c["apart"])) * size
-                turn = rng.normal(0, 8) + arc * c["span"] * rng.uniform(0.75, 1.1)
-                line = _around(f, places[i] + away * ways[i], axis, backs[i], turn, reach)
-                line = line + (rng.normal(0, 0.7, 9) + 0.12 * away * arc**2)[:, None] * ways[i]
-                fade = rng.uniform(0.7, 1.2) * np.sin(np.linspace(0, np.pi, 9)) ** 0.7
-                f.crease(line, c["half"] * size, c["deep"] * size * fade, side, 0.3)
+    for i in range(len(places) - 2):
+        reach = max(half[i], high[i]) + 14
+        for k in range(-1, 2):
+            away = (k * c["apart"] + rng.normal(0, 0.1 * c["apart"])) * size
+            turn = rng.normal(0, 8) + arc * c["span"] * rng.uniform(0.75, 1.1)
+            line = _around(f, places[i] + away * ways[i], axis, backs[i], turn, reach)
+            line = line + (rng.normal(0, 0.7, 9) + 0.12 * away * arc**2)[:, None] * ways[i]
+            fade = rng.uniform(0.7, 1.2) * np.sin(np.linspace(0, np.pi, 9)) ** 0.7
+            f.crease(line, c["half"] * size, c["deep"] * size * fade, side, 0.3)
         if "creases" in c:
             own = c["creases"]
             turn = 180 + arc * own["span"] * rng.uniform(0.85, 1.05)
-            away = rng.normal(0, 1.5) - (0.35 * high[i] if last else 0)
-            line = _around(f, places[i] + away * ways[i], axis, backs[i], turn, reach)
+            line = _around(f, places[i] + rng.normal(0, 1.5) * ways[i], axis, backs[i], turn, reach)
             fade = rng.uniform(0.8, 1.15) * np.sin(np.linspace(0, np.pi, 9))
             f.crease(line, own["half"] * size, own["deep"] * size * fade, side, 0.4)
 

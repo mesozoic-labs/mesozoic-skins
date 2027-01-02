@@ -26,7 +26,13 @@ def add(f):
             out = np.array(c["out"], float)
             line = h.trace(c["line"], out, reach=60)
             half, rise = np.array(c["half"], float), np.array(c["rise"], float)
-            h.tube(line + (rise - c["thick"])[:, None] * out, half, c["blend"], flat=np.full(len(line), c["thick"]), flat_axis=out)
+            h.tube(
+                line + (rise - c["thick"])[:, None] * out,
+                half,
+                c["blend"],
+                flat=np.full(len(line), c["thick"]),
+                flat_axis=out,
+            )
     _rims(h)
     _bed(h)
     for c in entries("head_furrows").values():
@@ -109,7 +115,9 @@ def crests():
         beside = np.roll(n, -1, 1)
         f = np.concatenate([np.stack([n[:-1], n[1:], beside[:-1]], -1), np.stack([beside[:-1], n[1:], beside[1:]], -1)])
         ends = np.full(around, count * around)
-        f = np.vstack([f.reshape(-1, 3), np.stack([n[0], beside[0], ends], -1), np.stack([beside[-1], n[-1], ends + 1], -1)])
+        f = np.vstack(
+            [f.reshape(-1, 3), np.stack([n[0], beside[0], ends], -1), np.stack([beside[-1], n[-1], ends + 1], -1)]
+        )
         v = np.vstack([v.reshape(-1, 3), v[0].mean(0), v[-1].mean(0)])
         made.append((head_frame()(v), f if side > 0 else f[:, ::-1]))
     return parts.joined(*made)

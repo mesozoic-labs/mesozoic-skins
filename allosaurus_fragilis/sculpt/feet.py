@@ -14,7 +14,9 @@ from sculptkit.joints import unit
 def toes():
     """The joints of each toe with the flesh round them: places, half widths and heights over the joints in mm. The last
     place is the tip of the claw."""
-    return {name: tuple(np.array(c[k], float) for k in ("joints", "half", "above")) for name, c in entries("toes").items()}
+    return {
+        name: tuple(np.array(c[k], float) for k in ("joints", "half", "above")) for name, c in entries("toes").items()
+    }
 
 
 def frames(places):

@@ -166,7 +166,7 @@
         "x": 605,
         "roof": [[0.0, 223.0], [13.0, 219.0]],
         "side": [
-          [13.0, 219.0], [16.0, 197.0], [20.0, 180.0], [27.0, 164.0], [33.0, 157.0], [41.0, 145.0], [47.0, 125.0],
+          [13.0, 219.0], [16.0, 197.0], [20.0, 180.0], [30.5, 164], [33.0, 157.0], [41.0, 145.0], [47.0, 125.0],
           [52.0, 105.0], [56.0, 91.0], [56.0, 79.0]
         ],
         "lip": [[56.0, 79.0], [56.0, 66.0], [55.0, 59.0]],
@@ -177,7 +177,7 @@
         "x": 585,
         "roof": [[0.0, 235.0], [18.0, 231.0]],
         "side": [
-          [18.0, 231.0], [20.0, 210.0], [22.0, 189.0], [29.0, 171.0], [38.0, 158.0], [47.0, 145.0], [53.0, 125.0],
+          [18.0, 231.0], [20.0, 210.0], [24.5, 189], [29.0, 171.0], [38.0, 158.0], [47.0, 145.0], [53.0, 125.0],
           [57.0, 107.0], [60.0, 93.0], [61.0, 84.0]
         ],
         "lip": [[61.0, 84.0], [61.0, 74.0], [60.0, 59.0]],
@@ -188,7 +188,7 @@
         "x": 565,
         "roof": [[0.0, 245.0], [22.0, 241.0]],
         "side": [
-          [22.0, 241.0], [24.0, 217.0], [27.0, 198.0], [32.0, 181.0], [37.0, 165.0], [43.0, 157.0], [50.0, 145.0],
+          [22.0, 241.0], [24.0, 217.0], [29.5, 198], [32.0, 181.0], [37.0, 165.0], [43.0, 157.0], [50.0, 145.0],
           [55.0, 136.0], [59.0, 123.0], [63.0, 107.0], [66.0, 93.0]
         ],
         "lip": [[66.0, 93.0], [65.0, 83.0], [64.5, 58.0]],
@@ -199,7 +199,7 @@
         "x": 540,
         "roof": [[0.0, 254.0], [24.0, 255.0]],
         "side": [
-          [24.0, 255.0], [27.0, 225.0], [32.0, 209.0], [38.0, 193.0], [40.0, 173.0], [46.0, 154.0], [54.0, 144.0],
+          [24.0, 255.0], [27.0, 225.0], [34.5, 209], [38.0, 193.0], [40.0, 173.0], [46.0, 154.0], [54.0, 144.0],
           [60.0, 132.0], [64.0, 119.0], [70.0, 104.0], [73.0, 90.0]
         ],
         "lip": [[73.0, 90.0], [72.0, 78.0], [71.5, 53.0]],
@@ -265,7 +265,7 @@
         "x": 370,
         "roof": [[0.0, 287.0], [39.0, 288.0], [63.0, 294.0]],
         "side": [
-          [63.0, 294.0], [63.0, 269.0], [64.0, 235.0], [65.0, 209.0], [67.0, 184.0], [71.0, 160.0], [75.0, 140.0],
+          [63.0, 294.0], [63.0, 269.0], [66.5, 235], [65.0, 209.0], [67.0, 184.0], [71.0, 160.0], [75.0, 140.0],
           [79.0, 127.0], [85.0, 113.0], [88.0, 100.0], [88.0, 89.0], [88.0, 80.0]
         ],
         "lip": [[88.0, 80.0], [87.5, 61.0]],
@@ -338,7 +338,7 @@
         "x": 180,
         "roof": [[0.0, 297.0], [53, 299], [76, 300], [92, 297], [97, 288]],
         "side": [
-          [97, 288], [98, 270], [98.0, 252.0], [90.0, 175.0], [112.0, 104.0], [131.0, 69.0], [132.0, 44.0]
+          [97, 288], [98, 270], [101, 252], [90.0, 175.0], [112.0, 104.0], [131.0, 69.0], [132.0, 44.0]
         ],
         "lip": [[132.0, 44.0], [128.5, 16.5]],
         "jaw": [[128.5, 16.5], [128.0, -34.0], [103.0, -89.0], [88.0, -104.0]],
@@ -364,9 +364,9 @@
       },
       {
         "x": 115,
-        "roof": [[0.0, 305.0], [92.0, 315.0], [129.0, 306.0]],
+        "roof": [[0.0, 305.0], [92.0, 315.0], [134, 311]],
         "side": [
-          [129.0, 306.0], [135.0, 262.0], [132.0, 190.0], [136.0, 121.0], [147.0, 63.0], [149.0, 30.0]
+          [134, 311], [135.0, 262.0], [132.0, 190.0], [136.0, 121.0], [147.0, 63.0], [149.0, 30.0]
         ],
         "lip": [[149.0, 30.0], [145.0, 0.5]],
         "jaw": [[145.0, 0.5], [144.0, -38.0], [118.0, -83.0], [103.0, -98.0]],
@@ -374,9 +374,9 @@
       },
       {
         "x": 90,
-        "roof": [[0, 317], [58, 319], [107, 313]],
+        "roof": [[0, 321], [59, 325], [107, 314]],
         "side": [
-          [107, 313], [135.0, 296.0], [139.0, 250.0], [137.0, 180.0], [141.0, 111.0], [151.0, 53.0], [153.0, 24.0]
+          [107, 314], [135.0, 296.0], [139.0, 250.0], [137.0, 180.0], [141.0, 111.0], [151.0, 53.0], [153.0, 24.0]
         ],
         "lip": [[153.0, 24.0], [149.0, -2.0]],
         "jaw": [[149.0, -2.0], [148.0, -35.0], [122.0, -73.0], [107.0, -88.0]],
@@ -384,9 +384,9 @@
       },
       {
         "x": 65,
-        "roof": [[0, 342], [62, 340], [103, 311]],
+        "roof": [[0, 349], [64, 351], [103, 314]],
         "side": [
-          [103, 311], [135.0, 282.0], [139.0, 240.0], [138.0, 170.0], [143.0, 111.0], [154.0, 49.0], [155.0, 19.0]
+          [103, 314], [135.0, 282.0], [139.0, 240.0], [138.0, 170.0], [143.0, 111.0], [154.0, 49.0], [155.0, 19.0]
         ],
         "lip": [[155.0, 19.0], [152.0, -4.0]],
         "jaw": [[152.0, -4.0], [150.0, -29.0], [125.0, -59.0], [110.0, -75.0]],
@@ -440,7 +440,7 @@
       "place: the joint between skull and neck in the frame of the head, and by how many degrees the snout points down",
       "cuts: from the snout backward, x and five lines of places, y and z, one after the other: from the middle of the roof to its edge, down to the widest place of lip or cheek, to the line where the lips meet, to the lower edge of the jaw and to the middle of the throat",
       "my own, chosen: the lower jaw from x 656 to 605, up to 11 mm deeper than the evidence draws its skin. The row of teeth is measured, that skin is estimated, and the tip of the second upper tooth needs 10 mm of flesh and skin below it",
-      "my own, chosen: the roof below and behind the crests, x 280 to 140. The evidence has places only at the inner and the outer foot of a crest; the surface between them carries the horn, and over the eye the edge of the roof leads evenly to the wider back of the head. And the nape at x 90 and 65, which rises over 60 mm instead of 25, so that no step marks the end of the skull"
+      "my own, chosen: the roof below and behind the crests, x 280 to 140. The evidence has places only at the inner and the outer foot of a crest; the surface between them carries the horn, and over the eye the edge of the roof leads evenly to the wider back of the head. And the nape at x 90 and 65, up to 6 mm higher than in the evidence, and single corners at x 605 to 540, 370, 180 and 115, 2 to 6 mm, because the finished skin is rounder than these cuts and the bone would come through"
     ]
   },
   "teeth": {
@@ -862,8 +862,8 @@
         "ahead": 1,
         "tilt": 17,
         "fan": 0.4,
-        "left": [[20, 0, 110, 2.9, 4.5], [0, 8, 124, 3.2, 5.5], [-19, 2, 104, 2.9, 4.5]],
-        "right": [[22, 6, 104, 2.9, 4.5], [2, -4, 126, 3.2, 5.5], [-16, 6, 98, 2.9, 4]]
+        "left": [[20, 0, 110, 3.2, 3.2], [0, 8, 124, 3.6, 4.0], [-19, 2, 104, 3.2, 3.2]],
+        "right": [[22, 6, 104, 3.2, 3.2], [2, -4, 126, 3.6, 4.0], [-16, 6, 98, 3.2, 2.8]]
       },
       "front_of_the_ankle": {
         "joint": "ankle",
@@ -1375,7 +1375,8 @@
       [199, 341], [186, 339], [177, 327], [170, 311.5], [166, 299]
     ],
     "outer": [
-      [342, 65], [335, 67], [310, 74], [280, 85], [255, 93], [230, 97], [205, 100], [190, 97], [172, 92], [166, 90]
+      [342, 65], [335, 67], [310, 75], [280, 87], [255, 95.5], [230, 100], [205, 102.5], [190, 100.5], [172, 96.5],
+      [166, 95]
     ],
     "bed": {"where": [306, 172], "over_the_foot": 3, "radius": 9},
     "foot": 292,
@@ -1383,7 +1384,7 @@
     "sunk": 12,
     "lean": 14,
     "blunt": 6,
-    "hollow": 1.0,
+    "hollow": 0.6,
     "ramp": 32,
     "steep": 1.4,
     "rounded": 38,
@@ -1403,7 +1404,7 @@
       "hieronymus2009"
     ],
     "notes": [
-      "two separate blades of horn, 8 mm thick on the edge of the bone. edge: x and height of their upper edge from the front backward. outer: x and distance of that edge from the midline",
+      "two separate blades of horn, 8 mm thick on the edge of the bone. edge: x and height of their upper edge from the front backward. outer: x and distance of that edge from the midline, up to 4 mm more than in the evidence, so that horn lies over the bone everywhere",
       "bed: the step in the skin at the border of the horn, where: from which x to which, over_the_foot: how high, its radius. foot: height at which the horn ends; sunk: how far it goes on below; full: height over the foot from which on it is a full blade; lean outward; blunt: radius of the edge; hollow: how far the outer side is hollow; ramp and steep: how the inner side widens toward the foot; rounded: over how many mm it closes toward the rear edge",
       "chips: x, half length, depth, and waves: length, height, beginning: how the edge has worn, not the same on both sides"
     ]
@@ -1445,7 +1446,7 @@
     "cornea": 36,
     "bulge": 0.13,
     "folds": [
-      [1, 6, -0.9, 0.85, 1.9, 1.7], [-1, 6, -0.9, 0.9, 1.9, 1.6], [-1, 13, -0.85, 0.75, 2.3, 1.6]
+      [1, 3.6, -0.8, 0.8, 1.9, 1.3], [-1, 6, -0.9, 0.9, 1.9, 1.6], [-1, 13, -0.85, 0.75, 2.3, 1.6]
     ],
     "seed": {"left": 21, "right": 22},
     "basis": "place and ball estimated, lids and pupil chosen",
