@@ -39,7 +39,7 @@ def row(name):
     return np.array(SPEC["teeth"][name], float)
 
 
-def _tooth(r, up, grown):
+def shape(r, up, grown):
     """One tooth in the frame of the head. One that still grows stands deeper in the bone."""
     middle, tip, long, wide = r[:3], r[:3] + r[5:8], r[3], r[4]
     a = np.deg2rad(r[8])
@@ -63,8 +63,11 @@ def meshes(name):
     """The teeth of the upper or the lower jaw, both sides, in the axes of the animal."""
     made, up = [], -1.0 if name == "upper" else 1.0
     for side, word in SIDES:
-        for r, grown in zip(row(name), SPEC["teeth"]["grown"][name][word]):
-            v, f, _ = _tooth(r, up, grown)
+        rows, states = row(name), SPEC["teeth"]["grown"][name][word]
+        if len(rows) != len(states):
+            raise ValueError(f"teeth.grown.{name}.{word} has {len(states)} numbers for {len(rows)} teeth")
+        for r, grown in zip(rows, states):
+            v, f, _ = shape(r, up, grown)
             made.append((v * (1, side, 1), f if side > 0 else f[:, ::-1]))
     v, f = parts.joined(*made)
     return head_frame()(v), f

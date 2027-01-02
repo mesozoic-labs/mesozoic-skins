@@ -1,0 +1,103 @@
+diff -ru a/allosaurus_fragilis/sculpt/animal.py b/allosaurus_fragilis/sculpt/animal.py
+--- a/allosaurus_fragilis/sculpt/animal.py	2027-01-02 20:07:45.856434647 +0000
++++ b/allosaurus_fragilis/sculpt/animal.py	2027-01-02 20:07:45.864087319 +0000
+@@ -125,7 +125,7 @@
+     arms.add(f)
+     talons.add_roots(f)
+     talons.add_collars(f)
+-    f.floor(0, 6)  # The weight presses the soles flat.
++    f.floor(0, 14)  # The weight presses the soles flat.
+     feet.creases(f)
+     feet.tendons(f)
+     arms.tendons(f)
+diff -ru a/allosaurus_fragilis/sculpt/folds.py b/allosaurus_fragilis/sculpt/folds.py
+--- a/allosaurus_fragilis/sculpt/folds.py	2027-01-02 20:07:45.865663170 +0000
++++ b/allosaurus_fragilis/sculpt/folds.py	2027-01-02 20:07:45.867318536 +0000
+@@ -144,4 +144,6 @@
+             _over_the_joints(f, rng, places, half, high, arms.frames(places), SPEC["hand"]["folds"], side)
+         for places, half, high in feet.toes().values():
+             _over_the_joints(f, rng, places, half, high, feet.frames(places), SPEC["foot"]["folds"], side)
++    folding.vent(field, np.random.default_rng(31), c["vent"], down=(0, 0, -1))  # So from and to hold on the skin.
++    f.drawn.append((0, field.trace(folding.slit(c["vent"]), (0, 0, -1)), np.full(13, 2.0 * c["vent"]["width"])))
+     return f.drawn
+diff -ru a/allosaurus_fragilis/sculpt/head.py b/allosaurus_fragilis/sculpt/head.py
+--- a/allosaurus_fragilis/sculpt/head.py	2027-01-02 20:07:45.868980005 +0000
++++ b/allosaurus_fragilis/sculpt/head.py	2027-01-02 20:07:45.870227159 +0000
+@@ -34,7 +34,6 @@
+                 flat_axis=out,
+             )
+     _rims(h)
+-    _bed(h)
+     for c in entries("head_furrows").values():
+         h.crease(h.trace(c["line"], c["out"], reach=60), c["width"], c["depth"])
+ 
+@@ -56,17 +55,6 @@
+     return np.interp(-np.asarray(x), *(np.array(SPEC["crests"]["outer"], float) * (-1, 1)).T)
+ 
+ 
+-def _bed(h):
+-    """The step in the skin along the lower border of the horn. Without it the skin would cover the foot of the crest."""
+-    c = SPEC["crests"]
+-    x, top = np.array(c["edge"], float).T
+-    at = np.linspace(*c["bed"]["where"], 12)
+-    z = c["foot"] + c["bed"]["over_the_foot"]
+-    y = _outer(at) - np.tan(np.deg2rad(c["lean"])) * np.maximum(np.interp(-at, -x, top) - z, 0) - 2
+-    radius = c["bed"]["radius"] * np.interp(np.arange(12), (0, 4, 10, 11), (0.3, 1, 1, 0.7))
+-    h.tube(np.column_stack([at, y, np.full(12, z + 1.0) + radius]), radius, 3, cut=True)
+-
+-
+ def _crest(name, side):
+     """One crest: rows of places round it, from its front end to its steep rear edge, where both sides meet in a round."""
+     c = SPEC["crests"]
+diff -ru a/allosaurus_fragilis/sculpt/mouth.py b/allosaurus_fragilis/sculpt/mouth.py
+--- a/allosaurus_fragilis/sculpt/mouth.py	2027-01-02 20:07:45.871808965 +0000
++++ b/allosaurus_fragilis/sculpt/mouth.py	2027-01-02 20:07:45.876393239 +0000
+@@ -10,6 +10,7 @@
+ 
+ import numpy as np
+ from scipy.interpolate import PchipInterpolator
++from scipy.ndimage import gaussian_filter
+ from scipy.spatial import cKDTree
+ 
+ import body
+@@ -134,7 +135,7 @@
+     from_lip = np.where(p[:, 0] > line[-1, 0], from_lip, 99.0)  # Behind the corner there are no lips.
+     # The roof: palate, gums, and the inner face of the upper lip that hangs beside the teeth.
+     out, bone, half, number = upper.beside(p)
+-    gum = bone - c["gums"]["upper"] - c["gums"]["scallop"] / 2 * upper.scallops(number)
++    gum = bone - _through(c["gums"]["upper"])(p[:, 0]) - c["gums"]["scallop"] / 2 * upper.scallops(number)
+     roof = np.where(out < -half, _palate(*p.T, -half - out, gum), gum)
+     wall = c["upper_lip"]
+     hangs = seam + (bone + 8 - seam) * step(from_lip, wall["edge"], wall["root"])
+@@ -194,7 +195,16 @@
+ 
+ class Rounded(Mouth):
+     """A mouth whose corner opens to a round bay. With the kit's own rule the lips part evenly from the corner on, and
+-    the bay is a wedge with a sharp end."""
++    the bay is a wedge with a sharp end. And the notch where the roof behind the last teeth runs into the cheek is drawn
++    round."""
++
++    def __init__(self, *args, **more):
++        super().__init__(*args, **more)
++        x, _ = self._axes()
++        inside, middle, half = self.maps[:3]
++        how = (step(x, 150, 180) * (1 - step(x, 330, 350)))[:, None] * step(inside, 6, 16)
++        middle, half = (m + how * (gaussian_filter(m, 6.0, mode="nearest") - m) for m in (middle, half))
++        self.maps = [m.astype(np.float32) for m in (inside, middle, half, *np.gradient(middle, *self.spacing))]
+ 
+     def _parted(self, inside, x):
+         parted, fades = super()._parted(inside, x)
+diff -ru a/tools/sculptkit/joints.py b/tools/sculptkit/joints.py
+--- a/tools/sculptkit/joints.py	2027-01-02 20:07:45.880418223 +0000
++++ b/tools/sculptkit/joints.py	2027-01-02 20:07:45.888023940 +0000
+@@ -55,7 +55,9 @@
+ 
+ 
+ def unit(a):
+-    return np.asarray(a, float) / np.linalg.norm(a)
++    """A direction, or each row of a table of directions, with the length 1."""
++    a = np.asarray(a, float)
++    return a / (np.linalg.norm(a) if a.ndim == 1 else np.linalg.norm(a, axis=-1, keepdims=True))
+ 
+ 
+ def left(v):

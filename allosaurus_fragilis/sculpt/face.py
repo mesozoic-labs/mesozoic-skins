@@ -10,18 +10,29 @@ from sculptkit.eyes import Eye
 BALL = 30, 56
 
 
+def brow_scales(name):
+    """Two uneven rows of thick, humped scales over the eye, not the same on both sides: the place of each before it is
+    laid on the skin, half its length, half its width and its height, its turn in degrees, and the skin's direction."""
+    c, made = SPEC["brow"], []
+    rng = np.random.default_rng(c["seed"][name])
+    for row in c["rows"]:
+        line = np.array(row["line"], float)
+        at = np.linspace(0, len(line) - 1, row["count"]) + rng.normal(0, 0.05, row["count"])
+        for place in np.column_stack([np.interp(at, np.arange(len(line)), line[:, k]) for k in range(3)]):
+            size = np.array(row["size"], float) * rng.uniform(0.75, 1.2, 3)
+            made.append((place, size, rng.uniform(-25, 25), row["out"]))
+    return made
+
+
 def _brow(h):
-    """Two uneven rows of thick, humped scales over the eye, not the same on both sides."""
-    c = SPEC["brow"]
+    """Lay the humped scales over the eyes on the skin. The places of a row are all found before its first scale lies."""
     for side, name in SIDES:
-        rng = np.random.default_rng(c["seed"][name])
-        for row in c["rows"]:
-            line = np.array(row["line"], float)
-            at = np.linspace(0, len(line) - 1, row["count"]) + rng.normal(0, 0.05, row["count"])
-            places = np.column_stack([np.interp(at, np.arange(len(line)), line[:, k]) for k in range(3)])
-            for place in h.trace(places, row["out"], reach=40):
-                long, broad, high = np.array(row["size"], float) * rng.uniform(0.75, 1.2, 3)
-                h.bump(place, (long, broad, broad), high, yaw=rng.uniform(-25, 25), side=side)
+        made = brow_scales(name)
+        for out in dict.fromkeys(tuple(row[3]) for row in made):
+            own = [row for row in made if tuple(row[3]) == out]
+            places = h.trace(np.array([row[0] for row in own]), out, reach=40)
+            for place, (_, (long, broad, high), yaw, _) in zip(places, own):
+                h.bump(place, (long, broad, broad), high, yaw=yaw, side=side)
 
 
 def _nostrils(h):

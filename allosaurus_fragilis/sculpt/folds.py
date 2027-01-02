@@ -15,7 +15,7 @@ from sculptkit.field import smooth_path
 from sculptkit.joints import unit
 
 #: How far in mm from the line of a fold or from the place of the injury the skin is looked for.
-REACH = 150
+CLOSE_BY = 150
 
 
 class Rolled(folding.Unfolded):
@@ -48,7 +48,7 @@ def webs(f):
 def injury(f):
     """The healed lump on the outer side of the left shin: it rises slowly from above and ends below in a soft step."""
     for at, radii, height, pitch in SPEC["injury"]["rows"]:
-        f.bump(f.trace([at], (0, 1, 0), reach=REACH)[0], radii, height, pitch=pitch, side=1)
+        f.bump(f.trace([at], (0, 1, 0), reach=CLOSE_BY)[0], radii, height, pitch=pitch, side=1)
 
 
 def _along(f, rng, c, side):
@@ -62,7 +62,7 @@ def _along(f, rng, c, side):
     stray = np.interp(np.arange(13), np.linspace(0, 12, 5), rng.normal(0, c["waver"], 5))
     line = line + (stray + rng.normal(0, c["waver"]))[:, None] * beside
     half, deep = half * rng.uniform(0.9, 1.12), deep * rng.uniform(0.85, 1.1)
-    f.crease(f.trace(line, out, reach=REACH), half, deep, side)
+    f.crease(f.trace(line, out, reach=CLOSE_BY), half, deep, side)
 
 
 def _rings(f, rng, c, name, side):

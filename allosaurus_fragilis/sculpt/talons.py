@@ -19,6 +19,11 @@ from sculptkit.joints import unit
 
 #: Rows of vertices along a claw and round it.
 MESH = {"finger": (34, 24), "toe": (24, 20)}
+#: How deep the groove on each side of a finger's claw is, as a share of half its width.
+GROOVE = 0.14
+#: The claw of a toe at size 1: by how many degrees it bends, its height and width in mm at the root, and how much
+#: narrower it is along its lower edge.
+TOE_ARC, TOE_HEIGHT, TOE_WIDTH, TOE_KEEL = 62, 38, 42, 0.12
 
 
 def _of_finger(places, c):
@@ -36,7 +41,7 @@ def _of_finger(places, c):
             c["height"],
             c["width"],
             c["blunt"],
-            groove=0.14,
+            groove=GROOVE,
         )
         if np.linalg.norm(claw.middle(1.0)) >= far:
             break
@@ -58,7 +63,15 @@ def _of_toe(places, c, hangs):
     for down in np.arange(0, 40):
         lower = way @ rotation(pitch=-down)
         claw = Claw(
-            10 * s * way, 10 * s * way + 60 * s * lower, (0, 0, 1), c["length"], 62, 38 * s, 42 * s, c["blunt"], 0.12
+            10 * s * way,
+            10 * s * way + 60 * s * lower,
+            (0, 0, 1),
+            c["length"],
+            TOE_ARC,
+            TOE_HEIGHT * s,
+            TOE_WIDTH * s,
+            c["blunt"],
+            TOE_KEEL,
         )
         if hangs or own(claw.mesh(*MESH["toe"])[0])[:, 2].min() < 1.5:
             break

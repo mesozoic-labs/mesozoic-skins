@@ -13,7 +13,7 @@ from adult import SIDES, SPEC, entries, head_frame
 from sculptkit import parts
 
 #: Rows of vertices along a crest, and places up its outer side, over its edge, down its inner side and under it.
-ROWS, ROUND = 72, (11, 6, 11, 3)
+ROWS, SECTION = 72, (11, 6, 11, 3)
 
 
 def add(f):
@@ -34,7 +34,6 @@ def add(f):
                 flat_axis=out,
             )
     _rims(h)
-    _bed(h)
     for c in entries("head_furrows").values():
         h.crease(h.trace(c["line"], c["out"], reach=60), c["width"], c["depth"])
 
@@ -56,24 +55,19 @@ def _outer(x):
     return np.interp(-np.asarray(x), *(np.array(SPEC["crests"]["outer"], float) * (-1, 1)).T)
 
 
-def _bed(h):
-    """The step in the skin along the lower border of the horn. Without it the skin would cover the foot of the crest."""
-    c = SPEC["crests"]
-    x, top = np.array(c["edge"], float).T
-    at = np.linspace(*c["bed"]["where"], 12)
-    z = c["foot"] + c["bed"]["over_the_foot"]
-    y = _outer(at) - np.tan(np.deg2rad(c["lean"])) * np.maximum(np.interp(-at, -x, top) - z, 0) - 2
-    radius = c["bed"]["radius"] * np.interp(np.arange(12), (0, 4, 10, 11), (0.3, 1, 1, 0.7))
-    h.tube(np.column_stack([at, y, np.full(12, z + 1.0) + radius]), radius, 3, cut=True)
+@cache
+def edge():
+    """The upper edge of a crest before it wore down, in rows from its front end to its rear end: the way along it, x and
+    height."""
+    line = np.array(SPEC["crests"]["edge"], float)
+    way = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(line, axis=0), axis=1))])
+    at = np.linspace(0, way[-1], ROWS)
+    return at, *PchipInterpolator(way, line)(at).T
 
 
 def _crest(name, side):
     """One crest: rows of places round it, from its front end to its steep rear edge, where both sides meet in a round."""
-    c = SPEC["crests"]
-    edge = np.array(c["edge"], float)
-    way = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(edge, axis=0), axis=1))])
-    at = np.linspace(0, way[-1], ROWS)
-    x, smooth = PchipInterpolator(way, edge)(at).T
+    c, (at, x, smooth) = SPEC["crests"], edge()
     top = smooth
     for place, wide, deep in c["chips"][name]:
         top = top - deep * np.exp(-(((x - place) / wide) ** 4))
@@ -86,17 +80,17 @@ def _crest(name, side):
     rows = []
     for i in range(ROWS):
         round_ = c["blunt"] * (0.45 + 0.55 * grow[i])
-        share = np.linspace(0, 1, ROUND[0])
+        share = np.linspace(0, 1, SECTION[0])
         lean = np.tan(np.deg2rad(c["lean"]))
         up = c["foot"] - c["sunk"] + share * (tall[i] + c["sunk"] - round_)
         side_y = outer[i] - lean * (smooth[i] - round_ - up) - c["hollow"] * grow[i] * np.sin(np.pi * share)
-        a = np.linspace(0, np.pi, ROUND[1] + 2)[1:-1]
+        a = np.linspace(0, np.pi, SECTION[1] + 2)[1:-1]
         over = np.column_stack([side_y[-1] - round_ + round_ * np.cos(a), up[-1] + round_ * np.sin(a)])
         # The worn edge is uneven, but its waves do not run down the sides.
         level = np.clip((up - c["foot"]) / max(smooth[i] - c["foot"], 2.0), -0.2, 1)
         thick = 2 * round_ + c["ramp"] * grow[i] * closing[i] * (1 - level) ** c["steep"]
         inner = np.column_stack([side_y - thick, up])[::-1]
-        under = np.linspace(inner[-1], (side_y[0], up[0]), ROUND[3] + 2)[1:-1]
+        under = np.linspace(inner[-1], (side_y[0], up[0]), SECTION[3] + 2)[1:-1]
         rows.append(np.vstack([np.column_stack([side_y, up]), over, inner, under]))
     rows = np.array(rows)
     v = np.concatenate([np.repeat(x[:, None, None], rows.shape[1], 1), rows], -1)

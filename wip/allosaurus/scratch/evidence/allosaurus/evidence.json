@@ -8475,7 +8475,7 @@
     "shoulder_pitch": [-21, 57],
     "shoulder_roll": [0, 45],
     "elbow": "inside angle 72 to 146, standing 94",
-    "wrist": [-20, 40],
+    "wrist": [-35, 25],
     "fingers": "see joint_limits"
    },
    "fps": 60,

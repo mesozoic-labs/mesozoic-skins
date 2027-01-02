@@ -6,7 +6,19 @@ twist of the ankle the knee would cut into the keel of the belly, or the foot wo
 goes with the foot, and the shoulder blade with the front of the back.
 
 Seen from the side and from above, the joints are those of the training model of the main project. Do not move one of
-them alone.
+them alone. Its bodies are fewer, and each stands for these:
+
+    pelvis              trunk, back_1 to back_3 and both arms
+    neck                neck_1 to neck_5, it turns where neck_1 does
+    head                skull and jaw
+    tail_base           tail_1 to tail_4
+    tail_distal         tail_5 to tail_11, it turns where tail_5 does
+    left_thigh          left_thigh
+    left_shin           left_shin
+    left_metatarsus     left_foot, with the small first toe
+    left_foot           the toes: left_toe_2 to left_toe_4 and their tips left_tip_2 to left_tip_4
+
+and the right leg the same. So a pose of the training model fits this rig when the pieces share a turn among them.
 """
 
 import numpy as np

@@ -150,7 +150,7 @@ def finely(line, more=12):
 def _fine_places():
     """What needs small triangles: places on the left side, how far they lie from it in mm, and their edge length."""
     skull, c = head_frame(), SPEC["eye"]
-    lip = mouth.lip()
+    lip, foot = mouth.lip(), SPEC["crests"]["foot"]
     made = [
         ([c["center"]], 66, 3.4),
         ([c["center"]], 40, 1.8),
@@ -159,7 +159,7 @@ def _fine_places():
         (lip, 9, 3.2),
         (lip[-1:] - (8, 0, 0), 34, 3.6),  # The folds behind the corner of the mouth.
         (finely(np.array(SPEC["nose_rims"]["line"], float)[:, :3]), 18, 4.4),
-        ([(x, 84, 296) for x, _ in finely(SPEC["crests"]["edge"])], 26, 4.6),  # The skin at the foot of the crests.
+        ([(x, 84, foot + 4) for x, _ in finely(SPEC["crests"]["edge"])], 26, 4.6),  # The skin round the crests.
     ]
     made = [(skull(np.array(places, float)), reach, size) for places, reach, size in made]
     return [(cKDTree(places), reach, size) for places, reach, size in made]

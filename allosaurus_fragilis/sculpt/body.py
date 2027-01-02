@@ -26,7 +26,7 @@ SNOUT, ROOT = 1.5, 0.08
 BECOMES = 1900.0, 2185.0
 #: The body is stored on a coarse grid and the head on a fine one: mm between the places of a grid, and how far from the
 #: skin its distances are true. No blend may reach farther.
-GRID, REACH = {"body": 12.0, "head": 4.0}, {"body": 130.0, "head": 44.0}
+GRID, TRUE_TO = {"body": 12.0, "head": 4.0}, {"body": 130.0, "head": 44.0}
 #: The grid of the head begins at this x of the animal, and that of the body ends at this x of the head.
 HEAD_FROM, BODY_TO = 2010.0, 40.0
 
@@ -146,7 +146,7 @@ def closed(rows):
     return v, f[:, ::-1] if inside_out else f
 
 
-class Skin(mesh.Solid):
+class Edged(mesh.Solid):
     """The distance to a closed mesh with edges. Beside a sharp edge the nearest place may belong to its other side and
     would take what lies outside for inside. So of several near places the one counts that a point stands most square
     to."""
@@ -173,7 +173,7 @@ def stored(v, f, low, high, grid, reach):
     near = np.flatnonzero(away.ravel() * grid <= reach)
     places = np.stack(np.unravel_index(near, count), 1) * grid + low
     out = np.empty(count, np.float32)
-    out.ravel()[near] = Skin(v, f[(v[f][:, :, 1] > -3 * grid).any(1)], 0.6 * grid)(places)
+    out.ravel()[near] = Edged(v, f[(v[f][:, :, 1] > -3 * grid).any(1)], 0.6 * grid)(places)
     # A place far from the skin is as much inside or outside as the nearest one that is known.
     far = away * grid > reach
     _, index = distance_transform_edt(far, return_indices=True)
@@ -189,7 +189,7 @@ def grids():
     to = np.flatnonzero(head_frame().back(middle)[:, 0] < BODY_TO)[-1]
     for name, part in (("body", rows[:to]), ("head", rows[middle[:, 0] > HEAD_FROM])):
         v, f = closed(part)
-        reach = REACH[name]
+        reach = TRUE_TO[name]
         low, high = v.min(0) - reach, v.max(0) + reach
         if name == "head":  # Its own rear end lies hidden in the neck and must not show in the grid.
             low[0] = HEAD_FROM + 60

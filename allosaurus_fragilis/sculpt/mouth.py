@@ -78,6 +78,18 @@ class _Row:
         return -np.cos(2 * np.pi * number) * (1 - step(number, self.count - 0.8, self.count))
 
 
+def beside_the_teeth(name, places):
+    """How many mm places in x and y lie outside the faces of the upper or the lower teeth, less than 0 between them."""
+    away, _, half, _ = _Row(name).beside(places)
+    return np.abs(away) - half
+
+
+def tongue_reaches(x):
+    """Half the width of the tongue at each x, and 0 ahead of its tip."""
+    sections = SPEC["mouth"]["tongue"]["sections"]
+    return _through(sections)(x) * (x < sections[0][0])
+
+
 def _higher(a, b, soft):
     """The higher one of two surfaces, with a rounded corner where they meet."""
     return np.maximum(a, b) + np.maximum(soft - np.abs(a - b), 0) ** 2 / (4 * soft)
@@ -220,10 +232,25 @@ def opened(field, angle=LAID):
     return Opened(field, mouth(), head_frame(), angle, BOX, ROUND)
 
 
+def laid(points, jaw, back=False):
+    """Where places of the animal at rest lie with the mouth as wide open as the mesh is laid. jaw tells how much each
+    goes with the lower jaw. With back it is the other way round.
+
+    The skin at the corner of the closed mouth lies folded in. Whatever is laid on it, scales or images, is laid on the
+    open mouth, or it would be stretched to four times its length there as soon as the animal bites.
+    """
+    frame = head_frame()
+    q = frame.back(points)
+    far, by = q[:, 0] + 1j * q[:, 2], 1 - jaw + jaw * np.exp(-1j * np.deg2rad(LAID))
+    far = far / by if back else far * by
+    return frame(np.column_stack([far.real, q[:, 1], far.imag]))
+
+
 def spacing(points):
     """Edge length in mm of the triangles that line the mouth: small on the ridges of the palate."""
     x, y, z = head_frame().back(points).T
     where = SPEC["mouth"]["palate"]["ridges"]["where"]
+    # The gums keep the ridges within 48 mm of the midline, and 62 mm is the lowest place of the roof between them.
     ridges = (x > where[0] - 8) & (x < where[1] + 7) & (np.abs(y) < 48) & (z > 62)
     return np.where(ridges, 2.6, 5.5)
 

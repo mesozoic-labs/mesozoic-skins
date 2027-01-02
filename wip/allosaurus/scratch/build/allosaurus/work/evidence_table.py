@@ -79,6 +79,14 @@ def section():
     claws |= {f"toe {r[0]}": mm(r[4]) for r in shape["claws_with_horn"]["rows"]}
     kinds = {"upper": R["teeth"]["upper_left"], "lower": R["teeth"]["lower_left"]}
     return {
+        "sizes": {
+            "columns": ["wanted", "from", "to"],
+            "length": [7806, 7730, 7880], "back_over_the_hips": [2093, 2080, 2106], "trunk_height": [1086, 1046, 1126],
+            "chest_width": [624, 600, 660], "thighs_width": [682, 650, 715], "tail_tip_height": [1673, 1663, 1683],
+            "snout": [657, 640, 675], "crest_top": [341, 336, 346], "crest_beside_the_midline": [100, 96, 104],
+            "volume": [1.316, 1.25, 1.45], "weight": [1230, 1000, 1700], "center_ahead": [84, 20, 200],
+            "center_beside": [0, -6, 6], "center_height": [1564, 1530, 1600],
+        },
         "stations": {"columns": ["x", "bottom", "top", "half_width", "widest_at_z", "area_m2"], "rows": stations()},
         "neck": {"columns": ["x", "z", "slope_deg", "above", "below", "half_width"], "rows": [[*mm(r[1:3]), r[3], *mm(r[4:7])] for r in R["neck"]["rows"]]},
         "limbs": limbs(),

@@ -1,5 +1,6 @@
 """Writes nested numbers compactly, as in the adult.json of the finished animals: lines up to 120, short rows in one line."""
 import json
+import re
 
 
 def _plain(x):
@@ -39,7 +40,30 @@ def write(x, indent=0, room=120):
     return one
 
 
-def save(path, spec):
-    text = write(spec) + "\n"
-    assert json.loads(text) == json.loads(json.dumps(spec))
+def blocks(text):
+    """The sections of adult.json by name, each as the text that stands there, without the comma after it."""
+    at = [(m.group(1), m.start()) for m in re.finditer(r'^  "([^"]+)": ', text, re.M)]
+    ends = [start for _, start in at[1:]] + [text.rindex("}")]
+    return {name: text[start:end].rstrip().rstrip(",") for (name, start), end in zip(at, ends)}
+
+
+def save(path, spec, others=()):
+    """Write my own sections anew. Those of others, and all that I do not know, stay letter by letter as they are in the
+    file at this moment."""
+    old, new = blocks(path.read_text(encoding="utf-8")), blocks(write(spec) + "\n")
+    out = dict(old)
+    for name, text in new.items():
+        if name not in others or name not in old:
+            out[name] = text
+    # A new section of mine follows the one that stands before it in my own order.
+    order, mine = [*old], [*new]
+    for i, name in enumerate(mine):
+        if name not in order:
+            order.insert(order.index(mine[i - 1]) + 1, name)
+    text = "{\n" + ",\n".join(out[name] for name in order) + "\n}\n"
+    made, before = json.loads(text), json.loads(path.read_text(encoding="utf-8"))
+    for name in order:
+        assert made[name] == (before[name] if name in old and (name in others or name not in spec) else json.loads(json.dumps(spec[name]))), name
     path.write_text(text, encoding="utf-8")
+    print("kept as they were:", [name for name in order if name in old and (name in others or name not in spec)],
+          "| changed:", [name for name in order if made[name] != before.get(name)])

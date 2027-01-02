@@ -40,7 +40,6 @@ spec["teeth"] = {
     },
 }
 spec["mouth"] = {
-    "opens": 55,
     "line": H["lips"]["line_mouth_shut_xz"],
     "upper_lip": {"edge": 4, "root": 10}, "lower_lip": {"edge": 6.5, "root": 12},
     "gums": {"upper": 8, "lower": 6, "scallop": 2.6, "inner_slope": 12},
@@ -99,11 +98,13 @@ spec["muscle_edges"], spec["muscles"], spec["cords"], spec["furrows"], spec["bon
 import rig_forms as G
 spec["skeleton"] = {"middle": G.middle(), "limbs": G.LIMBS}
 spec["movement"] = {"limits": G.limits(), "masses": {"head": 990, "neck": 930, "chest": 740, "chest_from": 280, "rest": 1060}}
-import evidence_table
+import evidence_table, skin_tables, color_tables
+spec["skin"], spec["colors"] = skin_tables.section(), color_tables.section()
 spec["evidence"] = {"origin": list(N.ORIGIN)} | evidence_table.section()
 missing = set(spec) - set(N.DOCS) - {"about", "evidence"}
 assert not missing and set(N.DOCS) <= set(spec), (missing, set(N.DOCS) - set(spec))
 for name, words in N.DOCS.items():
     assert not set(words) & set(spec[name]), name
     spec[name] |= words
-save(Path("/home/user/mesozoic-skins/allosaurus_fragilis/sculpt/adult.json"), spec)
+#: The rigger owns movement and the bones, another helper the stage.
+save(Path("/home/user/mesozoic-skins/allosaurus_fragilis/sculpt/adult.json"), spec, others=("skeleton", "movement", "stage"))
