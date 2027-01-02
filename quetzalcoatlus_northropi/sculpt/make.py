@@ -18,7 +18,8 @@ from sculptkit import parts, rig
 from sculptkit.surface import step
 
 SPECIES = "quetzalcoatlus_northropi"
-MODEL = Path(__file__).resolve().parents[3] / "mesozoic-labs" / "examples" / SPECIES / "model.xml"
+ASSETS = Path(__file__).resolve().parents[3] / "mesozoic-labs" / "environments" / SPECIES / "anatomical/assets"
+MODEL = ASSETS / f"{SPECIES}_anatomical.xml"
 SHINE = {
     "arms": (0.08, 0.16),
     "bill": (0.18, 0.32),
