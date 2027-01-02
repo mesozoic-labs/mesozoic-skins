@@ -10,7 +10,7 @@ What has changed in the animals and their tools. The format is based on [Keep a 
 
 ### Changed
 
-- Every guide now keeps apart what is known and what had to be assumed. It gives the reason for each assumption and what would also fit, and it lists every work that was used, with a link. The [front page](README.md#references-and-assumptions) leads to all of them.
+- Every guide now keeps apart what is known and what had to be assumed. For each assumption it gives the reason, or says that none is on record, and what would also fit. It lists every work that was used, with a link where there is one. The [front page](README.md#references-and-assumptions) leads to all of them.
 - `tools/sculptkit/`: in a walk, feet can now land softly, and laying scales on a large hide takes about half the memory. The finished animals come out the same.
 
 ### Fixed

@@ -32,19 +32,21 @@ same three headings:
 
 - **Evidence** is what fossils, relatives and living animals show, feature by feature, with the study behind it.
   "Measured" means that a source gives the number, "estimated" that it was scaled, computed or taken from relatives.
-  Each guide says exactly how it uses the two words.
-- **Assumptions, and why** is what no fossil decides: what was chosen, the reason, and what would also fit.
-- **References** is every work that was used, with a link, and a note if it could not be read in full.
+  A guide that uses the two words says exactly how.
+- **Assumptions, and why** is what no fossil decides: what was chosen, the reason, and what would also fit. Where no
+  reason is on record, the guide says so.
+- **References** is every work that was used, with a link where there is one, and a note if it could not be read in
+  full.
 
 | Animal | What is assumed above all | In its guide |
 | --- | --- | --- |
 | *Tyrannosaurus rex* | Its colors, lips that cover the teeth, no feathers, and how much flesh lies over the bones | [Evidence](tyrannosaurus_rex/sculpt/README.md#evidence), [assumptions](tyrannosaurus_rex/sculpt/README.md#assumptions-and-why), [references](tyrannosaurus_rex/sculpt/README.md#references) |
-| *Triceratops horridus* | Its colors, how far its forelegs bend, the length of the horn on its brow, and how low its belly hangs | [Evidence](triceratops_horridus/sculpt/README.md#evidence), [assumptions](triceratops_horridus/sculpt/README.md#assumptions-and-why), [references](triceratops_horridus/sculpt/README.md#references) |
+| *Triceratops horridus* | Its colors, how far its forelegs bend, the length of its brow horns, and how low its belly hangs | [Evidence](triceratops_horridus/sculpt/README.md#evidence), [assumptions](triceratops_horridus/sculpt/README.md#assumptions-and-why), [references](triceratops_horridus/sculpt/README.md#references) |
 | *Stegosaurus stenops* | Its colors, a nineteenth plate, how the plates stand in the skin, and how far horn lengthened plates and spikes | [Evidence](stegosaurus_stenops/sculpt/README.md#evidence), [assumptions](stegosaurus_stenops/sculpt/README.md#assumptions-and-why), [references](stegosaurus_stenops/sculpt/README.md#references) |
-| *Velociraptor mongoliensis* | Its size, because one paper gives two lengths for its thigh bone, its colors, its large wings, and its lips | [Evidence](velociraptor_mongoliensis/sculpt/README.md#evidence), [assumptions](velociraptor_mongoliensis/sculpt/README.md#assumptions-and-why), [references](velociraptor_mongoliensis/sculpt/README.md#references) |
+| *Velociraptor mongoliensis* | Its size (one paper gives two lengths for its thigh bone), its colors, its large wings, and the length of its body feathers | [Evidence](velociraptor_mongoliensis/sculpt/README.md#evidence), [assumptions](velociraptor_mongoliensis/sculpt/README.md#assumptions-and-why), [references](velociraptor_mongoliensis/sculpt/README.md#references) |
 | *Nanaimoteuthis haggarti* | Nearly everything but its lower jaw: its length, a build after one living relative, its colors, and how it swims | [Evidence](nanaimoteuthis_haggarti/sculpt/README.md#evidence), [assumptions](nanaimoteuthis_haggarti/sculpt/README.md#assumptions-and-why), [references](nanaimoteuthis_haggarti/sculpt/README.md#references) |
 | *Keuppia levante* | Its fins, which can be left out, the height of its body, its colors, and how it swims | [Evidence](keuppia_levante/sculpt/README.md#evidence), [assumptions](keuppia_levante/sculpt/README.md#assumptions-and-why), [references](keuppia_levante/sculpt/README.md#references) |
-| *Quetzalcoatlus northropi* | Nearly everything but one wing: head, neck and legs, the outline of the membranes, and its colors | [Evidence](quetzalcoatlus_northropi/sculpt/README.md#evidence), [assumptions](quetzalcoatlus_northropi/sculpt/README.md#assumptions-and-why), [references](quetzalcoatlus_northropi/sculpt/README.md#references) |
+| *Quetzalcoatlus northropi* | Nearly everything but part of one wing: head, neck, trunk and legs, the outline of the membranes, and its colors | [Evidence](quetzalcoatlus_northropi/sculpt/README.md#evidence), [assumptions](quetzalcoatlus_northropi/sculpt/README.md#assumptions-and-why), [references](quetzalcoatlus_northropi/sculpt/README.md#references) |
 
 ## What is here
 
