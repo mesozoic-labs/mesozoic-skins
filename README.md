@@ -12,8 +12,8 @@ export their skins.
 | [*Nanaimoteuthis haggarti*](nanaimoteuthis_haggarti/sculpt/), a finned octopus | 8 m long with its arms stretched out, about 3.6 tonnes | A choice: only lower jaws are known, and estimates run from 6.6 to 18.6 m | 0.1.0 |
 | [*Keuppia levante*](keuppia_levante/sculpt/), a small octopus | 32 cm long with its arms stretched out, about 170 g | One flattened fossil that shows body and arms, MSNM i26320a | 0.2.0 |
 
-Each guide says what was measured, what was estimated and what was chosen. An animal's
-[version](#versions) is the number of the release that last changed it.
+Each guide says what is known, [what had to be assumed and why](#references-and-assumptions), and which works were
+used. An animal's [version](#versions) is the number of the release that last changed it.
 
 Build a [*Quetzalcoatlus northropi* with a 10 m span](quetzalcoatlus_northropi/sculpt/) to watch a recorded glide
 from the flight experiment. Its sculpt, paint and rig are available as scripts ahead of an art release.
@@ -24,6 +24,29 @@ need that repository next to this one, in a folder named `mesozoic-labs`.
 Two more repositories belong to the project: [triceratops-robot](https://github.com/mesozoic-labs/triceratops-robot),
 the physical build of the 60 cm Triceratops, and [website](https://github.com/mesozoic-labs/website), the source of
 [mesozoiclabs.com](https://mesozoiclabs.com).
+
+## References and assumptions
+
+Fossils never show a whole animal, so each sculpture also holds decisions. Every guide keeps the two apart, under the
+same three headings:
+
+- **Evidence** is what fossils, relatives and living animals show, feature by feature, with the study behind it.
+  "Measured" means that a source gives the number, "estimated" that it was scaled, computed or taken from relatives.
+  A guide that uses the two words says exactly how.
+- **Assumptions, and why** is what no fossil decides: what was chosen, the reason, and what would also fit. Where no
+  reason is on record, the guide says so.
+- **References** is every work that was used, with a link where there is one, and a note if it could not be read in
+  full.
+
+| Animal | What is assumed above all | In its guide |
+| --- | --- | --- |
+| *Tyrannosaurus rex* | Its colors, lips that cover the teeth, no feathers, and how much flesh lies over the bones | [Evidence](tyrannosaurus_rex/sculpt/README.md#evidence), [assumptions](tyrannosaurus_rex/sculpt/README.md#assumptions-and-why), [references](tyrannosaurus_rex/sculpt/README.md#references) |
+| *Triceratops horridus* | Its colors, how far its forelegs bend, the length of its brow horns, and how low its belly hangs | [Evidence](triceratops_horridus/sculpt/README.md#evidence), [assumptions](triceratops_horridus/sculpt/README.md#assumptions-and-why), [references](triceratops_horridus/sculpt/README.md#references) |
+| *Stegosaurus stenops* | Its colors, a nineteenth plate, how the plates stand in the skin, and how far horn lengthened plates and spikes | [Evidence](stegosaurus_stenops/sculpt/README.md#evidence), [assumptions](stegosaurus_stenops/sculpt/README.md#assumptions-and-why), [references](stegosaurus_stenops/sculpt/README.md#references) |
+| *Velociraptor mongoliensis* | Its size (one paper gives two lengths for its thigh bone), its colors, its large wings, and the length of its body feathers | [Evidence](velociraptor_mongoliensis/sculpt/README.md#evidence), [assumptions](velociraptor_mongoliensis/sculpt/README.md#assumptions-and-why), [references](velociraptor_mongoliensis/sculpt/README.md#references) |
+| *Nanaimoteuthis haggarti* | Nearly everything but its lower jaw: its length, a build after one living relative, its colors, and how it swims | [Evidence](nanaimoteuthis_haggarti/sculpt/README.md#evidence), [assumptions](nanaimoteuthis_haggarti/sculpt/README.md#assumptions-and-why), [references](nanaimoteuthis_haggarti/sculpt/README.md#references) |
+| *Keuppia levante* | Its fins, which can be left out, the height of its body, its colors, and how it swims | [Evidence](keuppia_levante/sculpt/README.md#evidence), [assumptions](keuppia_levante/sculpt/README.md#assumptions-and-why), [references](keuppia_levante/sculpt/README.md#references) |
+| *Quetzalcoatlus northropi* | Nearly everything but part of one wing: head, neck, trunk and legs, the outline of the membranes, and its colors | [Evidence](quetzalcoatlus_northropi/sculpt/README.md#evidence), [assumptions](quetzalcoatlus_northropi/sculpt/README.md#assumptions-and-why), [references](quetzalcoatlus_northropi/sculpt/README.md#references) |
 
 ## What is here
 
@@ -77,7 +100,8 @@ for the large files.
 ### Make a release
 
 1. Write in the changelog, under *Unreleased*, what has changed. Keep each entry on one line: it becomes the text of the
-   release on GitHub. A new animal also needs a row in the table at the top, with an empty last cell.
+   release on GitHub. A new animal also needs a row in the table at the top, with an empty last cell, and a guide that
+   names its evidence, its assumptions and its references.
 2. Choose the next number. Raise the middle part if an animal is new, looks different or moves differently, and the last
    part for smaller corrections. The first stays 0 for now, as in `mesozoic-labs`. Then run the tool, here for 0.3.0:
 

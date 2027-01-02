@@ -8,6 +8,15 @@ What has changed in the animals and their tools. The format is based on [Keep a 
 
 - Scripts for a life-size *Quetzalcoatlus northropi* with a 10 m span, painted wings, a recorded glide from the flight example and checks on the exported skins.
 
+### Changed
+
+- Every guide now keeps apart what is known and what had to be assumed. For each assumption it gives the reason, or says that none is on record, and what would also fit. It lists every work that was used, with a link where there is one. The [front page](README.md#references-and-assumptions) leads to all of them.
+
+### Fixed
+
+- Entries in the guides that lacked pages, volumes or authors are complete now.
+- *Quetzalcoatlus northropi*: the guide and `make.py` find the flight model again, which has moved inside `mesozoic-labs`.
+
 ## [0.2.0] - 2026-12-27
 
 ### Added

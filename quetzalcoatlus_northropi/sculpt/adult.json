@@ -38,6 +38,6 @@
   "sources": [
     {"reference": "Witton & Habib (2010)", "url": "https://doi.org/10.1371/journal.pone.0013982"},
     {"reference": "Andres & Langston (2021)", "url": "https://doi.org/10.1080/02724634.2021.1907587"},
-    {"reference": "Flight rig", "url": "https://github.com/mesozoic-labs/mesozoic-labs/blob/main/examples/quetzalcoatlus_northropi/model.xml"}
+    {"reference": "Flight rig", "url": "https://github.com/mesozoic-labs/mesozoic-labs/blob/main/environments/quetzalcoatlus_northropi/anatomical/assets/quetzalcoatlus_northropi_anatomical.xml"}
   ]
 }

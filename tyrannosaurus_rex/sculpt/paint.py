@@ -298,7 +298,7 @@ def paint(p, g, n, hollow, broad, rows, scales, marks):
     color *= np.column_stack([1 + 0.06 * warm, 1 + 0.01 * warm, 1 - 0.07 * warm])
     color *= (1 + 0.13 * (own - 0.5) + 0.07 * (own > 0.93))[:, None]
 
-    # The face: darker mask through the eye, dull red keratin on the bosses, darker lips.
+    # The face: darker mask through the eye, dark brown keratin on the bosses, darker lips.
     if head.any():
         eye, eyeball = np.asarray(marks["eye"][0], float), marks["eye"][1]
         from_eye = np.sqrt((x - eye[0]) ** 2 + (y - eye[1]) ** 2 + (z - eye[2]) ** 2)
